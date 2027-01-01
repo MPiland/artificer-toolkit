@@ -13,7 +13,7 @@ export const MANIFEST_ZONE_MOVE_NODE_MAP = manifestZoneMove.define(
         'activation',
         nodes.selectSingle(
           ['activation'],
-          'Costs',
+          'Action Cost',
           {
             kind: 'INLINE_OPTIONS',
             options: ACTIVATION_OPTIONS.filter(

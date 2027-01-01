@@ -27,7 +27,7 @@ export const SPELL_GRANT_ATTRIBUTE_REGISTRY: Record<
 > = {
   LIMITED_USE: {
     code: SPELL_GRANT_ATTRIBUTE.LIMITED_USE,
-    label: 'Limited Use',
+    label: 'Charges',
     description: 'The spell has a limited number of uses.'
   },
 

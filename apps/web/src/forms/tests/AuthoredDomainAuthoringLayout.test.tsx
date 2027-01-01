@@ -194,7 +194,7 @@ describe('non-character authored domain layout coverage', () => {
     await open('Effects')
     const effects = await canvas().findAllByRole('button', { name: 'Saving Throw' })
     await user.click(effects.at(-1)!)
-    await expectFields(['Kind', 'Trigger', 'Action used', 'Targeting'])
+    await expectFields(['Kind', 'Trigger', 'Action Cost', 'Targeting'])
     const [kind, trigger] = ['Kind', 'Trigger'].map(
       (label) => canvas().getAllByText(label, { selector: 'label' })[0]!
     )
@@ -1031,7 +1031,7 @@ describe('non-character authored domain layout coverage', () => {
     await choose(/^Context/, 'Creature')
     await user.click(await editor.findByRole('button', { name: 'Add requirement' }))
     await choose(/^Constraint/, 'Must Not Match')
-    await choose(/^Property/, 'Source Trait')
+    await choose(/^Property/, 'Attack Trait')
     await choose(/^Authoring Mode/, 'Selected')
     await choose(/^Attack Traits/, 'Magical')
     await user.click(editor.getByRole('button', { name: 'Save' }))

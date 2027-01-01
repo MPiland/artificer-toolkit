@@ -58,7 +58,7 @@ describe('Picking a resource pool in the authoring form (AUTHORING-21.1)', () =>
     )
 
     expect(screen.queryByRole('textbox', { name: /charge id/i })).toBeNull()
-    await user.click(await screen.findByRole('combobox', { name: /resource pool/i }))
+    await user.click(await screen.findByRole('combobox', { name: /^charges/i }))
     expect(await screen.findByRole('option', { name: 'Divine Sense' })).toBeDefined()
     await user.click(await screen.findByRole('option', { name: 'Lay on Hands' }))
 

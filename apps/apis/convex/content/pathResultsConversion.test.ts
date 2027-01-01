@@ -1420,7 +1420,7 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
       `"Armored Mind": Equipment cannot be used in a feature option's Restrictions.`
     )
     expect(() => convertPathResults(restrictedTo('CHARACTER'))).toThrow(
-      `"Armored Mind": Character needs a condition in a feature option's Restrictions.`
+      `"Armored Mind": Character needs a requirement in a feature option's Restrictions.`
     )
     const levelled: JsonValue = {
       label: 'Invocations',

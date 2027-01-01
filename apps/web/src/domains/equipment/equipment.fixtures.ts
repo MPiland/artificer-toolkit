@@ -222,7 +222,7 @@ export const equipmentRuntimeFixture: NodeRuntimeResolveResponseDto = {
               ['attributes'],
               'Attributes',
               [
-                { value: 'LIMITED_USE', label: 'Limited Use' },
+                { value: 'LIMITED_USE', label: 'Charges' },
                 { value: 'STACKABLE', label: 'Stackable' },
                 { value: 'CONSUMED_ON_USE', label: 'Consumed On Use' }
               ],

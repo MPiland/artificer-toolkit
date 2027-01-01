@@ -105,7 +105,7 @@ export function createFacetContextNodeMap<S extends NodeSubjectCode>(
           'resourceIds',
           selectMulti(
             ['resourceIds'],
-            'Resources',
+            'Charges',
             {
               kind: 'DATA',
               relationship: table('class_resources', { selectColumns: ['id', 'label'] })

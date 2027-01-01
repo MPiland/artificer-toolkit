@@ -54,8 +54,8 @@ export const EFFECT_KIND_REGISTRY: Record<EffectKind, EffectKindOption> = {
   },
   [EFFECT_KIND.SCALAR_REDUCTION]: {
     code: EFFECT_KIND.SCALAR_REDUCTION,
-    label: 'Scalar Reduction',
-    description: 'Reduces one UUID-backed scalar by a bounded amount.'
+    label: 'Reduce a Score',
+    description: 'Reduces one of the target’s ability scores.'
   },
   [EFFECT_KIND.CONDITION]: {
     code: EFFECT_KIND.CONDITION,

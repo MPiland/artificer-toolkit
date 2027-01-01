@@ -37,7 +37,7 @@ export type FeatureAttributeOption = CoreMeta<FeatureAttribute>
 export const FEATURE_ATTRIBUTE_REGISTRY: Record<FeatureAttribute, FeatureAttributeOption> = {
   LIMITED_USE: {
     code: FEATURE_ATTRIBUTE.LIMITED_USE,
-    label: 'Limited Use',
+    label: 'Charges',
     description: 'Feature that can only be used a limited number of times.'
   },
 

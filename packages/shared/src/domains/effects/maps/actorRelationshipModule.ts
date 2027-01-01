@@ -74,7 +74,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
         'influence',
         selectSingle(
           ['influence'],
-          'Influence',
+          'Advantage or Disadvantage',
           {
             kind: 'DATA',
             relationship: table('roll_influences', {
@@ -99,7 +99,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
       )
       .set(
         'activation',
-        groupObject(['activation'], 'Action used', () => ACTIVATION_NODE_MAP, {
+        groupObject(['activation'], 'Action Cost', () => ACTIVATION_NODE_MAP, {
           presentation: 'inline',
           showIf: local.field(['kind']).eq('ESCAPE_CHECK')
         })
@@ -163,7 +163,7 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
         'whenResolvedAttackD20Mode',
         selectSingle(
           ['whenResolvedAttackD20Mode'],
-          'When Attack Mode Is',
+          'Advantage or Disadvantage',
           {
             kind: 'DATA',
             relationship: table('roll_modes', { selectColumns: ['id', 'label', 'description'] })

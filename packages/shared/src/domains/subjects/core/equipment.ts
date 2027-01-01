@@ -416,7 +416,7 @@ export type EquipmentAttributeOption = CoreMeta<EquipmentAttribute>
 export const EQUIPMENT_ATTRIBUTE_REGISTRY: Record<EquipmentAttribute, EquipmentAttributeOption> = {
   LIMITED_USE: {
     code: EQUIPMENT_ATTRIBUTE.LIMITED_USE,
-    label: 'Limited Use',
+    label: 'Charges',
     description: 'The equipment has a limited number of uses.'
   },
 
