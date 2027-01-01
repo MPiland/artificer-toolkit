@@ -74,6 +74,7 @@ import { useCanvasParts } from './useCanvasParts'
 import { useCanvasRefusals } from './useCanvasRefusals'
 import { useCanvasShortcuts } from './useCanvasShortcuts'
 import { useCanvasView } from './useCanvasView'
+import { listSelectionLines } from './canvasSelectionLines'
 import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
 import { clearUntouchedBlanks } from './untouchedBlanks'
 import { useRowStableKeys } from './useRowStableKeys'
@@ -732,7 +733,8 @@ const AuthoringCanvasTree = withForm({
       }
     })
     const flowData = new Map(flowNodes.map((node) => [node.id, node.data]))
-    const flowEdges = graph.flatMap((node) =>
+    const selectionLines = listSelectionLines(graph, selectedId)
+    const lines = graph.flatMap((node) =>
       node.parentId === undefined
         ? []
         : [
@@ -741,10 +743,16 @@ const AuthoringCanvasTree = withForm({
               source: node.parentId,
               target: node.id,
               focusable: false,
-              sourceHandle: node.parentRow
+              sourceHandle: node.parentRow,
+              className: selectionLines.has(node.id) ? styles.selectionLine : undefined
             }
           ]
     )
+    // Later lines are drawn over earlier ones, so the selection's cross the rest on top.
+    const flowEdges = [
+      ...lines.filter((line) => !line.className),
+      ...lines.filter((line) => line.className)
+    ]
     const deselectOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) setSelectedId(undefined)
     }

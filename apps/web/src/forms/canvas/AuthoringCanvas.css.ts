@@ -787,6 +787,18 @@ globalStyle(`${canvas} .react-flow`, {
   }
 })
 
+/** A line of the selected box's branch: the selected outline's colour, and heavier to tell apart without it. */
+export const selectionLine = style({
+  '@layer': {
+    [app]: {
+      vars: {
+        '--xy-edge-stroke': foundationVars.color.accent.solid,
+        '--xy-edge-stroke-width': '2'
+      }
+    }
+  }
+})
+
 // A choice alone in its row has no neighbour to share it with, so it is not cut to half.
 // Its hidden input is the only thing after it.
 globalStyle(`${fields} .mantine-Select-root:first-child:has(+ input[type="hidden"]:last-child)`, {
