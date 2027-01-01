@@ -24,12 +24,9 @@ const HOLDER_COLLECTIONS: ReadonlySet<string | number> = new Set([
 
 /** Conditions about an attack or the Scene, which like the action's own a failed save does not have to read. */
 const NOT_READ_BY_A_SAVE: ReadonlySet<RestrictionCondition['kind']> = new Set([
-  'ATTACK_ACTION_OTHER_WEAPON',
   'ENEMY_NEAR_TARGET',
   'TARGET_HAS_NOT_TAKEN_TURN',
-  'HOLDER_IN_BRIGHT_LIGHT',
-  'UNAVAILABLE',
-  'UNSUPPORTED'
+  'HOLDER_IN_BRIGHT_LIGHT'
 ])
 
 /**

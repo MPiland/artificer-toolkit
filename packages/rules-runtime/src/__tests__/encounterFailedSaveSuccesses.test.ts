@@ -346,10 +346,10 @@ describe('what a Creature may turn a failed save into a success with', () => {
   })
 })
 
-/** A restriction with one condition on a holder of `subject`'s kind. */
+/** A restriction with one condition on a holder of `subject`'s kind; without a code, `payload` says its kind. */
 const condition = (
-  subject: 'CHARACTER' | 'CREATURE',
-  predicateCode: string,
+  subject: 'CHARACTER' | 'CREATURE' | 'EQUIPMENT',
+  predicateCode: string | null,
   payload: Record<string, unknown> = {}
 ) =>
   facetDtoSchema.parse({
@@ -368,9 +368,8 @@ const condition = (
               {
                 id: testUuid(0xf603),
                 order: 0,
-                kind: 'PREDICATE',
                 constraint: 'INCLUDE',
-                predicateCode,
+                ...(predicateCode ? { kind: 'PREDICATE', predicateCode } : {}),
                 ...payload
               }
             ]
@@ -393,15 +392,8 @@ describe('publishing what turns a failed save into a success (RULES-9.T4a)', () 
     { limit: 'a free hand', restriction: condition('CHARACTER', 'FREE_HAND'), offered: true },
     { limit: 'magic', restriction: againstMagic(0xf610), offered: true },
     {
-      limit: 'an ability score without naming the ability, which nothing reads',
-      restriction: condition('CHARACTER', 'ABILITY_SCORE', { authoringModeKind: 'ALL', min: 1 }),
-      offered: false
-    },
-    {
-      limit: 'another weapon used this turn',
-      restriction: condition('CHARACTER', 'ATTACK_ACTION_OTHER_WEAPON', {
-        authoringModeKind: 'ALL'
-      }),
+      limit: 'an enemy near the target, which only an attack reads',
+      restriction: condition('EQUIPMENT', 'ENEMY_NEAR_TARGET', { feet: 5 }),
       offered: false
     },
     {
@@ -425,6 +417,28 @@ describe('publishing what turns a failed save into a success (RULES-9.T4a)', () 
       ).toEqual(offered ? [] : [['features', 0, 'grants', 'modifiers', 0, 'restrictions']])
     }
   )
+
+  it.each([
+    {
+      limit: 'having a Creature',
+      restriction: condition('CHARACTER', null, {
+        kind: 'EXISTS',
+        relationCode: 'CREATURE',
+        authoringModeKind: 'ALL'
+      })
+    },
+    {
+      limit: 'another weapon used this turn',
+      restriction: condition('CHARACTER', 'ATTACK_ACTION_OTHER_WEAPON', {
+        authoringModeKind: 'ALL'
+      })
+    }
+  ])('cannot be limited to $limit, which no modifier reads', async ({ restriction }) => {
+    const held = feature(0xf200, 'Limited Will', uses(0xf201, 1), restriction)
+    await expect(heldBy({ classFeatures: [held] })).rejects.toThrow(
+      "cannot be used in a modifier's Restrictions."
+    )
+  })
 
   it.each<{ from: string; held: FeatureAuthored; offered: boolean }>([
     { from: 'a fixed number of uses', held: feature(0xf200, 'Stubborn Hide'), offered: true },
