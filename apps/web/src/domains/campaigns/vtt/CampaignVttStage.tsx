@@ -79,6 +79,7 @@ import { CampaignVttGmViewControls } from './CampaignVttGmViewControls'
 import { CampaignTabletopActionConfirmation } from './CampaignTabletopActionConfirmation'
 import { LiveSessionCommandRejectedError } from './liveSessionClient'
 import { CampaignTabletopDecisionDrawer } from './CampaignTabletopDecisionDrawer'
+import { answersForEncounterActor } from './encounterActorControl'
 import { CampaignTabletopMovementReadout } from './CampaignTabletopMovementReadout'
 import { selectMovementAllowance } from './CampaignTabletopMovementReadout.model'
 import { CampaignEncounterDecision } from '../components/CampaignEncounterDecision'
@@ -1545,13 +1546,20 @@ export function CampaignVttStage({
               onLoadItemChoices={loadActionItemChoices}
             />
           ) : null}
-          {drawerDecision && activeEncounter ? (
+          {activeEncounter ? (
             <CampaignTabletopDecisionDrawer
+              actsFor={(actorId) => {
+                const actor = encounterActors.find(({ id }) => id === actorId)
+                return (
+                  actor !== undefined &&
+                  answersForEncounterActor(campaign, currentUserId, actor, encounterActors)
+                )
+              }}
               canVoid={campaign.role === 'OWNER'}
               connected
               encounter={activeEncounter}
               latestRoll={latestEvidenceRoll}
-              pending={drawerDecision}
+              pending={drawerDecision ?? null}
               aim={area.decisionAim(encounterScene, legendaryOwnerTokenId)}
               skipped={
                 !pendingOccurrence && decisionOutcome === 'GM_SKIP'

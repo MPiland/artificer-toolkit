@@ -72,7 +72,7 @@ Optional Campaign settings (frozen into each Encounter): **ammunition tracking**
 - **Start of a turn** runs in this order: Recharge rolls, then a death save if the Character is dying, then start-of-turn effects. Who rolls depends on the auto-roll preference of the controlling player (or the GM for monsters).
 - **Attacks and actions**: on your turn, open the action drawer and pick an action. Your choices appear in the drawer; targets must be creatures you can see (hidden or unseen ones are refused). The app applies advantage and disadvantage from conditions and range, and cover from the Scene, and shows the reason.
 - **Saves**: when an area catches several creatures, each creature gets its own save prompt, answered by whoever controls it (the GM for monsters), in any order. The area settles when the last answer is in, or immediately if every save is auto-rolled. The GM can remove a creature from a pending area.
-- **Legendary actions** open after other creatures' turns end. A **Legendary Resistance** is offered to the creature's owner as a prompt.
+- **Legendary actions** open after other creatures' turns end. When your Character or creature fails a save and has something that turns it into a success, such as **Legendary Resistance**, a window opens by itself and asks whether to spend a use. **Look at the map**, Esc or a click outside sets it aside without answering; the button in the header brings it back.
 
 ### Spells
 
@@ -117,7 +117,7 @@ On your Sheet, the **Manual roll** panel (the dice button at the bottom left) ha
 - **Turn controls**: Current turn, Previous turn, Next turn and **Players away** are in the turn order panel, on the tabletop and on the session page. **Undo last action** and **Complete encounter** are in the **Encounter actions** menu on the session page.
 - Non-Character creatures have a **Roll initiative** button and an Initiative number field.
 - **Legendary windows and Legendary Resistance** prompt the creature's controller, which for monsters is you, as do a monster's opportunity attacks.
-- **Skip decision** (on a movement choice) or **Void decision** (on any other pending decision): cancels a paused action and treats declinable choices as declined. It is refused for decisions play cannot continue without (initiative, saves, Recharge, legendary dice, dice during a move). Turn advance waits for an Initiative declaration under Speed Factor.
+- **Skip decision** (on a movement choice), **Cancel the action** (on a failed save) or **Void decision** (on any other pending decision): cancels a paused action and treats declinable choices as declined. It is refused for decisions play cannot continue without (initiative, saves, Recharge, legendary dice, dice during a move). Turn advance waits for an Initiative declaration under Speed Factor.
 - Remove a creature from a pending area from the pending area prompt.
 
 ### Public and Private rolls

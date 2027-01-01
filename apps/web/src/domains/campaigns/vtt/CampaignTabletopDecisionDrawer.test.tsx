@@ -1642,8 +1642,8 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
       { canVoid: false, onResolve }
     )
 
-    expect(screen.getByText('Vault Warden failed its save')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Use Legendary Resistance' }))
+    expect(screen.getByText('Vault Warden failed its Dexterity save')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Use Legendary Resistance, 3 left' }))
     expect(onResolve).toHaveBeenLastCalledWith(
       expect.objectContaining({
         type: 'RESOLVE_RULE_OCCURRENCE',
@@ -1654,7 +1654,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
         }
       })
     )
-    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    await user.click(screen.getByRole('button', { name: 'Keep the failure' }))
     expect(onResolve).toHaveBeenLastCalledWith(
       expect.objectContaining({
         resolution: {

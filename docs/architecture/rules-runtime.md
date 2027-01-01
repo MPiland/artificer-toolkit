@@ -2688,6 +2688,16 @@ are left to it. Proofs: `nativeRoomReaction.test.ts` (expiry, GM answer, stale l
 authorization), `nativeRoomCounterspell.test.ts`, `nativeRoomCuttingWords.test.ts`, `nativeMovementDecisionReplay.test.ts`,
 and the `player-browser` journey's Shield answered with Enter.
 
+**Where a pending decision is asked (RULES-9, user decision 2027-01-01).** One rule picks the surface from the
+decision's own data (`decisionNeedsMap`): an answer that names a creature or a place on the map, or a decision that
+covers several creatures, is asked in the side panel; anything else in a modal. Both render
+`CampaignTabletopDecisionContent`. The modal opens by itself for whoever must answer
+(`answersForEncounterActor`: a player for the actors they act for, the GM for those no player acts for); everyone else
+the decision is projected to has the header badge. "Look at the map", Esc or a click outside sets it aside without
+answering, until the badge is pressed or another decision comes. `useDecisionModal` keeps it from interrupting: it
+waits for a pressed pointer to be released, leaves the focus with someone typing, and never focuses an answer.
+Transitional: only the failed-save choice uses the modal yet; the other choices that need no map still open the panel.
+
 ### 0 hit points (D63, current)
 
 A Creature or custom Run actor stores `defeated`. `nextEncounterActorDefeated`

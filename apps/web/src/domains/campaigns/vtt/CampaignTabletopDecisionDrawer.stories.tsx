@@ -251,6 +251,57 @@ export const MovementReaction: Story = {
   }
 }
 
+const failedSavePending = validated(pendingEncounterRuleOccurrenceSummaryDtoSchema)({
+  kind: 'FAILED_SAVE_CHOICE',
+  occurrenceId,
+  occurrenceVersion: 2,
+  encounterVersion: tabletopGmEncounter.version,
+  targetActorId: tabletopGmEncounter.actors[0]!.id,
+  saveAbility: 'WISDOM',
+  options: [
+    { optionId: 'a'.repeat(64), label: 'Iron Will', remaining: 1 },
+    { optionId: 'b'.repeat(64), label: 'Old Soldier', remaining: 2 }
+  ],
+  allowedResponses: ['DECLINE', 'OPTION']
+})
+
+// A failed save the player may turn into a success: a modal that opens itself and can be set aside.
+export const FailedSave: Story = {
+  args: { actsFor: () => true, canVoid: false, pending: failedSavePending },
+  play: async ({ canvasElement }) => {
+    resolveDecision.mockClear()
+    const page = within(canvasElement.ownerDocument.body)
+    const modal = await page.findByRole('dialog', { name: 'Pending decision' })
+    await waitFor(() => expect(within(modal).getByText('Your Wisdom save failed')).toBeVisible())
+    await waitFor(() => expect(modal).toContainElement(document.activeElement as HTMLElement))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
+    await userEvent.click(
+      page.getByRole('button', { name: 'Open pending decision: Your Wisdom save failed' })
+    )
+    await userEvent.click(await page.findByRole('button', { name: 'Use Old Soldier, 2 left' }))
+    await waitFor(() => expect(resolveDecision).toHaveBeenCalledTimes(1))
+    await expect(resolveDecision).toHaveBeenCalledWith(
+      expect.objectContaining({ resolution: { kind: 'OPTION', optionId: 'b'.repeat(64) } })
+    )
+  }
+}
+
+export const GmFailedSave: Story = {
+  args: {
+    actsFor: () => true,
+    pending: {
+      ...failedSavePending,
+      targetActorId: tabletopGmEncounter.actors[1]!.id,
+      options: [{ optionId: 'a'.repeat(64), label: 'Legendary Resistance (3/Day)', remaining: 2 }]
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const cancel = await page.findByRole('button', { name: 'Cancel the action' })
+    await waitFor(() => expect(cancel).toBeVisible())
+  }
+}
 // A committed attack's reaction offer (D219): untimed, one button per reaction the reactor may take.
 export const ReactionOffer: Story = {
   args: {

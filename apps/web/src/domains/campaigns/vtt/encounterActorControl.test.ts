@@ -4,7 +4,7 @@ import {
   tabletopCurrentUserId,
   tabletopPlayerEncounter
 } from './CampaignTabletop.stories.fixtures'
-import { isEncounterActorMine } from './encounterActorControl'
+import { answersForEncounterActor, isEncounterActorMine } from './encounterActorControl'
 
 const { actors } = tabletopPlayerEncounter
 const [character, creature] = actors
@@ -57,5 +57,31 @@ describe('isEncounterActorMine', () => {
         chain
       )
     ).toBe(false)
+  })
+})
+
+describe('answersForEncounterActor', () => {
+  const gm = createTabletopCampaign('OWNER')
+  const player = createTabletopCampaign('PLAYER')
+  const playerMember = {
+    ...gm.memberships[0]!,
+    userId: '12121212-1212-4121-8121-121212121299',
+    activeCharacter: player.activeCharacter,
+    benchedCharacters: []
+  }
+  const table = { ...gm, memberships: [...gm.memberships, playerMember] }
+
+  it('leaves a Character and a granted creature to their player, and asks the GM for the rest', () => {
+    const answers = (actor: typeof creature) =>
+      answersForEncounterActor(table, tabletopCurrentUserId, actor, actors)
+    expect(answers(creature)).toBe(true)
+    expect(answers(character)).toBe(false)
+    expect(answers({ ...creature, controllerUserIds: [playerMember.userId] })).toBe(false)
+    expect(answers({ ...creature, owner: { ownerActorId: character.id } })).toBe(false)
+  })
+
+  it('asks a player only for the actors they act for', () => {
+    expect(answersForEncounterActor(player, tabletopCurrentUserId, character, actors)).toBe(true)
+    expect(answersForEncounterActor(player, tabletopCurrentUserId, creature, actors)).toBe(false)
   })
 })
