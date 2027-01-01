@@ -7139,7 +7139,7 @@
         {
           "id": "RULES-10",
           "title": "Authoring forms use one field for each idea",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -7267,7 +7267,7 @@
             },
             {
               "id": "RULES-10.T5",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-10.5"],
               "wsjf": {
                 "bv": 5,
@@ -7291,7 +7291,7 @@
             },
             {
               "id": "RULES-10.T7",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-10.7"],
               "wsjf": {
                 "bv": 3,
