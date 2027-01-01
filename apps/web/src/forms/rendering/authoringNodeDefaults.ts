@@ -107,6 +107,7 @@ import type {
   OptionalOnHitAuthored,
   PathChoiceOptionAuthored,
   PathChosenItemAuthored,
+  PathFailedByTierRowAuthored,
   PathHitPointTierRowAuthored,
   PathLifecycleAuthored,
   PathRollTableRowAuthored,
@@ -651,6 +652,12 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<NonNullable<PathLifecycleAuthored['turnAnchor']>>
     case 'pathLifecycleTurnEndGate':
       return {} satisfies Unfinished<NonNullable<PathLifecycleAuthored['turnEndGate']>>
+    case 'pathFailedByTierRow':
+      return {
+        id: crypto.randomUUID(),
+        order,
+        resultBlocks: [createEmptyResultBlock(1)]
+      } satisfies Unfinished<PathFailedByTierRowAuthored>
     case 'pathHitPointTierRow':
       return {
         id: crypto.randomUUID(),

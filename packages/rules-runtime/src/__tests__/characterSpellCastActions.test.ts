@@ -11,6 +11,7 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { ManifestComponentAuthored } from '@artificer-toolkit/shared/authored'
 import type { SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { compileSpell } from '@artificer-toolkit/shared/subjects/compilers'
+import { compileSpellEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import {
   SPELLCASTING_ABILITY_REFERENCE,
   modifierRollInfluence
@@ -56,6 +57,7 @@ import {
   planSpatialHeldCondition
 } from '../encounterSpatialHeldCondition.js'
 import { evaluateDnd5e2014CharacterActions } from '../systems/dnd5e/characterActions.js'
+import { dnd5eWithSaveSuccessDamage } from '../systems/dnd5e/spellSaveSuccessDamage.js'
 import {
   DND5E_ACTIVE_EFFECT_REPEAT_SAVE_ESCALATION_CONDITION_FACT_KEY,
   DND5E_SAVE_DC_FACT_KEY
@@ -4726,6 +4728,59 @@ describe('the success path a caster’s save-success damage modifier adds to a c
     const grantFold = evokerFold(true)
     expect(executionPaths('Acid Splash', grantFold)).toEqual(['ON_SAVE_FAIL', 'ON_SAVE_SUCCESS'])
     expect(executionPaths('Fireball', grantFold)).toEqual(['ON_SAVE_FAIL', 'ON_SAVE_SUCCESS'])
+  })
+
+  it('carries only the lowest row of a cantrip whose failed save is read by its margin (RULES-9.5)', () => {
+    const acidSplash = spell('Acid Splash')
+    const [effect] = spellEffectsAsCast(acidSplash)
+    const [failure] = effect?.paths ?? []
+    if (!effect || failure?.selectionKind !== 'FIXED') throw new Error('Expected one failure path.')
+    const [block] = failure.results
+    const row = (failedBy: number, diceConfig: string) => ({
+      id: testUuid(0x9570 + failedBy),
+      order: failedBy,
+      failedBy,
+      resultBlocks: [
+        {
+          ...block,
+          id: testUuid(0x9580 + failedBy),
+          outcomes: [
+            {
+              id: testUuid(0x9590 + failedBy),
+              effectKind: 'DAMAGE' as const,
+              damageTypeId: SRD_DAMAGE_TYPES.find(({ code }) => code === 'ACID')!.id,
+              valueKind: 'DICE' as const,
+              scalingKind: 'NONE' as const,
+              diceConfig
+            }
+          ]
+        }
+      ]
+    })
+    const cast = dnd5eWithSaveSuccessDamage(
+      evokerFold(true),
+      acidSplash,
+      compileSpellEffect(
+        acidSplash,
+        {
+          ...effect,
+          paths: [
+            {
+              id: failure.id,
+              order: failure.order,
+              pathCode: failure.pathCode,
+              groupType: failure.groupType,
+              originKind: failure.originKind,
+              selectionKind: 'FAILED_BY_TIERS' as const,
+              results: [row(1, '1d6'), row(5, '3d6')]
+            }
+          ]
+        }
+      )
+    )
+    const saved = cast.entries.filter(({ pathCode }) => pathCode === 'ON_SAVE_SUCCESS')
+    expect(saved).toMatchObject([{ outcome: { dice: '1d6', amountKind: 'HALF' } }])
+    expect(saved[0]).not.toHaveProperty('failedByTier')
   })
 
   it('leaves the cantrip with only a failure path without the feature', () => {

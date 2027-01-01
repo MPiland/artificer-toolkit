@@ -15,6 +15,7 @@ import type {
   ManifestProximityRuleAuthored,
   OutcomeAuthored,
   PathChoiceOptionAuthored,
+  PathFailedByTierRowAuthored,
   PathHitPointTierRowAuthored,
   PathRollTableRowAuthored,
   OptionalOnHitAuthored,
@@ -26,7 +27,6 @@ import type {
   PlantPortalAuthored,
   ActorRelationshipAuthored,
   FacetAuthored,
-  FailureMarginRiderAuthored,
   PathChosenItemAuthored,
   PathLifecycleAuthored,
   ResultBlockGateAuthored,
@@ -98,14 +98,14 @@ export type CompiledEffect = {
   maintenanceDefinitionId?: string
   duration?: CompiledDuration
   lifecycle?: CompiledPathLifecycle
-  /** The margin rider of the failed direct saving throw this entry belongs to. */
-  failureMarginRider?: FailureMarginRiderAuthored
   /** The target condition that must hold when the action resolves, else the entry does nothing to that target. */
   gate?: ResultBlockGateAuthored
   /** The damage types that switch the entry off for a target that took any since its last turn began. */
   suppressedByDamageTypeIds?: string[]
   /** Set on a hit-point tier's entries: the tier resolves only while the target's hit points are at most this. */
   hitPointTier?: { atMost: number }
+  /** Set on a failed-by row's entries: the row resolves only when the save failed by this much or more. */
+  failedByTier?: { failedBy: number }
   restrictions?: FacetAuthored
   usage?: PathUsage
   /**
@@ -494,6 +494,7 @@ type ResultEntryMeta = {
   label?: string
   description?: string
   hitPointTier?: { atMost: number }
+  failedByTier?: { failedBy: number }
   initiatorCheckInfluence?: string
   requiresOptionalRule?: { definitionId: string }
   rollTable?: {
@@ -553,14 +554,12 @@ function compileResultBlock(
         ...(resultBlock.lifecycle
           ? { lifecycle: compileLifecycle(effect, resultBlock.lifecycle, siblings) }
           : {}),
-        ...(resultBlock.failureMarginRider
-          ? { failureMarginRider: resultBlock.failureMarginRider }
-          : {}),
         ...(resultBlock.gate ? { gate: resultBlock.gate } : {}),
         ...(resultBlock.suppressedByDamageTypeIds
           ? { suppressedByDamageTypeIds: resultBlock.suppressedByDamageTypeIds }
           : {}),
         ...(meta.hitPointTier ? { hitPointTier: meta.hitPointTier } : {}),
+        ...(meta.failedByTier ? { failedByTier: meta.failedByTier } : {}),
         ...(meta.requiresOptionalRule ? { requiresOptionalRule: meta.requiresOptionalRule } : {}),
         ...(path.restrictions ? { restrictions: path.restrictions } : {}),
         ...(path.usage ? { usage: path.usage } : {}),
@@ -617,6 +616,7 @@ export type PathResultSelection<TOutcome extends OutcomeAuthored = OutcomeAuthor
   | { kind: 'FIXED' }
   | { kind: 'CHOICE'; option: PathChoiceOptionAuthored<TOutcome> }
   | { kind: 'HIT_POINT_TIERS'; tier: PathHitPointTierRowAuthored<TOutcome> }
+  | { kind: 'FAILED_BY_TIERS'; tier: PathFailedByTierRowAuthored<TOutcome> }
   | {
       kind: 'ROLL_TABLE'
       row: PathRollTableRowAuthored<TOutcome>
@@ -648,6 +648,11 @@ export function resolvePathResults<
     case 'HIT_POINT_TIERS':
       return path.results.map((tier) => ({
         selection: { kind: 'HIT_POINT_TIERS', tier },
+        resultBlocks: ordered(tier.resultBlocks)
+      }))
+    case 'FAILED_BY_TIERS':
+      return path.results.map((tier) => ({
+        selection: { kind: 'FAILED_BY_TIERS', tier },
         resultBlocks: ordered(tier.resultBlocks)
       }))
     case 'ROLL_TABLE':
@@ -723,6 +728,11 @@ function selectionEntryMeta(selection: PathResultSelection): ResultEntryMeta {
       return {
         entryOrderBase: selection.tier.order * 1000,
         hitPointTier: { atMost: selection.tier.atMost }
+      }
+    case 'FAILED_BY_TIERS':
+      return {
+        entryOrderBase: selection.tier.order * 1000,
+        failedByTier: { failedBy: selection.tier.failedBy }
       }
     case 'ROLL_TABLE': {
       const { row } = selection

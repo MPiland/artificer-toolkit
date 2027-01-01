@@ -278,7 +278,7 @@ async function execute(prepared: Awaited<ReturnType<typeof prepareRuleAction>>) 
   return {
     kinds: execution.applications.map((application) => application.kind),
     activeEffectPlan:
-      encounterActiveEffectPlans(prepared, execution.published, execution.execution.outputs)[0] ??
+      encounterActiveEffectPlans(prepared, execution.published, execution)[0] ??
       null
   }
 }

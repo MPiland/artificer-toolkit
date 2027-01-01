@@ -1603,93 +1603,114 @@ describe('effect schema parsing', () => {
   })
 })
 
-describe('failure margin rider on a direct saving throw (SPELLS-33.T7b)', () => {
-  const rider = {
-    id: '00000000-0000-4000-8000-0000000000f1',
-    failedBy: 5,
-    outcomes: [
-      {
-        id: '00000000-0000-4000-8000-0000000000f2',
+describe('a failed save whose margin picks its result (RULES-9.5)', () => {
+  const id = (suffix: string) => `00000000-0000-4000-8000-0000000000${suffix}`
+  const row = (suffix: string, failedBy: number) => ({
+    id: id(`${suffix}1`),
+    order: failedBy,
+    failedBy,
+    resultBlocks: [
+      singleResultBlock(id(`${suffix}2`), {
+        id: id(`${suffix}3`),
         effectKind: 'CONDITION',
-        conditionId: '00000000-0000-4000-8000-0000000000f3'
-      }
-    ],
-    lifecycle: {}
-  }
-  const effectWith = (pathCode: string, triggerCode = 'SAVING_THROW', margin = rider) => ({
-    id: '00000000-0000-4000-8000-0000000000f4',
+        conditionId: id('f9')
+      })
+    ]
+  })
+  const effectWith = (
+    results: unknown[],
+    { pathCode = 'ON_SAVE_FAIL', triggerCode = 'SAVING_THROW' } = {}
+  ) => ({
+    id: id('f4'),
     order: 1,
     invocation: {
       triggerCode,
       savingThrow: {
-        id: '00000000-0000-4000-8000-0000000000f5',
+        id: id('f5'),
         dcMethod: 'FIXED_DC',
         abilityDefinitionId: '00000000-0000-0000-0011-000200000000',
         baseDc: 11
       },
       activation: { code: 'ACTION', amount: 1 },
-      range: { id: 'rider-range', rangeKind: 'SELF' }
+      range: { id: 'margin-range', rangeKind: 'SELF' }
     },
     paths: [
-      fixedPath(
-        '00000000-0000-4000-8000-0000000000f6',
-        1,
+      {
+        id: id('f6'),
+        order: 1,
         pathCode,
-        singleResultBlock(
-          '00000000-0000-4000-8000-0000000000f7',
-          {
-            id: '00000000-0000-4000-8000-0000000000f8',
-            effectKind: 'CONDITION',
-            conditionId: '00000000-0000-4000-8000-0000000000f9'
-          },
-          { failureMarginRider: margin }
-        )
-      )
+        groupType: 'SEQUENTIAL',
+        originKind: 'SOURCE',
+        selectionKind: 'FAILED_BY_TIERS',
+        results
+      }
     ]
   })
+  const issuesOf = (effect: unknown) => effectDtoSchema.safeParse(effect).error?.issues ?? []
 
-  it('keeps the rider on the failed result of a saving-throw action', () => {
-    const parsed = effectDtoSchema.parse(effectWith('ON_SAVE_FAIL'))
-
-    expect(parsed.paths[0]).toMatchObject({
-      results: [{ order: 1, failureMarginRider: rider }]
-    })
-  })
-
-  it('keeps the condition outcome the rider ends with (D172)', () => {
-    const linked = { ...rider, endsWithOutcomeId: '00000000-0000-4000-8000-0000000000fa' }
-    const parsed = effectDtoSchema.parse(effectWith('ON_SAVE_FAIL', 'SAVING_THROW', linked))
-
-    expect(parsed.paths[0]).toMatchObject({
-      results: [{ order: 1, failureMarginRider: linked }]
+  it('keeps the rows of a saving throw’s failed result', () => {
+    const results = [row('a', 1), row('b', 5)]
+    expect(effectDtoSchema.parse(effectWith(results)).paths[0]).toMatchObject({
+      selectionKind: 'FAILED_BY_TIERS',
+      results
     })
   })
 
   it.each([
-    ['a successful save', effectWith('ON_SAVE_SUCCESS')],
-    ['an action that is not a saving throw', effectWith('ON_SAVE_FAIL', 'ACTIVATED')]
-  ])('refuses the rider on %s', (_label, effect) => {
-    expect(effectDtoSchema.safeParse(effect).success).toBe(false)
+    ['a successful save', { pathCode: 'ON_SAVE_SUCCESS' }],
+    ['an action that is not a saving throw', { triggerCode: 'ACTIVATED' }]
+  ])('refuses rows on %s', (_label, options) => {
+    expect(issuesOf(effectWith([row('a', 1)], options)).map(({ message }) => message)).toContain(
+      'Only the On Save Failure path of a saving throw can pick its result by Failed By.'
+    )
   })
 
-  it('refuses a second rider among the blocks of one result (ADR 0043)', () => {
-    const effect = effectWith('ON_SAVE_FAIL')
-    const [block] = effect.paths[0].results
-    const twice = {
-      ...effect,
+  it('requires a row every failed save reaches', () => {
+    expect(issuesOf(effectWith([row('b', 5)])).map(({ message }) => message)).toEqual([
+      'Add a row that is failed by 1 or more, so every failed save has a result.'
+    ])
+  })
+
+  it('refuses two rows for the same margin', () => {
+    expect(
+      issuesOf(effectWith([row('a', 1), row('b', 5), row('c', 5)])).map(({ message }) => message)
+    ).toEqual(['Two rows are failed by 5 or more. Give each row its own number.'])
+  })
+
+  it.each([0, 31, 2.5])('refuses a row that is failed by %d', (failedBy) => {
+    expect(effectDtoSchema.safeParse(effectWith([row('a', 1), row('b', failedBy)])).success).toBe(
+      false
+    )
+  })
+
+  it('refuses the failure margin rider on a result block, which only a follow-up save carries', () => {
+    const [path] = effectWith([]).paths
+    const withRider = {
+      ...effectWith([]),
       paths: [
-        {
-          ...effect.paths[0],
-          results: [block, { ...block, id: '00000000-0000-4000-8000-0000000000fb', order: 2 }]
-        }
+        fixedPath(
+          path!.id,
+          1,
+          'ON_SAVE_FAIL',
+          singleResultBlock(
+            id('a2'),
+            { id: id('a3'), effectKind: 'CONDITION', conditionId: id('f9') },
+            {
+              failureMarginRider: {
+                id: id('b1'),
+                failedBy: 5,
+                outcomes: [{ id: id('b3'), effectKind: 'CONDITION', conditionId: id('f9') }],
+                lifecycle: {}
+              }
+            }
+          )
+        )
       ]
     }
-    expect(effectDtoSchema.safeParse(twice).error?.issues).toMatchObject([
-      {
-        path: ['paths', 0],
-        message: 'Only one result block of a result can carry a failure margin rider.'
-      }
-    ])
+    const parsed = effectDtoSchema.safeParse(withRider)
+    expect(parsed.success && 'failureMarginRider' in (parsed.data.paths[0]!.results[0] ?? {})).toBe(
+      false
+    )
   })
 })
 

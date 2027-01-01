@@ -1,6 +1,5 @@
 import type { CheckChoiceAuthored, HeldEscapeDcAuthored } from './check.js'
 import type { ActivationAuthored } from './effect.js'
-import type { FailureMarginRiderAuthored } from './followUpSave.js'
 import type {
   DurationAuthored,
   FacetAuthored,
@@ -207,8 +206,6 @@ export type ResultBlockAuthored<TOutcome extends OutcomeAuthored = OutcomeAuthor
   maintenanceDefinitionId?: string
   duration?: DurationAuthored
   lifecycle?: PathLifecycleAuthored
-  /** Only a direct saving throw's failed result block (ON_SAVE_FAIL) carries one. */
-  failureMarginRider?: FailureMarginRiderAuthored
   gate?: ResultBlockGateAuthored
   /**
    * Damage types that switch the block off for a creature that took any of them since its last
@@ -234,6 +231,13 @@ export type PathChoiceOptionAuthored<TOutcome extends OutcomeAuthored = OutcomeA
 export type PathHitPointTierRowAuthored<TOutcome extends OutcomeAuthored = OutcomeAuthored> =
   PathEntryBase & {
     atMost: number // int >= 1
+    resultBlocks: ResultBlockAuthored<TOutcome>[]
+  }
+
+/** One row of a failed save read by its margin: its blocks resolve when the save failed by `failedBy` or more. */
+export type PathFailedByTierRowAuthored<TOutcome extends OutcomeAuthored = OutcomeAuthored> =
+  PathEntryBase & {
+    failedBy: number // int 1-30
     resultBlocks: ResultBlockAuthored<TOutcome>[]
   }
 
@@ -316,5 +320,13 @@ export type EffectPathAuthored<
          */
         selectionKind: 'HIT_POINT_TIERS'
         results: PathHitPointTierRowAuthored<TOutcome>[]
+      }
+    | {
+        /**
+         * Only a saving throw's ON_SAVE_FAIL path. Exactly one row applies, never several: the one with
+         * the highest `failedBy` the save missed its DC by. The row at 1 is every other failure.
+         */
+        selectionKind: 'FAILED_BY_TIERS'
+        results: PathFailedByTierRowAuthored<TOutcome>[]
       }
   )

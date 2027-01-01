@@ -16,6 +16,7 @@ import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/casting
 import type { CastingTimeAuthored } from '@artificer-toolkit/shared/authored'
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
 import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
+import { v5 as uuidv5 } from 'uuid'
 import * as z from 'zod/mini'
 
 /** The key each entry-list selection kind used before every kind kept its entries in `results`. */
@@ -116,6 +117,110 @@ function mergeRepeatedPaths(value: JsonValue): JsonValue {
   return isRecord(result.invocation) && Array.isArray(result.paths) && result.paths.every(isRecord)
     ? { ...result, paths: mergedPaths(result.paths) }
     : result
+}
+
+const FAILED_BY_ROW_NAMESPACE = '5f0c6a7e-3b1d-5d52-9a53-0d6f0b7f2f41'
+
+/** `value` with every id it declares replaced, and every mention of one following it. */
+function withFreshIds<T extends JsonValue>(value: T, freshId: (id: string) => string): T {
+  const fresh = new Map<JsonValue, string>()
+  const declare = (child: JsonValue): void => {
+    if (Array.isArray(child)) child.forEach(declare)
+    else if (isRecord(child)) {
+      if (typeof child.id === 'string') fresh.set(child.id, freshId(child.id))
+      Object.values(child).forEach(declare)
+    }
+  }
+  const renamed = (child: JsonValue): JsonValue => {
+    if (Array.isArray(child)) return child.map(renamed)
+    if (!isRecord(child)) return fresh.get(child) ?? child
+    return Object.fromEntries(Object.entries(child).map(([key, entry]) => [key, renamed(entry)]))
+  }
+  declare(value)
+  return renamed(value) as T
+}
+
+/** The blocks of the row a failure margin rider becomes: what the failure did, and the rider's conditions. */
+function marginRowBlocks(
+  blocks: { [key: string]: JsonValue }[],
+  carrier: number,
+  rider: { [key: string]: JsonValue },
+  freshId: (id: string) => string
+): JsonValue[] {
+  const restated = withFreshIds(blocks, freshId)
+  const block = restated[carrier]!
+  const outcomes = listOf(rider.outcomes)
+  const endTriggers = isRecord(rider.lifecycle) ? listOf(rider.lifecycle.endTriggers) : []
+  const held = listOf(block.outcomes)
+  // Conditions that share the failure's duration and nothing else are one result with its own.
+  if (
+    endTriggers.length === 0 &&
+    held.every((outcome) => isRecord(outcome) && outcome.effectKind === 'CONDITION')
+  )
+    return restated.map((other) =>
+      other === block
+        ? { ...block, resultKind: 'SEQUENCE', outcomes: [...held, ...outcomes] }
+        : other
+    )
+  const duration = blocks[carrier]!.duration
+  const turnAnchor = isRecord(block.lifecycle) ? block.lifecycle.turnAnchor : undefined
+  return [
+    ...restated,
+    {
+      id: freshId('rider-block'),
+      order: Math.max(...restated.map((other) => Number(other.order) || 0)) + 1,
+      resultKind: outcomes.length > 1 ? 'SEQUENCE' : 'SINGLE',
+      ...(duration !== undefined && {
+        duration: withFreshIds(duration, (id) => freshId(`rider-duration:${id}`))
+      }),
+      ...((turnAnchor !== undefined || endTriggers.length > 0) && {
+        lifecycle: {
+          ...(turnAnchor !== undefined && { turnAnchor }),
+          ...(endTriggers.length > 0 && { endTriggers })
+        }
+      }),
+      outcomes
+    }
+  ]
+}
+
+/**
+ * `value` with every failed save that carried a failure margin rider picking its result by Failed By
+ * (RULES-9.5): a row every failure reaches, holding what the failure did, and a row at the rider's
+ * margin that restates it with the rider's conditions. A follow-up save keeps its rider.
+ */
+function withFailedByRows(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withFailedByRows)
+  if (!isRecord(value)) return value
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withFailedByRows(child)])
+  )
+  if (result.selectionKind !== 'FIXED' || !Array.isArray(result.results)) return result
+  const blocks = result.results.filter(isRecord)
+  const carrier = blocks.findIndex((block) => isRecord(block.failureMarginRider))
+  const rider = blocks[carrier]?.failureMarginRider
+  if (!isRecord(rider) || blocks.length !== result.results.length) return result
+  const base = blocks.map((block) =>
+    Object.fromEntries(Object.entries(block).filter(([key]) => key !== 'failureMarginRider'))
+  )
+  const freshId = (id: string) =>
+    uuidv5(`${String(result.id)}:${String(rider.id)}:${id}`, FAILED_BY_ROW_NAMESPACE)
+  const marginRow = {
+    id: rider.id ?? freshId('margin-row'),
+    ...(rider.failedBy !== undefined && { failedBy: rider.failedBy }),
+    resultBlocks: marginRowBlocks(base, carrier, rider, freshId)
+  }
+  return {
+    ...result,
+    selectionKind: 'FAILED_BY_TIERS',
+    results:
+      rider.failedBy === 1
+        ? [{ ...marginRow, order: 1 }]
+        : [
+            { id: freshId('base-row'), order: 1, failedBy: 1, resultBlocks: base },
+            { ...marginRow, order: 2 }
+          ]
+  }
 }
 
 /** The casting time a spell states for the activation its casting effect was stored with. */
@@ -642,7 +747,9 @@ export function convertPrintedStatBlock(statBlock: JsonValue, text: DefenseText)
 /** The shape every store's paths, casting times, turn resets and defenses take. */
 function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
   return withDefenseModifiers(
-    withStatedFeatureRules(withStatedCastingTimes(mergeRepeatedPaths(converted(value, false)))),
+    withStatedFeatureRules(
+      withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+    ),
     text
   )
 }
@@ -657,6 +764,8 @@ function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
  * they become the first of them, holding every block in the order the paths held them, and a repeat
  * offer that named a removed path names the kept one. A draft path with no id, selection kind or
  * results is not compared, so its effect is left as it is.
+ *
+ * A failed save's failure margin rider then becomes Failed By rows (see `withFailedByRows`).
  *
  * A casting time stored in rounds is stated as the book prints it (ADR 0044, see
  * `statedCastingTime`): the record that holds it, a spell document or its compiled projection, also

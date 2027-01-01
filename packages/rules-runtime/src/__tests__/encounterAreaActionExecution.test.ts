@@ -680,6 +680,68 @@ describe('an area action executed as one occurrence', () => {
     })
   })
 
+  it('gives each creature the failed-by row its own save reached, on the area’s one damage roll (RULES-9.5)', async () => {
+    const cloud = acidCloud({ half: true })
+    const [effect] = cloud.effects ?? []
+    const rows = [
+      { failedBy: 1, diceConfig: '2d6' },
+      { failedBy: 5, diceConfig: '4d6' }
+    ].map(({ failedBy, diceConfig }, index) => ({
+      id: `00000000-0000-4000-8000-0000000f02${index}0`,
+      order: index + 1,
+      failedBy,
+      resultBlocks: [
+        {
+          id: `00000000-0000-4000-8000-0000000f02${index}1`,
+          order: 1,
+          resultKind: 'SINGLE' as const,
+          outcomes: [
+            {
+              id: `00000000-0000-4000-8000-0000000f02${index}2`,
+              effectKind: EFFECT_KIND.DAMAGE,
+              damageTypeId: ACID,
+              scalingKind: 'NONE' as const,
+              valueKind: 'DICE' as const,
+              diceConfig
+            }
+          ]
+        }
+      ]
+    }))
+    const feature: CreatureFeature = {
+      ...cloud,
+      effects: [
+        {
+          ...effect!,
+          paths: effect!.paths.map((path) =>
+            path.pathCode === PATH_CODE.ON_SAVE_FAIL
+              ? {
+                  id: path.id,
+                  order: path.order,
+                  pathCode: path.pathCode,
+                  groupType: PATH_GROUP_TYPE.SEQUENTIAL,
+                  originKind: 'SOURCE' as const,
+                  selectionKind: 'FAILED_BY_TIERS' as const,
+                  results: rows
+                }
+              : path
+          )
+        }
+      ]
+    }
+    const { caster, ally, foe, wardedFoe } = areaActors(feature, FIRE)
+    const source = await areaSource(caster, [ally, foe, wardedFoe])
+    // DEX 2 against DC 13: a natural 7 fails by 4, a 6 by 5, and an 11 succeeds.
+    const naturals = { [ALLY_ID]: 7, [FOE_ID]: 6, [WARDED_FOE_ID]: 11 }
+    const tests = await answerSaves(source, naturals, [ALLY_ID, FOE_ID, WARDED_FOE_ID])
+    const dice = scriptedRandom([2, 3, 4, 5])
+    const settled = await settleEncounterAreaAction({ ...source, tests, random: dice.random })
+    expect(dice.remaining()).toBe(0)
+    expect(applied(settled, ALLY_ID)).toEqual([3 + 4])
+    expect(applied(settled, FOE_ID)).toEqual([3 + 4 + 5 + 6])
+    expect(applied(settled, WARDED_FOE_ID)).toEqual([3])
+  })
+
   it('leaves a save-for-half holder of another save ability its whole damage', async () => {
     const constitutionWard: CreatureFeature = {
       id: '00000000-0000-4000-8000-0000000f0e03',

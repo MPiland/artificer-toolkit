@@ -1,7 +1,7 @@
 import { DND5E_MANUAL_ADJUDICATION_PROPOSAL_OPERATION_KEY } from '@artificer-toolkit/schema/systems/dnd5e/schemaExtension'
 import { describe, expect, it } from 'vitest'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
-import { compileSpellEffect } from '@artificer-toolkit/shared/compilers'
+import { compileSpellEffect, resolvePathResults } from '@artificer-toolkit/shared/compilers'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { prepareNativeActionEffectsPlan } from '../encounterActionEffects.js'
@@ -75,10 +75,10 @@ function creatureAction(creatureLabel: string, featureLabel: string, effectIndex
   return { effect, capability, plan, plans: activeEffectPlans(capability, plan) }
 }
 
-/** The result block whose follow-up save repeats, which the repeat-save effect holds. */
+/** The first result block whose follow-up save repeats, which its repeat-save effect holds. */
 function repeatBlockId(effect: Pick<EffectAuthored, 'paths'>) {
   const block = effect.paths
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results : []))
+    .flatMap((path) => resolvePathResults(path).flatMap(({ resultBlocks }) => resultBlocks))
     .find(({ outcomes }) => outcomes.some(({ effectKind }) => effectKind === 'FOLLOW_UP_SAVE'))
   if (!block) throw new Error('The Effect has no repeated save.')
   return block.id

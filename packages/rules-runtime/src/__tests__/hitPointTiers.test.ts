@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
 
 import {
-  hitPointTierCeilings,
   hitPointTierFloor,
   NO_HIT_POINT_FLOOR,
   selectHitPointTier,
-  selectHitPointTierPlans,
   withinHitPointBand
 } from '../hitPointTiers.js'
+import { resultTiersOf, selectResultTierPlans } from '../resultTiers.js'
 
-const ceilings = hitPointTierCeilings([
+const { hitPointTiers: ceilings = [] } = resultTiersOf([
   { hitPointTier: { atMost: 40 } },
   { hitPointTier: { atMost: 20 } },
   {},
@@ -21,7 +20,7 @@ const ceilings = hitPointTierCeilings([
 describe('hit point tiers', () => {
   it('lists each authored ceiling once, lowest first', () => {
     expect(ceilings).toEqual([20, 30, 40, 50])
-    expect(hitPointTierCeilings([{}])).toEqual([])
+    expect(resultTiersOf([{}])).toEqual({})
   })
 
   it('holds for a target above the floor and at or under the ceiling', () => {
@@ -60,9 +59,9 @@ describe('hit point tiers', () => {
       { id: 'wide', hitPointTier: { atMost: 50 } },
       { id: 'narrow', hitPointTier: { atMost: 20 } }
     ]
-    expect(selectHitPointTierPlans([20, 50], plans, 20).map(({ id }) => id)).toEqual(['narrow'])
-    expect(selectHitPointTierPlans([20, 50], plans, 21).map(({ id }) => id)).toEqual(['wide'])
-    expect(selectHitPointTierPlans([20, 50], plans, 51)).toEqual([])
+    expect(selectResultTierPlans({ hitPointTiers: [20, 50] }, plans, { currentHitPoints: 20 }).map(({ id }) => id)).toEqual(['narrow'])
+    expect(selectResultTierPlans({ hitPointTiers: [20, 50] }, plans, { currentHitPoints: 21 }).map(({ id }) => id)).toEqual(['wide'])
+    expect(selectResultTierPlans({ hitPointTiers: [20, 50] }, plans, { currentHitPoints: 51 })).toEqual([])
   })
 
   it('keeps every plan of the chosen tier and every plan that names no tier', () => {
@@ -72,17 +71,17 @@ describe('hit point tiers', () => {
       { id: 'also narrow', hitPointTier: { atMost: 20 } },
       { id: 'untiered' }
     ]
-    expect(selectHitPointTierPlans([20, 50], plans, 20).map(({ id }) => id)).toEqual([
+    expect(selectResultTierPlans({ hitPointTiers: [20, 50] }, plans, { currentHitPoints: 20 }).map(({ id }) => id)).toEqual([
       'narrow',
       'also narrow',
       'untiered'
     ])
-    expect(selectHitPointTierPlans([20, 50], plans, 51).map(({ id }) => id)).toEqual(['untiered'])
+    expect(selectResultTierPlans({ hitPointTiers: [20, 50] }, plans, { currentHitPoints: 51 }).map(({ id }) => id)).toEqual(['untiered'])
   })
 
   it('gives a tier with no plan its band, so its targets get no plan', () => {
     const plans = [{ id: 'wide', hitPointTier: { atMost: 50 } }]
-    expect(selectHitPointTierPlans([20, 50], plans, 20)).toEqual([])
-    expect(selectHitPointTierPlans([20, 50], plans, 21).map(({ id }) => id)).toEqual(['wide'])
+    expect(selectResultTierPlans({ hitPointTiers: [20, 50] }, plans, { currentHitPoints: 20 })).toEqual([])
+    expect(selectResultTierPlans({ hitPointTiers: [20, 50] }, plans, { currentHitPoints: 21 }).map(({ id }) => id)).toEqual(['wide'])
   })
 })

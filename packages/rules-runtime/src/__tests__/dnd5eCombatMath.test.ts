@@ -1642,6 +1642,27 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
     expect(damage('sleepy-bolt').damage).toEqual(['ON_SAVE_FAIL 3d6'])
   })
 
+  it('a bonus adds once to each row of a failed save read by its margin, since one row applies (RULES-9.5)', () => {
+    const coldSnap = spellEffect(
+      'cold-snap',
+      { level: 1, magicSchoolId: 'evocation', triggerCode: 'SAVING_THROW' },
+      [
+        { ...damageOutcome('ON_SAVE_FAIL', 'cold', '2d6'), failedBy: 1 },
+        { ...damageOutcome('ON_SAVE_FAIL', 'cold', '4d6'), failedBy: 5 },
+        { ...damageOutcome('ON_SAVE_FAIL', 'fire', '1d6'), failedBy: 5 }
+      ]
+    )
+    const damage = spellDamage(
+      [coldSnap],
+      [spellDamageBonus('empowered-evocation', 4, evocationOnly)]
+    )
+    expect(damage('cold-snap').damage).toEqual([
+      'ON_SAVE_FAIL 2d6 + 4',
+      'ON_SAVE_FAIL 4d6 + 4',
+      'ON_SAVE_FAIL 1d6'
+    ])
+  })
+
   it('a typed bonus (Elemental Affinity) adds once to the first roll of its type on each path', () => {
     const flameArrow = spellEffect(
       'flame-arrow',

@@ -11,6 +11,7 @@ import type {
   NonManifestOutcomeAuthored,
   OutcomeAuthored,
   PathChoiceOptionAuthored,
+  PathFailedByTierRowAuthored,
   PathHitPointTierRowAuthored,
   PathRollTableRowAuthored,
   ResultBlockAuthored,
@@ -26,6 +27,7 @@ import {
   PATH_ORIGIN_KIND_OPTIONS,
   PATH_RESULT_KIND_OPTIONS,
   PATH_SELECTION_KIND_OPTIONS,
+  FAILED_SAVE_SELECTION_KIND_OPTIONS,
   PATH_USAGE_OPTIONS,
   PATH_CODE_OPTIONS,
   PATH_GROUP_TYPE_OPTIONS,
@@ -161,6 +163,7 @@ const manifestComponentRegion = buildNodeMap<ManifestComponentRegionNode>()
 const manifestProximityRule = buildNodeMap<ManifestProximityRuleNode>()
 const resultBlock = buildNodeMap<ResultBlockAuthored>()
 const nonManifestResultBlock = buildNodeMap<ResultBlockAuthored<NonManifestOutcomeAuthored>>()
+const failedByTierRow = buildNodeMap<PathFailedByTierRowAuthored>()
 const hitPointTierRow = buildNodeMap<PathHitPointTierRowAuthored>()
 const nonManifestHitPointTierRow =
   buildNodeMap<PathHitPointTierRowAuthored<NonManifestOutcomeAuthored>>()
@@ -1796,15 +1799,6 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
         groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
       )
       .set(
-        'failureMarginRider',
-        groupObject(
-          ['failureMarginRider'],
-          'Failure Margin Rider',
-          () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-          { presentation: 'inline' }
-        )
-      )
-      .set(
         'gate',
         groupObject(['gate'], 'Gate', () => RESULT_BLOCK_GATE_NODE_MAP, {
           presentation: 'inline'
@@ -1847,15 +1841,6 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
       .set(
         'lifecycle',
         groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
-      )
-      .set(
-        'failureMarginRider',
-        groupObject(
-          ['failureMarginRider'],
-          'Failure Margin Rider',
-          () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-          { presentation: 'inline' }
-        )
       )
       .set(
         'gate',
@@ -1918,6 +1903,32 @@ const NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<
       })
     )
 })
+
+const FAILED_BY_TIER_ROW_NODE_MAP: NodeMap<PathFailedByTierRowAuthored> = failedByTierRow.define(
+  'failedByTierRow',
+  ({ map, nodes }) => {
+    const { text, number, groupArray } = nodes
+
+    map
+      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
+      .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
+      .set(
+        'failedBy',
+        number(['failedBy'], 'Failed By (Or More)', {
+          description:
+            'How far the save fell short of its DC. A roll of 10 against DC 15 failed by 5.',
+          constraints: { minimum: 1, maximum: 30 },
+          requiredIf: true
+        })
+      )
+      .set(
+        'resultBlocks',
+        groupArray(['resultBlocks'], 'Result', () => RESULT_BLOCK_NODE_MAP, {
+          ...RESULT_BLOCK_LIST_GROUP
+        })
+      )
+  }
+)
 
 const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.define(
   'choiceOption',
@@ -2176,7 +2187,16 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
         selectSingle(
           ['selectionKind'],
           'Selection Model',
-          inlineOptions(PATH_SELECTION_KIND_OPTIONS),
+          {
+            kind: 'INLINE_GROUPS',
+            optionGroups: [
+              { showIf: { kind: 'AND', expressions: [] }, options: PATH_SELECTION_KIND_OPTIONS },
+              {
+                showIf: local.field(['pathCode']).eq('ON_SAVE_FAIL'),
+                options: FAILED_SAVE_SELECTION_KIND_OPTIONS
+              }
+            ]
+          },
           {
             requiredIf: true
           }
@@ -2258,6 +2278,16 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
           presentation: 'table',
           requiredIf: true,
           showIf: local.field(['selectionKind']).eq('HIT_POINT_TIERS')
+        })
+      )
+      .set(
+        'failedByTierRows',
+        groupArray(['results'], 'Failed Save Results', () => FAILED_BY_TIER_ROW_NODE_MAP, {
+          description:
+            'Only the highest row the save failed by applies. Start with a row for 1 or more, and repeat in a higher row anything it should still do.',
+          presentation: 'table',
+          requiredIf: true,
+          showIf: local.field(['selectionKind']).eq('FAILED_BY_TIERS')
         })
       )
   },

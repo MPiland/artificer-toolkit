@@ -359,6 +359,7 @@ export function normalizeCharacterActionMechanicFacts(
         kind: 'DAMAGE',
         outcomeId: outcome.id,
         pathCode: entry.pathCode,
+        ...(entry.failedByTier && { failedBy: entry.failedByTier.failedBy }),
         label: nullableLabel(entry.label),
         damageTypeId: outcome.damageTypeId,
         valueKind: outcome.valueKind,

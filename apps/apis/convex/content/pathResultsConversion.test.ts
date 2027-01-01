@@ -7,6 +7,7 @@ import {
 } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { describe, expect, it } from 'vitest'
 
+import { effectDtoSchema } from '@artificer-toolkit/schema/effects/effect'
 import { featureDtoSchema } from '@artificer-toolkit/schema/features/feature'
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
@@ -17,7 +18,7 @@ import {
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
-import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { SRD_CONDITION_TYPES, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import formerPathShapes from '../../tests/fixtures/formerPathShapes.json'
 import {
@@ -290,6 +291,140 @@ describe('the stored path conversion', () => {
         options: [{ id: 'o', resultBlock: { id: 'c' } }]
       })
     ).toThrow('holds `results` twice')
+  })
+})
+
+describe('failure margin riders as Failed By rows (RULES-9.5)', () => {
+  const uuid = (suffix: string) => `00000000-0000-4000-8000-0000000950${suffix}`
+  const mummy = srdBaselineContent.subjects.creatures.find(({ label }) => label === 'Mummy')!
+  const glare = mummy.features
+    .flatMap(({ effects = [] }) => effects)
+    .find((effect) => effect.paths.some(({ selectionKind }) => selectionKind === 'FAILED_BY_TIERS'))!
+  const [failure] = glare.paths
+  if (failure?.selectionKind !== 'FAILED_BY_TIERS') throw new Error('Expected the glare’s rows.')
+  const [base, margin] = failure.results
+  const [frightens] = base!.resultBlocks
+  const paralyzed = margin!.resultBlocks[0].outcomes.at(-1)!
+  const FRIGHTENED_ID = SRD_CONDITION_TYPES.find(({ code }) => code === 'FRIGHTENED')?.id
+
+  /** The glare as it was stored with a rider: one block, and the margin's condition beside it. */
+  const riderPath = (rider: { [key: string]: unknown } = {}) =>
+    jsonValueSchema.parse(
+      JSON.parse(
+        JSON.stringify({
+          ...failure,
+          selectionKind: 'FIXED',
+          results: [
+            {
+              ...frightens,
+              failureMarginRider: {
+                id: margin!.id,
+                failedBy: 5,
+                outcomes: [paralyzed],
+                lifecycle: {},
+                ...rider
+              }
+            }
+          ]
+        })
+      )
+    )
+  const withPath = (path: JsonValue) => ({ ...glare, paths: [path, ...glare.paths.slice(1)] })
+  const rowsOf = (path: JsonValue) => {
+    const effect = convertPathResults(jsonValueSchema.parse(withPath(path))) as unknown as
+      EffectAuthored
+    const [converted] = effect.paths
+    if (converted?.selectionKind !== 'FAILED_BY_TIERS') throw new Error('Expected rows.')
+    return { effect, rows: converted.results }
+  }
+  /** A value without the ids a conversion derives and the SRD record chose. */
+  const withoutIds = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(withoutIds)
+      : typeof value === 'object' && value !== null
+        ? Object.fromEntries(
+            Object.entries(value)
+              .filter(([key]) => key !== 'id')
+              .map(([key, child]) => [key, withoutIds(child)])
+          )
+        : value
+  const idsIn = (value: unknown): string[] =>
+    typeof value !== 'object' || value === null
+      ? []
+      : [
+          ...('id' in value && typeof value.id === 'string' ? [value.id] : []),
+          ...Object.values(value).flatMap(idsIn)
+        ]
+
+  it('gives the Mummy’s Dreadful Glare the rows its SRD record now has', () => {
+    const { effect, rows } = rowsOf(riderPath())
+    expect(withoutIds(rows)).toEqual(withoutIds(failure.results))
+    expect(effectDtoSchema.parse(effect)).toEqual(effect)
+    expect(new Set(idsIn(effect)).size).toBe(idsIn(effect).length)
+    const stored = jsonValueSchema.parse(effect)
+    expect(convertPathResults(stored)).toEqual(stored)
+  })
+
+  it('keeps conditions that end on their own triggers in their own block', () => {
+    const endTriggers = [{ kind: 'TARGET_TAKES_DAMAGE' }]
+    const { rows } = rowsOf(riderPath({ lifecycle: { endTriggers } }))
+    expect(rows[1]?.resultBlocks).toMatchObject([
+      { order: 1, outcomes: [{ conditionId: FRIGHTENED_ID }] },
+      {
+        order: 2,
+        duration: { durationKind: 'ROUND', amount: 1 },
+        lifecycle: { ...frightens.lifecycle, endTriggers },
+        outcomes: [{ id: paralyzed.id }]
+      }
+    ])
+  })
+
+  it('states a rider every failure reached as the one row', () => {
+    const { rows } = rowsOf(riderPath({ failedBy: 1 }))
+    expect(rows.map(({ failedBy }) => failedBy)).toEqual([1])
+    expect(rows[0]?.resultBlocks[0].outcomes).toHaveLength(2)
+  })
+
+  it('restates a mention of an id inside the block with the id it became', () => {
+    const path = {
+      id: uuid('01'),
+      selectionKind: 'FIXED',
+      results: [
+        {
+          id: uuid('02'),
+          order: 1,
+          gate: { kind: 'REDUCED_TO_ZERO_BY', damageOutcomeId: uuid('03') },
+          outcomes: [{ id: uuid('03'), effectKind: 'DAMAGE' }],
+          failureMarginRider: { id: uuid('04'), failedBy: 5, outcomes: [], lifecycle: {} }
+        }
+      ]
+    }
+    const converted = convertPathResults(path) as unknown as {
+      results: { resultBlocks: { gate: { damageOutcomeId: string }; outcomes: { id: string }[] }[] }[]
+    }
+    const [first, second] = converted.results.map(({ resultBlocks }) => resultBlocks[0]!)
+    expect(first?.gate.damageOutcomeId).toBe(uuid('03'))
+    expect(second?.outcomes[0]?.id).not.toBe(uuid('03'))
+    expect(second?.gate.damageOutcomeId).toBe(second?.outcomes[0]?.id)
+  })
+
+  it('leaves the rider of a follow-up save, and converts an unfinished draft as far as it goes', () => {
+    const save = {
+      effectKind: 'FOLLOW_UP_SAVE',
+      onFailure: { failureMarginRider: { id: uuid('11'), failedBy: 5 } },
+      failureMarginRider: { id: uuid('12'), failedBy: 5 }
+    }
+    const held = { selectionKind: 'FIXED', results: [{ id: uuid('13'), order: 1, outcomes: [save] }] }
+    expect(convertPathResults(held)).toEqual(held)
+    expect(
+      convertPathResults({
+        selectionKind: 'FIXED',
+        results: [{ id: uuid('14'), order: 1, outcomes: [], failureMarginRider: {} }]
+      })
+    ).toMatchObject({
+      selectionKind: 'FAILED_BY_TIERS',
+      results: [{ failedBy: 1, order: 1 }, { order: 2 }]
+    })
   })
 })
 

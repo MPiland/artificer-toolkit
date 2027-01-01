@@ -104,6 +104,8 @@ export interface CharacterRuleActionActiveEffectPlan {
   endsWithHeldEffectId?: string
   /** Set on a plan of a hit-point-tiered action: it holds only for a target at most this many hit points. */
   hitPointTier?: { atMost: number }
+  /** Set on a plan of a failed save's row: it holds only when the save failed by this much or more. */
+  failedByTier?: { failedBy: number }
   /** Set on a plan of a roll-table row: it holds only when the table's roll lands in these faces. */
   rollTableRow?: { min: number; max: number }
   /**

@@ -543,7 +543,7 @@ describe('a roll table on a Character’s hit, from core options (RULES-7)', () 
           target: { id: SMITE_TARGET_ID }
         } as unknown as Parameters<typeof encounterActiveEffectPlans>[0],
         execution.published,
-        execution.execution.outputs
+        execution
       ).length
     const frightened = await settle(character, lasting.label, [HIT, 0])
     expect(frightened.applications).toMatchObject([
@@ -609,7 +609,7 @@ describe('a roll table on a Character’s hit, from core options (RULES-7)', () 
           target: { id: SMITE_TARGET_ID }
         } as unknown as Parameters<typeof encounterActiveEffectPlans>[0],
         execution.published,
-        execution.execution.outputs
+        execution
       ).length
     const unspent = await settle(paid, 'Longsword', [HIT, 2])
     expect(unspent.applications).toMatchObject([{ kind: 'DAMAGE' }])

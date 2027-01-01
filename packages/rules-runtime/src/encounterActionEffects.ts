@@ -42,7 +42,7 @@ import type { CharacterSheetState } from '@artificer-toolkit/schema/projections/
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { CompiledActionZonePlacement } from '@artificer-toolkit/schema/projections/characterMechanics'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { hitPointTierCeilings, selectHitPointTierPlans } from './hitPointTiers.js'
+import { resultTierList, resultTiersOf, saveFailureMargin, selectResultTierPlans } from './resultTiers.js'
 
 type CharacterActionMovementFacts = CharacterMovementFacts & {
   sheetState: Pick<CharacterSheetState, 'resourceUsage' | 'itemUsage'>
@@ -182,17 +182,20 @@ export function prepareNativeIncomingDamageGrantTriggers(input: {
 /**
  * The active-effect plans an action's capability carries, selected by the definition that ran: every
  * plan the outcome selects makes its own effect (RULES-6.1). An
- * action tiered on hit points carries one plan per tier; the target's current hit points pick it.
+ * action tiered on hit points carries one plan per tier; the target's current hit points pick it. One
+ * tiered on how much its save failed by is picked by the settled save's `d20`.
  * An action whose result is a roll table carries one plan per row that holds an effect; the
  * table's roll, an output of the settled execution, picks it. Read before the execution settles
- * (`outputs` omitted), the roll is not known and every row plan is a candidate. A table that rolls
+ * (`settled` omitted), neither roll is known and every row plan is a candidate. A table that rolls
  * itself again lands in more than one row, so a target can hold the plans of every row it landed in
  * (`rollTableLanded`). An execution that rolled no table (a miss) lands in no row.
  */
 export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActionMovementFacts>(
   prepared: PreparedMechanics<TCharacterFacts>,
   published: CompleteExecution['published'],
-  outputs?: CompleteExecution['execution']['outputs']
+  settled?: Pick<CompleteExecution, 'd20'> & {
+    execution: Pick<CompleteExecution['execution'], 'outputs'>
+  }
 ): readonly CharacterRuleActionActiveEffectPlan[] {
   const plans: readonly CharacterRuleActionActiveEffectPlan[] =
     prepared.source.kind === 'CHARACTER_ACTION'
@@ -201,6 +204,7 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
           action: prepared.source.capability,
           published
         }) ?? [])
+  const outputs = settled?.execution.outputs
   const faces = !outputs
     ? null
     : typeof outputs.rollTableLanded === 'string'
@@ -211,13 +215,29 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
         )
   const tiers =
     prepared.source.kind === 'CHARACTER_ACTION'
-      ? (prepared.source.entry.compilation.hitPointTiers ?? [])
-      : hitPointTierCeilings(prepared.source.capability.compiledEffect.entries)
+      ? prepared.source.entry.compilation
+      : resultTiersOf(prepared.source.capability.compiledEffect.entries)
   const target = prepared.movementTargets.get(prepared.target.id)
-  if (tiers.length > 0 && !target) throw new Error('Encounter action effect target is stale.')
+  const tiered = resultTierList(tiers).length > 0
+  if (tiered && !target) throw new Error('Encounter action effect target is stale.')
   // One filter: a plan tied to a tier or a row is kept when that tier or row is the outcome's, and
   // a plan tied to neither always.
-  return (target ? selectHitPointTierPlans(tiers, plans, target.state.current) : plans).filter(
+  const d20 = settled?.d20
+  const marginKnown = !tiers.failedByTiers || settled !== undefined
+  return (
+    target && tiered && marginKnown
+      ? selectResultTierPlans(tiers, plans, {
+          currentHitPoints: target.state.current,
+          ...(d20 && {
+            saveFailedBy: saveFailureMargin({
+              dc: d20.defenseOrDc,
+              total: d20.total,
+              automatic: Boolean(d20.autoFailConditionIds?.length)
+            })
+          })
+        })
+      : plans
+  ).filter(
     ({ rollTableRow: row }) =>
       !row ||
       !faces ||
@@ -269,13 +289,13 @@ export async function readCampaignClockForEffects<
   TCharacterFacts extends CharacterActionMovementFacts
 >(input: {
   prepared: PreparedMechanics<TCharacterFacts>
-  execution: Pick<CompleteExecution, 'published' | 'execution'>
+  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20'>
   readClockMinute: () => Promise<number | null>
 }): Promise<number | null | undefined> {
   const countsCampaignMinutes = encounterActiveEffectPlans(
     input.prepared,
     input.execution.published,
-    input.execution.execution.outputs
+    input.execution
   ).some((plan) => plan.campaignMinutes !== undefined)
   return countsCampaignMinutes ? input.readClockMinute() : undefined
 }
@@ -295,7 +315,7 @@ export function prepareNativeActionEffectsPlan<
   const plans = encounterActiveEffectPlans(
     input.prepared,
     input.execution.published,
-    input.execution.execution.outputs
+    input.execution
   )
   const [first = null, ...rest] = plans
   const lead = prepareNativeActionEffectsForPlan(input, first)

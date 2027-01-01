@@ -8,6 +8,7 @@ import {
   type RuleInputBinding
 } from '@artificer-toolkit/shared/rules'
 import { CharacterRuleActionUnsupportedCompilationError } from '../../characterRuleActionSystemAdapter.js'
+import { resultTierOf } from '../../resultTiers.js'
 import { DND5E_SYSTEM_ID } from './characterActionCapabilityDiscovery.js'
 import { type BoundedDiceTerm } from '@artificer-toolkit/shared/rolls'
 import {
@@ -404,8 +405,7 @@ function rollTableOf(
       unsupported('D&D roll table row lasts under a maintained effect.')
     if (
       entry.gate ||
-      entry.hitPointTier ||
-      entry.failureMarginRider ||
+      resultTierOf(entry) ||
       entry.rangeOverride ||
       entry.targetingOverride
     )

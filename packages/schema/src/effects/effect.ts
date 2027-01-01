@@ -362,37 +362,40 @@ function checkPathRestrictions(
 }
 
 /**
- * Checks each resolved result of a path, whose blocks apply together (ADR 0043). A failure-margin
- * rider reads the margin of the saving throw the Effect itself makes, so only the fixed
- * ON_SAVE_FAIL result of a saving-throw action carries one (a follow-up save carries its own), and
- * one result has one margin to read, so at most one of its blocks carries it. A reduced-to-0 gate
- * follows damage dealt by the same result.
+ * Checks each resolved result of a path, whose blocks apply together (ADR 0043). Failed-by rows read
+ * the margin of the saving throw the Effect itself makes, so only its ON_SAVE_FAIL path has them (a
+ * follow-up save carries its own rider); a row for a failure by 1 covers every failed save, and no
+ * two rows start at the same margin. A reduced-to-0 gate follows damage dealt by the same result.
  */
 function checkResolvedResults(
   effect: Pick<SpellEffectAuthored, 'invocation' | 'paths'>,
   context: z.core.$RefinementCtx
 ) {
   effect.paths.forEach((path, index) => {
-    const riderAllowed =
-      path.selectionKind === 'FIXED' &&
-      path.pathCode === 'ON_SAVE_FAIL' &&
-      effect.invocation.kind !== invocationKindSchema._zod.def.entries.PASSIVE &&
-      effect.invocation.triggerCode === 'SAVING_THROW'
+    if (path.selectionKind === 'FAILED_BY_TIERS') {
+      const margins = path.results.map(({ failedBy }) => failedBy)
+      if (path.pathCode !== 'ON_SAVE_FAIL' || effect.invocation.triggerCode !== 'SAVING_THROW')
+        context.addIssue({
+          code: 'custom',
+          path: ['paths', index, 'selectionKind'],
+          message: 'Only the On Save Failure path of a saving throw can pick its result by Failed By.'
+        })
+      if (!margins.includes(1))
+        context.addIssue({
+          code: 'custom',
+          path: ['paths', index, 'results'],
+          message: 'Add a row that is failed by 1 or more, so every failed save has a result.'
+        })
+      margins.forEach((failedBy, row) => {
+        if (margins.indexOf(failedBy) < row)
+          context.addIssue({
+            code: 'custom',
+            path: ['paths', index, 'results', row, 'failedBy'],
+            message: `Two rows are failed by ${failedBy} or more. Give each row its own number.`
+          })
+      })
+    }
     for (const { resultBlocks } of resolvePathResults(path)) {
-      const riders = resultBlocks.filter((block) => block.failureMarginRider).length
-      if (riders > 0 && !riderAllowed)
-        context.addIssue({
-          code: 'custom',
-          path: ['paths', index],
-          message:
-            'Only the fixed ON_SAVE_FAIL result of a saving-throw action can carry a failure margin rider.'
-        })
-      if (riders > 1)
-        context.addIssue({
-          code: 'custom',
-          path: ['paths', index],
-          message: 'Only one result block of a result can carry a failure margin rider.'
-        })
       const damageOutcomeIds = new Set(
         resultBlocks.flatMap(({ outcomes }) =>
           outcomes.flatMap((outcome) => (outcome.effectKind === 'DAMAGE' ? [outcome.id] : []))

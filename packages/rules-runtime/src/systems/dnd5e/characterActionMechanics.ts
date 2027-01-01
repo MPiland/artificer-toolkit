@@ -523,8 +523,8 @@ export function resolveDnd5eActionMechanic(
         (equipment?.degradation ?? 0)
   const firstDamageOutcome = outcomes.find((outcome) => outcome.kind === 'DAMAGE')
   /**
-   * A spell's damage modifiers, attack or save alike, each add once to every path's damage: to the
-   * path's first damage roll of a type the modifier applies to (Elemental Affinity's fire bonus
+   * A spell's damage modifiers, attack or save alike, each add once to every path's damage, and once to
+   * each row of a failed save read by its margin: to the first damage roll of a type the modifier applies to (Elemental Affinity's fire bonus
    * on the fire roll), so a half-damage save success halves it with the rest.
    */
   const castSpell = target.spell
@@ -544,6 +544,7 @@ export function resolveDnd5eActionMechanic(
                 (candidateOutcome) =>
                   candidateOutcome.kind === 'DAMAGE' &&
                   candidateOutcome.pathCode === outcome.pathCode &&
+                  candidateOutcome.failedBy === outcome.failedBy &&
                   dnd5eModifierApplies(contribution, {
                     ...target,
                     spell: { ...castSpell, damageTypeId: candidateOutcome.damageTypeId }
