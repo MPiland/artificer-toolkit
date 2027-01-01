@@ -95,10 +95,20 @@ type ScopeResolver = (request: NodeRuntimeResolveRequestDto) => Promise<Resolved
  */
 function createScopeResolver(db: NodeRuntimeReader): ScopeResolver {
   const resolved = new Map<string, Promise<ResolvedRuntimeScope>>()
+  // Every scope under one root asks for the same objects, so a root is walked once for each key.
+  const collected = new Map<unknown, Map<string, ReturnType<typeof collectDocumentObjects>>>()
+  const collect: typeof collectDocumentObjects = (root, key) => {
+    const byKey =
+      collected.get(root) ?? new Map<string, ReturnType<typeof collectDocumentObjects>>()
+    collected.set(root, byKey)
+    const objects = byKey.get(key) ?? collectDocumentObjects(root, key)
+    byKey.set(key, objects)
+    return objects
+  }
   return (request) => {
     const scope = toScope(request)
     const reads = scopeReads(getRuntimeNodeMap(request.mapId)).map((read) => {
-      const value = read(scope)
+      const value = read(scope, collect)
       // Wrapped so an unset value stays distinct from an explicit null.
       return value === undefined ? 0 : [value]
     })
@@ -112,9 +122,12 @@ function createScopeResolver(db: NodeRuntimeReader): ScopeResolver {
   }
 }
 
-const scopeReadsByMap = new WeakMap<RuntimeNodeMap, ((scope: NodeRuntimeScope) => unknown)[]>()
+/** One value a scope's model depends on; collect finds a document's objects for it. */
+type ScopeRead = (scope: NodeRuntimeScope, collect: typeof collectDocumentObjects) => unknown
 
-function scopeReads(nodeMap: RuntimeNodeMap): ((scope: NodeRuntimeScope) => unknown)[] {
+const scopeReadsByMap = new WeakMap<RuntimeNodeMap, ScopeRead[]>()
+
+function scopeReads(nodeMap: RuntimeNodeMap): ScopeRead[] {
   let reads = scopeReadsByMap.get(nodeMap)
   if (!reads) {
     reads = []
@@ -125,11 +138,7 @@ function scopeReads(nodeMap: RuntimeNodeMap): ((scope: NodeRuntimeScope) => unkn
 }
 
 /** Walks a map's definitions for every scope read; a group's child map is its own scope. */
-function collectScopeReads(
-  definition: unknown,
-  reads: ((scope: NodeRuntimeScope) => unknown)[],
-  seen: Set<object>
-): void {
+function collectScopeReads(definition: unknown, reads: ScopeRead[], seen: Set<object>): void {
   if (typeof definition !== 'object' || definition === null || seen.has(definition)) return
   seen.add(definition)
   if (isIdRef(definition)) reads.push((scope) => resolveIdRef(definition, scope))
@@ -138,7 +147,9 @@ function collectScopeReads(
       resolveLocalCollectionOptions(definition as NodeLocalCollectionSource, scope)
     )
   if (isRuntimeRecord(definition) && definition.kind === 'DOCUMENT_OBJECTS')
-    reads.push((scope) => readDocumentObjects(definition as NodeDocumentObjectsSource, scope))
+    reads.push((scope, collect) =>
+      readDocumentObjects(definition as NodeDocumentObjectsSource, scope, collect)
+    )
   for (const [key, child] of Object.entries(definition)) {
     if (key === 'nodes' && isRuntimeRecord(definition) && definition.kind === 'GROUP') continue
     collectScopeReads(child, reads, seen)
@@ -994,11 +1005,15 @@ async function resolveOptions(
 }
 
 /** What the options of a document-objects source depend on: the root's own objects and its parent's id. */
-function readDocumentObjects(source: NodeDocumentObjectsSource, scope: NodeRuntimeScope) {
+function readDocumentObjects(
+  source: NodeDocumentObjectsSource,
+  scope: NodeRuntimeScope,
+  collect: typeof collectDocumentObjects
+) {
   const root = scope.ancestors?.at(-1) ?? scope.values
   const parentId = source.parent ? getValueAtPath(root, source.parent.idPath) : undefined
   return {
-    objects: collectDocumentObjects(root, source.key),
+    objects: collect(root, source.key),
     parentId: typeof parentId === 'string' ? parentId : undefined
   }
 }
@@ -1011,7 +1026,7 @@ async function resolveDocumentObjectOptions(
   source: NodeDocumentObjectsSource,
   scope: NodeRuntimeScope
 ): Promise<NodeRuntimeOptionDto[]> {
-  const { objects, parentId } = readDocumentObjects(source, scope)
+  const { objects, parentId } = readDocumentObjects(source, scope, collectDocumentObjects)
   if (!source.parent || parentId === undefined) return unambiguousDocumentObjects(objects)
 
   const { documentTable } = source.parent
