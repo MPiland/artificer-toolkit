@@ -72,7 +72,7 @@ describe('answersForEncounterActor', () => {
   const table = { ...gm, memberships: [...gm.memberships, playerMember] }
 
   it('leaves a Character and a granted creature to their player, and asks the GM for the rest', () => {
-    const answers = (actor: typeof creature) =>
+    const answers = (actor: Parameters<typeof answersForEncounterActor>[2]) =>
       answersForEncounterActor(table, tabletopCurrentUserId, actor, actors)
     expect(answers(creature)).toBe(true)
     expect(answers(character)).toBe(false)

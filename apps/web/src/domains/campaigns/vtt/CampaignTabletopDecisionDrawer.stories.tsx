@@ -288,7 +288,10 @@ export const FailedSave: Story = {
     await userEvent.keyboard('{Escape}')
     await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
     await userEvent.click(
-      page.getByRole('button', { name: 'Open pending decision: Your Wisdom save failed' })
+      page.getByRole('button', {
+        name: 'Open pending decision',
+        description: 'Your Wisdom save failed'
+      })
     )
     await userEvent.click(await page.findByRole('button', { name: 'Use Old Soldier, 2 left' }))
     await waitFor(() => expect(resolveDecision).toHaveBeenCalledTimes(1))

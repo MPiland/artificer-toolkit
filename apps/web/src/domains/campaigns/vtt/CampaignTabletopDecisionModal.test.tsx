@@ -1,3 +1,4 @@
+import { Drawer } from '@mantine/core'
 import { useState } from 'react'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
@@ -90,7 +91,7 @@ function renderDecision(props: Partial<Props> = {}) {
 }
 
 const dialog = () => screen.findByRole('dialog', { name: 'Pending decision' })
-const badge = () => screen.getByRole('button', { name: /^Open pending decision/ })
+const badge = () => screen.getByRole('button', { name: 'Open pending decision' })
 const expectClosed = () =>
   waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
@@ -138,7 +139,7 @@ describe('the failed-save modal', () => {
     await dialog()
     await leave(user)
     await expectClosed()
-    expect(badge()).toHaveTextContent('Your Wisdom save failed')
+    expect(badge()).toHaveAccessibleDescription('Your Wisdom save failed')
     expect(badge()).toHaveFocus()
 
     // The same decision read again, even after a moment without one, stays aside.
@@ -251,5 +252,33 @@ describe('a modal that opens by itself never interrupts', () => {
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     fireEvent.pointerUp(map)
     expect(await dialog()).toBeVisible()
+  })
+
+  it('leaves a drawer open beneath it when Esc sets the decision aside', async () => {
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    renderWithAppProviders(
+      <>
+        <Drawer opened title='Actions' onClose={onClose}>
+          <button type='button'>Plan</button>
+        </Drawer>
+        <CampaignTabletopDecisionDrawer
+          connected
+          encounter={tabletopGmEncounter}
+          latestRoll={null}
+          pending={failedSave}
+          skipped={null}
+          submitting={false}
+          viewer={player}
+          onResolve={async () => resolved()}
+        />
+      </>
+    )
+    await dialog()
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Pending decision' })).not.toBeInTheDocument()
+    )
+    expect(onClose).not.toHaveBeenCalled()
   })
 })

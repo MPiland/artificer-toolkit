@@ -32,7 +32,16 @@ export function CampaignTabletopDecisionModal({
             <Modal.Title>Pending decision</Modal.Title>
           </VisuallyHidden>
           {/* The dialog takes the first focus, not an answer, so a key meant for the table answers nothing. */}
-          <div data-autofocus style={{ outline: 'none' }} tabIndex={-1}>
+          <div
+            data-autofocus
+            // Mantine's Esc would also close a drawer open beneath, so the dialog answers its own.
+            data-mantine-stop-propagation
+            style={{ outline: 'none' }}
+            tabIndex={-1}
+            onKeyDown={(event) => {
+              if (event.key === 'Escape' && event.target === event.currentTarget) onClose()
+            }}
+          >
             {children}
           </div>
         </Modal.Body>

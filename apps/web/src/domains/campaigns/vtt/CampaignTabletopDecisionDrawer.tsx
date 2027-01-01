@@ -1,7 +1,7 @@
 import { ActionIcon, Button, Drawer, Indicator, Stack, Text, Tooltip } from '@mantine/core'
 import { useDisclosure } from '@mantine/hooks'
 import { CircleHelp } from 'lucide-react'
-import { useRef, useState, type ComponentProps } from 'react'
+import { useId, useRef, useState, type ComponentProps } from 'react'
 import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
 import type {
   EncounterCommandResultDto,
@@ -61,6 +61,7 @@ export function CampaignTabletopDecisionDrawer({
       answersForEncounterActor(viewer.campaign, viewer.currentUserId, answerer, actors)
   })
   const badge = useRef<HTMLButtonElement>(null)
+  const badgeTextId = useId()
   const [useGone, setUseGone] = useState<{ heading: DecisionHeading; label: string } | null>(null)
 
   // A timed reaction opens its panel: it declines when its time runs out (D207).
@@ -104,13 +105,14 @@ export function CampaignTabletopDecisionDrawer({
       {pending && heading ? (
         inModal ? (
           <Button
-            aria-label={`Open pending decision: ${heading.title}`}
+            aria-describedby={badgeTextId}
+            aria-label='Open pending decision'
             leftSection={<CircleHelp aria-hidden size={18} />}
             ref={badge}
             size='sm'
             onClick={modal.open}
           >
-            {heading.title}
+            <span id={badgeTextId}>{heading.title}</span>
           </Button>
         ) : (
           <Tooltip label='Pending decision'>
