@@ -120,12 +120,6 @@ export async function planNativeLiveConcentrationResponse(
   }
   const heldActor = actors.find(({ id }) => id === held?.pin.targetActorId)
   const heldTarget = heldActor && (await prepareTarget(heldActor))
-  const offeredState = held?.pin.character?.stateChecksum
-  if (
-    offeredState !== undefined &&
-    offeredState !== checksumRuleDocument(heldTarget?.characterFacts?.character.state)
-  )
-    throw new Error('The failed-save choice evidence is stale.')
   const currentActorIds = new Set(
     parentApplications.slice(applicationIndex).map((application) => application.targetActorId)
   )

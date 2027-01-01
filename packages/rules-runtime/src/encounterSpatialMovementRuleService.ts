@@ -35,8 +35,7 @@ import {
 import { advanceEffect, type PausedEffectEvidence } from './encounterEffectAdvance.js'
 import {
   decidedEffectInput,
-  failedSaveSpendsOf,
-  failedSavesOf,
+  moveFailedSaveSpendsOf,
   type EffectFailedSaveDiscovery
 } from './encounterEffectFailedSave.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
@@ -795,14 +794,12 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
           targetActorId: candidate.targetActorId,
           definition: effect.definition,
           answering,
-          spent: failedSaveSpendsOf(
-            failedSavesOf(
-              [...appliedExecutions, ...executions]
-                .slice(input.committedExecutions)
-                .map((execution) => execution.candidate)
-            ),
-            candidate.targetActorId
-          )
+          spent: moveFailedSaveSpendsOf({
+            contacts: [...appliedExecutions, ...executions],
+            committedExecutions: input.committedExecutions,
+            sourceCommandId: input.executionCommandId,
+            actorId: candidate.targetActorId
+          })
         }),
       autoRoll: input.autoRoll,
       random: input.random

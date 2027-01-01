@@ -467,6 +467,102 @@ describe('a save a zone asks for as a creature walks through it', () => {
   }, 60_000)
 })
 
+describe('the Concentration save a walk’s damage asks for', () => {
+  const burning = (x: number, y: number) => ({ center: { x, y }, radius: 50 })
+  /** `walker` walks, concentrating, through a zone that burns it, then one it can save against. */
+  async function burned(walker: typeof HERO | typeof WOLF) {
+    const y = walker === HERO ? START.y : 950
+    const room = await frightened(walker === HERO ? [hero(), wolf()] : [wolf(), hero()], [], {
+      positions: { [HERO]: START, [WOLF]: { x: 150, y: 950 } },
+      concentration: true,
+      concentrationOwnerActorId: walker,
+      concentrationDependentActorIds: [walker === HERO ? WOLF : HERO],
+      spatialEffects: [burning(300, y), { ...burning(600, y), save: true as const, variant: 1 }]
+    })
+    const before = await stored(room)
+    committed(
+      await room.room.move([
+        { x: 150, y },
+        { x: 850, y }
+      ])
+    )
+    await roll(room, 1)
+    return { room, before }
+  }
+
+  it('is offered, and the saves further on count the use it took', async () => {
+    const { room, before } = await burned(HERO)
+    const first = await offer(room)
+    expect(first.pending).toMatchObject({ targetActorId: HERO, options: [{ remaining: 2 }] })
+    committed(await room.sendAsPlayer(answerCommand(room, first.decision, first.use)))
+    const between = await stored(room)
+    expect(between.concentrations).toBe(1)
+    expect(between.sheet!.used).toEqual([1])
+    // The second zone's own save, kept as the failure it was, burns the hero into another check.
+    await roll(room, 1)
+    const zone = await offer(room)
+    expect(zone.pending.options).toMatchObject([{ remaining: 1 }])
+    committed(await answer(room, zone.decision, { kind: 'DECLINE' }))
+    await roll(room, 1)
+    const last = await offer(room)
+    expect(last.pending.options).toMatchObject([{ remaining: 1 }])
+    committed(await answer(room, last.decision, last.use))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.concentrations).toBe(1)
+    expect(after.sheet!.used).toEqual([2])
+    expect(after.sheet!.hitPoints).toBeLessThan(between.sheet!.hitPoints)
+    expect(between.sheet!.hitPoints).toBeLessThan(before.sheet!.hitPoints)
+  }, 60_000)
+
+  it('ends the spell when the use is kept, and the walk goes on after a use went elsewhere', async () => {
+    const { room } = await burned(HERO)
+    const { sheet, snapshot } = await stored(room)
+    const held = snapshot?.snapshotKind === 'KERNEL_EVIDENCE' ? snapshot.heldDamageSave : undefined
+    await onSheet(room, sheet!.version, {
+      type: 'USE_RESOURCE',
+      resourceGrantId: offeredPoolId({ failedSaveChoice: held && { ...held, decision: null } }),
+      amount: 1
+    })
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+    expect((await stored(room)).concentrations).toBe(0)
+    await roll(room, 1)
+    const zone = await offer(room)
+    expect(zone.pending.options).toMatchObject([{ remaining: 1 }])
+    committed(await answer(room, zone.decision, zone.use))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: sheet!.hitPoints, used: [2] })
+  }, 60_000)
+
+  it('refuses the answer once anything else changed', async () => {
+    const { room } = await burned(HERO)
+    const { sheet } = await stored(room)
+    await onSheet(room, sheet!.version, {
+      type: 'ADJUST_HIT_POINTS',
+      mode: 'DAMAGE',
+      amount: 1
+    })
+    const { decision, use } = await offer(room)
+    expect(await answer(room, decision, use)).toMatchObject({ reason: 'DECISION_STALE' })
+  }, 60_000)
+
+  it('spends a Creature’s own charge', async () => {
+    const { room } = await burned(WOLF)
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    const after = await stored(room)
+    expect(after.concentrations).toBe(1)
+    expect(
+      featureChargeUsed(
+        after.creature!,
+        creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)').id
+      )
+    ).toBe(1)
+  }, 60_000)
+})
+
 describe('a Character’s Sheet changed while its turn waits on the choice', () => {
   async function waiting() {
     const room = await frightened([hero(), wolf()], [FIRST_EFFECT])

@@ -127,7 +127,15 @@ export async function prepareRoomForcedMovementContacts(input: {
           userId,
           autoRoll,
           carefully: undefined,
-          captured: { actors, capture, drag: null, spatialEffects, runtime, system },
+          captured: {
+            actors,
+            capture,
+            drag: null,
+            loadLiveTarget: async (id) => targets.get(id),
+            spatialEffects,
+            runtime,
+            system
+          },
           random,
           finalActors,
           // These contacts settle inside the action that moved the creature, which can't wait again.

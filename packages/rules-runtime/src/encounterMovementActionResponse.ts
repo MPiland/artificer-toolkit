@@ -19,7 +19,7 @@ import type {
   MovementRepeatSaveExecutionDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionMovementConcentration'
 import {
-  appendEncounterMovementConcentrationEvidenceCommand,
+  appendEncounterMovementDamageSaveCommand,
   appendEncounterMovementReactionResolutionCommand,
   movementReactionRemainderAfterCurrentChoice,
   resolveEncounterMovementReactionChoice
@@ -77,7 +77,21 @@ function projectedTargetsAfterSpatialPrefix<
   }).projectedTargets
 }
 
-/** Resumes a move paused on a reaction choice, spatial evidence or Concentration evidence. */
+type DamageSaveAnswer = Extract<
+  EncounterResponseAnswer,
+  { kind: 'ENTER_DICE' | 'SYSTEM_ROLL' | 'DECLINE' | 'OPTION' }
+>
+
+/** A damage save waits for its d20, or, held after it failed, for its creature's choice. */
+const answersDamageSave = (
+  resolution: EncounterResponseAnswer,
+  { heldDamageSave }: ServerKernelRuleExecutionPendingSnapshotDto
+): resolution is DamageSaveAnswer =>
+  heldDamageSave
+    ? resolution.kind === 'DECLINE' || resolution.kind === 'OPTION'
+    : resolution.kind === 'ENTER_DICE' || resolution.kind === 'SYSTEM_ROLL'
+
+/** Resumes a move paused on a reaction choice, spatial evidence or a damage save. */
 export async function evaluateEncounterMovementActionResponse<
   TCharacterFacts extends ProjectableCharacterFacts,
   TRow extends MovementCharacterRow,
@@ -124,7 +138,7 @@ export async function evaluateEncounterMovementActionResponse<
       }
       resume?: {
         snapshot: ServerKernelRuleExecutionPendingSnapshotDto
-        resolution: Extract<EncounterResponseAnswer, { kind: 'ENTER_DICE' | 'SYSTEM_ROLL' }>
+        resolution: DamageSaveAnswer
       }
     }): Promise<{
       remainder: FrozenMovementReactionRemainder
@@ -245,9 +259,9 @@ export async function evaluateEncounterMovementActionResponse<
     context.phase.kind === 'REPEAT_SAVE_EVIDENCE' ||
     context.phase.kind === 'MASSIVE_DAMAGE_SAVE_EVIDENCE'
   ) {
-    if (resolution.kind !== 'ENTER_DICE' && resolution.kind !== 'SYSTEM_ROLL')
+    if (!answersDamageSave(resolution, snapshot))
       throw new Error('Movement response does not match the issued damage-save evidence.')
-    resolutionCommands = appendEncounterMovementConcentrationEvidenceCommand({
+    resolutionCommands = appendEncounterMovementDamageSaveCommand({
       history: root.resolutionCommands,
       command: responseCommand,
       actorUserId: input.userId,
@@ -300,7 +314,7 @@ export async function evaluateEncounterMovementActionResponse<
       ...((context.phase.kind === 'CONCENTRATION_EVIDENCE' ||
         context.phase.kind === 'REPEAT_SAVE_EVIDENCE' ||
         context.phase.kind === 'MASSIVE_DAMAGE_SAVE_EVIDENCE') &&
-      (resolution.kind === 'ENTER_DICE' || resolution.kind === 'SYSTEM_ROLL')
+      answersDamageSave(resolution, snapshot)
         ? { resume: { snapshot, resolution } }
         : {})
     })

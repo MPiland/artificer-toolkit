@@ -2316,14 +2316,16 @@ contacts a move settles: a Character's as `characterFailedSaveSpends` of its mec
 `settleCreatureFailedSaveSpends`. While a decision waits, the turn or move is planned with the Character as it was
 offered its pools (`encounterOfferedCharacters`), so a use spent elsewhere leaves the answer valid.
 
-The saves an action's, an area's or a turn's damage asks for (Concentration, an effect's repeat save, massive
+The saves an action's, an area's, a turn's or a walk's damage asks for (Concentration, an effect's repeat save, massive
 damage) offer it too. The save's occurrence then pends with `heldDamageSave` on its snapshot: the d20 as it was
 rolled, with every die a window added, and the pin. The answer settles the save on that d20. A use makes its
 outcome `SAVE_SUCCESS` while the graph keeps the failed roll, is spent by the same commit
 (`settleFailedDamageSaveSpend`), which advances the Run, and is recorded as the output's `failedSaveChoice`,
-which GM undo reads to give it back.
+which GM undo reads to give it back. `settleFailedDamageSave` holds and answers the save for all of them; a
+walk also counts the uses its command already took (`moveFailedSaveSpendsOf`) and re-pins the contacts ahead to
+the Sheet as the answer left it.
 
-Not covered: the saves damage asks for during a move, and death saves (RULES-9.T4b); a zone a creature is pushed
+Not covered: death saves (RULES-9.T4b); a zone a creature is pushed
 into by an action, and the zone around a creature it strikes, which settle inside that action on automatic dice;
 the saves that keep a creature at 1 Hit Point or test its morale (see
 [future enhancements](../roadmap/future-enhancements.md)); and a save rolled on the Sheet outside an Encounter,

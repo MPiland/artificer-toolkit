@@ -34,15 +34,11 @@ import {
   effectRepeatSaveMade,
   evaluateEffectRepeatSaveEvidence
 } from '@artificer-toolkit/rules-runtime/encounterEffectRepeatSave'
-import {
-  decideOfferedSave,
-  effectFailedSaveDiscovery
-} from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
+import { effectFailedSaveDiscovery } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import {
   heldDamageSaveDieEffectId,
-  spendFailedDamageSaveUse
+  settleFailedDamageSave
 } from '@artificer-toolkit/rules-runtime/encounterFailedDamageSave'
-import { encounterFailedSaveChoicePin } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
 import type { MovementTarget } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import type { DamageSaveFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import { planDamageSaveChain } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
@@ -710,42 +706,32 @@ export async function planNativeLiveConcentration(
     continuation: ServerRuleExecutionContinuationDto
     resume: NonNullable<typeof input.resume> | undefined
   }): Promise<'HELD' | DamageSaveFailedSaveChoiceDto | undefined> {
-    const { continuation, occurrenceId, resume, target } = site
+    const { continuation, resume } = site
     const held = resume?.snapshot.heldDamageSave
-    const candidate = await discoverFailedSave({
-      target,
-      definition: site.definition,
-      spent: [],
-      answering: held !== undefined
+    const settled = await settleFailedDamageSave({
+      runtime: input.runtime,
+      encounter: state,
+      occurrenceId: site.occurrenceId,
+      requestId: continuation.request.requestId,
+      occurredAt: input.occurredAt,
+      save: site.save,
+      roll: site.roll,
+      discover: discoverFailedSave,
+      offered: { target: site.target, definition: site.definition, spent: [] },
+      answered:
+        resume && held
+          ? {
+              held,
+              resolution: resume.response.resolution,
+              userId: resume.userId,
+              live: resume.heldTarget
+            }
+          : null
     })
-    if (resume && held) {
-      const { resolution } = resume.response
-      if (
-        !candidate ||
-        !resume.heldTarget ||
-        (resolution.kind !== 'DECLINE' && resolution.kind !== 'OPTION')
-      )
-        throw new Error('The failed-save choice evidence is stale.')
-      const decision = await decideOfferedSave({
-        runtime: input.runtime,
-        occurrenceId,
-        pin: held.pin,
-        candidate,
-        selection: resolution
-      })
-      const use = decision.spend
-        ? spendFailedDamageSaveUse({
-            encounter: state,
-            userId: resume.userId,
-            occurrenceId,
-            target: resume.heldTarget,
-            spend: decision.spend,
-            occurredAt: input.occurredAt
-          })
-        : null
-      // The saves behind this one meet the creature as it is now, less the use it just took.
-      const settledTarget = use?.target ?? resume.heldTarget
-      if (use) mutated = true
+    if (!settled) return undefined
+    if (settled.kind === 'DECIDED') {
+      const { choice, target: settledTarget } = settled
+      if (choice.spent) mutated = true
       projection = {
         ...projection,
         actors: projection.actors.map((actor) =>
@@ -756,22 +742,14 @@ export async function planNativeLiveConcentration(
           settledTarget
         )
       }
-      return { pin: held.pin, decision, spent: use?.spent ?? null }
+      return choice
     }
-    if (!candidate) return undefined
     const snapshot = serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
       ...continuation,
       snapshotKind: 'KERNEL_EVIDENCE',
       applicationContext: site.context,
       optionalCombatSnapshotChecksum: state.optionalCombatSnapshotChecksum,
-      heldDamageSave: {
-        d20: damageSaveRolledD20({
-          requestId: continuation.request.requestId,
-          save: site.save,
-          roll: site.roll
-        }),
-        pin: encounterFailedSaveChoicePin(candidate)
-      }
+      heldDamageSave: settled.heldDamageSave
     })
     if (resume) answeredPause.snapshot = snapshot
     else pending = snapshot

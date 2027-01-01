@@ -2,6 +2,10 @@ import type {
   EffectFailedSaveChoiceDto,
   FailedSaveSpendDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
+import {
+  movementDamageSaveChildren,
+  type MovementContactChildren
+} from '@artificer-toolkit/schema/shared/ruleExecutionMovementConcentration'
 import type {
   ServerRuleExecutionD20EvidenceDto,
   ServerRuleExecutionD20PolicyDto
@@ -123,6 +127,34 @@ export const failedSaveSpendsOf = (
 ): FailedSaveSpendDto[] =>
   failedSaves.flatMap(({ pin, decision }) =>
     pin.targetActorId === actorId && decision?.spend ? [decision.spend] : []
+  )
+
+/**
+ * The uses one command of a move has taken so far for `actorId`'s saves: those its contacts settled past
+ * the `committedExecutions` asked about, and that of a damage save it answered.
+ */
+export const moveFailedSaveSpendsOf = (input: {
+  contacts: readonly ({
+    candidate: { failedSaveChoice?: EffectFailedSaveChoiceDto | undefined }
+  } & MovementContactChildren)[]
+  committedExecutions: number
+  sourceCommandId: string
+  actorId: string
+}): FailedSaveSpendDto[] =>
+  failedSaveSpendsOf(
+    [
+      ...failedSavesOf(
+        input.contacts.slice(input.committedExecutions).map(({ candidate }) => candidate)
+      ),
+      ...input.contacts.flatMap((contact) =>
+        movementDamageSaveChildren(contact).flatMap(({ execution }) =>
+          execution.sourceCommandId === input.sourceCommandId
+            ? (execution.result.applicationOutputs.failedSaveChoice ?? [])
+            : []
+        )
+      )
+    ],
+    input.actorId
   )
 
 /** Whether the effect's saving throw has been rolled and failed. */

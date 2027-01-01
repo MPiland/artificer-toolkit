@@ -20,6 +20,7 @@ import {
   type MovementMassiveDamageSaveExecutionDto,
   type MovementRepeatSaveExecutionDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionMovementConcentration'
+import type { DamageSaveFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import { unboundDamageSaveApplication } from '@artificer-toolkit/schema/shared/ruleExecutionConcentration'
 import {
   encounterMassiveDamageRule,
@@ -56,6 +57,25 @@ type MovementConcentrationPersistenceCallbacks = {
     plannedMaximumHitPoints: number
   ): Promise<ReturnType<typeof movementPersistedTransitionState>>
 }
+
+/**
+ * Whether the save's Character moved off the version the save was made at. One that answered what its
+ * failure was offered may have: only the offered pools change while a move waits, which the plan proved.
+ */
+const saveTargetPinChanged = async (
+  target: EncounterRunActorState,
+  output: {
+    failedSaveChoice?: DamageSaveFailedSaveChoiceDto | undefined
+    targetCharacter: { streamVersion: number } | null
+  },
+  currentCharacterStreamVersion: Parameters<typeof concentrationTargetPinChanged>[2]
+) =>
+  !output.failedSaveChoice?.pin.character &&
+  (await concentrationTargetPinChanged(
+    target,
+    output.targetCharacter,
+    currentCharacterStreamVersion
+  ))
 
 /** The cleanup's owner projection must still be the one the DO planned from, before it runs. */
 async function requireOwnerTransitionsBefore(
@@ -171,7 +191,7 @@ export async function persistLiveMovementConcentration(
     target.systemId !== state.gameSystemId ||
     !state.actorIds.includes(target.id) ||
     (target.kind === 'CHARACTER' && !input.authorizedCharacterIds.has(target.sourceId)) ||
-    (await concentrationTargetPinChanged(target, output.targetCharacter, (characterId) =>
+    (await saveTargetPinChanged(target, output, (characterId) =>
       callbacks.currentCharacterStreamVersion(state, characterId)
     ))
   )
@@ -362,7 +382,7 @@ export async function persistLiveMovementRepeatSave(
     target.systemId !== state.gameSystemId ||
     !state.actorIds.includes(target.id) ||
     (target.kind === 'CHARACTER' && !input.authorizedCharacterIds.has(target.sourceId)) ||
-    (await concentrationTargetPinChanged(target, output.targetCharacter, (characterId) =>
+    (await saveTargetPinChanged(target, output, (characterId) =>
       callbacks.currentCharacterStreamVersion(state, characterId)
     ))
   )
@@ -476,7 +496,7 @@ export async function persistLiveMovementMassiveDamageSave(
     target.systemId !== state.gameSystemId ||
     !state.actorIds.includes(target.id) ||
     (target.kind === 'CHARACTER' && !input.authorizedCharacterIds.has(target.sourceId)) ||
-    (await concentrationTargetPinChanged(target, output.targetCharacter, (characterId) =>
+    (await saveTargetPinChanged(target, output, (characterId) =>
       callbacks.currentCharacterStreamVersion(state, characterId)
     ))
   )

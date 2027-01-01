@@ -97,6 +97,20 @@ export function projectEncounterSpatialOccurrenceSummary(
   if (damageSave !== null) {
     const save = damageSaveRollPolicy(damageSave)
     const canView = controls(damageSave.application.targetActorId)
+    if (canView && pendingSnapshot.heldDamageSave)
+      return {
+        occurrenceId: occurrence.id,
+        occurrenceVersion: occurrence.version,
+        status: 'PENDING',
+        pending: projectEffectFailedSaveChoice(
+          {
+            occurrenceId: occurrence.id,
+            occurrenceVersion: occurrence.version,
+            encounterVersion
+          },
+          pendingSnapshot.heldDamageSave
+        )
+      }
     return {
       occurrenceId: occurrence.id,
       occurrenceVersion: occurrence.version,

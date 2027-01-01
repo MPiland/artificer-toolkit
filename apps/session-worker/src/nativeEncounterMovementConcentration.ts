@@ -83,7 +83,15 @@ export function prepareNativeLiveMovementConcentration(
     capture(request: LiveSessionEncounterRulesRequest): Promise<LiveSessionEncounterRulesResponse>
     runtime: RulesRuntimeService
     random(maximum: number): number
-  }
+  } & Pick<
+      Parameters<
+        typeof prepareEncounterMovementConcentration<
+          CharacterFacts,
+          NativeLiveMovementMaintenanceProjection
+        >
+      >[1],
+      'discoverFailedSave' | 'committedExecutions' | 'loadLiveTarget'
+    >
 ) {
   const { capture, state } = input
   return prepareEncounterMovementConcentration<
@@ -92,6 +100,9 @@ export function prepareNativeLiveMovementConcentration(
   >(input, {
     runtime: async () => input.runtime,
     random: input.random,
+    discoverFailedSave: input.discoverFailedSave,
+    committedExecutions: input.committedExecutions,
+    loadLiveTarget: input.loadLiveTarget,
     loadStates: (targetActorId, targets, projection) =>
       readNativeLiveMovementConcentrationStates({
         state,

@@ -78,7 +78,7 @@ type ContinuationCallbacks = Parameters<
 
 type Captured = Pick<
   Awaited<ReturnType<typeof readNativeLiveMovementInputs>>,
-  'actors' | 'capture' | 'drag' | 'spatialEffects' | 'runtime' | 'system'
+  'actors' | 'capture' | 'drag' | 'loadLiveTarget' | 'spatialEffects' | 'runtime' | 'system'
 >
 
 /**
@@ -217,7 +217,10 @@ export function nativeSpatialStepCallbacks(
         source: { executionOrdinal },
         capture,
         runtime,
-        random
+        random,
+        discoverFailedSave: context.discoverFailedSave,
+        committedExecutions: context.committedExecutions,
+        loadLiveTarget: captured.loadLiveTarget
       })
       for (const target of prepared.targets.values()) finalActors.set(target.actor.id, target.actor)
       for (const plan of prepared.settlements)

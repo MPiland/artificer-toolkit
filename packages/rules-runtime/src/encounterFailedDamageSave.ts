@@ -4,6 +4,8 @@ import type {
   HeldDamageSaveDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { EncounterRunState } from '@artificer-toolkit/schema/projections/encounterRunState'
+import type { ResolveRuleOccurrenceInputDto } from '@artificer-toolkit/schema/api/encounterRuleCommands'
+import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
 import {
   projectEncounterActionTarget,
@@ -11,16 +13,22 @@ import {
 } from './encounterActionProjection.js'
 import { featureChargeUsed } from './encounterActorState.js'
 import { deriveEncounterCharacterMechanicsEventCommandId } from './encounterCharacterMechanicsBatch.js'
+import { damageSaveRolledD20 } from './encounterConcentration.js'
 import { concentrationCommandId } from './encounterConcentrationIdentity.js'
+import type { EncounterResponseAnswer } from './encounterEvidenceAnswer.js'
 import {
   characterFailedSaveSpends,
-  creatureAfterFailedSaveSpends
+  creatureAfterFailedSaveSpends,
+  decideOfferedSave,
+  type EffectFailedSaveDiscovery
 } from './encounterEffectFailedSave.js'
+import { encounterFailedSaveChoicePin } from './encounterFailedSaveChoice.js'
 import {
   planEncounterMechanicsBatch,
   type EncounterMechanicsBatchInput
 } from './encounterMechanicsBatchPlan.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
+import type { RulesRuntimeService } from './rulesRuntimeService.js'
 
 /** The Sheet batch that spends the use a Character turned its failed damage save into a success with. */
 export function failedDamageSaveSpendBatch(input: {
@@ -55,7 +63,7 @@ export function failedDamageSaveSpendBatch(input: {
 }
 
 /** The creature with the use its choice took spent, and what the commit will have spent. */
-export function spendFailedDamageSaveUse<Facts extends ProjectableCharacterFacts>(input: {
+function spendFailedDamageSaveUse<Facts extends ProjectableCharacterFacts>(input: {
   encounter: EncounterRunState
   userId: string
   occurrenceId: string
@@ -119,6 +127,84 @@ export function spendFailedDamageSaveUse<Facts extends ProjectableCharacterFacts
       afterUsed: pool.afterUsed,
       characterStreamVersion: plan.characterStreamVersion
     }
+  }
+}
+
+/**
+ * What a damage save that failed its roll comes to: null when its creature has nothing to offer, held
+ * while the creature may turn it into a success, or as it answered that offer (`answered`). An answer
+ * returns the creature as it is now, less the use it took, for what settles behind the save.
+ */
+export async function settleFailedDamageSave<Facts extends ProjectableCharacterFacts>(input: {
+  runtime: RulesRuntimeService
+  encounter: EncounterRunState
+  occurrenceId: string
+  requestId: string
+  occurredAt: string
+  save: Parameters<typeof damageSaveRolledD20>[0]['save']
+  roll: Parameters<typeof damageSaveRolledD20>[0]['roll']
+  discover: EffectFailedSaveDiscovery
+  offered: Omit<Parameters<EffectFailedSaveDiscovery>[0], 'answering'>
+  answered: {
+    held: HeldDamageSaveDto
+    resolution: EncounterResponseAnswer | ResolveRuleOccurrenceInputDto['resolution']
+    userId: string
+    /** The creature as it is now. */
+    live: MovementTarget<Facts> | undefined
+  } | null
+}): Promise<
+  | { kind: 'HELD'; heldDamageSave: HeldDamageSaveDto }
+  | { kind: 'DECIDED'; choice: DamageSaveFailedSaveChoiceDto; target: MovementTarget<Facts> }
+  | null
+> {
+  const { answered, encounter, occurrenceId } = input
+  const candidate = await input.discover({ ...input.offered, answering: answered !== null })
+  if (!answered)
+    return (
+      candidate && {
+        kind: 'HELD',
+        heldDamageSave: {
+          d20: damageSaveRolledD20({
+            requestId: input.requestId,
+            save: input.save,
+            roll: input.roll
+          }),
+          pin: encounterFailedSaveChoicePin(candidate)
+        }
+      }
+    )
+  const { live, resolution } = answered
+  const { pin } = answered.held
+  if (
+    !candidate ||
+    !live ||
+    (resolution.kind !== 'DECLINE' && resolution.kind !== 'OPTION') ||
+    // Only the offered pools may have moved since; a Sheet changed otherwise made another save of it.
+    (pin.character &&
+      pin.character.stateChecksum !== checksumRuleDocument(live.characterFacts?.character.state))
+  )
+    throw new Error('The failed-save choice evidence is stale.')
+  const decision = await decideOfferedSave({
+    runtime: input.runtime,
+    occurrenceId,
+    pin,
+    candidate,
+    selection: resolution
+  })
+  const use = decision.spend
+    ? spendFailedDamageSaveUse({
+        encounter,
+        userId: answered.userId,
+        occurrenceId,
+        target: live,
+        spend: decision.spend,
+        occurredAt: input.occurredAt
+      })
+    : null
+  return {
+    kind: 'DECIDED',
+    choice: { pin, decision, spent: use?.spent ?? null },
+    target: use?.target ?? live
   }
 }
 

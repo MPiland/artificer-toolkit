@@ -78,6 +78,10 @@ export async function prepareNativeLiveMovement(
     poolLabels: targetPoolLabels
   })
 
+  const committedExecutions = response
+    ? committedMovementExecutions(response.snapshot.applicationContext)
+    : 0
+
   function factsFor(targets: ReadonlyMap<string, MovementTarget<CharacterFacts>>) {
     if (!captured.facts) throw new Error('Movement reaction facts are unavailable.')
     if (targets === captured.targets) return captured.facts
@@ -170,9 +174,7 @@ export async function prepareNativeLiveMovement(
           random,
           finalActors,
           discoverFailedSave,
-          committedExecutions: response
-            ? committedMovementExecutions(response.snapshot.applicationContext)
-            : 0
+          committedExecutions
         },
         step
       ),
@@ -343,7 +345,10 @@ export async function prepareNativeLiveMovement(
             autoRoll,
             capture,
             runtime,
-            random
+            random,
+            discoverFailedSave,
+            committedExecutions,
+            loadLiveTarget: captured.loadLiveTarget
           })
           for (const target of result.targets.values())
             finalActors.set(target.actor.id, target.actor)
