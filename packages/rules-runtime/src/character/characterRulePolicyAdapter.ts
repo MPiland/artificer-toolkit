@@ -281,6 +281,7 @@ export function projectCharacterRulePolicyToSheetProjection(
     proficiencies: output.proficiencies,
     senses,
     defenses: output.defenses,
+    sourceDefenses: output.sourceDefenses,
     derivedStats: {
       proficiencyBonus: output.derivedStats.proficiencyBonus.effective,
       abilityScores: Object.fromEntries(

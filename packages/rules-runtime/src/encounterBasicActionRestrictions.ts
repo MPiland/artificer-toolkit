@@ -1,6 +1,6 @@
 import type { FacetDto } from '@artificer-toolkit/schema/shared/facet'
 import { normalizeCharacterGrantRestrictions } from './character/characterGrantFoldRestrictionFacts.js'
-import { holderStateRestrictionsHold, type EncounterHolderState } from './encounterActiveGrants.js'
+import { holderStateRestrictionsHold, type EncounterHolderState } from './grantRestrictions.js'
 
 /**
  * Whether an actor meets a basic action's authored facet `restrictions`: no restriction means every

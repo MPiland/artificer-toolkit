@@ -74,7 +74,7 @@ function howlBlock(block: WardingHowlBlock, index: number) {
               modifierKind: 'ADD_OPTION' as const,
               scope: 'GLOBAL' as const,
               selectionKind: 'GRANTED' as const,
-              payload: { damageTypeId: damageTypeId(code) },
+              payload: { damageTypeIds: [damageTypeId(code)] },
               order: 1
             }
           ]

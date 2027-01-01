@@ -23,17 +23,17 @@ import {
   type EncounterAttackAgainstContributor,
   type EncounterSourceConditionImmunity,
   type EncounterSourceSave,
-  type EncounterHolderState,
   type EncounterSourceSightSave,
   withActiveGrantSpeeds,
   withCreatureActiveGrantArmorClass,
   creatureInnateConditionIds,
-  withCreatureActiveGrantProtection,
+  withCreatureGrantProtection,
   withCreatureActiveGrantSaves,
   encounterGrantsEnabledDomain,
   encounterSavingThrowAddedDice,
   incomingDamageProfile
 } from './encounterActiveGrants.js'
+import type { EncounterHolderState } from './grantRestrictions.js'
 import { listActiveEffectGrants } from './character/activeEffectGrantTotals.js'
 import { toCharacterInitiativeActorFacts } from './character/characterInitiativeFacts.js'
 import { abilityScoreCapabilityRegistry } from './platformPolicyModules.js'
@@ -73,9 +73,8 @@ import {
 } from './encounterActorState.js'
 import { characterFormStatBlock, snapshotStatBlock } from './encounterProjection.js'
 import { characterFormCreatureView, formRetainsProficiencies } from './encounterActorForm.js'
-import type { TargetBoundActiveRuleEffectExecutionInput } from './targetBoundActiveRuleEffectExecutor.js'
 import { readEncounterActorConditionState } from './encounterCharacterMechanicsBatch.js'
-import type { QualifiedDamageDefense } from './attackProfileCapability.js'
+import type { DamageDefense, SourceDamageDefense } from './grantedDefenses.js'
 import {
   attackProfileCapabilityRegistry,
   evaluateInstalledEncounterActors
@@ -143,9 +142,9 @@ export type MovementTarget<
   occupantSaveBonus?: number
   /** The conditions occupant auras (D155) keep off the actor, which a rebuilt turn target keeps. */
   occupantConditionImmunityIds?: readonly string[]
-  defenses: TargetBoundActiveRuleEffectExecutionInput['defenses']
-  /** Defenses that apply only to attacks without their bypassing traits. */
-  qualifiedDefenses: readonly QualifiedDamageDefense[]
+  defenses: readonly DamageDefense[]
+  /** Defenses only some sources meet (nonmagical attacks); `damageDefensesAgainstSource` decides them. */
+  sourceDefenses: readonly SourceDamageDefense[]
   conditionImmunityIds: readonly string[]
   /** How the actor takes damage (`INCOMING_DAMAGE`); `targetDerivedFacts.incomingDamage` carries it to its saves. */
   incomingDamage: IncomingDamageProfileDto
@@ -452,15 +451,13 @@ export function buildMovementTarget<
     const protection = formTarget
       ? {
           defenses: formTarget.defenses,
-          qualifiedDefenses: formTarget.qualifiedDefenses,
+          sourceDefenses: formTarget.sourceDefenses,
           conditionImmunityIds: formTarget.conditionImmunityIds,
           spellSchoolImmunityIds: formTarget.spellSchoolImmunityIds
         }
       : {
           defenses: effectiveRulePolicyOutput.defenses,
-          qualifiedDefenses: effectiveRulePolicyOutput.qualifiedDefenses.map(
-            ({ kind, damageTypeId, bypassedBy }) => ({ kind, damageTypeId, bypassedBy })
-          ),
+          sourceDefenses: effectiveRulePolicyOutput.sourceDefenses,
           conditionImmunityIds: effectiveRulePolicyOutput.conditionImmunityIds,
           spellSchoolImmunityIds: effectiveRulePolicyOutput.spellSchoolImmunityIds
         }
@@ -650,11 +647,16 @@ export function buildMovementTarget<
   const actorRule = requireEncounterActorRuleResult(rules, actor.id)
   if (actorRule.targetProtection.status !== 'NORMALIZED')
     throw new Error('Encounter actor spatial protections are not normalized.')
-  const targetProtection = withCreatureActiveGrantProtection(
-    actorRule.targetProtection,
-    activeEffects,
-    creatureFacts?.modifiers ?? []
-  )
+  const creatureTypeId = snapshotCreatureTypeId(actor)
+  const targetProtection = withCreatureGrantProtection({
+    protection: actorRule.targetProtection,
+    effects: activeEffects,
+    featureModifiers: creatureFacts?.modifiers ?? [],
+    holder: {
+      kind: actor.kind,
+      creatureTypeIds: creatureTypeId === null ? [] : [creatureTypeId]
+    }
+  })
   const conditions = readEncounterActorConditionState(actor.conditions ?? [])
   const creatureStatBlock = snapshotStatBlock(actor)
   const featureDefinitions = snapshotFeatureDefinitions(actor)
@@ -723,7 +725,7 @@ export function buildMovementTarget<
       healingMaximized: encounterGrantsEnabledDomain(activeEffects, 'HEALING_RECEIVED'),
       incomingDamage,
       featureResources: actorRule.featureResources,
-      creatureTypeId: snapshotCreatureTypeId(actor),
+      creatureTypeId,
       size: encounterActorEffectiveSize({ actor, characterFacts: null }),
       ...(creatureFacts?.challengeRatingValue !== undefined
         ? { challengeRatingValue: creatureFacts.challengeRatingValue }
@@ -736,7 +738,7 @@ export function buildMovementTarget<
       }
     },
     defenses: targetProtection.defenses,
-    qualifiedDefenses: targetProtection.qualifiedDefenses,
+    sourceDefenses: targetProtection.sourceDefenses,
     conditionImmunityIds: targetProtection.conditionImmunityIds,
     incomingDamage,
     movementPassage: encounterActorMovementPassage(gameSystemId, actor, null),

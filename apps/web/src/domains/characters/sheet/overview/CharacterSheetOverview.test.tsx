@@ -150,7 +150,7 @@ describe('Character Sheet overview', () => {
       { kind: 'LANGUAGE', label: 'Common', value: 'Language · Proficient' }
     ]
     sheet.reference.defenses = [
-      { kind: 'RESISTANCE', damageTypeId: 'poison', label: 'Poison', value: 'Resistance' }
+      { kind: 'RESISTANCE', damageTypeIds: ['poison'], label: 'Poison', value: 'Resistance' }
     ]
 
     renderWithAppProviders(

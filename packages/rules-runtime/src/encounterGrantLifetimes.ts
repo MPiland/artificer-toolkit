@@ -12,7 +12,7 @@ import type { ConcentrationEndReason } from '@artificer-toolkit/schema/shared/ru
 import { withLinkedDependents } from './activeEffectLinks.js'
 import { campaignMinutesForRounds, ROUNDS_PER_CAMPAIGN_MINUTE } from './campaignClock.js'
 import { carriedCreatureForm, creatureFormContribution } from './encounterActorForm.js'
-import { holderStateRestrictionsHold } from './encounterActiveGrants.js'
+import { holderStateRestrictionsHold } from './grantRestrictions.js'
 import { encounterActorIdleTurnMark } from './encounterActorState.js'
 import { encounterActorRelationship } from './encounterActionTargetPolicy.js'
 import { endSubscriptions } from './events/effectHooks.js'

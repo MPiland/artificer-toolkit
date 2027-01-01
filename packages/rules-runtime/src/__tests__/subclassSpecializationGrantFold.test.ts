@@ -28,7 +28,7 @@ function ancestryResistance(
     valueDomainCode: 'DAMAGE_RESISTANCE',
     domain: {},
     modifierKind: 'ADD_OPTION',
-    payload: { damageTypeId: damageTypeId(damageCode) },
+    payload: { damageTypeIds: [damageTypeId(damageCode)] },
     scope: 'GLOBAL',
     selectionKind: 'GRANTED',
     order: part,

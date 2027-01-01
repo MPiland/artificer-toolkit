@@ -50,7 +50,7 @@ describe('innate conditions (SPELLS-33.T4de)', () => {
         { ...innateInvisible, scope: 'SELF' },
         { ...innateInvisible, modifierKind: 'REMOVE_OPTION' },
         { ...innateInvisible, valueDomainCode: 'DAMAGE_RESISTANCE' },
-        { ...innateInvisible, payload: { conditionTypeId: ' ' } },
+        { ...innateInvisible, payload: { conditionTypeIds: [' '] } },
         { ...innateInvisible, payload: undefined }
       ])
     ).toEqual([INVISIBLE])

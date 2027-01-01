@@ -26,7 +26,7 @@ describe('grant and facet schema parsing', () => {
     expect(
       modifierGrantDtoSchema.safeParse({
         ...resistance,
-        payload: { damageTypeId: 'fire', damageTypeSource: 'TRIGGER' }
+        payload: { damageTypeIds: ['fire'], damageTypeSource: 'TRIGGER' }
       }).success
     ).toBe(false)
   })
@@ -45,16 +45,17 @@ describe('grant and facet schema parsing', () => {
     expect(
       modifierGrantDtoSchema.parse({
         ...immunity,
-        payload: { damageTypeId: 'force', sourceEffectIds: ['spell-1'] }
+        payload: { damageTypeIds: ['force'], sourceEffectIds: ['spell-1'] }
       })
-    ).toMatchObject({ payload: { damageTypeId: 'force', sourceEffectIds: ['spell-1'] } })
+    ).toMatchObject({ payload: { damageTypeIds: ['force'], sourceEffectIds: ['spell-1'] } })
     expect(
-      modifierGrantDtoSchema.safeParse({ ...immunity, payload: { damageTypeId: 'force' } }).success
+      modifierGrantDtoSchema.safeParse({ ...immunity, payload: { damageTypeIds: ['force'] } })
+        .success
     ).toBe(true)
     expect(
       modifierGrantDtoSchema.safeParse({
         ...immunity,
-        payload: { damageTypeId: 'force', sourceEffectIds: 'spell-1' }
+        payload: { damageTypeIds: ['force'], sourceEffectIds: 'spell-1' }
       }).success
     ).toBe(false)
   })
@@ -73,12 +74,12 @@ describe('grant and facet schema parsing', () => {
         scopeReads += 1
         return 'GLOBAL'
       },
-      payload: { conditionTypeId: 'condition-1' }
+      payload: { conditionTypeIds: ['condition-1'] }
     }
     expect(modifierGrantDtoSchema.parse(grant)).toMatchObject({
       valueDomainCode: 'CONDITION_IMMUNITY',
       modifierKind: 'REMOVE_OPTION',
-      payload: { conditionTypeId: 'condition-1' }
+      payload: { conditionTypeIds: ['condition-1'] }
     })
     expect(scopeReads).toBeLessThanOrEqual(2)
     for (const invalid of [

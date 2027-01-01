@@ -242,7 +242,7 @@ describe('Creature movement target', () => {
         { kind: 'RESISTANCE', damageTypeId: fire },
         { kind: 'RESISTANCE', damageTypeId: cold }
       ].sort((left, right) => left.damageTypeId.localeCompare(right.damageTypeId)),
-      qualifiedDefenses: [],
+      sourceDefenses: [],
       conditionImmunityIds: [poisoned],
       spellSchoolImmunityIds: []
     }
@@ -291,7 +291,7 @@ describe('Creature movement target', () => {
         }
       },
       defenses: targetProtection.defenses,
-      qualifiedDefenses: [],
+      sourceDefenses: [],
       conditionImmunityIds: [poisoned],
       sourceConditionImmunities: [],
       sourceSaves: [],

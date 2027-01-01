@@ -174,7 +174,7 @@ export const dwarf: RaceAuthored = {
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { damageTypeId: damageTypeId('POISON') },
+            payload: { damageTypeIds: [damageTypeId('POISON')] },
             order: 0
           },
           // A save against poison is a save against the poisoned condition, as poison damage's is.

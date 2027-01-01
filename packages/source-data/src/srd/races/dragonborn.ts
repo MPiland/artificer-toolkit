@@ -282,7 +282,7 @@ function dragonbornAncestryFeatures(
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { damageTypeId: damageType },
+            payload: { damageTypeIds: [damageType] },
             order: 0
           }
         ]

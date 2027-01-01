@@ -436,11 +436,11 @@ describe('Creature holder of an active grant', () => {
                   ...contribution,
                   modifiers: contribution.modifiers.map((modifier) => {
                     const { payload } = modifier
-                    if (payload === undefined || !('damageTypeId' in payload))
+                    if (payload === undefined || !('damageTypeIds' in payload))
                       throw new Error('A defense grant names its damage type.')
                     return {
                       ...modifier,
-                      payload: { damageTypeId: payload.damageTypeId, sourceEffectIds: ids }
+                      payload: { damageTypeIds: payload.damageTypeIds, sourceEffectIds: ids }
                     }
                   })
                 }

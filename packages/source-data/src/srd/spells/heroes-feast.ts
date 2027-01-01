@@ -101,20 +101,22 @@ export const heroesFeast: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_OPTION,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { damageTypeId: damageTypeId('POISON') },
+                        payload: { damageTypeIds: [damageTypeId('POISON')] },
                         order: 1
                       },
-                      ...(['POISONED', 'FRIGHTENED'] as const).map((code, index) => ({
-                        id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, index + 2),
+                      {
+                        id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, 2),
                         grantKind: GRANT_KIND.MODIFIER_GRANT,
                         valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
                         domain: {},
                         modifierKind: MODIFIER_KIND.ADD_OPTION,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { conditionTypeId: conditionTypeId(code) },
-                        order: index + 2
-                      })),
+                        payload: {
+                          conditionTypeIds: ['POISONED', 'FRIGHTENED'].map(conditionTypeId)
+                        },
+                        order: 2
+                      },
                       {
                         id: spellChildId(SPELL_IDS.HEROES_FEAST, 0x215, 4),
                         grantKind: GRANT_KIND.MODIFIER_GRANT,

@@ -125,7 +125,7 @@ describe('native movement target scalar facts', () => {
       targetProtection: {
         status: 'NORMALIZED',
         defenses: after.effectiveRulePolicyOutput!.defenses,
-        qualifiedDefenses: [],
+        sourceDefenses: [],
         conditionImmunityIds: after.effectiveRulePolicyOutput!.conditionImmunityIds,
         spellSchoolImmunityIds: []
       }

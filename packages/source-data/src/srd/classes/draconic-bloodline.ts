@@ -323,7 +323,7 @@ export const draconicBloodlineOrigin: ClassAuthored = {
                               modifierKind: MODIFIER_KIND.ADD_OPTION,
                               scope: MODIFIER_SCOPE_KIND.GLOBAL,
                               selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                              payload: { damageTypeId },
+                              payload: { damageTypeIds: [damageTypeId] },
                               order: 1
                             }
                           ]

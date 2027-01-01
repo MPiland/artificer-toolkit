@@ -7,7 +7,7 @@ import { serverUuidIdentityDtoSchema } from '@artificer-toolkit/schema/shared/se
 import { damageDefenseDtoSchema } from '@artificer-toolkit/schema/shared/damageDefense'
 import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
 
-import type { QualifiedDamageDefense } from './attackProfileCapability.js'
+import type { SourceDamageDefense } from './grantedDefenses.js'
 import { featureChargeUsed, snapshotFeatureDefinitions } from './encounterActorState.js'
 
 type EncounterActorRuleFactActor = {
@@ -80,14 +80,27 @@ function normalizedIdentityList(value: unknown): string[] | null {
 function damageDefenseFacts(value: unknown) {
   if (!Array.isArray(value)) return null
   const defenses = new Map<string, { kind: DamageDefenseKind; damageTypeId: string }>()
-  const qualifiedDefenses: QualifiedDamageDefense[] = []
+  const sourceDefenses: SourceDamageDefense[] = []
   for (const entry of value) {
     const parsed = damageDefenseDtoSchema.safeParse(entry)
     if (!parsed.success) return null
     const { kind, damageTypeIds, bypassedBy } = parsed.data
     for (const damageTypeId of damageTypeIds)
       if (kind !== 'VULNERABILITY' && bypassedBy?.length)
-        qualifiedDefenses.push({ kind, damageTypeId, bypassedBy: [...new Set(bypassedBy)].sort() })
+        sourceDefenses.push({
+          kind,
+          damageTypeId,
+          sourceQualifier: [
+            [
+              {
+                kind: 'SOURCE_TRAIT',
+                constraint: 'EXCLUDE',
+                mode: 'SELECTED',
+                requiredIds: [...new Set(bypassedBy)].sort()
+              }
+            ]
+          ]
+        })
       else defenses.set(`${damageTypeId}:${kind}`, { kind, damageTypeId })
   }
   const byDamageType = (
@@ -96,7 +109,7 @@ function damageDefenseFacts(value: unknown) {
   ) => left.damageTypeId.localeCompare(right.damageTypeId) || left.kind.localeCompare(right.kind)
   return {
     defenses: [...defenses.values()].sort(byDamageType),
-    qualifiedDefenses: qualifiedDefenses.sort(byDamageType)
+    sourceDefenses: sourceDefenses.sort(byDamageType)
   }
 }
 
@@ -105,7 +118,7 @@ function snapshotTargetProtection(actor: EncounterActorRuleFactActor) {
     return {
       status: 'NORMALIZED' as const,
       defenses: [],
-      qualifiedDefenses: [],
+      sourceDefenses: [],
       conditionImmunityIds: [],
       spellSchoolImmunityIds: []
     }

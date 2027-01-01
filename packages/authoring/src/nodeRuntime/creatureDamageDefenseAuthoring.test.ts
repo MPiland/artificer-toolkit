@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildEncounterActorRuleFacts } from '@artificer-toolkit/rules-runtime/encounterActorRuleFacts'
-import { dnd5eAttackProfileCapabilityAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/attackDamageDefenses'
+import { damageDefensesAgainstSource } from '@artificer-toolkit/rules-runtime/grantedDefenses'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
 import {
   damageDispositionOf,
@@ -62,17 +62,17 @@ function damageTaken(
   }).actors
   const protection = actor?.targetProtection
   if (protection?.status !== 'NORMALIZED') throw new Error('The defenses were not read.')
-  const { attackDamageDefenses, featureAttackTraits } = dnd5eAttackProfileCapabilityAdapter
   return resolveIncomingDamage({
     requestedAmount: amount,
     incomingHalved: false,
     damageDisposition: damageDispositionOf(
-      attackDamageDefenses(
-        protection.defenses,
-        protection.qualifiedDefenses,
-        featureAttackTraits('MELEE', [...granted]),
-        null
-      ),
+      damageDefensesAgainstSource({
+        defenses: protection.defenses,
+        sourceDefenses: protection.sourceDefenses,
+        source: { creatureTypeIds: [], traits: granted },
+        fromAttack: true,
+        sourceContentId: null
+      }),
       type
     )
   })

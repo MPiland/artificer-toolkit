@@ -539,28 +539,31 @@ export const damageDiePayloadDtoSchema = lazySchema(() =>
   ])
 )
 
-/** A defense limited to attacks without any of these traits ("from nonmagical attacks"). */
-const bypassedByShape = () => ({
-  bypassedBy: z.optional(
-    z.array(damageDefenseBypassCodeSchema).check(z.minLength(1)).check(z.maxLength(3))
-  )
-})
-
-/** An immunity can be limited to damage from actions owned by the named authored content. */
-const damageImmunityPayloadDtoSchema = lazySchema(() =>
+/** The damage types one defense covers; an attack restriction on the modifier limits all of them. */
+const damageTypesPayloadDtoSchema = lazySchema(() =>
   z.strictObject({
-    damageTypeId: authoredIdentifierSchema,
-    sourceEffectIds: z.optional(z.array(authoredIdentifierSchema).check(z.maxLength(100))),
-    ...bypassedByShape()
+    damageTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema).check(z.minLength(1))
   })
 )
 
-/** A resistance names its damage type, or takes the type of the damage that triggered it. */
+/** An immunity can be limited to damage from actions owned by the named authored content. */
+const damageImmunityPayloadDtoSchema = lazySchema(() =>
+  z.extend(damageTypesPayloadDtoSchema, {
+    sourceEffectIds: z.optional(z.array(authoredIdentifierSchema).check(z.maxLength(100)))
+  })
+)
+
+/** A resistance names its damage types, or takes the type of the damage that triggered it. */
 const damageResistancePayloadDtoSchema = lazySchema(() =>
-  z.union([
-    z.strictObject({ damageTypeId: authoredIdentifierSchema, ...bypassedByShape() }),
-    z.strictObject({ damageTypeSource: z.literal('TRIGGER') })
-  ])
+  z.union([damageTypesPayloadDtoSchema, z.strictObject({ damageTypeSource: z.literal('TRIGGER') })])
+)
+
+const conditionImmunityPayloadDtoSchema = lazySchema(() =>
+  z.strictObject({
+    conditionTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema).check(
+      z.minLength(1)
+    )
+  })
 )
 
 const conditionTypePayloadDtoSchema = lazySchema(() =>
@@ -706,8 +709,10 @@ export const modifierPayloadDtoSchema = lazySchema(() =>
     rollInfluencePayloadDtoSchema,
     rolledDiePayloadDtoSchema,
     damageDiePayloadDtoSchema,
+    damageTypePayloadDtoSchema,
     damageResistancePayloadDtoSchema,
     damageImmunityPayloadDtoSchema,
+    conditionImmunityPayloadDtoSchema,
     conditionTypePayloadDtoSchema,
     magicSchoolPayloadDtoSchema,
     skillPayloadDtoSchema,
@@ -1172,13 +1177,13 @@ const buildModifierGrantVariants = () =>
       'DAMAGE_VULNERABILITY',
       'ADD_OPTION',
       emptyDomainDtoSchema,
-      damageTypePayloadDtoSchema
+      damageTypesPayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'DAMAGE_VULNERABILITY',
       'REMOVE_OPTION',
       emptyDomainDtoSchema,
-      damageTypePayloadDtoSchema
+      damageTypesPayloadDtoSchema
     ),
     buildModifierGrantVariant('SPEED', 'BONUS', speedParamDtoSchema, authoredLengthSchema),
     buildModifierGrantVariant('SPEED', 'PENALTY', speedParamDtoSchema, authoredLengthSchema),
@@ -1373,13 +1378,13 @@ const buildModifierGrantVariants = () =>
       'CONDITION_IMMUNITY',
       'ADD_OPTION',
       emptyDomainDtoSchema,
-      conditionTypePayloadDtoSchema
+      conditionImmunityPayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'CONDITION_IMMUNITY',
       'REMOVE_OPTION',
       emptyDomainDtoSchema,
-      conditionTypePayloadDtoSchema
+      conditionImmunityPayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'SPELL_SCHOOL_IMMUNITY',

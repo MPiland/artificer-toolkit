@@ -5,12 +5,7 @@ import type { AttackKind } from '@artificer-toolkit/schema/shared/enums'
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import type { DamageDefenseBypassCode } from '@artificer-toolkit/shared/core'
 
-import type {
-  AttackDamageDefense,
-  AttackProfileCapabilityAdapter,
-  AttackTraits,
-  QualifiedDamageDefense
-} from '../../attackProfileCapability.js'
+import type { AttackProfileCapabilityAdapter, AttackTraits } from '../../attackProfileCapability.js'
 import { dnd5eAttackKind, dnd5eAttackModifierDomain, isDnd5eSpellAttackKind } from './attackKind.js'
 import {
   effectReadsEnemyProximity,
@@ -32,43 +27,6 @@ import {
   type Dnd5eModifierApplicability,
   type Dnd5eModifierTarget
 } from './modifierApplicability.js'
-
-const TRAIT_BY_BYPASS: Record<DamageDefenseBypassCode, keyof AttackTraits> = {
-  MAGICAL: 'magical',
-  SILVERED: 'silvered',
-  ADAMANTINE: 'adamantine'
-}
-
-/**
- * The defenses one damage roll meets. A qualified defense protects only against an attack that has
- * none of its bypassing traits; damage that is not from an attack (`traits` null) is not "from
- * nonmagical attacks", so qualified defenses never apply to it. A defense limited to authored
- * content (`sourceEffectIds`) applies only to damage from an action that content owns
- * (`sourceId`); it comes back as a plain defense.
- */
-export function dnd5eAttackDamageDefenses(
-  defenses: readonly AttackDamageDefense[],
-  qualified: readonly QualifiedDamageDefense[],
-  traits: AttackTraits | null,
-  sourceId: string | null
-): { kind: AttackDamageDefense['kind']; damageTypeId: string }[] {
-  const applicable = new Map(
-    defenses
-      .filter(
-        ({ sourceEffectIds }) =>
-          !sourceEffectIds?.length || (sourceId !== null && sourceEffectIds.includes(sourceId))
-      )
-      .map(({ kind, damageTypeId }) => [`${kind}:${damageTypeId}`, { kind, damageTypeId }] as const)
-  )
-  if (traits !== null)
-    for (const defense of qualified)
-      if (!defense.bypassedBy.some((bypass) => traits[TRAIT_BY_BYPASS[bypass]]))
-        applicable.set(`${defense.kind}:${defense.damageTypeId}`, {
-          kind: defense.kind,
-          damageTypeId: defense.damageTypeId
-        })
-  return [...applicable.values()]
-}
 
 /** An `ATTACK_TRAIT` grant: the trait it gives and where it applies. */
 export type Dnd5eAttackTraitGrant = {
@@ -178,7 +136,6 @@ export const dnd5eAttackProfileCapabilityAdapter = {
       dnd5eCharacterAttackTarget(attack),
       heldConditionTypeIds
     ),
-  attackDamageDefenses: dnd5eAttackDamageDefenses,
   creatureWeaponBonuses: resolveDnd5eCreatureWeaponBonuses,
   creatureDamageExpression: resolveCreatureDamageExpression,
   // Both come from the same proficiency bonus and ability modifier: the DC adds 8, the attack does not.

@@ -27,7 +27,7 @@ import {
   SRD_USER_ID,
   ABILITY_CODE
 } from '../vocabulary.js'
-import { nonmagicalResistanceGrants, spellChildId } from './shared.js'
+import { nonmagicalResistanceGrant, spellChildId } from './shared.js'
 function schoolId(code: string): string {
   const entry = SRD_MAGIC_SCHOOLS.find((s) => s.code === code)
   if (!entry) {
@@ -115,13 +115,11 @@ export const gaseousForm: SpellAuthored = {
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
                         payload: { influence: 'ADVANTAGE' as const }
                       })),
-                      ...nonmagicalResistanceGrants(
+                      nonmagicalResistanceGrant(
                         SRD_DAMAGE_TYPES.map((damageType) => damageType.code),
-                        (entry) => spellChildId(SPELL_IDS.GASEOUS_FORM, 0x216, entry)
-                      ).map((resistance) => ({
-                        ...resistance,
-                        order: SRD_SPEEDS.length + 3 + resistance.order
-                      }))
+                        (entry) => spellChildId(SPELL_IDS.GASEOUS_FORM, 0x216, entry),
+                        SRD_SPEEDS.length + 4
+                      )
                     ]
                   }
                 },

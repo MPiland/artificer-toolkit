@@ -85,7 +85,7 @@ export const mindBlank: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_OPTION,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { damageTypeId: damageTypeId('PSYCHIC') },
+                        payload: { damageTypeIds: [damageTypeId('PSYCHIC')] },
                         order: 1
                       },
                       {
@@ -96,7 +96,7 @@ export const mindBlank: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_OPTION,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { conditionTypeId: conditionTypeId('CHARMED') },
+                        payload: { conditionTypeIds: [conditionTypeId('CHARMED')] },
                         order: 2
                       },
                       {

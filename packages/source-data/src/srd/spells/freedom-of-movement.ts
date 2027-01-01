@@ -72,27 +72,26 @@ export const freedomOfMovement: SpellAuthored = {
                   effectKind: EFFECT_KIND.APPLY_GRANT,
                   grants: {
                     // Spells and other magical effects cannot paralyze or restrain the target.
-                    modifiers: (['PARALYZED', 'RESTRAINED'] as const).map((code, index) => ({
-                      id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x214, index + 1),
-                      grantKind: GRANT_KIND.MODIFIER_GRANT,
-                      valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
-                      domain: {},
-                      modifierKind: MODIFIER_KIND.ADD_OPTION,
-                      scope: MODIFIER_SCOPE_KIND.GLOBAL,
-                      selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                      payload: { conditionTypeId: conditionTypeId(code) },
-                      restrictions: sourceTraitRestriction(
-                        (entry) =>
-                          spellChildId(
-                            SPELL_IDS.FREEDOM_OF_MOVEMENT,
-                            0x220 + index * 0x10,
-                            entry + 1
-                          ),
-                        'INCLUDE',
-                        ['MAGICAL']
-                      ),
-                      order: index + 1
-                    }))
+                    modifiers: [
+                      {
+                        id: spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x214, 1),
+                        grantKind: GRANT_KIND.MODIFIER_GRANT,
+                        valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
+                        domain: {},
+                        modifierKind: MODIFIER_KIND.ADD_OPTION,
+                        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+                        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+                        payload: {
+                          conditionTypeIds: ['PARALYZED', 'RESTRAINED'].map(conditionTypeId)
+                        },
+                        restrictions: sourceTraitRestriction(
+                          (entry) => spellChildId(SPELL_IDS.FREEDOM_OF_MOVEMENT, 0x220, entry + 1),
+                          'INCLUDE',
+                          ['MAGICAL']
+                        ),
+                        order: 1
+                      }
+                    ]
                   }
                 },
                 {

@@ -89,7 +89,7 @@ export const kraken: CreatureAuthored = {
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { conditionTypeId: conditionTypeId('RESTRAINED') },
+            payload: { conditionTypeIds: [conditionTypeId('RESTRAINED')] },
             restrictions: sourceTraitRestriction((entry) => S.grantId(180, 10 + entry), 'INCLUDE', [
               'MAGICAL'
             ]),

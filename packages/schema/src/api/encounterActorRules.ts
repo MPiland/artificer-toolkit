@@ -2,9 +2,12 @@ import { z, lazySchema } from '../zod.js'
 
 import { AUTHORED_LIMITS, authoredIdentifierSchema } from '../shared/authoredLimits.js'
 import { chargeUseDtoSchema } from '../shared/charge.js'
-import { chargeResetKindSchema, damageDefenseBypassCodeSchema } from '../shared/enums.js'
+import { chargeResetKindSchema } from '../shared/enums.js'
 import { postgresUuidSchema as serverUuidIdentityDtoSchema } from '../shared/postgresUuid.js'
-import { characterGrantFoldModifierSchema } from './characterGrantFoldRules.js'
+import {
+  characterGrantFoldModifierSchema,
+  grantSourceQualifierSchema
+} from './characterGrantFoldRules.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 
 const encounterActorResourceReconciliationPolicySchema = lazySchema(() =>
@@ -18,13 +21,9 @@ const encounterActorTargetDefenseSchema = lazySchema(() =>
   })
 )
 
-/** A defense against attacks without any of `bypassedBy` ("from nonmagical attacks"). */
-const encounterActorQualifiedDefenseSchema = lazySchema(() =>
-  z.strictObject({
-    kind: z.enum(['RESISTANCE', 'IMMUNITY']),
-    damageTypeId: serverUuidIdentityDtoSchema,
-    bypassedBy: z.array(damageDefenseBypassCodeSchema).check(z.minLength(1)).check(z.maxLength(3))
-  })
+/** A defense that applies only to damage whose source its qualifier admits. */
+const encounterActorSourceDefenseSchema = lazySchema(() =>
+  z.extend(encounterActorTargetDefenseSchema, { sourceQualifier: grantSourceQualifierSchema })
 )
 
 const normalizedEncounterActorTargetProtectionSchema = lazySchema(() =>
@@ -32,7 +31,7 @@ const normalizedEncounterActorTargetProtectionSchema = lazySchema(() =>
     .strictObject({
       status: z.literal('NORMALIZED'),
       defenses: z.array(encounterActorTargetDefenseSchema).check(z.maxLength(100)),
-      qualifiedDefenses: z.array(encounterActorQualifiedDefenseSchema).check(z.maxLength(100)),
+      sourceDefenses: z.array(encounterActorSourceDefenseSchema).check(z.maxLength(100)),
       conditionImmunityIds: z.array(serverUuidIdentityDtoSchema).check(z.maxLength(100)),
       spellSchoolImmunityIds: z.array(serverUuidIdentityDtoSchema).check(z.maxLength(100))
     })

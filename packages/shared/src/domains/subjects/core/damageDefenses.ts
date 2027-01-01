@@ -6,6 +6,36 @@ function formatAndList(values: readonly string[]): string {
   return `${values.slice(0, -1).join(', ')}, and ${values.at(-1)}`
 }
 
+/** What a restriction asks of the attack: one of these traits (`INCLUDE`), or none (`EXCLUDE`). */
+export type AttackTraitRestriction = {
+  constraint: 'INCLUDE' | 'EXCLUDE'
+  traits: readonly string[]
+}
+
+/** The attacks a restriction leaves, as printed: "nonmagical attacks that aren't silvered". */
+function printRestrictedAttacks({ constraint, traits }: AttackTraitRestriction): string {
+  const words = traits.map((trait) => trait.toLowerCase())
+  if (constraint === 'INCLUDE') return `${words.join(' or ')} attacks`
+  const others = words.filter((word) => word !== 'magical')
+  return `${words.includes('magical') ? 'nonmagical ' : ''}attacks${
+    others.length > 0 ? ` that aren't ${others.join(' or ')}` : ''
+  }`
+}
+
+/**
+ * The options one restricted grant names, as a stat block prints them: "Bludgeoning, piercing, and
+ * slashing from nonmagical attacks". A restriction a stat block has no words for is null.
+ */
+export function printRestrictedOptions(
+  labels: readonly string[],
+  restriction: AttackTraitRestriction | null
+): string {
+  const text = `${formatAndList(labels.map((label) => label.toLowerCase()))} from ${
+    restriction ? printRestrictedAttacks(restriction) : 'some sources'
+  }`
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
 /**
  * A stat block's defenses of one kind: the damage types it always applies to, and each defense
  * limited to some attacks as it is printed ("Bludgeoning, piercing, and slashing from nonmagical
@@ -26,13 +56,9 @@ export function printedDamageDefenses(
       printed.damageTypes.push(...labels)
       continue
     }
-    const materials = bypassedBy.flatMap((bypass) =>
-      bypass === 'SILVERED' ? ['silvered'] : bypass === 'ADAMANTINE' ? ['adamantine'] : []
+    printed.limited.push(
+      printRestrictedOptions(labels, { constraint: 'EXCLUDE', traits: bypassedBy })
     )
-    const text = `${formatAndList(labels.map((label) => label.toLowerCase()))} from ${bypassedBy.includes('MAGICAL') ? 'nonmagical ' : ''}attacks${
-      materials.length > 0 ? ` that aren't ${materials.join(' or ')}` : ''
-    }`
-    printed.limited.push(text.charAt(0).toUpperCase() + text.slice(1))
   }
   return printed
 }

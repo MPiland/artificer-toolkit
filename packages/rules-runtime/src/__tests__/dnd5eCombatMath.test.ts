@@ -15,17 +15,15 @@ import {
 } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { normalizeCharacterGrantRestrictions } from '../character/characterGrantFoldRestrictionFacts.js'
+import { damageDefensesAgainstSource } from '../grantedDefenses.js'
 import { buildEncounterActorRuleFacts } from '../encounterActorRuleFacts.js'
 import {
   encounterFeatureSkillCheckContributors,
-  encounterSourceSightSaveGrants,
-  holderStateRestrictionsHold
+  encounterSourceSightSaveGrants
 } from '../encounterActiveGrants.js'
+import { holderStateRestrictionsHold } from '../grantRestrictions.js'
 import { evaluateEncounterCharacterActionWieldConflict } from '../encounterWieldConflict.js'
-import {
-  dnd5eAttackDamageDefenses,
-  dnd5eCharacterAttackTraits
-} from '../systems/dnd5e/attackDamageDefenses.js'
+import { dnd5eCharacterAttackTraits } from '../systems/dnd5e/attackDamageDefenses.js'
 import {
   dnd5eAttackKind,
   dnd5eAttackModifierDomain,
@@ -894,9 +892,13 @@ describe('D&D 5e saving throws and defenses', () => {
       { kind: 'IMMUNITY' as const, damageTypeId: 'cold' }
     ]
     const met = (sourceId: string | null) =>
-      dnd5eAttackDamageDefenses(defenses, [], null, sourceId).map(
-        (defense) => `${defense.kind}:${defense.damageTypeId}`
-      )
+      damageDefensesAgainstSource({
+        defenses,
+        sourceDefenses: [],
+        source: { creatureTypeIds: [] },
+        fromAttack: false,
+        sourceContentId: sourceId
+      }).map((defense) => `${defense.kind}:${defense.damageTypeId}`)
     // Filtered: only the listed spell's damage is met.
     expect(met('spell:magic-missile')).toEqual([
       'IMMUNITY:force',
@@ -927,19 +929,20 @@ describe('D&D 5e saving throws and defenses', () => {
       ]
     }).actors[0]!.targetProtection
     if (protection.status !== 'NORMALIZED') throw new Error('Couatl protection is unnormalized.')
-    const piercingId = protection.qualifiedDefenses.find(
+    const piercingId = protection.sourceDefenses.find(
       (defense) => defense.kind === 'IMMUNITY'
     )!.damageTypeId
-    const immune = (traits: Parameters<typeof dnd5eAttackDamageDefenses>[2]) =>
-      dnd5eAttackDamageDefenses(
-        protection.defenses,
-        protection.qualifiedDefenses,
-        traits,
-        null
-      ).some((defense) => defense.kind === 'IMMUNITY' && defense.damageTypeId === piercingId)
-    expect(immune({ magical: false, silvered: false, adamantine: false })).toBe(true)
-    expect(immune({ magical: true, silvered: false, adamantine: false })).toBe(false)
-    // A qualified defense is "from attacks": damage outside an attack is not reduced by it.
+    const immune = (traits: readonly 'MAGICAL'[] | null) =>
+      damageDefensesAgainstSource({
+        defenses: protection.defenses,
+        sourceDefenses: protection.sourceDefenses,
+        source: { creatureTypeIds: [], traits: traits ?? [] },
+        fromAttack: traits !== null,
+        sourceContentId: null
+      }).some((defense) => defense.kind === 'IMMUNITY' && defense.damageTypeId === piercingId)
+    expect(immune([])).toBe(true)
+    expect(immune(['MAGICAL'])).toBe(false)
+    // A limited defense is "from attacks": damage outside an attack is not reduced by it.
     expect(immune(null)).toBe(false)
 
     const character = evaluateSrdCharacter({

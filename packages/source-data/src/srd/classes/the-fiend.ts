@@ -22,7 +22,7 @@ import {
 } from '@artificer-toolkit/shared'
 import { CLASS_IDS, SPELL_IDS, SUBCLASS_IDS } from '../ids.js'
 import { ABILITY_CODE, SRD_DAMAGE_TYPES, SRD_SYSTEM_ID, SRD_USER_ID } from '../vocabulary.js'
-import { gmRulingEffect } from './mechanics.js'
+import { gmRulingEffect, sourceTraitRestriction } from './mechanics.js'
 
 function classRowId(classIndex: number, group: number, entry: number): string {
   const xx = classIndex.toString(16).padStart(2, '0')
@@ -214,13 +214,15 @@ export const theFiend: ClassAuthored = {
                               modifierKind: MODIFIER_KIND.ADD_OPTION,
                               scope: MODIFIER_SCOPE_KIND.GLOBAL,
                               selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                              payload: {
-                                damageTypeId,
-                                bypassedBy: [
+                              payload: { damageTypeIds: [damageTypeId] },
+                              restrictions: sourceTraitRestriction(
+                                (entry) => classRowId(W, 0xd0 + entry, index + 1),
+                                'EXCLUDE',
+                                [
                                   DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL,
                                   DAMAGE_DEFENSE_BYPASS_CODE.SILVERED
                                 ]
-                              },
+                              ),
                               order: 1
                             }
                           ]

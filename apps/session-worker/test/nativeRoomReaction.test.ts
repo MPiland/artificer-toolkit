@@ -1012,7 +1012,7 @@ describe('room reaction to damage taken (REACTION-4.2)', () => {
       expect.arrayContaining([
         expect.objectContaining({
           valueDomainCode: 'DAMAGE_RESISTANCE',
-          payload: { damageTypeId: srdDamageTypeId('FIRE') }
+          payload: { damageTypeIds: [srdDamageTypeId('FIRE')] }
         }),
         expect.objectContaining({
           valueDomainCode: 'DAMAGE',
@@ -1047,7 +1047,7 @@ describe('room reaction to damage taken (REACTION-4.2)', () => {
       )
     ).toEqual([
       expect.objectContaining({
-        payload: { damageTypeId: srdDamageTypeId('COLD') }
+        payload: { damageTypeIds: [srdDamageTypeId('COLD')] }
       })
     ])
   })
