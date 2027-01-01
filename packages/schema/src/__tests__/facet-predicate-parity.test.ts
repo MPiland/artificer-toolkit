@@ -4,6 +4,7 @@ import {
   PREDICATE_REGISTRY,
   RELATIONS,
   RELATION_CODES,
+  type NodeSubjectCode,
   type SubjectWithRelations
 } from '@artificer-toolkit/shared/core'
 import { describe, expect, it } from 'vitest'
@@ -90,7 +91,7 @@ describe('facet predicate contract parity', () => {
   })
 
   it('accepts exactly the relations the shared RELATIONS table defines for each subject', () => {
-    const facetFor = (subject: string, relationCode: string) => ({
+    const facetFor = (subject: NodeSubjectCode, relationCode: string) => ({
       id: 'relation-facet',
       groups: [
         {
