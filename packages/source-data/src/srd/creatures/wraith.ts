@@ -25,27 +25,12 @@ export const wraith: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
-    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
-  ],
   hitDice: {
     count: 9,
     die: 8,
     modifier: 27
   },
   speeds: [...S.fly(60)],
-  conditionImmunities: [
-    'charmed',
-    'exhaustion',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'poisoned',
-    'prone',
-    'restrained'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_5,
@@ -165,6 +150,27 @@ export const wraith: CreatureAuthored = {
         })
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WRAITH, 5, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        ),
+        S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+      ],
+      conditionImmunities: [
+        'CHARMED',
+        'EXHAUSTION',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED'
+      ]
+    })
   ]
 }

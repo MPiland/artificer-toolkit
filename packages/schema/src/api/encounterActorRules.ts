@@ -4,82 +4,11 @@ import { AUTHORED_LIMITS, authoredIdentifierSchema } from '../shared/authoredLim
 import { chargeUseDtoSchema } from '../shared/charge.js'
 import { chargeResetKindSchema } from '../shared/enums.js'
 import { postgresUuidSchema as serverUuidIdentityDtoSchema } from '../shared/postgresUuid.js'
-import {
-  characterGrantFoldModifierSchema,
-  grantSourceQualifierSchema
-} from './characterGrantFoldRules.js'
+import { characterGrantFoldModifierSchema } from './characterGrantFoldRules.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 
 const encounterActorResourceReconciliationPolicySchema = lazySchema(() =>
   z.enum(['CLAMP_USED_TO_MAXIMUM'])
-)
-
-const encounterActorTargetDefenseSchema = lazySchema(() =>
-  z.strictObject({
-    kind: z.enum(['RESISTANCE', 'IMMUNITY', 'VULNERABILITY']),
-    damageTypeId: serverUuidIdentityDtoSchema
-  })
-)
-
-/** A defense that applies only to damage whose source its qualifier admits. */
-const encounterActorSourceDefenseSchema = lazySchema(() =>
-  z.extend(encounterActorTargetDefenseSchema, { sourceQualifier: grantSourceQualifierSchema })
-)
-
-const normalizedEncounterActorTargetProtectionSchema = lazySchema(() =>
-  z
-    .strictObject({
-      status: z.literal('NORMALIZED'),
-      defenses: z.array(encounterActorTargetDefenseSchema).check(z.maxLength(100)),
-      sourceDefenses: z.array(encounterActorSourceDefenseSchema).check(z.maxLength(100)),
-      conditionImmunityIds: z.array(serverUuidIdentityDtoSchema).check(z.maxLength(100)),
-      spellSchoolImmunityIds: z.array(serverUuidIdentityDtoSchema).check(z.maxLength(100))
-    })
-    .check(
-      z.superRefine((protection, ctx) => {
-        const defenseKeys = new Set<string>()
-        protection.defenses.forEach((defense, index) => {
-          const key = `${defense.kind}:${defense.damageTypeId}`
-          if (defenseKeys.has(key)) {
-            ctx.addIssue({
-              code: 'custom',
-              message: 'Encounter target defenses must be unique.',
-              path: ['defenses', index]
-            })
-          }
-          defenseKeys.add(key)
-        })
-        const conditionIds = new Set<string>()
-        protection.conditionImmunityIds.forEach((conditionId, index) => {
-          if (conditionIds.has(conditionId)) {
-            ctx.addIssue({
-              code: 'custom',
-              message: 'Encounter condition immunity identities must be unique.',
-              path: ['conditionImmunityIds', index]
-            })
-          }
-          conditionIds.add(conditionId)
-        })
-        const schoolIds = new Set<string>()
-        protection.spellSchoolImmunityIds.forEach((schoolId, index) => {
-          if (schoolIds.has(schoolId)) {
-            ctx.addIssue({
-              code: 'custom',
-              message: 'Encounter spell school immunity identities must be unique.',
-              path: ['spellSchoolImmunityIds', index]
-            })
-          }
-          schoolIds.add(schoolId)
-        })
-      })
-    )
-)
-
-const encounterActorTargetProtectionSchema = lazySchema(() =>
-  z.discriminatedUnion('status', [
-    normalizedEncounterActorTargetProtectionSchema,
-    z.strictObject({ status: z.literal('NOT_NORMALIZED') })
-  ])
 )
 
 const encounterActorFeatureResourceFactSchema = lazySchema(() =>
@@ -153,7 +82,6 @@ const encounterActorRuleFactSchema = lazySchema(() =>
           })
         )
       ),
-      targetProtection: encounterActorTargetProtectionSchema,
       featureResources: z
         .array(encounterActorFeatureResourceFactSchema)
         .check(z.maxLength(AUTHORED_LIMITS.nestedCollectionItems))
@@ -253,7 +181,6 @@ const encounterActorRuleResultSchema = lazySchema(() =>
           )
           .check(z.maxLength(16))
       ),
-      targetProtection: encounterActorTargetProtectionSchema,
       featureResources: z
         .array(encounterActorFeatureResourceResultSchema)
         .check(z.maxLength(AUTHORED_LIMITS.nestedCollectionItems))

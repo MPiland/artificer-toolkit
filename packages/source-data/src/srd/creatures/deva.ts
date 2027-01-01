@@ -21,10 +21,6 @@ export const deva: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 136,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['RADIANT']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
   hitDice: {
     count: 16,
     die: 8,
@@ -35,7 +31,6 @@ export const deva: CreatureAuthored = {
     S.grantedSaveProficiency(2916, 1, 'WISDOM', 'CHARISMA'),
     S.grantedSkillProficiency(2916, 2, 'INSIGHT', 'PERCEPTION')
   ],
-  conditionImmunities: ['charmed', 'exhaustion', 'frightened'],
   senses: [S.darkvision(120)],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_10,
@@ -281,6 +276,13 @@ export const deva: CreatureAuthored = {
         })
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.DEVA, 8, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['RADIANT']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ],
+      conditionImmunities: ['CHARMED', 'EXHAUSTION', 'FRIGHTENED']
+    })
   ]
 }

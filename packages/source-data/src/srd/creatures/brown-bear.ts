@@ -21,8 +21,6 @@ export const brownBear: CreatureAuthored = {
   hitPoints: 34,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 4,
     die: 10,

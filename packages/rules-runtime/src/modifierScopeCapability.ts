@@ -3,6 +3,7 @@ import type {
   CharacterGrantFoldOutput
 } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
+import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { AttackKind } from '@artificer-toolkit/schema/shared/enums'
 
 import type { CreatureArmorClassEquipment } from './armorClassCapability.js'
@@ -36,6 +37,12 @@ export interface ModifierScopeCapabilityAdapter {
   saveRequiresSourceSight(
     modifier: Pick<CharacterGrantFoldModifier, 'valueDomainCode' | 'domain'>
   ): boolean
+  /** A Creature's feature modifiers folded as a Character's are, with the Creature as holder. */
+  creatureFeatureModifiers(
+    creature: Pick<CreatureAuthored, 'id' | 'systemId' | 'abilityScores' | 'features'> & {
+      size: string | null
+    }
+  ): CharacterGrantFoldOutput['modifiers']
   /**
    * A Creature's Active Effect grants folded with the grant fold Characters use and read by the
    * Character's own readers, so scope, domain, restrictions and bound items decide the same way.

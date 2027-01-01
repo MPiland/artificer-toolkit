@@ -13,10 +13,15 @@ import {
 import type { FeatureAuthored } from '@artificer-toolkit/shared/authored'
 import { createEmptyCharacterAuthored } from '@artificer-toolkit/shared/character'
 import type { CharacterResourceUsage } from '@artificer-toolkit/shared/core'
-import type { EquipmentAuthored, RaceAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import type {
+  EquipmentAuthored,
+  FeatAuthored,
+  RaceAuthored
+} from '@artificer-toolkit/shared/subjects/authored'
 import { compileFeature } from '@artificer-toolkit/shared/compilers'
 import {
   compileClass,
+  compileFeat,
   compileRace,
   compileResolvedEquipment,
   resolveEquipmentAuthored,
@@ -79,7 +84,8 @@ export const vocabulary = {
 /** The rule registry over the SRD and any further authored equipment and Features, resolved as publication does. */
 function registryWith(
   extraEquipment: readonly EquipmentAuthored[],
-  extraFeatures: readonly FeatureAuthored[]
+  extraFeatures: readonly FeatureAuthored[],
+  feats: readonly FeatAuthored[] = []
 ) {
   const equipment = [...SRD.equipment, ...extraEquipment]
   const equipmentById = new Map<string, EquipmentAuthored>(equipment.map((item) => [item.id, item]))
@@ -92,7 +98,7 @@ function registryWith(
     equipment: equipment.map((item) =>
       compileResolvedEquipment(resolveEquipmentAuthored(item, (id) => equipmentById.get(id)))
     ),
-    feats: [],
+    feats: feats.map(compileFeat),
     features: extraFeatures.map(compileFeature)
   }
   return prepareCharacterRuleSources({
@@ -193,6 +199,8 @@ export type SrdCharacterInput = {
   extraEquipment?: readonly EquipmentAuthored[]
   /** Authored Features beyond the SRD, which `features` may then acquire by id. */
   extraFeatures?: readonly FeatureAuthored[]
+  /** Authored Feats the Character has. */
+  feats?: readonly FeatAuthored[]
   /** Spells the Character has obtained, through a Feature of its first class granting them. */
   obtainedSpellIds?: readonly string[]
   /** Builds the Character's resource pools from its sources, with these uses; none when absent. */
@@ -223,8 +231,8 @@ export function evaluateSrdCharacter(input: SrdCharacterInput): SrdCharacter {
     : []
   const extraFeatures = [...(input.extraFeatures ?? []), ...spellGrantFeatures]
   const registry =
-    input.extraEquipment || extraFeatures.length > 0
-      ? registryWith(input.extraEquipment ?? [], extraFeatures)
+    input.extraEquipment || input.feats || extraFeatures.length > 0
+      ? registryWith(input.extraEquipment ?? [], extraFeatures, input.feats)
       : srdRegistry
   const equipmentRecords = [...SRD.equipment, ...(input.extraEquipment ?? [])]
   const race = input.race === undefined ? undefined : srdByLabel(SRD.races, input.race)
@@ -296,6 +304,12 @@ export function evaluateSrdCharacter(input: SrdCharacterInput): SrdCharacter {
           timing: { kind: 'CLASS_LEVEL', classId, classLevel: 1 }
         }
       }),
+      ...(input.feats ?? []).map(({ id }): SnapshotFeature => ({
+        acquisitionId: `acquired:${id}`,
+        featureId: id,
+        source: { kind: 'FEAT', featId: id },
+        timing: { kind: 'IMMEDIATE' }
+      })),
       ...(input.features ?? [])
     ],
     equipmentItems: items,

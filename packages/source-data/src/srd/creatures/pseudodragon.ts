@@ -21,8 +21,6 @@ export const pseudodragon: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 7,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 4,

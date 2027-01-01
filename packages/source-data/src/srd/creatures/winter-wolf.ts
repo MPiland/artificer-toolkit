@@ -23,8 +23,6 @@ export const winterWolf: CreatureAuthored = {
   hitPoints: 75,
   details: [],
   senses: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
-  conditionImmunities: [],
   hitDice: {
     count: 10,
     die: 10,
@@ -171,6 +169,9 @@ export const winterWolf: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WINTER_WOLF, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])]
+    })
   ]
 }

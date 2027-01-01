@@ -21,17 +21,12 @@ export const skeleton: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 2,
     die: 8,
     modifier: 4
   },
   speeds: [...S.walk(30)],
-  conditionImmunities: ['exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_4,
@@ -175,6 +170,13 @@ export const skeleton: CreatureAuthored = {
         }
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SKELETON, 4, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['EXHAUSTION', 'POISONED']
+    })
   ]
 }

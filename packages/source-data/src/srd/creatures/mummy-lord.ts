@@ -24,11 +24,6 @@ export const mummyLord: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 97,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['FIRE']),
-    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
   hitDice: {
     count: 13,
     die: 8,
@@ -39,7 +34,6 @@ export const mummyLord: CreatureAuthored = {
     S.grantedSaveProficiency(2129, 1, 'CONSTITUTION', 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),
     S.grantedSkillProficiency(2129, 2, 'HISTORY', 'RELIGION')
   ],
-  conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_15,
@@ -347,6 +341,14 @@ export const mummyLord: CreatureAuthored = {
         amount: 3
       },
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.MUMMY_LORD, 8, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['FIRE']),
+        S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON']),
+        S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ],
+      conditionImmunities: ['CHARMED', 'EXHAUSTION', 'FRIGHTENED', 'PARALYZED', 'POISONED']
+    })
   ]
 }

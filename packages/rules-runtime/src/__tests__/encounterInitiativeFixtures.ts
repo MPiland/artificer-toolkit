@@ -90,7 +90,6 @@ export function creatureSource(
     actorRule: {
       actorId,
       initiativeModifier,
-      targetProtection: { status: 'NOT_NORMALIZED' },
       featureResources: []
     }
   }

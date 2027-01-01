@@ -1,3 +1,6 @@
+import { conditionTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
+import { printedDefenses } from '@artificer-toolkit/shared/core'
+import { defenseGrants } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { describe, expect, it } from 'vitest'
 
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
@@ -58,12 +61,17 @@ describe('Creature-summoned allies (D198)', () => {
       label: 'Animated Chain',
       statBlock: {
         armorClass: { kind: 'FIXED', value: 20 },
-        hitPoints: { kind: 'FIXED', value: 20 },
-        damageDefenses: [
-          { kind: 'RESISTANCE', damageTypeIds: [damageTypeId('PIERCING')] },
-          { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('PSYCHIC'), damageTypeId('THUNDER')] }
-        ]
+        hitPoints: { kind: 'FIXED', value: 20 }
       }
+    })
+    if (summon?.effectKind !== 'MANIFEST' || summon.manifestKind !== 'SUMMON')
+      throw new Error('Animate Chains must author a summon.')
+    expect(printedDefenses([{ grants: summon.statBlock?.grants }])).toEqual({
+      damageDefenses: [
+        { kind: 'RESISTANCE', damageTypeIds: [damageTypeId('PIERCING')] },
+        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('PSYCHIC'), damageTypeId('THUNDER')] }
+      ],
+      conditionImmunities: []
     })
     expect(ruling).toMatchObject({ effectKind: 'MANUAL_ADJUDICATION', label: 'Animate Chains' })
     await expectAuthoringParity(chainDevil)
@@ -78,15 +86,20 @@ describe('Creature-summoned allies (D198)', () => {
       ...summon.statBlock,
       armorClass: { kind: 'FIXED', value: 15 },
       hitPoints: { kind: 'FIXED', value: 30 },
-      damageDefenses: [
-        {
-          kind: 'RESISTANCE',
-          damageTypeIds: [damageTypeId('SLASHING')],
-          bypassedBy: ['MAGICAL', 'ADAMANTINE']
-        },
-        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] },
-        { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('THUNDER')] }
-      ]
+      grants: {
+        modifiers: defenseGrants(summon.id, {
+          damageDefenses: [
+            {
+              kind: 'RESISTANCE',
+              damageTypeIds: [damageTypeId('SLASHING')],
+              bypassedBy: ['MAGICAL', 'ADAMANTINE']
+            },
+            { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] },
+            { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('THUNDER')] }
+          ],
+          conditionTypeIds: [conditionTypeId('CHARMED')]
+        })
+      }
     }
     await expectAuthoringParity(authored)
   })

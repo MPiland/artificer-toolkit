@@ -3,7 +3,7 @@ import { heldEscapeDcDtoSchema } from './check.js'
 import { zoneMoveDtoSchema } from './effectOffer.js'
 import { manifestDestructionCriterionDtoSchema } from './destructionCriterion.js'
 import { manifestNestedBehaviorDtoSchema } from './effect.js'
-import { damageDefenseDtoSchema } from '../shared/damageDefense.js'
+import { modifierGrantDtoSchema } from '../grants/modifier.js'
 import { shapeDtoSchema } from '../shared/shape.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import { numericExprSchema } from '../shared/numericExpr.js'
@@ -194,6 +194,34 @@ const summonAttackDtoSchema = lazySchema(() =>
   })
 )
 
+const SUMMON_GRANT_DOMAINS: ReadonlySet<string> = new Set([
+  'DAMAGE_VULNERABILITY',
+  'DAMAGE_RESISTANCE',
+  'DAMAGE_IMMUNITY',
+  'CONDITION_IMMUNITY'
+])
+
+/** A conjured creature applies its defenses; any other modifier would do nothing, so it is refused. */
+const summonGrantsDtoSchema = lazySchema(() =>
+  z.object({
+    modifiers: z.optional(
+      authoredNestedCollectionSchema(modifierGrantDtoSchema).check(
+        z.superRefine((modifiers, ctx) => {
+          modifiers.forEach(({ valueDomainCode }, index) => {
+            if (!SUMMON_GRANT_DOMAINS.has(valueDomainCode))
+              ctx.addIssue({
+                code: 'custom',
+                message:
+                  "A summoned creature's stat block grants only resistances, immunities and vulnerabilities.",
+                path: [index, 'valueDomainCode']
+              })
+          })
+        })
+      )
+    )
+  })
+)
+
 export const summonStatBlockDtoSchema = lazySchema(() =>
   z.object({
     creatureTypeId: z.optional(authoredIdentifierSchema),
@@ -206,8 +234,7 @@ export const summonStatBlockDtoSchema = lazySchema(() =>
     abilityScores: z.optional(summonAbilityScoresDtoSchema),
     senses: z.optional(authoredReferenceCollectionSchema(authoredShortTextSchema)),
     passivePerception: z.optional(numericExprSchema),
-    damageDefenses: z.optional(authoredNestedCollectionSchema(damageDefenseDtoSchema)),
-    conditionImmunities: z.optional(authoredReferenceCollectionSchema(authoredShortTextSchema)),
+    grants: z.optional(summonGrantsDtoSchema),
     damageabilityKind: z.optional(summonDamageabilityKindSchema),
     visibilityKind: z.optional(z.enum(['VISIBLE', 'INVISIBLE', 'SPECIAL'])),
     occupiesSpace: z.optional(z.boolean())

@@ -20,10 +20,6 @@ export const xorn: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 73,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 7,
     die: 8,
@@ -208,6 +204,11 @@ export const xorn: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.XORN, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
+      ]
+    })
   ]
 }

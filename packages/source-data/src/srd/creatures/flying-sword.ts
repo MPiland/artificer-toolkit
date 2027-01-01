@@ -21,7 +21,6 @@ export const flyingSword: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 17,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
   hitDice: {
     count: 5,
     die: 6,
@@ -29,15 +28,6 @@ export const flyingSword: CreatureAuthored = {
   },
   speeds: [...S.walk(0), ...S.fly(50)],
   proficiencies: [S.grantedSaveProficiency(105, 1, 'DEXTERITY')],
-  conditionImmunities: [
-    'blinded',
-    'charmed',
-    'deafened',
-    'frightened',
-    'paralyzed',
-    'petrified',
-    'poisoned'
-  ],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 7,
   challengeRatingId: S.CR.CR_1_4,
@@ -122,6 +112,18 @@ export const flyingSword: CreatureAuthored = {
         }
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.FLYING_SWORD, 4, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
+      conditionImmunities: [
+        'BLINDED',
+        'CHARMED',
+        'DEAFENED',
+        'FRIGHTENED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED'
+      ]
+    })
   ]
 }

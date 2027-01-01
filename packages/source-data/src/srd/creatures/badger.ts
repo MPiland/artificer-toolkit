@@ -21,8 +21,6 @@ export const badger: CreatureAuthored = {
   hitPoints: 3,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 1,
     die: 4,

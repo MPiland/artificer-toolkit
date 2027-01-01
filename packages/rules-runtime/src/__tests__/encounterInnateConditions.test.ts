@@ -126,9 +126,11 @@ describe('Magic Weapons as an attack-trait grant (SPELLS-33.T4de)', () => {
         id: TARGET_ID,
         label: 'Wolf',
         features: [],
-        damageDefenses: [
-          { kind: 'IMMUNITY', damageTypeIds: [piercing], bypassedBy: ['MAGICAL', 'SILVERED'] }
-        ]
+        defenses: {
+          damageDefenses: [
+            { kind: 'IMMUNITY', damageTypeIds: [piercing], bypassedBy: ['MAGICAL', 'SILVERED'] }
+          ]
+        }
       }),
       featureId: QUILL_VOLLEY_ID,
       overridable: true

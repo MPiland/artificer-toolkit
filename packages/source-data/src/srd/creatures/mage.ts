@@ -21,8 +21,6 @@ export const mage: CreatureAuthored = {
   hitPoints: 40,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 9,
     die: 8,

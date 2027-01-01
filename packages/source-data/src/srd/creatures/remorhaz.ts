@@ -22,8 +22,6 @@ export const remorhaz: CreatureAuthored = {
   hitPoints: 195,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD', 'FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 17,
     die: 12,
@@ -261,6 +259,9 @@ export const remorhaz: CreatureAuthored = {
         }
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.REMORHAZ, 4, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['COLD', 'FIRE'])]
+    })
   ]
 }

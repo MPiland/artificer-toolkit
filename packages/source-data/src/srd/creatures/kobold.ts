@@ -21,8 +21,6 @@ export const kobold: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 5,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 6,

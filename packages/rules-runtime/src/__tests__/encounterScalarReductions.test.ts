@@ -1,3 +1,5 @@
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import { foldDnd5eCreatureFeatureGrants } from '../systems/dnd5e/creatureFeatureGrantFold.js'
 import { describe, expect, it } from 'vitest'
 import { movementPassageOfModifiers } from '../encounterMovementPassagePolicy.js'
 import { DND5E_SYSTEM_ID } from '../systems/dnd5e/identity.js'
@@ -195,8 +197,22 @@ describe('Creature movement target', () => {
     abilityScores: scores,
     speeds: [],
     senses: [],
-    damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [fire, cold] }],
-    conditionImmunities: [poisoned]
+    features: [
+      defensesFeature(CREATURE_ID, 1, {
+        damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [fire, cold] }],
+        conditionTypeIds: [poisoned]
+      })
+    ]
+  }
+  const ruleFacts = {
+    ...creatureRuleFacts(scores),
+    modifiers: foldDnd5eCreatureFeatureGrants({
+      id: CREATURE_ID,
+      systemId: SRD_SYSTEM_ID,
+      size: payload.size,
+      abilityScores: scores,
+      features: payload.features
+    })
   }
   const creature = creatureActor({
     id: CREATURE_ID,
@@ -204,7 +220,7 @@ describe('Creature movement target', () => {
     maxHitPoints: 11,
     tempHitPoints: 2,
     conditions: [{ conditionTypeId: prone, note: 'Shoved' }],
-    snapshot: { payload, ruleFacts: creatureRuleFacts(scores) }
+    snapshot: { payload, ruleFacts }
   })
   const savingThrows = (strength: number, dexterity: number) =>
     Object.entries({
@@ -236,16 +252,6 @@ describe('Creature movement target', () => {
       characterFacts: null
     })
     const baseScalarValues = creatureRuleFacts(scores).abilityScores
-    const targetProtection = {
-      status: 'NORMALIZED',
-      defenses: [
-        { kind: 'RESISTANCE', damageTypeId: fire },
-        { kind: 'RESISTANCE', damageTypeId: cold }
-      ].sort((left, right) => left.damageTypeId.localeCompare(right.damageTypeId)),
-      sourceDefenses: [],
-      conditionImmunityIds: [poisoned],
-      spellSchoolImmunityIds: []
-    }
     expect(target).toEqual({
       actor: creature,
       activeEffects: effects,
@@ -265,8 +271,8 @@ describe('Creature movement target', () => {
       conditionDefinitions: [],
       conditionMechanics: [],
       grantedAttackTraits: [],
-      movementPassage: movementPassageOfModifiers(DND5E_SYSTEM_ID, []),
-      featureModifiers: [],
+      movementPassage: movementPassageOfModifiers(DND5E_SYSTEM_ID, ruleFacts.modifiers),
+      featureModifiers: ruleFacts.modifiers,
       incomingDamage: { halved: false, saveForHalf: [], reductions: [] },
       innateConditionIds: [],
       targetDerivedFacts: {
@@ -278,19 +284,29 @@ describe('Creature movement target', () => {
         savingThrowDefinitions: savingThrows(9, 7),
         savingThrowAddedDice: {},
         healingMaximized: false,
-        featureResources: [],
+        featureResources: [
+          {
+            featureId: payload.features[0]!.id,
+            maximum: null,
+            rawUsed: 0,
+            reconciliationPolicy: null,
+            remaining: null,
+            resetKind: null,
+            used: 0
+          }
+        ],
         incomingDamage: { halved: false, saveForHalf: [], reductions: [] },
-        targetProtection,
         statBlock: {
           armorClass: 12,
           abilityScores: scores,
           speeds: [],
-          senses: [],
-          damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [fire, cold] }],
-          conditionImmunities: [poisoned]
+          senses: []
         }
       },
-      defenses: targetProtection.defenses,
+      defenses: [
+        { kind: 'RESISTANCE', damageTypeId: fire },
+        { kind: 'RESISTANCE', damageTypeId: cold }
+      ].sort((left, right) => left.damageTypeId.localeCompare(right.damageTypeId)),
       sourceDefenses: [],
       conditionImmunityIds: [poisoned],
       sourceConditionImmunities: [],
@@ -314,7 +330,7 @@ describe('Creature movement target', () => {
     })
   })
 
-  it('refuses scalar facts pinned for another Game System or unnormalized protections', () => {
+  it('refuses scalar facts pinned for another Game System or feature modifiers it cannot read', () => {
     expect(() =>
       buildMovementTarget({
         actor: creatureActor({
@@ -335,11 +351,11 @@ describe('Creature movement target', () => {
         actor: creatureActor({
           id: CREATURE_ID,
           snapshot: {
-            payload: {
-              ...payload,
-              damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: ['fire'] }]
-            },
-            ruleFacts: creatureRuleFacts(scores)
+            payload,
+            ruleFacts: {
+              ...ruleFacts,
+              modifiers: [{ ...ruleFacts.modifiers[0]!, payload: { damageTypeIds: ['fire'] } }]
+            }
           }
         }),
         activeEffects: [],
@@ -347,7 +363,7 @@ describe('Creature movement target', () => {
         campaignId: CAMPAIGN_ID,
         characterFacts: null
       })
-    ).toThrow('Encounter actor spatial protections are not normalized.')
+    ).toThrow('Invalid input')
   })
 
   it('refuses a scalar reduction on a custom actor, which has no scalar facts', () => {

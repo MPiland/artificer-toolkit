@@ -22,8 +22,6 @@ export const adultGoldDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 256,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 19,
     die: 12,
@@ -648,6 +646,9 @@ export const adultGoldDragon: CreatureAuthored = {
         amount: 3
       },
       order: 11
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ADULT_GOLD_DRAGON, 12, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])]
+    })
   ]
 }

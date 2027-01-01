@@ -542,7 +542,7 @@ export const damageDiePayloadDtoSchema = lazySchema(() =>
 /** The damage types one defense covers; an attack restriction on the modifier limits all of them. */
 const damageTypesPayloadDtoSchema = lazySchema(() =>
   z.strictObject({
-    damageTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema).check(z.minLength(1))
+    damageTypeIds: authoredReferenceCollectionSchema(postgresUuidSchema).check(z.minLength(1))
   })
 )
 
@@ -560,9 +560,7 @@ const damageResistancePayloadDtoSchema = lazySchema(() =>
 
 const conditionImmunityPayloadDtoSchema = lazySchema(() =>
   z.strictObject({
-    conditionTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema).check(
-      z.minLength(1)
-    )
+    conditionTypeIds: authoredReferenceCollectionSchema(postgresUuidSchema).check(z.minLength(1))
   })
 )
 

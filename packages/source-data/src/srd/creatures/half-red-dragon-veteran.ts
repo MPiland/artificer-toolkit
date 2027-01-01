@@ -21,8 +21,6 @@ export const halfRedDragonVeteran: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 65,
   details: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 10,
     die: 8,
@@ -293,6 +291,9 @@ export const halfRedDragonVeteran: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.HALF_RED_DRAGON_VETERAN, 6, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['FIRE'])]
+    })
   ]
 }

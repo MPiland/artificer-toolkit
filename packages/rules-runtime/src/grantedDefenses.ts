@@ -110,8 +110,8 @@ const sourceDefenseKey = (defense: SourceDamageDefense): string =>
  * are given, whoever holds them. A grant applies when the restrictions `holderState` can decide
  * hold; one that still asks about its source goes to `sourceDefenses` with what it asks
  * (`damageDefensesAgainstSource`), and a condition immunity that does is left to
- * `encounterSourceConditionImmunities`. `describe` adds what the caller keeps of the granting
- * modifier, and `held` is what the holder has before its grants.
+ * `encounterSourceConditionImmunities`. `describe`
+ * adds what the caller keeps of the granting modifier.
  */
 export function foldGrantedDefenses<
   Modifier extends DefenseModifier,
@@ -120,25 +120,16 @@ export function foldGrantedDefenses<
   grants: readonly HeldGrant<Modifier>[]
   holderState: Partial<EncounterHolderState>
   describe: (modifier: Modifier) => Description
-  held?: {
-    defenses: readonly (DamageDefense & Description)[]
-    sourceDefenses: readonly (SourceDamageDefense & Description)[]
-    conditionImmunityIds: readonly string[]
-    spellSchoolImmunityIds: readonly string[]
-  }
 }): {
   defenses: (DamageDefense & Description)[]
   sourceDefenses: (SourceDamageDefense & Description)[]
   conditionImmunityIds: string[]
   spellSchoolImmunityIds: string[]
 } {
-  const { held } = input
-  const defenses = new Map(held?.defenses.map((defense) => [defenseKey(defense), defense]))
-  const sourceDefenses = new Map(
-    held?.sourceDefenses.map((defense) => [sourceDefenseKey(defense), defense])
-  )
-  const conditionImmunityIds = new Set(held?.conditionImmunityIds)
-  const spellSchoolImmunityIds = new Set(held?.spellSchoolImmunityIds)
+  const defenses = new Map<string, DamageDefense & Description>()
+  const sourceDefenses = new Map<string, SourceDamageDefense & Description>()
+  const conditionImmunityIds = new Set<string>()
+  const spellSchoolImmunityIds = new Set<string>()
   for (const { modifier, restrictions } of input.grants) {
     const adding = modifier.modifierKind === 'ADD_OPTION'
     if ((!adding && modifier.modifierKind !== 'REMOVE_OPTION') || modifier.scope !== 'GLOBAL')

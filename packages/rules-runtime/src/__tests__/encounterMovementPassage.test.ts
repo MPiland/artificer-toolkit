@@ -276,8 +276,6 @@ function creature(input: {
     snapshot: {
       payload: {
         size: input.size ?? 'MEDIUM',
-        damageDefenses: [],
-        conditionImmunities: [],
         features: []
       },
       ruleFacts: {

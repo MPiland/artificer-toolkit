@@ -23,14 +23,12 @@ export const homunculus: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 2,
     die: 4,
     modifier: 0
   },
   speeds: [...S.walk(20), ...S.fly(40)],
-  conditionImmunities: ['charmed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,
@@ -112,6 +110,10 @@ export const homunculus: CreatureAuthored = {
         }
       ],
       order: 2
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.HOMUNCULUS, 3, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
+      conditionImmunities: ['CHARMED', 'POISONED']
+    })
   ]
 }

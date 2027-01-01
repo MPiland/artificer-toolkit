@@ -22,8 +22,6 @@ export const greenHag: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 82,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 11,
     die: 8,

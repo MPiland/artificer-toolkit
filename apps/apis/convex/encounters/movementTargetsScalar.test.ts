@@ -121,14 +121,7 @@ describe('native movement target scalar facts', () => {
       size: 'MEDIUM',
       savingThrowAddedDice: {},
       healingMaximized: false,
-      incomingDamage: { halved: false, saveForHalf: [], reductions: [] },
-      targetProtection: {
-        status: 'NORMALIZED',
-        defenses: after.effectiveRulePolicyOutput!.defenses,
-        sourceDefenses: [],
-        conditionImmunityIds: after.effectiveRulePolicyOutput!.conditionImmunityIds,
-        spellSchoolImmunityIds: []
-      }
+      incomingDamage: { halved: false, saveForHalf: [], reductions: [] }
     })
     expect(after.defenses).toEqual(after.effectiveRulePolicyOutput!.defenses)
     expect(after.conditionImmunityIds).toEqual(

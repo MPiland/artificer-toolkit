@@ -26,7 +26,7 @@ async function quillVolleyDamage(...kinds: DamageDefenseKind[]) {
       id: TARGET_ID,
       label: 'Wolf',
       features: [],
-      damageDefenses: kinds.map((kind) => ({ kind, damageTypeIds: [piercing] }))
+      defenses: { damageDefenses: kinds.map((kind) => ({ kind, damageTypeIds: [piercing] })) }
     }),
     featureId: QUILL_VOLLEY_ID,
     overridable: true
@@ -56,9 +56,11 @@ async function quillVolleyAgainstNonmagicalImmunity(asAttack: boolean) {
       id: TARGET_ID,
       label: 'Wolf',
       features: [],
-      damageDefenses: [
-        { kind: 'IMMUNITY', damageTypeIds: [piercing], bypassedBy: ['MAGICAL', 'SILVERED'] }
-      ]
+      defenses: {
+        damageDefenses: [
+          { kind: 'IMMUNITY', damageTypeIds: [piercing], bypassedBy: ['MAGICAL', 'SILVERED'] }
+        ]
+      }
     }),
     featureId: QUILL_VOLLEY_ID,
     overridable: true

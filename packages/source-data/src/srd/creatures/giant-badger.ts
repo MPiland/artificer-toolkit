@@ -21,8 +21,6 @@ export const giantBadger: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 8,

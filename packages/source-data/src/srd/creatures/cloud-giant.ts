@@ -21,8 +21,6 @@ export const cloudGiant: CreatureAuthored = {
   hitPoints: 200,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 16,
     die: 12,

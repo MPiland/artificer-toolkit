@@ -199,9 +199,7 @@ describe('a Character in a form that replaces its proficiencies uses the stat bl
     const target = build()
     expect(statBlock.defenses).not.toEqual([])
     expect(target.defenses).toEqual(statBlock.defenses)
-    expect(target.targetDerivedFacts.targetProtection).toEqual(
-      statBlock.targetDerivedFacts.targetProtection
-    )
+    expect(target.conditionImmunityIds).toEqual(statBlock.conditionImmunityIds)
   })
 
   it('keeps its Character identity and Sheet projection', async () => {

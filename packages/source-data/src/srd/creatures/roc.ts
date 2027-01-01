@@ -21,8 +21,6 @@ export const roc: CreatureAuthored = {
   hitPoints: 248,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 16,
     die: 20,

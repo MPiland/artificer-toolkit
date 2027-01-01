@@ -41,8 +41,6 @@ export const ownedMonsterFixture: CreatureAuthoredDto = {
   passivePerception: 13,
   challengeRatingId: 'cr-3',
   xp: 700,
-  damageDefenses: [],
-  conditionImmunities: [],
   details: [],
   features: [
     {
@@ -391,16 +389,6 @@ export const creatureRuntimeFixture: NodeRuntimeResolveResponseDto = {
               [
                 { value: 'cr-1-4', label: '1/4' },
                 { value: 'cr-3', label: '3' }
-              ],
-              false
-            ),
-            selectNode(
-              'conditionImmunities',
-              ['conditionImmunities'],
-              'Condition Immunities',
-              [
-                { value: 'charmed', label: 'Charmed' },
-                { value: 'poisoned', label: 'Poisoned' }
               ],
               false
             )

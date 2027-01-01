@@ -41,9 +41,7 @@ import {
   foldGrantedDefenses,
   immuneConditionTypeIds,
   isDamageDefenseDomain,
-  type DamageDefense,
-  type HeldGrant,
-  type SourceDamageDefense
+  type HeldGrant
 } from './grantedDefenses.js'
 import {
   hasHolderStateRestriction,
@@ -978,37 +976,21 @@ export function activeEffectGrants(
 }
 
 /**
- * A Creature holder's damage defenses and its condition and spell school immunities with those its
- * features and then its active grants add or remove (Protection from Energy's resistance, Heroism's
- * immunity to Frightened). A Character folds the same grants through its own policy instead.
+ * The damage defenses and the condition and spell school immunities of a holder that is not a
+ * Character, from its features and then its active effects (Protection from Energy's resistance,
+ * Heroism's immunity to Frightened). A Character folds the same grants through its own policy.
  */
-export function withCreatureGrantProtection<
-  TProtection extends {
-    defenses: readonly DamageDefense[]
-    sourceDefenses: readonly SourceDamageDefense[]
-    conditionImmunityIds: readonly string[]
-    spellSchoolImmunityIds: readonly string[]
-  }
->(input: {
-  protection: TProtection
-  effects: readonly ActiveRuleEffectRecord[]
+export function creatureGrantProtection(input: {
+  effects: readonly Pick<ActiveRuleEffectRecord, 'id' | 'definition'>[]
   featureModifiers: CharacterGrantFoldOutput['modifiers']
   /** What the holder is, which needs no Encounter read. */
   holder: Pick<EncounterHolderState, 'kind' | 'creatureTypeIds'>
-}): TProtection {
+}) {
   const grants: HeldGrant[] = [
     ...input.featureModifiers.map(foldedGrant),
     ...activeEffectGrants(input.effects)
   ]
-  return {
-    ...input.protection,
-    ...foldGrantedDefenses({
-      grants,
-      holderState: input.holder,
-      describe: () => ({}),
-      held: input.protection
-    })
-  }
+  return foldGrantedDefenses({ grants, holderState: input.holder, describe: () => ({}) })
 }
 
 /** The condition types a Creature holder always has: its features' and active grants' innate conditions. */

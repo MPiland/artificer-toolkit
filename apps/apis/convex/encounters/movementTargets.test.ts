@@ -1,3 +1,5 @@
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import { foldDnd5eCreatureFeatureGrants } from '@artificer-toolkit/rules-runtime/systems/dnd5e/creatureFeatureGrantFold'
 import { createConvexEncounterStore } from '../lib/convexEncounterStore'
 import { readTestActor } from '../../tests/fixtures/storedActors'
 import { describe, expect, it } from 'vitest'
@@ -147,6 +149,11 @@ describe('native movement target facts', () => {
       if (!row) throw new Error('Fixture actor missing')
       const stored = await readTestActor(ctx, row)
       const sourceId = crypto.randomUUID()
+      const features = [
+        defensesFeature(sourceId, 1, {
+          damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [damageTypeId] }]
+        })
+      ]
       const creature = encounterRunActorStateSchema.parse({
         ...stored,
         kind: 'CREATURE',
@@ -156,11 +163,7 @@ describe('native movement target facts', () => {
           kind: 'CREATURE',
           id: sourceId,
           sourceRevision: 1,
-          payload: {
-            damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [damageTypeId] }],
-            conditionImmunities: [],
-            features: []
-          },
+          payload: { features },
           ruleFacts: {
             gameSystemId: srdSystemRecord.id,
             vocabularySnapshotId: crypto.randomUUID(),
@@ -171,7 +174,13 @@ describe('native movement target facts', () => {
             saveProficiencyBonuses: {},
             resourceAbilityScores: {},
             initiativeAbilityDefinitionId: abilityId,
-            modifiers: []
+            modifiers: foldDnd5eCreatureFeatureGrants({
+              id: sourceId,
+              systemId: srdSystemRecord.id,
+              size: null,
+              abilityScores: {},
+              features
+            })
           }
         }
       })
@@ -362,14 +371,7 @@ describe('native movement target facts', () => {
       size: 'MEDIUM',
       savingThrowAddedDice: {},
       healingMaximized: false,
-      incomingDamage: { halved: false, saveForHalf: [], reductions: [] },
-      targetProtection: {
-        status: 'NORMALIZED',
-        defenses: after.effectiveRulePolicyOutput!.defenses,
-        sourceDefenses: [],
-        conditionImmunityIds: after.effectiveRulePolicyOutput!.conditionImmunityIds,
-        spellSchoolImmunityIds: []
-      }
+      incomingDamage: { halved: false, saveForHalf: [], reductions: [] }
     })
     await fixture.owner.caller.run((ctx) =>
       createActiveRuleEffectStore({ db: createConvexEncounterStore(ctx) }).updateLifecycleCas({

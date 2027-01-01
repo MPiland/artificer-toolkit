@@ -22,11 +22,6 @@ export const stormGiant: CreatureAuthored = {
   hitPoints: 230,
   details: [],
   senses: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD']),
-    S.damageDefense('IMMUNITY', ['LIGHTNING', 'THUNDER'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 20,
     die: 12,
@@ -336,6 +331,12 @@ export const stormGiant: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.STORM_GIANT, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD']),
+        S.damageDefense('IMMUNITY', ['LIGHTNING', 'THUNDER'])
+      ]
+    })
   ]
 }

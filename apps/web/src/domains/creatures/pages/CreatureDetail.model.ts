@@ -9,7 +9,12 @@ import {
 } from '#components/AuthoredDetail'
 import type { AuthoredContentReferenceData } from '#app/data/contentReferences'
 import { abilityScoreCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformPolicyModules'
-import { printDamageDefenses, type DamageDefenseKind } from '@artificer-toolkit/shared/core'
+import {
+  isPrintedAsDefenses,
+  printDamageDefenses,
+  printedDefenses,
+  type DamageDefenseKind
+} from '@artificer-toolkit/shared/core'
 import type { CreatureAuthoredDto } from '@artificer-toolkit/schema/subjects/creature'
 
 type CreatureFeature = NonNullable<CreatureAuthoredDto['features']>[number]
@@ -24,10 +29,15 @@ export function buildCreatureDetailModel(
   armorClass: number | null | undefined
 ) {
   const legendaryActionFeature = creature.features.find(isLegendaryActionFeature)
-  const featureBuckets = getCreatureFeatureBuckets(creature.features, legendaryActionFeature)
+  const featureBuckets = getCreatureFeatureBuckets(
+    // The defense lines print a feature that only grants defenses, so no list repeats it.
+    creature.features.filter((feature) => !isPrintedAsDefenses(feature)),
+    legendaryActionFeature
+  )
   const { abilityModifier } = abilityScoreCapabilityRegistry.require(creature.systemId)
+  const defenses = printedDefenses(creature.features)
   const damageDefenses = (kind: DamageDefenseKind) =>
-    printDamageDefenses(creature.damageDefenses, kind, (id) =>
+    printDamageDefenses(defenses.damageDefenses, kind, (id) =>
       formatReferenceLabel(id, 'Damage type', references.damageTypes)
     )
 
@@ -54,7 +64,7 @@ export function buildCreatureDetailModel(
         id: 'condition-immunities',
         title: 'Condition Immunities',
         description: formatReferenceLabelList(
-          creature.conditionImmunities,
+          defenses.conditionImmunities,
           'condition',
           references.conditionTypes
         )

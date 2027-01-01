@@ -656,8 +656,6 @@ describe('subject schema parsing', () => {
       details: [],
       proficiencies: [],
       senses: [],
-      damageDefenses: [],
-      conditionImmunities: [],
       features: [
         {
           id: 'gore',
@@ -706,53 +704,44 @@ describe('subject schema parsing', () => {
       details: [],
       proficiencies: [],
       senses: [],
-      damageDefenses: [],
-      conditionImmunities: [],
       logisticsNotes: [{ value: 'Can carry a rider.' }, 'Requires a saddle.']
     })
 
     expect(creature.logisticsNotes).toEqual(['Can carry a rider.', 'Requires a saddle.'])
   })
 
-  it.each([
-    'speeds',
-    'details',
-    'features',
-    'proficiencies',
-    'senses',
-    'damageDefenses',
-    'conditionImmunities'
-  ])('refuses a Creature without its %s array, which is empty when it has none', (key) => {
-    const creature: Record<string, unknown> = {
-      id: 'bare-hart',
-      label: 'Bare Hart',
-      category: 'BEAST',
-      creatureTypeId: 'beast',
-      size: 'LARGE',
-      userId: 'user-1',
-      systemId: 'system-1',
-      abilityScores: {
-        STRENGTH: 18,
-        DEXTERITY: 14,
-        CONSTITUTION: 15,
-        INTELLIGENCE: 3,
-        WISDOM: 12,
-        CHARISMA: 7
-      },
-      naturalArmorBonus: 1,
-      hitPoints: 32,
-      speeds: [],
-      features: [],
-      details: [],
-      proficiencies: [],
-      senses: [],
-      damageDefenses: [],
-      conditionImmunities: []
+  it.each(['speeds', 'details', 'features', 'proficiencies', 'senses'])(
+    'refuses a Creature without its %s array, which is empty when it has none',
+    (key) => {
+      const creature: Record<string, unknown> = {
+        id: 'bare-hart',
+        label: 'Bare Hart',
+        category: 'BEAST',
+        creatureTypeId: 'beast',
+        size: 'LARGE',
+        userId: 'user-1',
+        systemId: 'system-1',
+        abilityScores: {
+          STRENGTH: 18,
+          DEXTERITY: 14,
+          CONSTITUTION: 15,
+          INTELLIGENCE: 3,
+          WISDOM: 12,
+          CHARISMA: 7
+        },
+        naturalArmorBonus: 1,
+        hitPoints: 32,
+        speeds: [],
+        features: [],
+        details: [],
+        proficiencies: [],
+        senses: []
+      }
+      expect(creatureAuthoredDtoSchema.safeParse(creature).success).toBe(true)
+      delete creature[key]
+      expect(creatureAuthoredDtoSchema.safeParse(creature).success).toBe(false)
     }
-    expect(creatureAuthoredDtoSchema.safeParse(creature).success).toBe(true)
-    delete creature[key]
-    expect(creatureAuthoredDtoSchema.safeParse(creature).success).toBe(false)
-  })
+  )
 
   it('parses authored content list and single-resource transport wrappers', () => {
     const list = backgroundListResponseDtoSchema.parse({

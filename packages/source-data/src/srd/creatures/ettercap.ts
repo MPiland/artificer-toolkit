@@ -22,8 +22,6 @@ export const ettercap: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 44,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 8,
     die: 8,

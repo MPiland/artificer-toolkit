@@ -22,8 +22,6 @@ export const ancientBronzeDragon: CreatureAuthored = {
   naturalArmorBonus: 12,
   hitPoints: 444,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])],
-  conditionImmunities: [],
   hitDice: {
     count: 24,
     die: 20,
@@ -575,6 +573,9 @@ export const ancientBronzeDragon: CreatureAuthored = {
         amount: 3
       },
       order: 11
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ANCIENT_BRONZE_DRAGON, 12, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])]
+    })
   ]
 }

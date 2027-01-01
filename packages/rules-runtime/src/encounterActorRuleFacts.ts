@@ -3,11 +3,7 @@ import {
   encounterActorRuleInputSchema,
   type EncounterActorRuleInput
 } from '@artificer-toolkit/schema/api/encounterActorRules'
-import { serverUuidIdentityDtoSchema } from '@artificer-toolkit/schema/shared/serverUuidIdentity'
-import { damageDefenseDtoSchema } from '@artificer-toolkit/schema/shared/damageDefense'
-import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
 
-import type { SourceDamageDefense } from './grantedDefenses.js'
 import { featureChargeUsed, snapshotFeatureDefinitions } from './encounterActorState.js'
 
 type EncounterActorRuleFactActor = {
@@ -61,85 +57,6 @@ function snapshotRuleFacts(actor: EncounterActorRuleFactActor): {
   }
 }
 
-function normalizedIdentityList(value: unknown): string[] | null {
-  if (!Array.isArray(value)) return null
-  const ids = new Set<string>()
-  for (const candidate of value) {
-    const parsed = serverUuidIdentityDtoSchema.safeParse(candidate)
-    if (!parsed.success || ids.has(parsed.data)) return null
-    ids.add(parsed.data)
-  }
-  return [...ids].sort()
-}
-
-/**
- * The stat block's damage defenses, one per damage type: those that always apply, and those only an
- * attack without a bypassing trait meets ("from nonmagical attacks"). Malformed data gives null,
- * which leaves protection unnormalized.
- */
-function damageDefenseFacts(value: unknown) {
-  if (!Array.isArray(value)) return null
-  const defenses = new Map<string, { kind: DamageDefenseKind; damageTypeId: string }>()
-  const sourceDefenses: SourceDamageDefense[] = []
-  for (const entry of value) {
-    const parsed = damageDefenseDtoSchema.safeParse(entry)
-    if (!parsed.success) return null
-    const { kind, damageTypeIds, bypassedBy } = parsed.data
-    for (const damageTypeId of damageTypeIds)
-      if (kind !== 'VULNERABILITY' && bypassedBy?.length)
-        sourceDefenses.push({
-          kind,
-          damageTypeId,
-          sourceQualifier: [
-            [
-              {
-                kind: 'SOURCE_TRAIT',
-                constraint: 'EXCLUDE',
-                mode: 'SELECTED',
-                requiredIds: [...new Set(bypassedBy)].sort()
-              }
-            ]
-          ]
-        })
-      else defenses.set(`${damageTypeId}:${kind}`, { kind, damageTypeId })
-  }
-  const byDamageType = (
-    left: { kind: string; damageTypeId: string },
-    right: { kind: string; damageTypeId: string }
-  ) => left.damageTypeId.localeCompare(right.damageTypeId) || left.kind.localeCompare(right.kind)
-  return {
-    defenses: [...defenses.values()].sort(byDamageType),
-    sourceDefenses: sourceDefenses.sort(byDamageType)
-  }
-}
-
-function snapshotTargetProtection(actor: EncounterActorRuleFactActor) {
-  if (actor.kind === 'CUSTOM') {
-    return {
-      status: 'NORMALIZED' as const,
-      defenses: [],
-      sourceDefenses: [],
-      conditionImmunityIds: [],
-      spellSchoolImmunityIds: []
-    }
-  }
-  if (actor.kind !== 'CREATURE') return { status: 'NOT_NORMALIZED' as const }
-  const snapshot = isRecord(actor.snapshot) ? actor.snapshot : null
-  const payload = isRecord(snapshot?.payload) ? snapshot.payload : null
-  if (!payload) return { status: 'NOT_NORMALIZED' as const }
-  const damageDefenses = damageDefenseFacts(payload.damageDefenses)
-  const conditionImmunityIds = normalizedIdentityList(payload.conditionImmunities)
-  if (damageDefenses === null || conditionImmunityIds === null)
-    return { status: 'NOT_NORMALIZED' as const }
-  // A stat block carries no spell school immunities; its features grant them (folded elsewhere).
-  return {
-    status: 'NORMALIZED' as const,
-    ...damageDefenses,
-    conditionImmunityIds,
-    spellSchoolImmunityIds: []
-  }
-}
-
 export function buildEncounterActorRuleFacts(
   encounter: EncounterActorRuleFactInput,
   effectiveScalarValuesByActorId: ReadonlyMap<string, Readonly<Record<string, number>>> = new Map()
@@ -165,7 +82,6 @@ export function buildEncounterActorRuleFacts(
         return {
           actorId: actor.id,
           ...facts,
-          targetProtection: snapshotTargetProtection(actor),
           featureResources: snapshotFeatureDefinitions(actor).map((feature) => ({
             featureId: feature.id,
             charge: feature.charges ?? null,

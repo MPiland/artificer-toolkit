@@ -21,8 +21,6 @@ export const veteran: CreatureAuthored = {
   hitPoints: 58,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 9,
     die: 8,

@@ -25,8 +25,6 @@ export const cloaker: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 78,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 10,

@@ -23,11 +23,6 @@ export const erinyes: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 153,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 18,
     die: 8,
@@ -38,7 +33,6 @@ export const erinyes: CreatureAuthored = {
     S.grantedSaveProficiency(98, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(98, 2, 'INFERNAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_12,
@@ -312,6 +306,18 @@ export const erinyes: CreatureAuthored = {
         'The erinyes adds 4 to its AC against one melee attack that would hit it. To do so, the erinyes must see the attacker and be wielding a melee weapon.',
       effects: [S.parryReaction(98, 1, 4)],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ERINYES, 8, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD']),
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        ),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

@@ -1049,11 +1049,6 @@ export interface CharacterRuleActionSystemAdapter {
     facts: Readonly<Record<string, RuleValue>>
     evidencePolicy: ServerRuleExecutionD20PolicyDto | null
   }
-  /** Rejects protection-dependent fixed effects before kernel execution. */
-  preflightActiveEffectTargetProtection?(input: {
-    definition: ActiveRuleEffectDefinitionDto
-    targetDerivedFacts: Readonly<Record<string, unknown>>
-  }): void
   interpret(input: {
     execution: Extract<ServerRuleExecutionResultDto, { status: 'COMPLETE' }>
     occurrenceId: string

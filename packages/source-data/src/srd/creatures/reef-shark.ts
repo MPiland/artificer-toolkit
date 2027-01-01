@@ -20,8 +20,6 @@ export const reefShark: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 22,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 4,
     die: 8,

@@ -1,3 +1,5 @@
+import { creatureGrantProtection } from '../encounterActiveGrants.js'
+import { foldDnd5eCreatureFeatureGrants } from '../systems/dnd5e/creatureFeatureGrantFold.js'
 import { describe, expect, it } from 'vitest'
 import type {
   FacetAuthored,
@@ -16,7 +18,6 @@ import {
 
 import { normalizeCharacterGrantRestrictions } from '../character/characterGrantFoldRestrictionFacts.js'
 import { damageDefensesAgainstSource } from '../grantedDefenses.js'
-import { buildEncounterActorRuleFacts } from '../encounterActorRuleFacts.js'
 import {
   encounterFeatureSkillCheckContributors,
   encounterSourceSightSaveGrants
@@ -910,25 +911,11 @@ describe('D&D 5e saving throws and defenses', () => {
   })
 
   it('a Couatl is immune to nonmagical weapons but takes damage from a magic weapon', () => {
-    const couatl = srdByLabel(SRD.creatures, 'Couatl')
-    expect(couatl.damageDefenses.some(({ bypassedBy }) => bypassedBy?.length)).toBe(true)
-    const protection = buildEncounterActorRuleFacts({
-      actors: [
-        {
-          id: '6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
-          kind: 'CREATURE',
-          systemId: couatl.systemId,
-          snapshot: {
-            payload: {
-              ...couatl,
-              conditionImmunities: couatl.conditionImmunities ?? []
-            }
-          },
-          resources: null
-        }
-      ]
-    }).actors[0]!.targetProtection
-    if (protection.status !== 'NORMALIZED') throw new Error('Couatl protection is unnormalized.')
+    const protection = creatureGrantProtection({
+      effects: [],
+      featureModifiers: foldDnd5eCreatureFeatureGrants(srdByLabel(SRD.creatures, 'Couatl')),
+      holder: { kind: 'CREATURE', creatureTypeIds: [] }
+    })
     const piercingId = protection.sourceDefenses.find(
       (defense) => defense.kind === 'IMMUNITY'
     )!.damageTypeId

@@ -26,7 +26,10 @@ describe('grant and facet schema parsing', () => {
     expect(
       modifierGrantDtoSchema.safeParse({
         ...resistance,
-        payload: { damageTypeIds: ['fire'], damageTypeSource: 'TRIGGER' }
+        payload: {
+          damageTypeIds: ['00000000-0000-4000-8000-000000000001'],
+          damageTypeSource: 'TRIGGER'
+        }
       }).success
     ).toBe(false)
   })
@@ -45,17 +48,30 @@ describe('grant and facet schema parsing', () => {
     expect(
       modifierGrantDtoSchema.parse({
         ...immunity,
-        payload: { damageTypeIds: ['force'], sourceEffectIds: ['spell-1'] }
+        payload: {
+          damageTypeIds: ['00000000-0000-4000-8000-000000000002'],
+          sourceEffectIds: ['spell-1']
+        }
       })
-    ).toMatchObject({ payload: { damageTypeIds: ['force'], sourceEffectIds: ['spell-1'] } })
+    ).toMatchObject({
+      payload: {
+        damageTypeIds: ['00000000-0000-4000-8000-000000000002'],
+        sourceEffectIds: ['spell-1']
+      }
+    })
     expect(
-      modifierGrantDtoSchema.safeParse({ ...immunity, payload: { damageTypeIds: ['force'] } })
-        .success
+      modifierGrantDtoSchema.safeParse({
+        ...immunity,
+        payload: { damageTypeIds: ['00000000-0000-4000-8000-000000000002'] }
+      }).success
     ).toBe(true)
     expect(
       modifierGrantDtoSchema.safeParse({
         ...immunity,
-        payload: { damageTypeIds: ['force'], sourceEffectIds: 'spell-1' }
+        payload: {
+          damageTypeIds: ['00000000-0000-4000-8000-000000000002'],
+          sourceEffectIds: 'spell-1'
+        }
       }).success
     ).toBe(false)
   })
@@ -74,12 +90,12 @@ describe('grant and facet schema parsing', () => {
         scopeReads += 1
         return 'GLOBAL'
       },
-      payload: { conditionTypeIds: ['condition-1'] }
+      payload: { conditionTypeIds: ['00000000-0000-4000-8000-000000000003'] }
     }
     expect(modifierGrantDtoSchema.parse(grant)).toMatchObject({
       valueDomainCode: 'CONDITION_IMMUNITY',
       modifierKind: 'REMOVE_OPTION',
-      payload: { conditionTypeIds: ['condition-1'] }
+      payload: { conditionTypeIds: ['00000000-0000-4000-8000-000000000003'] }
     })
     expect(scopeReads).toBeLessThanOrEqual(2)
     for (const invalid of [

@@ -22,17 +22,12 @@ export const lemure: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 3,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(15)],
-  conditionImmunities: ['charmed', 'frightened', 'poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,
@@ -132,6 +127,13 @@ export const lemure: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.LEMURE, 5, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD']),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['CHARMED', 'FRIGHTENED', 'POISONED']
+    })
   ]
 }

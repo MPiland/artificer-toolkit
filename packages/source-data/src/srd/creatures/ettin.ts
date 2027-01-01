@@ -20,8 +20,6 @@ export const ettin: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 85,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 10,
     die: 10,

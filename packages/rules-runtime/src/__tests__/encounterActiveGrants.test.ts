@@ -204,9 +204,7 @@ describe('Creature holder of an active grant', () => {
           naturalArmorBonus: 1,
           abilityScores: scores,
           speeds: [],
-          senses: [],
-          damageDefenses: [],
-          conditionImmunities: []
+          senses: []
         },
         ruleFacts: creatureRuleFacts(scores)
       }
@@ -417,10 +415,6 @@ describe('Creature holder of an active grant', () => {
     const held = target([fire, brave])
     expect(held.defenses).toEqual([{ kind: 'RESISTANCE', damageTypeId: FIRE_DAMAGE_TYPE_ID }])
     expect(held.conditionImmunityIds).toEqual([FRIGHTENED_CONDITION_ID])
-    expect(held.targetDerivedFacts.targetProtection).toMatchObject({
-      defenses: [{ kind: 'RESISTANCE', damageTypeId: FIRE_DAMAGE_TYPE_ID }],
-      conditionImmunityIds: [FRIGHTENED_CONDITION_ID]
-    })
     expect(target([])).toMatchObject({ defenses: [], conditionImmunityIds: [] })
   })
 

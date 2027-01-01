@@ -22,14 +22,12 @@ export const shieldGuardian: CreatureAuthored = {
   hitPoints: 142,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 15,
     die: 10,
     modifier: 60
   },
   speeds: [...S.walk(30)],
-  conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_7,
@@ -206,6 +204,10 @@ export const shieldGuardian: CreatureAuthored = {
         })
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SHIELD_GUARDIAN, 8, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
+      conditionImmunities: ['CHARMED', 'EXHAUSTION', 'FRIGHTENED', 'PARALYZED', 'POISONED']
+    })
   ]
 }

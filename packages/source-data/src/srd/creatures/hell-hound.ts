@@ -22,8 +22,6 @@ export const hellHound: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 45,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 7,
     die: 8,
@@ -224,6 +222,9 @@ export const hellHound: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.HELL_HOUND, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])]
+    })
   ]
 }

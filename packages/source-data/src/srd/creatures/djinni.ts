@@ -23,8 +23,6 @@ export const djinni: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 161,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING', 'THUNDER'])],
-  conditionImmunities: [],
   hitDice: {
     count: 14,
     die: 10,
@@ -298,6 +296,9 @@ export const djinni: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.DJINNI, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING', 'THUNDER'])]
+    })
   ]
 }

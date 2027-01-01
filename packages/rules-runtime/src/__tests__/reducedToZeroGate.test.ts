@@ -82,7 +82,7 @@ async function shoot(input: {
       features: [],
       hitPoints: input.hitPoints,
       ...(input.resistant
-        ? { damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [PIERCING] }] }
+        ? { defenses: { damageDefenses: [{ kind: 'RESISTANCE', damageTypeIds: [PIERCING] }] } }
         : {})
     }),
     featureId: QUILL_VOLLEY_ID,

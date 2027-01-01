@@ -21,8 +21,6 @@ export const efreeti: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 200,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 16,
     die: 10,
@@ -245,6 +243,9 @@ export const efreeti: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.EFREETI, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])]
+    })
   ]
 }

@@ -466,9 +466,7 @@ describe('holder-state predicates CAN_ACT and SPEED_ABOVE_ZERO', () => {
               naturalArmorBonus: 1,
               abilityScores: scores,
               speeds,
-              senses: [],
-              damageDefenses: [],
-              conditionImmunities: []
+              senses: []
             },
             ruleFacts: creatureRuleFacts(scores)
           }

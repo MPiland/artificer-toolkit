@@ -23,8 +23,6 @@ export const behir: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 168,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])],
-  conditionImmunities: [],
   hitDice: {
     count: 16,
     die: 12,
@@ -211,6 +209,9 @@ export const behir: CreatureAuthored = {
         })
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.BEHIR, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])]
+    })
   ]
 }

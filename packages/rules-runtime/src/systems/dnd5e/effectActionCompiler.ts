@@ -148,7 +148,6 @@ import {
   DND5E_EFFECT_ACTION_FAMILY_KEY,
   DND5E_HEAL_PROPOSAL_OPERATION_KEY,
   DND5E_TEMPORARY_HIT_POINTS_PROPOSAL_OPERATION_KEY,
-  DND5E_DAMAGE_PROPOSAL_OPERATION_KEY,
   DND5E_CONDITION_APPLY_PROPOSAL_OPERATION_KEY,
   DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
   DND5E_TARGET_ACTOR_FACT_KEY,
@@ -184,7 +183,6 @@ import {
   DND5E_ACTIVE_EFFECT_REPEAT_SAVE_PERCEPTION_REQUIREMENT_FACT_KEY,
   DND5E_ACTIVE_EFFECT_SAVE_SUCCESS_IMMUNITY_FACT_KEY,
   DND5E_ACTIVE_EFFECT_REPEAT_SAVE_ATTEMPT_GATE_FACT_KEY,
-  DND5E_TEST_DAMAGE_PROPOSAL_OPERATION_KEY,
   DND5E_TEST_CONDITION_PROPOSAL_OPERATION_KEY,
   UUID,
   Dnd5eEffectActionCompilerError,
@@ -3283,22 +3281,6 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
         ...saveAudit(succeedsUnrolled ? null : conditionOutcomeRules, abilityDefinitionId),
         ...(addedDice.length > 0 ? { addedDice } : {})
       }
-    }
-  },
-  preflightActiveEffectTargetProtection: ({ definition, targetDerivedFacts }) => {
-    const protection = targetDerivedFacts.targetProtection as { status?: unknown } | undefined
-    if (protection?.status !== 'NOT_NORMALIZED') return
-    const protectionDependent = definition.frozenGraph.nodes.some(
-      (node) =>
-        node.operation.key === DND5E_DAMAGE_PROPOSAL_OPERATION_KEY ||
-        node.operation.key === DND5E_TEST_DAMAGE_PROPOSAL_OPERATION_KEY ||
-        node.operation.key === DND5E_CONDITION_APPLY_PROPOSAL_OPERATION_KEY ||
-        node.operation.key === DND5E_TEST_CONDITION_PROPOSAL_OPERATION_KEY
-    )
-    if (protectionDependent) {
-      throw new Dnd5eEffectActionCompilerError(
-        'D&D active-effect target protections are not normalized.'
-      )
     }
   },
   requiresConditionDefinitionValidation: ({ published }) =>
