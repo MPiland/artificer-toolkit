@@ -74,7 +74,7 @@ interface AttackUnit {
   effectId: string
   label: string
   owner: Feature
-  option: Feature | null
+  option: NonNullable<Feature['options']>[number] | null
   attackBonus: number
 }
 

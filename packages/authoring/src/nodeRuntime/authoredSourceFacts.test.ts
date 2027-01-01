@@ -192,12 +192,12 @@ describe('authoredSourceFacts', () => {
         value: 'a'
       })
     ).toEqual({ by: 'KIND' })
-    expect(authoredSourceRootsForRead('conditions', pinned)).toEqual({ by: 'KIND' })
+    expect(authoredSourceRootsForRead('damages', pinned)).toEqual({ by: 'KIND' })
 
     for (const [table, roots] of [
       ['spells', { by: 'ID', ids: ['a', 'b'] }],
       ['equipment', { by: 'CATEGORY', categories: ['ARMOR', 'WEAPON'] }],
-      ['conditions', { by: 'KIND' }]
+      ['damages', { by: 'KIND' }]
     ] satisfies [NodeRuntimeSourceTable, AuthoredSourceRoots][])
       expect(authoredSourceRootsForRead(table, authoredSourceRootsWhere(table, roots))).toEqual(
         roots
@@ -212,7 +212,7 @@ describe('authoredSourceFacts', () => {
     expect(readsRootCatalogueOnly('classes', ['id'])).toBe(true)
     expect(readsRootCatalogueOnly('spells', ['id', 'label', 'magic_school_id'])).toBe(false)
     expect(readsRootCatalogueOnly('class_resources', ['id', 'label'])).toBe(false)
-    expect(readsRootCatalogueOnly('conditions', ['id', 'label'])).toBe(false)
+    expect(readsRootCatalogueOnly('damages', ['id', 'label'])).toBe(false)
   })
 
   it('projects a triggering-weapon damage outcome with no fixed damage type', () => {
