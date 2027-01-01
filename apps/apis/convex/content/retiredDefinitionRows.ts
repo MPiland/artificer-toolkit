@@ -27,7 +27,7 @@ export const definitionReference = v.object({
   label: v.union(v.string(), v.null()),
   seeded: v.union(seededRecord, v.null())
 })
-const position = v.object({ table: v.number(), cursor: v.union(v.string(), v.null()) })
+export const position = v.object({ table: v.number(), cursor: v.union(v.string(), v.null()) })
 const referencePage = v.object({
   references: v.array(definitionReference),
   next: v.union(position, v.null())
@@ -47,7 +47,8 @@ function part<Name extends Table>(
     table,
     /** The text around the end of this part: an id can be cut in two between a part and the next. */
     async seam(ctx: QueryCtx, row: Doc<Table>, length: number) {
-      const current = row as Doc<Name>
+      // The caller found this entry by the row's own table.
+      const current = row as unknown as Doc<Name>
       const following = await next(ctx, current)
       if (!following) return ''
       const text = (value: string | ArrayBuffer) =>

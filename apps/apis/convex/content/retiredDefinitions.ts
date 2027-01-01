@@ -3,7 +3,7 @@
 import { v, type Infer } from 'convex/values'
 import { internal } from '../_generated/api'
 import { internalAction, type ActionCtx } from '../_generated/server'
-import { definitionReference } from './retiredDefinitionRows'
+import { definitionReference, position } from './retiredDefinitionRows'
 import { preparedSrdManifest, storedChecksums } from './seed'
 
 /**
@@ -49,12 +49,10 @@ const report = v.object({
 
 async function readReferences(ctx: ActionCtx, definitionIds: string[]) {
   const found: Infer<typeof definitionReference>[] = []
-  let at: { table: number; cursor: string | null } | null = { table: 0, cursor: null }
+  let at: Infer<typeof position> | null = { table: 0, cursor: null }
   while (at) {
-    const page: { references: typeof found; next: typeof at } = await ctx.runQuery(
-      internal.content.retiredDefinitionRows.references,
-      { at, definitionIds }
-    )
+    const page: { references: typeof found; next: Infer<typeof position> | null } =
+      await ctx.runQuery(internal.content.retiredDefinitionRows.references, { at, definitionIds })
     found.push(...page.references)
     at = page.next
   }
