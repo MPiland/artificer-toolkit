@@ -1052,6 +1052,9 @@ After a failed save `afterTest` asks the creature's `discoverFailedSaveChoice`, 
 `offerEncounterAreaFailedSaveChoice` seals the offer against the failed execution, the creature's facts, its
 d20 policy and the offered sources. `decideEncounterAreaFailedSaveChoice` re-checks them before it records
 `USE`, `DECLINE` or `UNAVAILABLE`; the use is only proposed there and is spent by the area's commit.
+One creature can save more than once in an area: caught by it, then struck by a creature it pushed. Offers and
+audits are therefore keyed by the save's own occurrence. Offers are answered in the order they were made, and
+each offer, decision and commit counts the uses the creature's earlier saves took (`earlierAreaFailedSaveUses`).
 
 `settleEncounterAreaAction` runs only when every save is answered and every offer decided. It rolls damage
 once through a frozen roll tape (the first creature that needs die n rolls it, later ones replay it, and a
@@ -2298,6 +2301,10 @@ action: a Creature's charge as `targetFeatureResourceConsumption`, a Character's
 `targetPoolConsumption`. GM undo returns either. The stored `d20` keeps the path it rolled; whatever reads the
 result of a completed action (its lasting effects, immunities and zones) reads `settledD20`, which
 `actionComplete` alone derives with the success. A target that answered for an action is not asked again in it.
+
+The prompt names the save's ability (`saveAbility`, the System's code; null for a death save) beside the offered
+sources, each with its label and uses left. An answer whose picked use was gone by then says so once, to the
+member who answered: `failedSaveUseGone` on the Encounter command result is the name of that use.
 
 Waiting never strands the action. The offered pools are left out of the target's staleness check. If the picked
 source was emptied meanwhile, the answer settles as `UNAVAILABLE`, the failure stands and the action completes.
