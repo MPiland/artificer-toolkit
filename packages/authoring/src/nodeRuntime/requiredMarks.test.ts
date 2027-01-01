@@ -61,8 +61,12 @@ const STARTS_AS_EMPTY_TEXT = new Set([
   'spell.description',
   'spell.magicSchoolId'
 ])
-/** A path needs its restrictions only where they are all that tells it from another path. */
-const NEEDED_BY_SOME_ONLY = new Set(['effectPath.restrictions'])
+/**
+ * A path needs its restrictions only where they are all that tells it from another path. A failed
+ * save's condition needs its own duration only while it holds End On events, and the form clears
+ * those when the duration goes.
+ */
+const NEEDED_BY_SOME_ONLY = new Set(['effectPath.restrictions', 'failedSaveOutcome.duration'])
 const STAMPED_ON_EVERY_OBJECT = new Set(['id', 'order'])
 
 const subjects = {

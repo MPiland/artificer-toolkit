@@ -78,8 +78,7 @@ describe('Authoring canvas graph', () => {
       'effects[0].paths[0].results[0].outcomes[0].bonuses',
       'effects[0].paths[0].targetingOverride',
       'effects[0].paths[0].restrictions',
-      'effects[0].paths[0].results[0].lifecycle',
-      'effects[0].paths[0].results[0].failureMarginRider'
+      'effects[0].paths[0].results[0].lifecycle'
     ])
   })
 

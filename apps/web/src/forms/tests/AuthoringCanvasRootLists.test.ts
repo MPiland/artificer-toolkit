@@ -67,11 +67,11 @@ describe('the lists on a root', () => {
 
     // Each row is named by its choice and says the rest beside the name; the last row adds an entry.
     expect(
-      graph.find((node) => node.id === 'damageDefenses')?.rows.map((row) => [row.label, row.value])
+      graph.find((node) => node.id === 'proficiencies')?.rows.map((row) => [row.label, row.value])
     ).toEqual([
-      ['Resistance', 'Necrotic'],
-      ['Resistance', 'Bludgeoning, Piercing, Slashing except Magical'],
-      ['Damage Defense', undefined]
+      ['Dexterity & Wisdom & Charisma saves', undefined],
+      ['Skill proficiency', 'Perception, Stealth'],
+      ['Proficiency', undefined]
     ])
     const opened = buildAuthoringCanvasGraph({
       model,
@@ -79,6 +79,6 @@ describe('the lists on a root', () => {
       rootKindLabel: 'Creature',
       openAll: true
     })
-    expect(opened.find((node) => node.id === 'damageDefenses[1]')?.title).toBe('Resistance')
+    expect(opened.find((node) => node.id === 'proficiencies[1]')?.title).toBe('Skill proficiency')
   })
 })

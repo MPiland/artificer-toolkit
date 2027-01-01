@@ -48,7 +48,9 @@ describe('Authoring canvas summaries', () => {
     const legendary = adultBlackDragon.features.findIndex((feature) =>
       feature.label.startsWith('Legendary Resistance')
     )
-    expect(await read('creatureFeature', `features[${acidBreath}]`, 'charges')).toBe('1 use')
+    expect(await read('creatureFeature', `features[${acidBreath}]`, 'charges')).toBe(
+      '1 use, Recharge roll reset (5 or higher)'
+    )
     expect(await read('creatureFeature', `features[${legendary}]`, 'charges')).toBe(
       '3 uses, Long Rest reset'
     )

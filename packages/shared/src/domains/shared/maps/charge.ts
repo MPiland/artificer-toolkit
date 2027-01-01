@@ -330,6 +330,6 @@ export const CHARGE_NODE_MAP = charges.define(
       )
   },
   {
-    summaryPattern: `[{limitKind!${CHARGE_LIMIT_KIND.FIXED_AMOUNT}} ][{scalingKind!NONE} ]{amount:use}[ + {bonuses}][, {resetKind!${CHARGE_RESET_KIND.MANUAL}} reset]`
+    summaryPattern: `[{limitKind!${CHARGE_LIMIT_KIND.FIXED_AMOUNT}} ][{scalingKind!NONE} ]{amount:use}[ + {bonuses}][, {resetKind!${CHARGE_RESET_KIND.MANUAL}} reset][ ({rechargeMinimumRoll} or higher)]`
   }
 )

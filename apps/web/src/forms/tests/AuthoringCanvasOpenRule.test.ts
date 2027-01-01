@@ -28,16 +28,7 @@ describe('which definitions the canvas starts open', () => {
   }
 
   it('starts every definition of a list of several closed', async () => {
-    // The dragon's one damage defense is the only entry of its list, so it is shown under it.
-    expect(await ids()).toEqual([
-      'root',
-      'speeds',
-      'senses',
-      'damageDefenses',
-      'damageDefenses[0]',
-      'features',
-      'proficiencies'
-    ])
+    expect(await ids()).toEqual(['root', 'speeds', 'senses', 'features', 'proficiencies'])
   })
 
   it('opens the only definition a row leads to, and stops at a row that leads to several', async () => {

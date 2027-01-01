@@ -12,7 +12,7 @@ const reader = createNodeRuntimeSourceReader({
   coreCodes: dnd5eCoreCodeAdapter.lists,
   system: srdSystemRecord,
   readAuthoredRows: () => [],
-  readReusableDefinitions: async () => []
+  readBasicActions: async () => []
 })
 
 async function askedFor(values: Record<string, unknown>) {

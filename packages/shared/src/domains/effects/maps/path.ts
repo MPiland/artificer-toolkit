@@ -15,6 +15,7 @@ import type {
 import { MANIFEST_PROPERTY_OPTIONS, MANIFEST_SUPPRESSION_IMMUNITY_OPTIONS } from '#authored'
 import {
   PATH_RESULT_KIND_OPTIONS,
+  PATH_SELECTION_KIND_OPTIONS,
   PATH_USAGE_OPTIONS,
   PATH_CODE_OPTIONS,
   PATH_CODES_BY_TRIGGER,
@@ -2060,6 +2061,15 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
         })
       )
       .merge(PATH_START_NODE_MAP.nodes)
+      .set(
+        'selectionKind',
+        selectSingle(
+          ['selectionKind'],
+          'Selection Model',
+          inlineOptions(PATH_SELECTION_KIND_OPTIONS),
+          { requiredIf: true }
+        )
+      )
       .set(
         'restrictions',
         groupObject(['restrictions'], 'Restrictions', () => PATH_FACET_NODE_MAP, PATH_FACET_GROUP)

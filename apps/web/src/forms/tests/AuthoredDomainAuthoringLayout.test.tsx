@@ -906,7 +906,7 @@ describe('non-character authored domain layout coverage', () => {
     )
 
     await user.click(await screen.findByRole('link', { name: /^details/i }))
-    const [removeFirst] = await screen.findAllByRole('button', { name: /remove detail/i })
+    const [removeFirst] = await screen.findAllByRole('button', { name: /remove extra text/i })
     await user.click(removeFirst!)
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: /^remove/i })
