@@ -11,13 +11,13 @@ import {
   encounterRunStateSchema,
   encounterSourceProjectionFactsSchema
 } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { activeRuleEffectLifecycleDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { reusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/reusableDefinitions'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
-import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import { canonicalizeJson, checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
 import {
   canonicalizeRuleDocument,
@@ -215,13 +215,10 @@ function withRefoldedModifiers(snapshot: JsonValue, stored: JsonValue): JsonValu
   const modifiers = modifierScopeCapabilityRegistry
     .require(creature.systemId)
     .creatureFeatureModifiers(creature)
-  return {
-    ...snapshot,
-    ruleFacts: {
-      ...snapshot.ruleFacts,
-      modifiers: jsonValueSchema.parse(JSON.parse(JSON.stringify(modifiers)))
-    }
-  }
+  // A stored snapshot is canonical JSON, which a carried form's lifecycle checksum reads as text.
+  return JSON.parse(
+    canonicalizeJson({ ...snapshot, ruleFacts: { ...snapshot.ruleFacts, modifiers } })
+  )
 }
 
 /** A stored Creature snapshot in the new shape: its own source pin and its Equipment pins. */
