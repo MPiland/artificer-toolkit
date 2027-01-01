@@ -5,7 +5,7 @@ import {
   type ResolveEncounterActionInputDto
 } from '@artificer-toolkit/schema/api/encounterRuleCommands'
 import { d20AddedDiceTotal } from '@artificer-toolkit/schema/shared/d20AddedDice'
-import { failedSaveChoiceSummaryOptions } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
+import { failedSaveChoiceSummary } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
 import type { ServerRuleExecutionPendingApplicationContextDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingApplication'
 import type { ServerKernelRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import { isDamageRollWindow } from '@artificer-toolkit/schema/shared/ruleExecutionDamageRollWindow'
@@ -399,7 +399,7 @@ export function projectNativeActionPending(
         occurrenceVersion: occurrence.version,
         encounterVersion: occurrence.expectedEncounterVersion,
         targetActorId: context.rollerActorId,
-        options: failedSaveChoiceSummaryOptions(pause.payload.pin),
+        ...failedSaveChoiceSummary(pause.payload.pin),
         allowedResponses: ['DECLINE', 'OPTION']
       }
     case 'CAST_REACTION':

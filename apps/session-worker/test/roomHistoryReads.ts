@@ -13,6 +13,7 @@ import {
   projectNativeD20WindowPending
 } from '@artificer-toolkit/encounter-persistence/basicActionCheckPending'
 import { projectNativeCleavingPending } from '@artificer-toolkit/encounter-persistence/cleavingPending'
+import { waitingFailedSavePins } from '@artificer-toolkit/rules-runtime/encounterSealedCharacters'
 import { readEncounterActorConditionState } from '@artificer-toolkit/rules-runtime/encounterCharacterMechanicsBatch'
 import { projectNativeConcentrationPending } from '@artificer-toolkit/encounter-persistence/concentrationPending'
 import { readPendingSnapshot } from '@artificer-toolkit/encounter-persistence/pendingSnapshots'
@@ -246,10 +247,9 @@ export function readPendingFailedSavePin(stub: RoomStub) {
       .documents('encounterRuleOccurrences')
       .find((candidate) => candidate.state === 'PENDING')
     const snapshot = occurrence && (await readPendingSnapshot({ db: room.store }, occurrence))
-    const held = snapshot?.applicationContext
-    if (held?.kind !== 'ENCOUNTER_ACTION' || held.pause?.kind !== 'FAILED_SAVE_CHOICE')
-      throw new Error('No failed-save choice is pending.')
-    return held.pause.payload.pin
+    const [pin] = snapshot ? waitingFailedSavePins(snapshot) : []
+    if (!pin) throw new Error('No failed-save choice is pending.')
+    return pin
   })
 }
 

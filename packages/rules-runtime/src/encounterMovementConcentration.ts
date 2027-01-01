@@ -551,7 +551,7 @@ export async function prepareEncounterMovementConcentration<
   const settleFailed = async (
     failed: Pick<
       Parameters<typeof settleFailedDamageSave>[0],
-      'occurrenceId' | 'requestId' | 'save' | 'roll'
+      'occurrenceId' | 'requestId' | 'save' | 'saveAbilityDefinitionId' | 'roll'
     > & { definition: ActiveRuleEffectRecord['definition'] | null }
   ) => {
     const { definition, ...save } = failed
@@ -623,8 +623,9 @@ export async function prepareEncounterMovementConcentration<
       const started = sealed ? null : await executeTargetBoundActiveRuleEffectWithPause(effectInput)
       const paused = started && 'continuation' in started ? started : null
       const d20Policy = paused?.evidencePolicy ?? sealed?.d20Policy
+      const abilityId = d20Policy?.savingThrowAbilityDefinitionId
       const vocabulary = await callbacks.readVocabulary()
-      if (!d20Policy || !vocabulary || !('damageTypes' in vocabulary.document))
+      if (!d20Policy || !abilityId || !vocabulary || !('damageTypes' in vocabulary.document))
         throw new Error('The movement repeat save did not request bounded d20 evidence.')
       const context = createEffectRepeatSaveContext({
         effect,
@@ -692,6 +693,7 @@ export async function prepareEncounterMovementConcentration<
             occurrenceId,
             requestId: continuation.request.requestId,
             save: d20Policy,
+            saveAbilityDefinitionId: abilityId,
             roll: damageSaveWindowRoll(evidence.d20),
             definition: effect.definition
           })
@@ -805,6 +807,7 @@ export async function prepareEncounterMovementConcentration<
             occurrenceId,
             requestId,
             save: context.save,
+            saveAbilityDefinitionId: context.save.savingThrowAbilityDefinitionId,
             roll: { ...evidence, natural: evidence.selectedNatural },
             definition: null
           })
@@ -895,6 +898,7 @@ export async function prepareEncounterMovementConcentration<
           occurrenceId,
           requestId: started.continuation.request.requestId,
           save: context.save,
+          saveAbilityDefinitionId: context.save.savingThrowAbilityDefinitionId,
           roll: { ...evidence, natural: evidence.selectedNatural },
           definition: null
         })

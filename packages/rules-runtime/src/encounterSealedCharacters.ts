@@ -290,6 +290,28 @@ function askedFailedSaves(context: PendingContext): EffectFailedSaveChoiceDto[] 
   }
 }
 
+/** Every offer about a failed save that a waiting decision still has open. */
+export function waitingFailedSavePins({
+  applicationContext: context,
+  heldDamageSave
+}: Parameters<typeof encounterOfferedCharacters>[0]): EncounterFailedSaveChoicePinDto[] {
+  const area = context.kind === 'ENCOUNTER_AREA_ACTION' ? context.targets : []
+  const actions = [context, ...area.map(({ snapshot }) => snapshot.applicationContext)]
+  return [
+    ...askedFailedSaves(context),
+    ...area.flatMap(({ failedSaveChoice }) => failedSaveChoice ?? [])
+  ]
+    .flatMap(({ pin, decision }) => (decision ? [] : [pin]))
+    .concat(
+      heldDamageSave?.pin ?? [],
+      actions.flatMap((action) =>
+        action.kind === 'ENCOUNTER_ACTION' && action.pause?.kind === 'FAILED_SAVE_CHOICE'
+          ? [action.pause.payload.pin]
+          : []
+      )
+    )
+}
+
 export type OfferedCharacter = NonNullable<EncounterFailedSaveChoicePinDto['character']>
 
 /**

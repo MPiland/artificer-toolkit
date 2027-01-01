@@ -700,6 +700,7 @@ export async function planNativeLiveConcentration(
     occurrenceId: string
     context: NativeDamageSaveContext
     save: Parameters<typeof damageSaveRolledD20>[0]['save']
+    abilityDefinitionId: string
     target: NonNullable<ReturnType<typeof projection.projectedTargets.get>>
     definition: ActiveRuleEffectRecord['definition'] | null
     roll: EncounterD20Roll
@@ -715,6 +716,7 @@ export async function planNativeLiveConcentration(
       requestId: continuation.request.requestId,
       occurredAt: input.occurredAt,
       save: site.save,
+      saveAbilityDefinitionId: site.abilityDefinitionId,
       roll: site.roll,
       discover: discoverFailedSave,
       offered: { target: site.target, definition: site.definition, spent: [] },
@@ -902,6 +904,7 @@ export async function planNativeLiveConcentration(
           occurrenceId,
           context,
           save: d20Policy,
+          abilityDefinitionId: abilityId,
           target: unspent,
           definition: effect.definition,
           roll: damageSaveWindowRoll(evidence.d20),
@@ -1082,6 +1085,7 @@ export async function planNativeLiveConcentration(
           occurrenceId,
           context,
           save: context.save,
+          abilityDefinitionId: context.save.savingThrowAbilityDefinitionId,
           target: unspent,
           definition: null,
           roll: { ...evidence, natural: evidence.selectedNatural },
@@ -1232,6 +1236,7 @@ export async function planNativeLiveConcentration(
           occurrenceId,
           context,
           save: context.save,
+          abilityDefinitionId: context.save.savingThrowAbilityDefinitionId,
           target: unspent.target,
           definition: null,
           roll: { ...evidence, natural: evidence.selectedNatural },

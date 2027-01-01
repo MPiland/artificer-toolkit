@@ -142,6 +142,7 @@ export async function settleFailedDamageSave<Facts extends ProjectableCharacterF
   requestId: string
   occurredAt: string
   save: Parameters<typeof damageSaveRolledD20>[0]['save']
+  saveAbilityDefinitionId: string
   roll: Parameters<typeof damageSaveRolledD20>[0]['roll']
   discover: EffectFailedSaveDiscovery
   offered: Omit<Parameters<EffectFailedSaveDiscovery>[0], 'answering'>
@@ -169,7 +170,7 @@ export async function settleFailedDamageSave<Facts extends ProjectableCharacterF
             save: input.save,
             roll: input.roll
           }),
-          pin: encounterFailedSaveChoicePin(candidate)
+          pin: encounterFailedSaveChoicePin(candidate, input.saveAbilityDefinitionId)
         }
       }
     )

@@ -11,6 +11,8 @@ import type {
   ServerRuleExecutionD20EvidenceDto,
   ServerRuleExecutionD20PolicyDto
 } from '@artificer-toolkit/schema/shared/rulesExecution'
+import type { CharacterPlayState } from '@artificer-toolkit/schema/projections/characterPlayState'
+import { createCharacterResourceOwnerKey } from '@artificer-toolkit/shared/character'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
 import {
@@ -24,6 +26,7 @@ import type {
   NativeActionBaseInput,
   NativeActionTestBoundary
 } from './encounterActionTestBoundary.js'
+import { abilityScoreCapabilityRegistry } from './platformPolicyModules.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 import {
   chosenEncounterSealedOption,
@@ -35,14 +38,23 @@ import {
 
 const LABEL = 'Failed-save choice'
 
-/** What one failed save is offered: every source with a use left, sealed with the uses each has now. */
+/**
+ * What one failed save is offered: every source with a use left, sealed with the uses each has now and
+ * the save's ability, null for a save that names none.
+ */
 export function encounterFailedSaveChoicePin(
-  candidate: EncounterFailedSaveChoiceCandidate
+  candidate: EncounterFailedSaveChoiceCandidate,
+  saveAbilityDefinitionId: string | null
 ): EncounterFailedSaveChoicePinDto {
   const { character, lifecycle } = candidate
   const offered = candidate.uses.filter(hasFailedSaveUseLeft)
   return sealFailedSaveChoicePin({
     targetActorId: candidate.targetActorId,
+    saveAbility:
+      saveAbilityDefinitionId &&
+      abilityScoreCapabilityRegistry
+        .require(candidate.choiceGraph.gameSystemId)
+        .abilityCode(saveAbilityDefinitionId),
     options: offered.map(({ label, source, cost, used, maximum }) => ({
       label,
       source,
@@ -73,11 +85,37 @@ export function encounterFailedSaveChoicePin(
   })
 }
 
-/** The sources a failed save is offered, as the prompt that asks for one names them. */
-export const failedSaveChoiceSummaryOptions = ({
+/** The failed save and the sources it is offered, as the prompt that asks for one names them. */
+export const failedSaveChoiceSummary = ({
+  saveAbility,
   options
-}: Pick<EncounterFailedSaveChoicePinDto, 'options'>) =>
-  options.map(({ useOptionId, label, remaining }) => ({ optionId: useOptionId, label, remaining }))
+}: Pick<EncounterFailedSaveChoicePinDto, 'saveAbility' | 'options'>) => ({
+  saveAbility,
+  options: options.map(({ useOptionId, label, remaining }) => ({
+    optionId: useOptionId,
+    label,
+    remaining
+  }))
+})
+
+/**
+ * The name of the offered use `optionId` picks when its Sheet pool has emptied since the offer, by the
+ * uses recorded there now; null while it has one left. A Creature's own charge cannot change while its
+ * answer is awaited.
+ */
+export function emptiedFailedSaveUse(
+  pin: EncounterFailedSaveChoicePinDto,
+  optionId: string,
+  resourceUsage: CharacterPlayState['resourceUsage']
+): string | null {
+  const option = pin.options.find(({ useOptionId }) => useOptionId === optionId)
+  if (option?.source.kind !== 'CHARACTER_POOL') return null
+  const { poolId } = option.source
+  const offered = pin.character?.pools.find((pool) => pool.poolId === poolId)?.used ?? 0
+  const used =
+    resourceUsage.find(({ owner }) => createCharacterResourceOwnerKey(owner) === poolId)?.used ?? 0
+  return option.remaining - (used - offered) < option.cost ? option.label : null
+}
 
 /** The index an answer to a failed save's offer records: 0 lets the failure stand. */
 export const failedSaveChoiceIndex = (
@@ -179,7 +217,10 @@ export async function holdForFailedSaveChoice(input: {
         d20: input.failedPolicy,
         originalExecutionChecksum: checksumRuleDocument(test.execution),
         targetStateChecksum: input.targetStateChecksum,
-        pin: encounterFailedSaveChoicePin(candidate),
+        pin: encounterFailedSaveChoicePin(
+          candidate,
+          input.failedPolicy.savingThrowAbilityDefinitionId ?? null
+        ),
         followUp: input.followUp
       }
     },

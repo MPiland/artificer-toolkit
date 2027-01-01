@@ -40,7 +40,7 @@ import {
   removeEncounterAreaTargetFromSnapshot,
   resealEncounterAreaTargets
 } from '@artificer-toolkit/rules-runtime/encounterAreaPending'
-import { failedSaveChoiceSummaryOptions } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
+import { failedSaveChoiceSummary } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
 import {
   noEncounterRollModeReasons,
   type EncounterRollModeReasons
@@ -1126,7 +1126,7 @@ export function projectNativeAreaActionPending(
       ? [
           {
             actorId: target.actorId,
-            options: failedSaveChoiceSummaryOptions(target.failedSaveChoice.pin)
+            ...failedSaveChoiceSummary(target.failedSaveChoice.pin)
           }
         ]
       : []

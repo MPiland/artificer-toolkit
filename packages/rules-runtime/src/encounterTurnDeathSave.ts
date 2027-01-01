@@ -338,7 +338,7 @@ export async function prepareEncounterTurnDeathSave<
     const failed = deathSaveShortfall(rolled.rawDie, d20AddedDiceTotal(rolled.addedDice)) !== null
     const offered = failed ? await discoverFailedSave(false) : null
     return offered
-      ? hold(continuation, { ...rolled, pin: encounterFailedSaveChoicePin(offered) })
+      ? hold(continuation, { ...rolled, pin: encounterFailedSaveChoicePin(offered, null) })
       : complete(await settle(continuation, rolled))
   }
 

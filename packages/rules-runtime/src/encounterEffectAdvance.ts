@@ -129,7 +129,13 @@ export async function advanceEffect(input: {
       evidence: {
         d20Policy: savePolicy,
         diceStage: settled.d20,
-        failedSaveChoice: { pin: encounterFailedSaveChoicePin(settled.failedSave), decision: null }
+        failedSaveChoice: {
+          pin: encounterFailedSaveChoicePin(
+            settled.failedSave,
+            savePolicy?.savingThrowAbilityDefinitionId ?? null
+          ),
+          decision: null
+        }
       }
     }
   }

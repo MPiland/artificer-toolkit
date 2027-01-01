@@ -108,6 +108,13 @@ async function offered(room: Room) {
   }
 }
 
+/** The use the answer says was gone, as its sender is told. */
+function goneUse(answer: Awaited<ReturnType<Room['resolve']>>) {
+  if (answer.type !== 'COMMAND_COMMITTED' || answer.delta?.scope !== 'ENCOUNTER')
+    throw new Error(`The answer did not commit: ${JSON.stringify(answer)}`)
+  return answer.delta.result.failedSaveUseGone
+}
+
 async function undo(room: Room) {
   const undone = await room.send({
     type: 'REVERT_LAST_ACTION',
@@ -174,7 +181,8 @@ describe('a Character that fails a single-target save', () => {
     const room = await biteRoom()
     const before = await sheetOf(room)
     await failedBite(room)
-    const { options } = await offered(room)
+    const { decision, options } = await offered(room)
+    expect(decision.pending).toMatchObject({ saveAbility: 'DEXTERITY' })
     expect(options.map(({ label, remaining }) => ({ label, remaining }))).toEqual([
       { label: 'Iron Will', remaining: 1 },
       { label: 'Old Soldier', remaining: 2 }
@@ -242,7 +250,7 @@ describe('a Character’s Sheet changed while it decides', () => {
     })
     const choice = await offered(room)
     const answer = await room.resolve(choice.decision, choice.use('Iron Will'))
-    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    expect(goneUse(answer)).toBe('Iron Will')
     expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
     const batch = (await outcomes(room)).get(HERO_ID)!
     expect(lost(batch)).toBe(1)
@@ -263,7 +271,7 @@ describe('a Character’s Sheet changed while it decides', () => {
     })
     const choice = await offered(room)
     const answer = await room.resolve(choice.decision, choice.use('Old Soldier'))
-    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    expect(goneUse(answer)).toBeNull()
     expect((await outcomes(room)).get(HERO_ID)).toMatchObject({
       failedSaveChoice: { selection: 'USE', spent: true },
       targetPoolConsumption: { beforeUsed: 1, afterUsed: 2 }
@@ -402,6 +410,7 @@ describe('an area that catches two Characters and a Creature that may each succe
       })
     )
     expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    return answer
   }
 
   it('settles each on its own answer and spends each from its own pool', async () => {
@@ -427,6 +436,30 @@ describe('an area that catches two Characters and a Creature that may each succe
     expect(lost(settled.get(HERO_ID)!)).toBeLessThan(lost(settled.get(ALLY_ID)!))
     expect((await sheetOf(room)).used).toEqual({ 'Old Soldier': 1 })
     expect((await sheetOf(room, ALLY_CHARACTER_ID)).used).toEqual({})
+  })
+
+  it('tells who answered for a creature that its use is gone, and its save stays failed', async () => {
+    const room = await caughtRoom()
+    const waiting = await room.pendingDecision()
+    if (waiting.pending.kind !== 'AREA_SAVES') throw new Error('Expected the area saves.')
+    expect(waiting.pending.failedSaveChoice.map(({ saveAbility }) => saveAbility)).toEqual([
+      'DEXTERITY',
+      'DEXTERITY',
+      'DEXTERITY'
+    ])
+    await onSheet(room, {
+      type: 'USE_RESOURCE',
+      resourceGrantId: await poolOf(room, ironWill),
+      amount: 1
+    })
+    expect(goneUse(await decide(room, HERO_ID, 'Iron Will'))).toBe('Iron Will')
+    expect(goneUse(await decide(room, ALLY_ID, 'Iron Will'))).toBeNull()
+    await decide(room, RESISTER_ID, null)
+    const settled = await outcomes(room)
+    expect(settled.get(HERO_ID)).toMatchObject({
+      failedSaveChoice: { selection: 'UNAVAILABLE', spent: false }
+    })
+    expect(settled.get(ALLY_ID)).toMatchObject({ failedSaveChoice: { selection: 'USE' } })
   })
 
   it('gives both Characters their use and hit points back when the action is undone', async () => {

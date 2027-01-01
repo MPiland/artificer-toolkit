@@ -21,7 +21,7 @@ import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/ca
 import { phantasmalKiller } from '@artificer-toolkit/source-data/srd/spells/phantasmal-killer.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { runInDurableObject } from 'cloudflare:test'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RoomEncounterStore } from '../src/roomEncounterStore.js'
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
@@ -30,6 +30,7 @@ import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
 import { actionRoom, biteWolf } from './actionRoomFixture.js'
 import { readLegendaryChoice, respondToLegendaryChoice } from './legendaryRoomReads.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
+import { readPendingFailedSavePin } from './roomHistoryReads.js'
 import { seededSrdCreature } from './seededSrdCreature.js'
 
 /**
@@ -245,7 +246,44 @@ async function onSheet({ room }: ActionRoom, version: number, command: Record<st
   )
 }
 
+/** Spends by hand every use the waiting save was offered, then answers with it: what the prompt and the answer say. */
+async function answerEmptied(room: ActionRoom) {
+  const { decision, pending, use } = await offer(room)
+  await onSheet(room, (await stored(room)).sheet!.version, {
+    type: 'USE_RESOURCE',
+    resourceGrantId: offeredPoolId({
+      failedSaveChoice: {
+        pin: await readPendingFailedSavePin(room.room.base.stub),
+        decision: null
+      }
+    }),
+    amount: pending.options[0]!.remaining
+  })
+  const answered = await answer(room, decision, use)
+  committed(answered)
+  // A walk's answer sends its Scene change first, then the Encounter result.
+  const gone = await vi.waitFor(() => {
+    const result = room.room.base.messages.findLast(
+      (message) =>
+        message.type === 'COMMAND_COMMITTED' &&
+        message.commandId === answered.commandId &&
+        message.delta?.scope === 'ENCOUNTER'
+    )
+    if (result?.type !== 'COMMAND_COMMITTED' || result.delta?.scope !== 'ENCOUNTER')
+      throw new Error('The room has not sent the Encounter result.')
+    return result.delta.result.failedSaveUseGone
+  })
+  return { saveAbility: pending.saveAbility, gone }
+}
+
 describe('a save an effect asks for at its holder’s turn end', () => {
+  it('names the save’s ability, and says so when the use it picks is gone', async () => {
+    const room = await frightened([hero(), wolf()], [FIRST_EFFECT])
+    await room.advanceTurn()
+    await roll(room, 1)
+    expect(await answerEmptied(room)).toEqual({ saveAbility: 'WISDOM', gone: 'Iron Will' })
+  }, 60_000)
+
   it('is offered to a Character’s player, who succeeds and spends the use', async () => {
     const room = await frightened([hero(), wolf()], [FIRST_EFFECT])
     const before = await stored(room)
@@ -348,6 +386,11 @@ describe('a save a zone asks for at its occupant’s turn end', () => {
     return room
   }
 
+  it('names the save’s ability, and says so when the use it picks is gone', async () => {
+    const room = await inCaltrops()
+    expect(await answerEmptied(room)).toEqual({ saveAbility: 'DEXTERITY', gone: 'Iron Will' })
+  }, 60_000)
+
   it('is offered, and a success leaves the occupant unhurt for one use', async () => {
     const room = await inCaltrops()
     const before = await stored(room)
@@ -410,6 +453,11 @@ describe('a save a zone asks for as a creature walks through it', () => {
     radius: 50,
     save: true as const
   })
+
+  it('names the save’s ability, and says so when the use it picks is gone', async () => {
+    const room = await walking('HERO')
+    expect(await answerEmptied(room)).toEqual({ saveAbility: 'DEXTERITY', gone: 'Iron Will' })
+  }, 60_000)
 
   it('is offered at each zone, counts the use the first took, and walks on unhurt', async () => {
     const room = await walking('HERO', {
@@ -497,6 +545,11 @@ describe('the Concentration save a walk’s damage asks for', () => {
     await roll(room, 1)
     return { room, before }
   }
+
+  it('names the save’s ability, and says so when the use it picks is gone', async () => {
+    const { room } = await burned(HERO)
+    expect(await answerEmptied(room)).toEqual({ saveAbility: 'CONSTITUTION', gone: 'Iron Will' })
+  }, 60_000)
 
   it('is offered, and the saves further on count the use it took', async () => {
     const { room, before } = await burned(HERO)
@@ -608,6 +661,11 @@ describe('the death save a dying Character makes as its turn starts', () => {
     if ((await waitingDecision(room)).pending.kind === 'D20_EVIDENCE') await roll(room, face)
     return room
   }
+
+  it('names the save’s ability, and says so when the use it picks is gone', async () => {
+    const room = await dying(5)
+    expect(await answerEmptied(room)).toEqual({ saveAbility: null, gone: 'Iron Will' })
+  }, 60_000)
 
   it('is offered to its player, and a natural 1 turned into a success is one success', async () => {
     const room = await dying(1)
@@ -796,6 +854,13 @@ describe('the save a Legendary Action asks for at the end of another’s turn', 
     expect(after.occurrence).toBeUndefined()
     expect(after.currentActorId).toBe(DRAGON)
     expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [1] })
+  }, 60_000)
+
+  it('names the save’s ability, and says so when the use it picks is gone', async () => {
+    const { room } = await struck(hero())
+    await aim(room, HERO)
+    await roll(room, 1)
+    expect(await answerEmptied(room)).toEqual({ saveAbility: 'DEXTERITY', gone: 'Iron Will' })
   }, 60_000)
 
   it('hurts the Character that keeps its use', async () => {
@@ -1003,6 +1068,11 @@ describe('the Concentration save damage asks for', () => {
     const undone = await stored(room)
     expect(undone.sheet!.hitPoints).toBe(before.sheet!.hitPoints)
     expect(undone.sheet!.used.filter((used) => used > 0)).toEqual([])
+  }, 60_000)
+
+  it('names the save’s ability, and says so when the use it picks is gone', async () => {
+    const { room } = await bitten(HERO)
+    expect(await answerEmptied(room)).toEqual({ saveAbility: 'CONSTITUTION', gone: 'Iron Will' })
   }, 60_000)
 
   it('is offered for the damage a turn itself deals', async () => {

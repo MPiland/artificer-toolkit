@@ -34,7 +34,10 @@ export function offerEncounterAreaFailedSaveChoice(input: {
     originalExecutionChecksum: checksumRuleDocument(test.boundary.execution),
     targetStateChecksum: input.targetStateChecksum,
     d20: test.boundary.d20Policy,
-    pin: encounterFailedSaveChoicePin(test.failedSaveChoice)
+    pin: encounterFailedSaveChoicePin(
+      test.failedSaveChoice,
+      test.boundary.d20Policy.savingThrowAbilityDefinitionId ?? null
+    )
   }
 }
 

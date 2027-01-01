@@ -26,6 +26,7 @@ import {
   serverCompletedRuleExecutionDtoSchema,
   type ServerCompletedRuleExecutionDto
 } from './ruleExecutionProtocol.js'
+import { systemCoreCodeSchema } from './systemCoreCode.js'
 
 /** Where a use that turns a failed save into a success is spent: a Creature's own Feature, or a Character's Sheet. */
 const failedSaveChoiceSourceDtoSchema = lazySchema(() =>
@@ -73,13 +74,14 @@ const failedSaveChoiceOptionDtoSchema = lazySchema(() =>
 export type FailedSaveChoiceOptionDto = z.infer<typeof failedSaveChoiceOptionDtoSchema>
 
 /**
- * What a failed save is offered, pinned when it is offered: every source with a use left, and, for a
- * Character, its Sheet's version, its play state's checksum and the offered pools' recorded usage then
+ * What a failed save is offered, pinned when it is offered: the save's ability (null for a save that
+ * names none, a death save), every source with a use left, and, for a Character, its Sheet's version, its play state's checksum and the offered pools' recorded usage then
  * (null when a pool had no usage row), which tell a use spent since from any other change.
  */
 export const encounterFailedSaveChoicePinDtoSchema = lazySchema(() =>
   z.strictObject({
     targetActorId: uuidSchema,
+    saveAbility: z.nullable(systemCoreCodeSchema),
     options: z
       .array(failedSaveChoiceOptionDtoSchema)
       .check(z.minLength(1))

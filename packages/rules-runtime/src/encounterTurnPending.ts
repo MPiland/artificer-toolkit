@@ -3,7 +3,7 @@ import {
   noEncounterRollModeReasons,
   type EncounterRollModeReasons
 } from './encounterRollModeReasons.js'
-import { failedSaveChoiceSummaryOptions } from './encounterFailedSaveChoice.js'
+import { failedSaveChoiceSummary } from './encounterFailedSaveChoice.js'
 import {
   awaitsFailedSaveChoice,
   spatialPendingRollerActorId
@@ -271,7 +271,7 @@ export const projectEffectFailedSaveChoice = (
     ...occurrence,
     kind: 'FAILED_SAVE_CHOICE',
     targetActorId: pin.targetActorId,
-    options: failedSaveChoiceSummaryOptions(pin),
+    ...failedSaveChoiceSummary(pin),
     allowedResponses: ['DECLINE', 'OPTION']
   })
 

@@ -28,9 +28,13 @@ const uuidSchema = lazySchema(() =>
   )
 )
 const versionSchema = lazySchema(() => z.number().check(z.int()).check(z.nonnegative()))
-/** The sources that may turn a failed save into a success, each with the uses it had left when offered. */
-const failedSaveChoiceSummaryOptionsSchema = lazySchema(() =>
-  z
+/**
+ * A failed save's ability, null for a save that names none (a death save), and the sources that may turn
+ * it into a success, each with the uses it had left when offered.
+ */
+const failedSaveChoiceSummaryFields = () => ({
+  saveAbility: z.nullable(systemCoreCodeSchema),
+  options: z
     .array(
       z.strictObject({
         optionId: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
@@ -40,7 +44,7 @@ const failedSaveChoiceSummaryOptionsSchema = lazySchema(() =>
     )
     .check(z.minLength(1))
     .check(z.maxLength(MAX_FAILED_SAVE_CHOICE_OPTIONS))
-)
+})
 const initiativeDeclarationOptionSummarySchema = lazySchema(() =>
   z.strictObject({
     kind: z.enum([
@@ -358,7 +362,7 @@ export const pendingEncounterRuleOccurrenceSummaryDtoSchema = lazySchema(() =>
             .array(
               z.strictObject({
                 actorId: uuidSchema,
-                options: failedSaveChoiceSummaryOptionsSchema
+                ...failedSaveChoiceSummaryFields()
               })
             )
             .check(z.maxLength(MAX_ENCOUNTER_ACTORS)),
@@ -405,7 +409,7 @@ export const pendingEncounterRuleOccurrenceSummaryDtoSchema = lazySchema(() =>
         occurrenceVersion: versionSchema,
         encounterVersion: versionSchema,
         targetActorId: uuidSchema,
-        options: failedSaveChoiceSummaryOptionsSchema,
+        ...failedSaveChoiceSummaryFields(),
         allowedResponses: z.tuple([z.literal('DECLINE'), z.literal('OPTION')])
       }),
       z.strictObject({
