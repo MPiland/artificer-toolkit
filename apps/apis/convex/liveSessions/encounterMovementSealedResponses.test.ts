@@ -22,7 +22,7 @@ useLocalRoomWorker()
 
 it('settles sealed movement responses through the room without replaying the crossed prefix', async () => {
   const value = await setupAutomaticSceneMovement({
-    policies: ['CHOICE', 'CHOICE'],
+    reactions: ['SRD', 'SRD'],
     reactorPositions: [150, 150],
     path: [
       { x: 150, y: 50 },

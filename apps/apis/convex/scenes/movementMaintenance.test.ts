@@ -46,7 +46,7 @@ function queueReactionRolls(base: MaintainedBase, reactions: number) {
 }
 
 async function setupMaintainedBase() {
-  const base = await setupCreatureReactionRun(null, true, true, 'AUTOMATIC', 'AUTOMATIC', false, {
+  const base = await setupCreatureReactionRun(null, true, true, 'AUTHORED', 'AUTHORED', false, {
     maintainedRecurring: true
   })
   if (!base.additionalReactorActor || !base.maintenanceDefinitionId)

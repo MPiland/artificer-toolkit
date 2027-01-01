@@ -1776,8 +1776,7 @@ async function pausedMove(
           binding: {
             kind: 'MOVEMENT',
             stage: 'BEFORE_LEAVE_REACH',
-            perceptionRequirement: 'SEE',
-            eligibilityDefinitionId: testUuid(0x8a42)
+            perceptionRequirement: 'SEE'
           },
           policy: {
             eligible: true,

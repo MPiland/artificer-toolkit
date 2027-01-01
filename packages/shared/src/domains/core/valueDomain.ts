@@ -632,7 +632,6 @@ export type ValueDomainParamByCode = {
   SAVING_THROW_MODIFIER: {
     ability: string
     conditionTypeId?: string
-    ruleDefinitionId?: string
     requiresHolderSeesSource?: boolean
   }
 

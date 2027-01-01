@@ -71,7 +71,7 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
           'Actions',
           {
             kind: 'DATA',
-            relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] })
+            relationship: table('basic_actions', { selectColumns: ['id', 'label'] })
           },
           { requiredIf: offersNoWeaponAttack }
         )

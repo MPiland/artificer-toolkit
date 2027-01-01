@@ -8,7 +8,7 @@ import {
 } from './ruleCapabilityStateService.js'
 import { readEncounterActorConditionState } from './encounterCharacterMechanicsBatch.js'
 import { encounterRuleUsageSnapshot } from './encounterActorState.js'
-import { activeEffectCapabilitySuppressions } from './encounterActionEconomy.js'
+import { encounterActiveGrantCapabilitySuppressions } from './encounterActiveGrants.js'
 import type {
   EncounterMovementReactionEncounter,
   EncounterMovementReactionRuleStateCharacterSource
@@ -60,7 +60,7 @@ export async function resolveEncounterRuleCapabilityStates(input: {
         gameSystemId: input.encounter.gameSystemId,
         activeConditionDefinitionIds,
         capabilityDefinitionIds: input.capabilityDefinitionIds,
-        activeEffectSuppressions: activeEffectCapabilitySuppressions(
+        activeEffectSuppressions: encounterActiveGrantCapabilitySuppressions(
           input.encounter.gameSystemId,
           activeEffects
         )

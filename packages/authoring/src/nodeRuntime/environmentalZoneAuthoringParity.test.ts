@@ -18,7 +18,7 @@ const reader = createNodeRuntimeSourceReader({
   coreCodes: dnd5eCoreCodeAdapter.lists,
   system: srdSystemRecord,
   readAuthoredRows: () => [],
-  readReusableDefinitions: async () => []
+  readBasicActions: async () => []
 })
 
 describe('an environmental zone through the zone node map', () => {

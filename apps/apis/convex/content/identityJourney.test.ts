@@ -1,10 +1,7 @@
 import { makeFunctionReference } from 'convex/server'
 import { describe, expect, it } from 'vitest'
-import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/encounterLifecycle.js'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-import { sourceImportDefinitionDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
 import type {
   AuthoredDetailReadInput,
   AuthoredDetailReadResult
@@ -73,19 +70,6 @@ const primaryIds = new Set(primaries.map(({ record }) => record.id))
 const records = primaries.map(({ record }) => record)
 const referencedSpellIds = new Set(collectReferenceIds(records, 'spellId', 'spellIds'))
 const referencedEquipmentIds = new Set(collectReferenceIds(records, 'equipmentId', 'equipmentIds'))
-const ruleIds = new Set(collectReferenceIds([warhorse], 'ruleDefinitionId', 'ruleDefinitionIds'))
-const lifecycleIds = new Set([
-  ...ruleIds,
-  ...collectReferenceIds(
-    SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS.filter((definition) => ruleIds.has(definition.id)),
-    'definitionId',
-    'definitionIds'
-  )
-])
-const definitions = SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS.filter((definition) =>
-  lifecycleIds.has(definition.id)
-)
-
 const dependencySubjects = [
   ...subjects.spells
     .filter((spell) => referencedSpellIds.has(spell.id))
@@ -112,13 +96,6 @@ async function fixture() {
     import.meta.glob('../betterAuth/**/*.*s'),
     importBatches
   )
-  if (definitions.length > 0)
-    await setup.t.mutation(internal.content.import.importDefinitions, {
-      contentSourceId: SRD_CONTENT_SOURCE.id,
-      definitions: definitions.map((definition) =>
-        sourceImportDefinitionDtoSchema.parse(definition)
-      )
-    })
   for (const subject of [...dependencySubjects, ...primarySubjects]) {
     if (subject.subjectKind === 'CLASS')
       await setup.t.mutation(internal.content.import.syncClassDerived, classDerivedArgs(subject))

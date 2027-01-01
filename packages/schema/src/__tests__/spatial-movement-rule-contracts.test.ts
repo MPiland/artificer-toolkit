@@ -325,8 +325,7 @@ const reactionOption = movementReactionChoiceOptionDtoSchema.parse({
   binding: {
     kind: 'MOVEMENT' as const,
     stage: 'BEFORE_LEAVE_REACH' as const,
-    perceptionRequirement: 'SEE' as const,
-    eligibilityDefinitionId: ids.entry
+    perceptionRequirement: 'SEE' as const
   },
   policy: {
     eligible: true,

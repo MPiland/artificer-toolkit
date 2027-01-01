@@ -22,7 +22,6 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
       'checks',
       'dc',
       'actorKinds',
-      'capabilityDefinitionIds',
       'conditionIds',
       'whenResolvedAttackD20Mode'
     ])
@@ -33,10 +32,6 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
     const isActionEffectModule = or([
       local.field(['kind']).eq('SOURCE_ACTION_TARGET_RESTRICTION'),
       local.field(['kind']).eq('SOURCE_ATTACK_ROLL_INFLUENCE')
-    ])
-    const isCapabilityModule = or([
-      local.field(['kind']).eq('TARGET_CAPABILITY_SUPPRESSION'),
-      local.field(['kind']).eq('CONDITIONAL_TARGET_STATE')
     ])
 
     map
@@ -56,7 +51,6 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
             { code: 'TARGET_DRAGGED', label: 'Target Dragged' },
             { code: 'SOURCE_RELEASE_MOVEMENT_COST', label: 'Release Movement Cost' },
             { code: 'ESCAPE_CHECK', label: 'Escape Check' },
-            { code: 'TARGET_CAPABILITY_SUPPRESSION', label: 'Capability Suppression' },
             { code: 'CONDITIONAL_TARGET_STATE', label: 'Conditional Target State' }
           ]
         })
@@ -149,18 +143,6 @@ export const ACTOR_RELATIONSHIP_MODULE_NODE_MAP = actorRelationshipModule.define
             ]
           },
           { showIf: local.field(['kind']).eq('ESCAPE_CHECK') }
-        )
-      )
-      .set(
-        'capabilityDefinitionIds',
-        selectMulti(
-          ['capabilityDefinitionIds'],
-          'Capabilities',
-          {
-            kind: 'DATA',
-            relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] })
-          },
-          { showIf: isCapabilityModule }
         )
       )
       .set(

@@ -11,7 +11,7 @@ import {
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
   srdMovementReactionChoiceDefinition,
-  srdOpportunityReactionEligibilityDefinition
+  srdMovementReactionEligibilityDefinition
 } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
 import { createEncounterLifecyclePolicyFixture } from '../../tests/fixtures/encounterInitiative'
 import { fixture } from '../../tests/fixtures/characters'
@@ -28,7 +28,7 @@ const removeFixtureCampaign = makeFunctionReference<
   null
 >('encounters/developmentCampaign:removeFixtureCampaign')
 
-async function setup(importDefinitions = true, includeMovementReactionPolicies = false) {
+async function setup(importDefinitions = true) {
   const base = await fixture()
   const canonicalSystem = await base.t.run((ctx) =>
     ctx.db
@@ -52,9 +52,7 @@ async function setup(importDefinitions = true, includeMovementReactionPolicies =
       })
     }
   })
-  const policies = createEncounterLifecyclePolicyFixture(base.owner.userId, {
-    includeMovementReactionPolicies
-  })
+  const policies = createEncounterLifecyclePolicyFixture(base.owner.userId)
   await base.t.mutation(internal.content.import.bootstrap, policies.bootstrap)
   if (importDefinitions)
     await base.t.mutation(internal.content.import.importDefinitions, policies.imported)
@@ -138,23 +136,10 @@ describe('development lifecycle policy cleanup', () => {
     await expect(base.t.mutation(removeFixtureState, base.policies.cleanup)).resolves.toBeNull()
   }, 30_000)
 
-  it('cleans up the optional eight-definition movement policy fixture', async () => {
-    const base = await setup(true, true)
-    expect(base.policies.imported.definitions).toHaveLength(8)
-    expect((await state(base)).fixtureDefinitions).toHaveLength(8)
-
-    await base.t.mutation(removeFixtureState, base.policies.cleanup)
-    expect(await state(base)).toMatchObject({
-      fixtureSource: null,
-      fixtureCatalogue: null,
-      fixtureDefinitions: []
-    })
-  }, 30_000)
-
   it('cleans up the legacy eight-definition movement policy fixture', async () => {
     const base = await setup()
     const legacyDefinitions = [
-      srdOpportunityReactionEligibilityDefinition(),
+      srdMovementReactionEligibilityDefinition(),
       srdMovementReactionChoiceDefinition()
     ].map((published) => ({
       id: published.id,

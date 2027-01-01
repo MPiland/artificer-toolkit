@@ -96,7 +96,7 @@ async function setupPassageScene(
     input.perceptionRequirement ?? null,
     true,
     Boolean(input.laterBlocker || input.blockerHelp),
-    'AUTOMATIC'
+    'AUTHORED'
   )
   const helper = input.blockerHelp ? base.additionalReactorActor : null
   if (input.blockerHelp && !helper) throw new Error('Passage helper fixture is unavailable.')

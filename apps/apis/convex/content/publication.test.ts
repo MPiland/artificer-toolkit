@@ -2,10 +2,9 @@ import { makeFunctionReference } from 'convex/server'
 import { ConvexError } from 'convex/values'
 import { describe, expect, it, vi } from 'vitest'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
-import {
-  SRD_CONTENT_SOURCE,
-  SRD_REUSABLE_DEFINITIONS
-} from '@artificer-toolkit/source-data/srd/catalogue.js'
+import { SRD_BASIC_ACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/basicActions.js'
+import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
+import { standingGrantedActionsEffect } from '@artificer-toolkit/source-data/srd/srd-effect-builders.js'
 import { sourceImportDefinitionDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -119,23 +118,22 @@ describe('native Background publication', () => {
     'rejects invalid definition %s evidence during authored publication without consuming the draft',
     async (corruption) => {
       const { t, first } = await fixture()
-      const definition = sourceImportDefinitionDtoSchema.parse(SRD_REUSABLE_DEFINITIONS[0])
+      const definition = sourceImportDefinitionDtoSchema.parse(SRD_BASIC_ACTION_DEFINITIONS[0])
       await t.mutation(internal.content.import.importDefinitions, {
         contentSourceId: SRD_CONTENT_SOURCE.id,
         definitions: [definition]
       })
-      // Publication reads only the definitions a draft names, so a modifier of its feature names it.
-      const naming = {
+      // Publication reads only the definitions a draft names, so an offer of its feature names it.
+      const naming = standingGrantedActionsEffect({
         id: crypto.randomUUID(),
-        grantKind: 'MODIFIER_GRANT',
-        valueDomainCode: 'SAVING_THROW_MODIFIER',
-        domain: { ability: 'WISDOM', ruleDefinitionId: definition.id },
-        modifierKind: 'ROLL_INFLUENCE',
-        payload: { influence: 'ADVANTAGE' },
-        scope: 'GLOBAL',
-        selectionKind: 'GRANTED',
-        order: 0
-      }
+        invocation: {
+          kind: 'PASSIVE',
+          triggerCode: 'ACTIVATED',
+          range: { id: crypto.randomUUID(), rangeKind: 'SELF' },
+          targeting: { selectionKind: 'SELF' }
+        },
+        grantedActions: [{ activation: 'BONUS_ACTION', actionDefinitionIds: [definition.id] }]
+      })
       const copy = await copyDraft(first.caller)
       const { features = [] } = backgroundAuthoredDtoSchema.parse(copy.payload)
       const draft = await first.caller.mutation(api.content.drafts.save, {
@@ -146,13 +144,13 @@ describe('native Background publication', () => {
         payload: {
           ...copy.payload,
           features: features.map((feature, index) =>
-            index === 0 ? { ...feature, grants: { modifiers: [naming] } } : feature
+            index === 0 ? { ...feature, effects: [naming] } : feature
           )
         }
       })
-      expect(
-        backgroundAuthoredDtoSchema.parse(draft.payload).features?.[0]?.grants?.modifiers
-      ).toEqual([naming])
+      expect(backgroundAuthoredDtoSchema.parse(draft.payload).features?.[0]?.effects).toEqual([
+        naming
+      ])
       await t.run(async (ctx) => {
         const stored = await ctx.db
           .query('reusableDefinitions')

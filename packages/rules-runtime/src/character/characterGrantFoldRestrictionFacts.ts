@@ -149,6 +149,8 @@ function normalizeCondition(
       return holderActiveEffectCondition(condition)
     case 'HOLDER_CONCENTRATION_COUNT':
       return holderConcentrationCountCondition(condition)
+    case 'CONCENTRATION_SAVE':
+      return baseCondition(condition, 'CONCENTRATION_SAVE')
     case 'ATTACK_ACTION_OTHER_WEAPON':
       return {
         ...baseCondition(condition, 'ATTACK_ACTION_OTHER_WEAPON'),

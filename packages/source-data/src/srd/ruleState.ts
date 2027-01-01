@@ -17,8 +17,6 @@ import {
 export const SRD_REACTION_ALLOWANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d2'
 export const SRD_ACTOR_ACTION_CAPABILITY_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d4'
 const SRD_POSITIONAL_SUPPORT_CAPABILITY_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d5'
-/** Suppressible breathing capability used by target-owned relationship effects. */
-export const SRD_BREATHING_CAPABILITY_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d6'
 export const SRD_ACTION_ALLOWANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d7'
 export const SRD_BONUS_ACTION_ALLOWANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d8'
 export const SRD_FREE_REACTION_ALLOWANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d9'
@@ -45,20 +43,6 @@ function defineRuleState(
 }
 
 export const SRD_RULE_CAPABILITY_DEFINITIONS: readonly SrdRuleStateDefinitionSeed[] = [
-  defineRuleState({
-    id: SRD_BREATHING_CAPABILITY_DEFINITION_ID,
-    definitionFamilyKey: 'rule-capability',
-    label: 'Breathing availability',
-    description:
-      'D&D actor capability used by System policy to determine whether an actor can breathe.',
-    document: ruleCapabilityReusableDefinitionDocumentDtoSchema.parse({
-      schemaVersion: 1,
-      kind: 'RULE_CAPABILITY',
-      id: SRD_BREATHING_CAPABILITY_DEFINITION_ID,
-      gameSystemId: SRD_SYSTEM_ID,
-      usage: null
-    })
-  }),
   defineRuleState({
     id: SRD_ACTOR_ACTION_CAPABILITY_DEFINITION_ID,
     definitionFamilyKey: 'rule-capability',

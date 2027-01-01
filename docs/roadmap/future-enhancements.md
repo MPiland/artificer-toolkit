@@ -879,6 +879,7 @@ A multi-creature Conjure spell makes one token per creature, each with its own h
 
 ## Other future enhancements (parked)
 
+- A hold that carries modifiers, so a hold can stop only reactions or only bonus actions. Today a hold can only give its target conditions, and an attack whose hit applies both a hold and a modifier grant is refused (`modifierGrantPlan`, `packages/rules-runtime/src/systems/dnd5e/effectActionCompiler.ts:974`: "D&D attacks apply one active effect on a hit."; RULES-9.T8).
 - Eyebite authored from core options (choice of effect, per-turn re-target, distance end) reusing the SPELLS-29 flee rider.
 - A plane model, so planar banishment (Divine Word's return of extraplanar creatures, and similar effects) can run instead of being description-only (SPELLS-4.T2i ruling, 2026-10-20).
 - Test hygiene after MOVE-1.T1c: four apis fixtures still patch SRD weapon attacks into reactions to test reaction effects. They are `movementReactionEffects.ts`, `automaticCharacterMovement.ts`, `encounterAction.ts` and `movementReactionCharacterEffects.ts`, all in `apps/apis/tests/fixtures/`. Rebuild each on the real SRD opportunity attack or a test-authored Creature, as `movementReaction.ts` now does.

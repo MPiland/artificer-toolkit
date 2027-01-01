@@ -45,7 +45,7 @@ function command(input: {
 it.each(['USE', 'DECLINE'] as const)(
   'applies authored failed-save STOP after Scene LR %s',
   async (selection) => {
-    const base = await setupCreatureReactionRun(null, false, false, 'CHOICE', 'CHOICE', {
+    const base = await setupCreatureReactionRun(null, false, false, 'SRD', 'SRD', {
       outcomeDice: true,
       stopOnFailedSave: true
     })

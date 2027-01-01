@@ -932,8 +932,7 @@ describe('room reaction authored over an area', () => {
                   reactionTrigger: {
                     kind: 'MOVEMENT' as const,
                     stage: 'ENTER_REACH' as const,
-                    perceptionRequirement: null,
-                    eligibilityDefinitionId: testUuid(0x7d4)
+                    perceptionRequirement: null
                   }
                 }
               }))

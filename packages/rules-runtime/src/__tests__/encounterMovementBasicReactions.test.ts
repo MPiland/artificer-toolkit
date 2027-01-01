@@ -1,5 +1,4 @@
 import { SRD_BASIC_ACTION_IDS } from '@artificer-toolkit/source-data/srd/basicActions.js'
-import { SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID } from '@artificer-toolkit/source-data/srd/movementReaction.js'
 import {
   SRD_ABILITIES,
   SRD_CONDITION_TYPES,
@@ -124,13 +123,11 @@ describe('the System opportunity attack as a movement reaction (D231)', () => {
     ).toEqual([
       expect.objectContaining({
         kind: 'MOVEMENT',
-        stage: 'BEFORE_LEAVE_REACH',
-        eligibilityDefinitionId: SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID
+        stage: 'BEFORE_LEAVE_REACH'
       }),
       expect.objectContaining({
         kind: 'MOVEMENT',
-        stage: 'BEFORE_LEAVE_REACH',
-        eligibilityDefinitionId: SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID
+        stage: 'BEFORE_LEAVE_REACH'
       })
     ])
   })
@@ -143,8 +140,7 @@ describe('the System opportunity attack as a movement reaction (D231)', () => {
     expect(source.action.capability.ownerFeatureId).toBe(bite.id)
     expect(source.source.capability.actionId).toBe(source.action.capability.actionId)
     expect(source.source.binding).toMatchObject({
-      stage: 'BEFORE_LEAVE_REACH',
-      eligibilityDefinitionId: SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID
+      stage: 'BEFORE_LEAVE_REACH'
     })
     expect(source.range).toEqual(source.action.capability.compiledEffect.invocation.range)
     expect(source.range).toMatchObject({ rangeKind: 'DISTANCE', amount: 5, unit: 'FEET' })
@@ -166,9 +162,7 @@ describe('the System opportunity attack as a movement reaction (D231)', () => {
       if (source.action.kind !== 'CHARACTER_ACTION') throw new Error('Expected a Character action.')
       expect(source.action.candidate.mechanicFacts.invocation.activation?.code).toBe('ACTION')
       expect(source.range).toEqual(source.action.entry.targetPolicy?.range)
-      expect(source.source.binding.eligibilityDefinitionId).toBe(
-        SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID
-      )
+      expect(source.source.binding.stage).toBe('BEFORE_LEAVE_REACH')
     }
   })
 

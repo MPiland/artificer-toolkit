@@ -3,7 +3,6 @@ import {
   creatureFeature,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
-import { DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
 import { SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID } from '@artificer-toolkit/source-data/srd/concentration.js'
 import type { ScenePoint } from '@artificer-toolkit/shared/vtt'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -82,7 +81,6 @@ const reactionWard: ClassFeature = (() => {
             kind: 'MOVEMENT' as const,
             stage: 'BEFORE_LEAVE_REACH' as const,
             perceptionRequirement: null,
-            eligibilityDefinitionId: DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
             movementInterruption: null
           }
         },

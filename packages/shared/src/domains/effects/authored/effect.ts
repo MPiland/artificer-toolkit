@@ -111,7 +111,6 @@ export type ReactionMovementTriggerBindingAuthored = {
   kind: 'MOVEMENT'
   stage: 'BEFORE_LEAVE_REACH' | 'ENTER_REACH'
   perceptionRequirement: 'DETECT' | 'LOCATE' | 'PRECISE' | 'SEE' | null
-  eligibilityDefinitionId: string
   movementInterruption?: null | { kind: 'STOP'; whenResultPath: PathCode }
 }
 

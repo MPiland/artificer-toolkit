@@ -18,7 +18,6 @@ import { DND5E_SHOVE_ASIDE_DEFINITION_ID } from '@artificer-toolkit/schema/share
 import { BASIC_ACTION_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/shared/reusableDefinitionIdentity'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
-import { SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID } from './movementReaction.js'
 import {
   SRD_ACROBATICS_SKILL_ID,
   SRD_ATHLETICS_SKILL_ID,
@@ -600,7 +599,6 @@ function opportunityAttackEffect(
         kind: 'MOVEMENT' as const,
         stage: 'BEFORE_LEAVE_REACH' as const,
         perceptionRequirement: 'SEE' as const,
-        eligibilityDefinitionId: SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
         movementInterruption: null
       },
       range: { id: basicActionChildId(actionId, 0x211, index), rangeKind: RANGE_KIND.SPECIAL },

@@ -167,7 +167,7 @@ export const PATH_LIFECYCLE_END_TRIGGER_NODE_MAP: NodeMap<PathLifecycleEndTrigge
           'Actions',
           {
             kind: 'DATA',
-            relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] })
+            relationship: table('basic_actions', { selectColumns: ['id', 'label'] })
           },
           { requiredIf: isActionUsed, showIf: isActionUsed }
         )

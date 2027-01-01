@@ -47,7 +47,7 @@ const pendingRuleOccurrence = makeFunctionReference<
  * with the move's Scene bound. With `withHelper`, the reactor's ally (off the Scene) acts first.
  */
 async function moverTurn(withHelper = false, damageDefenses?: PrintedDamageDefenseRow[]) {
-  const base = await setupCreatureReactionRun(null, true, withHelper, 'CHOICE', 'CHOICE', false, {
+  const base = await setupCreatureReactionRun(null, true, withHelper, 'SRD', 'SRD', false, {
     damageDefenses
   })
   const value = await setupReactionMovementScene(base, [base.reactor, base.mover], [50])

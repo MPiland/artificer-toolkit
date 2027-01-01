@@ -94,6 +94,8 @@ const restrictionConditionSchema = lazySchema(() =>
       'HOLDER_IN_BRIGHT_LIGHT',
       /** The holder keeps `min`..`max` Concentrations now (Encounter state). */
       'HOLDER_CONCENTRATION_COUNT',
+      /** The save being rolled is one made to keep Concentration; never Character-wide. */
+      'CONCENTRATION_SAVE',
       /**
        * The damage behind a Concentration save exceeds `min` plus `perSpellLevel` per level of the
        * spell saved for; evaluated against the save being rolled, never Character-wide.

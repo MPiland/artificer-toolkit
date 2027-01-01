@@ -30,7 +30,6 @@ function evaluated(input: {
         kind: 'MOVEMENT',
         stage: 'BEFORE_LEAVE_REACH',
         perceptionRequirement: null,
-        eligibilityDefinitionId: '00000000-0000-4000-8000-0000000000e1',
         movementInterruption: null
       },
       capability: { actionId: input.actionId, gameSystemId: 'system' }

@@ -6,7 +6,6 @@ import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectAc
 import { buildCompiledActionCompilerSource } from '../encounterActionEntryPointCompiler.js'
 import { executeNativeActionGraphs } from '../encounterActionExecution.js'
 import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
-import { DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID } from '../systems/dnd5e/reactionEligibilityPolicy.js'
 import { SRD, evaluateSrdCharacter, itemAction, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
 import {
   creatureFeature,
@@ -104,7 +103,6 @@ describe('critical hits double every damage die of the attack (SRD 5.1)', () => 
               kind: 'MOVEMENT' as const,
               stage: 'BEFORE_LEAVE_REACH' as const,
               perceptionRequirement: null,
-              eligibilityDefinitionId: DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
               movementInterruption: null
             }
           }

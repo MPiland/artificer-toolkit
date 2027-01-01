@@ -73,8 +73,7 @@ describe('an encounter ability check a Character rolls', () => {
               actorKinds: ['TARGET']
             }
           ],
-          conditionIds: [],
-          capabilitySuppressions: []
+          conditionIds: []
         }
       ]
     })

@@ -1,12 +1,10 @@
+import { concentrationSaveRestriction } from '@artificer-toolkit/rules-runtime/testing/concentrationSaveItem'
 import { createConvexEncounterStoreReader } from '../lib/convexEncounterStore'
 // @vitest-environment node
 import { expect, it } from 'vitest'
 import type { ResolveRuleOccurrenceInputDto } from '@artificer-toolkit/schema/api/encounters'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import {
-  SRD_CONCENTRATION_DEFINITIONS,
-  SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
-} from '@artificer-toolkit/source-data/srd/concentration.js'
+import { SRD_CONCENTRATION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/concentration.js'
 import { setupAutomaticCharacterMovement } from '../../tests/fixtures/automaticCharacterMovement'
 import { readResumedMovement } from '../../tests/fixtures/automaticSceneMovement'
 import { grantFixtureActorControl } from '../../tests/fixtures/spatialPreparation'
@@ -42,10 +40,8 @@ const concentrationAdvantageFeature = {
         id: '00000000-0000-4000-8000-000000000c31',
         grantKind: 'MODIFIER_GRANT' as const,
         valueDomainCode: 'SAVING_THROW_MODIFIER' as const,
-        domain: {
-          ability: 'CONSTITUTION' as const,
-          ruleDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
-        },
+        domain: { ability: 'CONSTITUTION' as const },
+        restrictions: concentrationSaveRestriction('focused-concentration'),
         modifierKind: 'ROLL_INFLUENCE' as const,
         payload: { influence: 'ADVANTAGE' },
         scope: 'GLOBAL' as const,
@@ -64,7 +60,7 @@ it.each([
   'settles a used automatic reaction and failed Concentration with spatial suffix $withSuffix as PLAYER $asPlayer',
   async ({ withSuffix, asPlayer }) => {
     const value = await setupAutomaticCharacterMovement(
-      ['AUTOMATIC'],
+      1,
       false,
       {
         features: [concentrationAdvantageFeature]

@@ -78,15 +78,9 @@ export const actorRelationshipModuleDtoSchema = lazySchema(() =>
     }),
     z.object({
       ...moduleBase(),
-      kind: z.literal('TARGET_CAPABILITY_SUPPRESSION'),
-      capabilityDefinitionIds: uuidList
-    }),
-    z.object({
-      ...moduleBase(),
       kind: z.literal('CONDITIONAL_TARGET_STATE'),
       whenResolvedAttackD20Mode: systemCoreCodeSchema,
-      conditionIds: uuidList,
-      capabilityDefinitionIds: uuidList
+      conditionIds: uuidList
     })
   ])
 )

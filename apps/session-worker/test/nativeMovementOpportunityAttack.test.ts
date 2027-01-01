@@ -2,12 +2,12 @@ import { readStoredRunActor } from '@artificer-toolkit/encounter-persistence/act
 import { encounterRuleUsageUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import { discoverEncounterFeatureActionCapabilities } from '@artificer-toolkit/rules-runtime/encounterFeatureActionCapabilityDiscoveryRegistry'
 import { DND5E_REACTION_ALLOWANCE_DEFINITION_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/identity'
+import { approachReactionCreature } from '@artificer-toolkit/rules-runtime/testing/approachReaction'
 import {
   creatureFeature,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import type { ScenePoint } from '@artificer-toolkit/shared/vtt'
-import { SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID } from '@artificer-toolkit/source-data/srd/movementReaction.js'
 import { SRD_ABILITIES, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
@@ -72,13 +72,50 @@ describe('the System opportunity attack at a Scene move (D231)', () => {
     expect(used.option).toMatchObject({
       actionId: bite.actionId,
       candidate: { reactorActorId: REACTOR_ID },
-      binding: { eligibilityDefinitionId: SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID }
+      binding: { stage: 'BEFORE_LEAVE_REACH' }
     })
     expect(used.answer.type, JSON.stringify(used.answer)).toBe('COMMAND_COMMITTED')
     const after = await readRoomHistory(room.base.stub)
     expect(
       after.commands.filter(({ commandId }) => commandId === used.childCommandId)
     ).toMatchObject([{ commandType: 'RESOLVE_ACTION' }])
+    expect(readActorHitPoints(after, MOVER_ID)).toBeLessThan(before)
+    const reactorRow = after.actors.find(({ id }) => id === REACTOR_ID)
+    if (!reactorRow) throw new Error('The room holds no reactor.')
+    expect(
+      encounterRuleUsageUsed(readStoredRunActor(reactorRow), DND5E_REACTION_ALLOWANCE_DEFINITION_ID)
+    ).toBe(1)
+  }, 60_000)
+})
+
+describe('a homebrew reaction to a creature entering reach (RULES-9.T8)', () => {
+  it('is offered when the mover comes within reach, under the rule the System picks', async () => {
+    const guard = approachReactionCreature(plainWolf, 'Bite')
+    const room = await movementRoom({
+      actors: [
+        srdCreatureActor({ id: REACTOR_ID, creature: guard, disposition: 'FRIENDLY' }),
+        srdCreatureActor({ id: MOVER_ID, creature: plainWolf })
+      ],
+      moverActorId: MOVER_ID,
+      positions: { [REACTOR_ID]: START, [MOVER_ID]: DESTINATION },
+      playerControlledActorIds: [],
+      autoRoll: 'GAME_MASTER',
+      rolls: [14, 0, 0, 14],
+      fallbackRoll: 0,
+      spatialEffects: []
+    })
+    const before = readActorHitPoints(await readRoomHistory(room.base.stub), MOVER_ID)
+
+    const moved = await room.move([DESTINATION, { x: 250, y: 150 }])
+    expect(moved.type, JSON.stringify(moved)).toBe('COMMAND_COMMITTED')
+    const used = await room.useReaction()
+
+    expect(used.option).toMatchObject({
+      candidate: { reactorActorId: REACTOR_ID },
+      binding: { stage: 'ENTER_REACH' }
+    })
+    expect(used.answer.type, JSON.stringify(used.answer)).toBe('COMMAND_COMMITTED')
+    const after = await readRoomHistory(room.base.stub)
     expect(readActorHitPoints(after, MOVER_ID)).toBeLessThan(before)
     const reactorRow = after.actors.find(({ id }) => id === REACTOR_ID)
     if (!reactorRow) throw new Error('The room holds no reactor.')

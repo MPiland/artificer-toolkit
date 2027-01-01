@@ -815,22 +815,7 @@ export function prepareRecurringActiveEffect(
               relationshipOutcomeId: relationshipContribution.relationshipOutcomeId,
               sealedReachFeet,
               modules: relationshipContribution.modules,
-              conditionIds: relationshipConditionIds,
-              capabilitySuppressions: [
-                ...relationshipContribution.capabilitySuppressions,
-                ...(input.d20?.rollMode === 'ADVANTAGE'
-                  ? relationshipContribution.modules.flatMap((module) =>
-                      module.kind === 'CONDITIONAL_TARGET_STATE'
-                        ? [
-                            {
-                              contributionId: module.id,
-                              capabilityDefinitionIds: module.capabilityDefinitionIds
-                            }
-                          ]
-                        : []
-                    )
-                  : [])
-              ]
+              conditionIds: relationshipConditionIds
             }
           ]
         : [])

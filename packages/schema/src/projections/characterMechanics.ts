@@ -333,18 +333,7 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
             .array(actorRelationshipModuleDtoSchema)
             .check(z.minLength(1))
             .check(z.maxLength(32)),
-          conditionIds: z.array(serverUuidIdentityDtoSchema).check(z.maxLength(32)),
-          capabilitySuppressions: z
-            .array(
-              z.strictObject({
-                contributionId: serverUuidIdentityDtoSchema,
-                capabilityDefinitionIds: z
-                  .array(serverUuidIdentityDtoSchema)
-                  .check(z.minLength(1))
-                  .check(z.maxLength(32))
-              })
-            )
-            .check(z.maxLength(32))
+          conditionIds: z.array(serverUuidIdentityDtoSchema).check(z.maxLength(32))
         })
       ),
       null

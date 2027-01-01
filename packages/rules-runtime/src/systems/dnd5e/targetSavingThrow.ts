@@ -30,12 +30,7 @@ export function selectDnd5eTargetSavingThrow(input: {
         typeof candidate === 'object' && candidate !== null
           ? (candidate as Record<string, unknown>)
           : null
-      if (
-        row === null ||
-        row.abilityDefinitionId !== input.abilityDefinitionId ||
-        row.ruleDefinitionId !== undefined
-      )
-        return []
+      if (row === null || row.abilityDefinitionId !== input.abilityDefinitionId) return []
       if (typeof row.modifier !== 'number' || !Number.isSafeInteger(row.modifier))
         throw new Dnd5eEffectActionCompilerError('D&D target save modifier is unavailable.')
       const rollMode = row.rollMode

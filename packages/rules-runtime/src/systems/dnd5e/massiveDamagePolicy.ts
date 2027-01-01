@@ -89,7 +89,7 @@ export function dnd5eMassiveDamageRule(input: OptionalCombatPolicyInput): Massiv
   }
 }
 
-/** The holder's save of the rule's ability, scoped to the rule when the holder has such a save. */
+/** The holder's save of the rule's ability. */
 export const dnd5eMassiveDamageSaveFacts: OptionalCombatPolicyCapabilityAdapter['massiveDamageSaveFacts'] =
   (input) => {
     const abilityDefinitionId = input.rule.savingThrowAbilityDefinitionId
@@ -103,7 +103,6 @@ export const dnd5eMassiveDamageSaveFacts: OptionalCombatPolicyCapabilityAdapter[
     )
     const save = resolveDnd5eHolderSave({
       abilityDefinitionId,
-      ruleDefinitionId: input.rule.pin.definitionId,
       rulePolicyOutput: dnd5eConcentrationHolderSaves(input.target)
     })
     if (!save) throw new Error('D&D massive-damage saving throw is unavailable.')

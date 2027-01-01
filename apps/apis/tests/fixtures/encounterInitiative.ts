@@ -8,7 +8,6 @@ import type {
   SourceImportDefinitionsInput
 } from '@artificer-toolkit/schema/api/sourceImport'
 import { ruleGraphDefinitionDtoSchema } from '@artificer-toolkit/schema/api/rulesRuntime'
-import { serverPublishedRuleDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import {
   initiativePolicyReusableDefinitionDocumentDtoSchema,
   type InitiativePolicyReusableDefinitionDocumentDto
@@ -21,8 +20,6 @@ import {
   SRD_DND5E_SPEED_FACTOR_INITIATIVE_GRAPH
 } from '@artificer-toolkit/source-data/srd/initiativePolicies.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-import { createDnd5eMovementReactionEligibilityDefinition } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
-import { srdMovementReactionChoiceDefinition } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
 import type { z } from 'zod'
 
 type InitiativePolicyInput = Pick<
@@ -210,54 +207,7 @@ export function declarationCommand(input: {
   }
 }
 
-function createMovementReactionDefinitions(): {
-  definitions: SourceImportDefinitionsInput['definitions']
-  eligibilityDefinitionId: string
-} {
-  const choiceTemplate = srdMovementReactionChoiceDefinition()
-  const choiceDefinition = ruleGraphDefinitionDtoSchema.parse({
-    ...choiceTemplate.definition,
-    id: crypto.randomUUID()
-  })
-  const choice = serverPublishedRuleDefinitionDtoSchema.parse({
-    ...choiceTemplate,
-    id: choiceDefinition.id,
-    checksum: checksumRuleDocument(choiceDefinition),
-    definition: choiceDefinition
-  })
-  const eligibilityTemplate = createDnd5eMovementReactionEligibilityDefinition({
-    definitionId: crypto.randomUUID(),
-    stage: 'BEFORE_LEAVE_REACH'
-  })
-  const eligibilityDefinition = ruleGraphDefinitionDtoSchema.parse({
-    ...eligibilityTemplate.definition,
-    outputs: {
-      ...eligibilityTemplate.definition.outputs,
-      choiceDefinitionId: { kind: 'LITERAL', value: choice.id }
-    }
-  })
-  const eligibility = serverPublishedRuleDefinitionDtoSchema.parse({
-    ...eligibilityTemplate,
-    checksum: checksumRuleDocument(eligibilityDefinition),
-    definition: eligibilityDefinition
-  })
-  return {
-    eligibilityDefinitionId: eligibility.id,
-    definitions: [eligibility, choice].map((published) => ({
-      id: published.id,
-      definitionFamilyKey: published.definitionFamilyKey,
-      label: 'V08 lifecycle movement reaction policy',
-      description: 'Isolated D&D movement reaction browser policy.',
-      document: jsonValueSchema.parse(published.definition),
-      checksum: published.checksum
-    }))
-  }
-}
-
-export function createEncounterLifecyclePolicyFixture(
-  ownerUserId: string,
-  options: { includeMovementReactionPolicies?: boolean } = {}
-) {
+export function createEncounterLifecyclePolicyFixture(ownerUserId: string) {
   const scenarios = [
     { rolls: 'AUTO_ROLL', procedure: 'ACTOR_ROLL', cadence: 'ENCOUNTER_START' },
     { rolls: 'AUTO_ROLL', procedure: 'SIDE_ROLL', cadence: 'EACH_ROUND' },
@@ -265,10 +215,7 @@ export function createEncounterLifecyclePolicyFixture(
     { rolls: 'PROMPT', procedure: 'ACTOR_ROLL', cadence: 'EACH_ROUND' }
   ] as const
   const initiative = createEncounterInitiativeDefinitions(scenarios)
-  const movementReaction = options.includeMovementReactionPolicies
-    ? createMovementReactionDefinitions()
-    : null
-  const definitions = [...initiative.definitions, ...(movementReaction?.definitions ?? [])]
+  const { definitions } = initiative
   const system = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdSystemRecord)))
   const metadata = {
     gameSystemId: srdSystemRecord.id,
@@ -292,9 +239,6 @@ export function createEncounterLifecyclePolicyFixture(
       ...scenario,
       definitionId: initiative.policyIds[index]!
     })),
-    movementReaction: movementReaction && {
-      eligibilityDefinitionId: movementReaction.eligibilityDefinitionId
-    },
     cleanup: {
       ownerUserId,
       contentSourceId: bootstrap.contentSource.id,
