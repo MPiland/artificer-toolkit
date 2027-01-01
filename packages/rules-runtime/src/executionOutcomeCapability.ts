@@ -28,7 +28,11 @@ type CommittedGraphOutputs = {
  */
 export type CommittedExecutionOutputs = CommittedGraphOutputs & {
   phaseReceipts?: readonly { phase: string; execution: CommittedGraphOutputs }[]
-  applicationOutputs?: { kind: string; failedSaveChoice?: { use: boolean } | null }
+  applicationOutputs?: {
+    kind: string
+    /** An action's choice, or a damage save's (`decision`), which decides no phase of an action. */
+    failedSaveChoice?: { use: boolean } | { decision: unknown } | null
+  }
 }
 
 /**

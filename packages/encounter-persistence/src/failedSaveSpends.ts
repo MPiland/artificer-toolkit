@@ -58,16 +58,14 @@ export async function settleFailedDamageSaveSpend(
       spends: [spend]
     })
   }
+  const effectiveMaximumHitPoints = await readEncounterActorMaximumHitPoints(ctx, {
+    encounterId: encounter.id,
+    actor: creature
+  })
+  if (effectiveMaximumHitPoints === null)
+    throw new Error('The failed damage save’s Character has no play record.')
   const applied = await applyMechanics(
-    failedDamageSaveSpendBatch({
-      ...input,
-      target: creature,
-      effectiveMaximumHitPoints: await readEncounterActorMaximumHitPoints(ctx, {
-        encounterId: encounter.id,
-        actor: creature
-      }),
-      spend
-    })
+    failedDamageSaveSpendBatch({ ...input, target: creature, effectiveMaximumHitPoints, spend })
   )
   const [pool] = applied.failedSavePoolConsumptions
   if (

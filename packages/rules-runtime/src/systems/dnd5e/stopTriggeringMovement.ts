@@ -13,7 +13,8 @@ import { DND5E_MOVEMENT_INTERRUPTION_AUTHORIZATION_OPERATION_KEY } from './effec
 export function executionStopsTriggeringMovement(execution: CommittedExecutionOutputs): boolean {
   const test =
     execution.phaseReceipts?.find(({ phase }) => phase === 'TEST')?.execution ?? execution
-  if (!execution.applicationOutputs?.failedSaveChoice?.use)
+  const choice = execution.applicationOutputs?.failedSaveChoice
+  if (!choice || !('use' in choice) || !choice.use)
     return test.outputs.movementInterruption === true
   const authorization = test.evidence.trace.find(
     ({ operation }) => operation.key === DND5E_MOVEMENT_INTERRUPTION_AUTHORIZATION_OPERATION_KEY
