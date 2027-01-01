@@ -37,6 +37,7 @@ import type {
   MovementContinuationInput,
   prepareEncounterMovementContinuation
 } from '@artificer-toolkit/rules-runtime/encounterMovementContinuation'
+import type { EffectFailedSaveDiscovery } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import type { EncounterAutoRollByActorId } from '@artificer-toolkit/rules-runtime/encounterEvidenceMode'
 import type { MovementConcentrationSettlement } from '@artificer-toolkit/rules-runtime/encounterMovementConcentration'
 import type { readNativeLiveMovementInputs } from './nativeEncounterMovementInputs.js'
@@ -94,6 +95,9 @@ export function nativeSpatialStepCallbacks(
     captured: Captured
     random(maximum: number): number
     finalActors: Map<string, EncounterRunActorState>
+    discoverFailedSave: EffectFailedSaveDiscovery
+    /** How many contacts the move had committed when this command began. */
+    committedExecutions: number
   },
   step: Pick<ContinuationInput, 'occurrenceId' | 'executionCommandId' | 'occurredAt'>
 ): Pick<ContinuationCallbacks, 'evaluateSpatial' | 'spatialSettlement' | 'prepareConcentration'> {
@@ -137,6 +141,8 @@ export function nativeSpatialStepCallbacks(
         userId,
         runtime: state.automationMode === 'MANUAL' ? undefined : runtime,
         random,
+        discoverFailedSave: context.discoverFailedSave,
+        committedExecutions: context.committedExecutions,
         spatialScope: {
           list: async () => spatialEffects(),
           get: async (id) => spatialEffects().find((effect) => effect.id === id) ?? null

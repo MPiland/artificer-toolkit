@@ -5,7 +5,7 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import { encounterSpatialRuleEffectRecordSchema } from '../projections/spatialRuleEffectPersistence.js'
 import {
   characterMechanicsTargetStateDtoSchema,
-  spatialDamageReached
+  spatialContactsSettle
 } from './ruleExecutionMechanics.js'
 import {
   movementDamageSaveChildren,
@@ -315,13 +315,13 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
             before: z.infer<typeof characterMechanicsTargetStateDtoSchema>
             after: z.infer<typeof characterMechanicsTargetStateDtoSchema>
             version: number | null
-            /** Whether a contact's damage reached the owner, which settles it unchanged too. */
-            reached: boolean
+            /** Whether a contact settles the owner even unchanged (`spatialContactsSettle`). */
+            settles: boolean
           }
         >()
         const finishSpatialGroups = () => {
           for (const [ownerKey, group] of openSpatialGroups) {
-            const changed = group.reached || !sameState(group.before, group.after)
+            const changed = group.settles || !sameState(group.before, group.after)
             const beforeVersion = group.version
             const afterVersion =
               group.characterId === null || beforeVersion === null
@@ -529,7 +529,7 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
               message: 'Spatial target pins must continue the proved movement receipt timeline.'
             })
           const group = openSpatialGroups.get(ownerKey)
-          const reached = spatialDamageReached([execution])
+          const settles = spatialContactsSettle([execution])
           if (!group)
             openSpatialGroups.set(ownerKey, {
               actorId,
@@ -537,11 +537,11 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
               before: execution.targetTransition.before,
               after: execution.targetTransition.after,
               version: pinVersion,
-              reached
+              settles
             })
           else {
             group.after = execution.targetTransition.after
-            group.reached ||= reached
+            group.settles ||= settles
           }
           if (characterId !== null && currentVersion === undefined)
             currentVersions.set(characterId, pinVersion!)

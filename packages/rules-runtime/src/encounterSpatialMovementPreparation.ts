@@ -6,6 +6,7 @@ import type { EncounterSpatialRuleEffectRecord } from '@artificer-toolkit/schema
 import type { StoredRuleExecutionResultDto } from '@artificer-toolkit/schema/shared/rulesExecution'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 import type { ProjectableCharacterFacts } from './encounterActionProjection.js'
+import type { EffectFailedSaveDiscovery } from './encounterEffectFailedSave.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 import { projectSpatialMovementCandidates } from './encounterSpatialMovementCurrentness.js'
 import { spatialMovementEffectBeforeTransition } from './encounterSpatialMovementEffects.js'
@@ -33,6 +34,8 @@ export type SpatialMovementPreparationInput = Omit<
   | 'actorUserId'
   | 'spatialScope'
   | 'loadTargets'
+  | 'discoverFailedSave'
+  | 'committedExecutions'
   | 'applyTerminal'
   | 'runtime'
   | 'random'
@@ -137,6 +140,8 @@ export async function prepareEncounterSpatialMovement<
   loadTargets(
     actorIds: readonly string[]
   ): Promise<ReadonlyMap<string, MovementTarget<TCharacterFacts>>>
+  discoverFailedSave: EffectFailedSaveDiscovery
+  committedExecutions: number
   determineConcentrationActorIds?: (
     actorIds: readonly string[],
     targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
@@ -191,6 +196,12 @@ export async function prepareEncounterSpatialMovement<
     interruptAfterContactToActorIds: concentrationActorIds,
     actorUserId: userId,
     encounter: { ...state, actors: args.actors },
+    committedExecutions: args.committedExecutions,
+    discoverFailedSave: ({ targetActorId, ...failed }) => {
+      const target = targets.get(targetActorId)
+      if (!target) throw new Error('A spatial contact lost its creature.')
+      return args.discoverFailedSave({ ...failed, target })
+    },
     runtime: args.runtime,
     random: (maxExclusive) => {
       if (input.retainedExecutions) {

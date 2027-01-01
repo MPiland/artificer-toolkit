@@ -7,12 +7,17 @@ import type {
   ServerRuleExecutionD20PolicyDto
 } from '@artificer-toolkit/schema/shared/rulesExecution'
 import type { TurnCoordinatorRootDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
-import type { EncounterRunState } from '@artificer-toolkit/schema/projections/encounterRunState'
+import {
+  encounterRunActorStateSchema,
+  type EncounterRunActorState,
+  type EncounterRunState
+} from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { ActiveRuleEffectDefinitionDto } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
 import { sourceWithSpellCastTraits } from './encounterActiveGrants.js'
 import { buildEncounterActorRuleFacts } from './encounterActorRuleFacts.js'
+import { featureChargeUsed, withFeatureChargeUsed } from './encounterActorState.js'
 import { reconcileEncounterActorRuleOutput } from './encounterActorRuleOutput.js'
 import {
   availableFailedSaveUse,
@@ -23,6 +28,7 @@ import {
   discoverEncounterFailedSaveChoiceCandidate,
   type EncounterFailedSaveChoiceCandidate
 } from './encounterFailedSaveDiscovery.js'
+import type { EncounterMechanicsBatchInput } from './encounterMechanicsBatchPlan.js'
 import type { CharacterMovementFacts, MovementTarget } from './encounterMovementTargets.js'
 import type { EncounterSealedChoiceSelection } from './encounterSealedChoice.js'
 import type { SpatialD20Roll } from './encounterSpatialCandidateExecution.js'
@@ -135,6 +141,35 @@ export function effectSaveFailed(run: EffectRun): boolean {
     )
   )
 }
+
+/** The Sheet pools a Character's mechanics batch spends for the failed saves it turned into successes. */
+export function characterFailedSaveSpends(
+  spends: readonly FailedSaveSpendDto[]
+): Pick<EncounterMechanicsBatchInput, 'characterFailedSaveSpends'> {
+  const pools = spends.flatMap(({ source, owner, cost, maximum }) =>
+    owner ? [{ owner, chargeId: source.chargeId, cost, maximum }] : []
+  )
+  return pools.length ? { characterFailedSaveSpends: pools } : {}
+}
+
+/**
+ * A Creature with its own charges spent for the failed saves it turned into successes. A charge with too
+ * little left by then is not spent: the choice stands, as a Sheet pool's does.
+ */
+export const creatureAfterFailedSaveSpends = (
+  creature: EncounterRunActorState,
+  spends: readonly FailedSaveSpendDto[]
+): EncounterRunActorState =>
+  spends.reduce((spent, { source, cost, maximum }) => {
+    if (source.kind !== 'CREATURE_FEATURE') return spent
+    const used = featureChargeUsed(spent, source.ownerFeatureId) + cost
+    return used > maximum
+      ? spent
+      : encounterRunActorStateSchema.parse({
+          ...spent,
+          resources: withFeatureChargeUsed(spent, source.ownerFeatureId, used)
+        })
+  }, creature)
 
 /** The effect's input as its creature decided the save: one turned into a success succeeds whatever it rolled. */
 export const decidedEffectInput = (

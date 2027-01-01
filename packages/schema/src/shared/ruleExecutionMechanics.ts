@@ -1,6 +1,7 @@
 import { z, lazySchema } from '../zod.js'
 import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules/contracts'
 
+import type { EffectFailedSaveChoiceDto } from './ruleExecutionFailedSaveChoice.js'
 import { hitPointMaximumReductionRecoveryTagsSchema } from '../effects/hitPointMaximumReduction.js'
 import {
   MAX_ACTIVE_RULE_EFFECTS_PER_OWNER,
@@ -566,6 +567,18 @@ export function spatialDamageReached(
     applications.some((application) => application.kind === 'DAMAGE' && damageRowHits(application))
   )
 }
+
+/**
+ * Whether a move's contacts settle on the creature even when they left its state as it was: their
+ * damage reached it, or it spent a use to turn a failed save into a success.
+ */
+export const spatialContactsSettle = (
+  executions: readonly (Parameters<typeof spatialDamageReached>[0][number] & {
+    candidate: { failedSaveChoice?: EffectFailedSaveChoiceDto | undefined }
+  })[]
+): boolean =>
+  spatialDamageReached(executions) ||
+  executions.some(({ candidate }) => candidate.failedSaveChoice?.decision?.spend)
 
 export const stateEffectCreateReceiptDtoSchema = lazySchema(() =>
   z.strictObject({

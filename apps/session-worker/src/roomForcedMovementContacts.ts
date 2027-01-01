@@ -129,7 +129,10 @@ export async function prepareRoomForcedMovementContacts(input: {
           carefully: undefined,
           captured: { actors, capture, drag: null, spatialEffects, runtime, system },
           random,
-          finalActors
+          finalActors,
+          // These contacts settle inside the action that moved the creature, which can't wait again.
+          discoverFailedSave: async () => null,
+          committedExecutions: 0
         },
         step
       ),

@@ -10,7 +10,11 @@ import {
 import { EncounterConflictError } from './encounterErrors.js'
 import { rollModeCapabilityRegistry } from './platformPolicyModules.js'
 import { contestCheckMovementContinuation } from './encounterMovementPendingContext.js'
-import { spatialPendingRollerActorId } from './encounterSpatialPendingRoller.js'
+import {
+  awaitsFailedSaveChoice,
+  spatialPendingRollerActorId
+} from './encounterSpatialPendingRoller.js'
+import { projectEffectFailedSaveChoice } from './encounterTurnPending.js'
 import { contestDefenderPolicy } from './encounterOptionalContestActionExecution.js'
 import {
   encounterAutoFailRequest,
@@ -221,6 +225,20 @@ export function projectEncounterSpatialOccurrenceSummary(
       pending: null
     }
   }
+  if (awaitsFailedSaveChoice(spatialCandidate))
+    return {
+      occurrenceId: occurrence.id,
+      occurrenceVersion: occurrence.version,
+      status: 'PENDING',
+      pending: projectEffectFailedSaveChoice(
+        {
+          occurrenceId: occurrence.id,
+          occurrenceVersion: occurrence.version,
+          encounterVersion
+        },
+        spatialCandidate.failedSaveChoice
+      )
+    }
   // The damage dice of a resolved save's failure, or of an outcome with no save (D154).
   if (!spatialCandidate.d20Policy || spatialCandidate.diceStage) {
     return {

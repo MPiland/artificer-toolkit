@@ -3,11 +3,11 @@ import type {
   EffectFailedSaveChoiceDto,
   EncounterFailedSaveChoicePinDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
-import type { StoredRuleExecutionResultDto } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import type { TurnCoordinatorRootDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
 import { movementPendingDamageSave } from '@artificer-toolkit/schema/shared/ruleExecutionSpatialPendingContexts'
 
 import { failedSavesOf, turnRootFailedSaves } from './encounterEffectFailedSave.js'
+import { contestCheckMovementContinuation } from './encounterMovementPendingContext.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 
 type PendingContext = ServerRuleExecutionPendingSnapshotDto['applicationContext']
@@ -102,21 +102,42 @@ const ofDeathSave = (candidate: { actorId: string; streamVersion: number }): Sea
   { actorId: candidate.actorId, streamVersion: candidate.streamVersion, currentness: null }
 ]
 
+type PausedWalk = NonNullable<ReturnType<typeof pausedWalk>>
+
+/** The walk a decision interrupts at a reaction, a passage or a contest; null when it interrupts none. */
+function pausedWalk(context: PendingContext) {
+  switch (context.kind) {
+    case 'ENCOUNTER_MOVEMENT_REACTION':
+      return context
+    case 'ENCOUNTER_MOVEMENT_PASSAGE_CHOICE':
+      return context.movement
+    case 'ENCOUNTER_CONTEST_CHECK':
+      return contestCheckMovementContinuation(context)
+    default:
+      return null
+  }
+}
+
+/** How many contacts a paused walk has committed: each pause at a boundary settles those before it. */
+function committedContacts({ appliedSpatialPrefix: prefix }: PausedWalk): number {
+  return prefix?.status === 'BATCH_COMPLETE' && prefix.batchKind === 'ENCOUNTER_SPATIAL_MOVEMENT'
+    ? prefix.executions.length
+    : 0
+}
+
+/** How many contacts the move a decision interrupts has committed. */
+export function committedMovementExecutions(context: PendingContext): number {
+  const walk = pausedWalk(context)
+  return walk ? committedContacts(walk) : 0
+}
+
+const uncommittedContacts = (walk: PausedWalk) =>
+  walk.completedSpatialExecutions.slice(committedContacts(walk)).map(({ candidate }) => candidate)
+
 /** The contacts of a paused walk still to settle: those already applied are behind it. */
-function ofMovement(move: {
-  completedSpatialExecutions: readonly { candidate: SpatialContact }[]
-  appliedSpatialPrefix: StoredRuleExecutionResultDto | null
-  remainingSpatialCandidates: readonly SpatialContact[]
-}) {
-  const prefix = move.appliedSpatialPrefix
-  const applied =
-    prefix?.status === 'BATCH_COMPLETE' && prefix.batchKind === 'ENCOUNTER_SPATIAL_MOVEMENT'
-      ? prefix.executions.length
-      : 0
+function ofMovement(move: PausedWalk) {
   return {
-    completed: move.completedSpatialExecutions
-      .slice(applied)
-      .flatMap(({ candidate }) => ofContact(candidate)),
+    completed: uncommittedContacts(move).flatMap(ofContact),
     remaining: move.remainingSpatialCandidates.flatMap(ofContact)
   }
 }
@@ -173,8 +194,7 @@ function sealedInOrder(context: PendingContext): SealedCharacter[] {
       return [...completed, ...remaining]
     }
     case 'ENCOUNTER_CONTEST_CHECK': {
-      const move =
-        context.origin.kind === 'OPTIONAL_COMBAT' ? context.origin.movementContinuation : null
+      const move = contestCheckMovementContinuation(context)
       if (!move) return []
       const { completed, remaining } = ofMovement(move)
       return [...completed, ...remaining]
@@ -201,7 +221,7 @@ export function encounterSealedCharacters(
   return [...first.values()]
 }
 
-/** What the waiting turn asked its creatures about their failed saves, in the order it asked. */
+/** What the waiting turn or move asked its creatures about their failed saves, in the order it asked. */
 function askedFailedSaves(context: PendingContext): EffectFailedSaveChoiceDto[] {
   switch (context.kind) {
     case 'ENCOUNTER_TURN_ACTIVE_EFFECTS':
@@ -224,8 +244,22 @@ function askedFailedSaves(context: PendingContext): EffectFailedSaveChoiceDto[] 
     case 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE':
     case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE':
       return turnRootFailedSaves(context.root)
-    default:
-      return []
+    case 'ENCOUNTER_SPATIAL_MOVEMENT':
+      return failedSavesOf([
+        ...context.completedExecutions.map(({ candidate }) => candidate),
+        context.currentCandidate
+      ])
+    default: {
+      const walk = pausedWalk(context)
+      if (!walk) return []
+      return failedSavesOf([
+        ...uncommittedContacts(walk),
+        ...(context.kind === 'ENCOUNTER_MOVEMENT_REACTION' &&
+        context.phase.kind === 'SPATIAL_EVIDENCE'
+          ? [context.phase.currentCandidate]
+          : [])
+      ])
+    }
   }
 }
 

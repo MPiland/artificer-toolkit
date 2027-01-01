@@ -24,6 +24,7 @@ import {
   movementReactionRemainderAfterCurrentChoice,
   resolveEncounterMovementReactionChoice
 } from './encounterMovementReactionContinuation.js'
+import { spatialContactAnswer } from './encounterSpatialMovementRuleService.js'
 import type { FrozenMovementReactionRemainder } from './encounterSpatialMovementRuleService.js'
 import { planNativeSpatialMovementPrefix } from './encounterSpatialMovementPlan.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
@@ -264,12 +265,6 @@ export async function evaluateEncounterMovementActionResponse<
     }
     concentrationSource = context.phase.damageSource
   } else if (context.phase.kind === 'SPATIAL_EVIDENCE') {
-    if (
-      resolution.kind !== 'ENTER_DICE' &&
-      resolution.kind !== 'ENTER_INTEGER' &&
-      resolution.kind !== 'SYSTEM_ROLL'
-    )
-      throw new Error('Movement response does not match the issued spatial evidence.')
     // The spatial evaluator verifies this command against the issued request and history.
     resolutionCommands = [...root.resolutionCommands, responseCommand]
     remainder = {
@@ -372,19 +367,11 @@ export async function evaluateEncounterMovementActionResponse<
     targets,
     maintenanceProjection,
     remainder,
-    ...(context.phase.kind === 'SPATIAL_EVIDENCE' &&
-    (resolution.kind === 'ENTER_DICE' ||
-      resolution.kind === 'ENTER_INTEGER' ||
-      resolution.kind === 'SYSTEM_ROLL')
+    ...(context.phase.kind === 'SPATIAL_EVIDENCE'
       ? {
           evidence: {
             pendingSnapshot: snapshot,
-            resolution,
-            resolutionCommand: {
-              ...responseCommand,
-              requestId: resolution.requestId,
-              kind: resolution.kind
-            }
+            ...spatialContactAnswer(resolution, responseCommand)
           }
         }
       : {}),

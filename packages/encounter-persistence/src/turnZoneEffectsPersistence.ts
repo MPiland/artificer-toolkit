@@ -9,6 +9,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/encounterSpatialDamageEnds'
 import { orderSpatialSettlementActors } from '@artificer-toolkit/rules-runtime/encounterSpatialMovementPlan'
 import {
+  characterFailedSaveSpends,
   failedSavesOf,
   failedSaveSpendsOf
 } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
@@ -32,7 +33,7 @@ import { consumeNativeActionEconomy } from './actionEconomyPersistence.js'
 import { readEncounterActorTokenBindings } from './actorTokenBindings.js'
 import { createIncomingDamageGrants, deleteGrants } from './consumedGrantPersistence.js'
 import { readRunActor, readRunActors } from './documents.js'
-import { characterFailedSaveSpends, settleCreatureFailedSaveSpends } from './failedSaveSpends.js'
+import { settleCreatureFailedSaveSpends } from './failedSaveSpends.js'
 import { readLiveCharacterStreamVersion } from './liveMovementTargetState.js'
 import type { EncounterMechanicsBatchResult } from './mechanicsBatchPersistence.js'
 import { createActiveRuleEffectStore } from './effectStore.js'

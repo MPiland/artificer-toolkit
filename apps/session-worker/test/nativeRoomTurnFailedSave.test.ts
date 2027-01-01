@@ -5,10 +5,12 @@ import {
   creatureFeature,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import { projectEncounterSpatialOccurrenceSummary } from '@artificer-toolkit/rules-runtime/encounterSpatialOccurrenceSummary'
 import { projectNativeTurnPending } from '@artificer-toolkit/rules-runtime/encounterTurnPending'
 import { failedSaveSuccessGrant } from '@artificer-toolkit/rules-runtime/testing/failedSaveSuccess'
 import { plannedTimedCondition } from '@artificer-toolkit/rules-runtime/testing/plannedTimedCondition'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
+import type { EffectFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
 import { phantasmalKiller } from '@artificer-toolkit/source-data/srd/spells/phantasmal-killer.js'
@@ -139,21 +141,30 @@ function stored({ room }: ActionRoom) {
 const committed = (answer: { type: string }) =>
   expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
 
-/** The decision the turn waits on, as its controller reads it. */
+/** The decision the Run waits on, as its controller reads it. */
 async function waitingDecision(room: ActionRoom) {
   const { version, occurrence, snapshot } = await stored(room)
-  if (!occurrence || !snapshot) throw new Error('The turn waits on no decision.')
-  return {
-    encounterVersion: version,
-    occurrence,
-    pending: projectNativeTurnPending({
-      gameSystemId: srdSystemRecord.id,
-      snapshot,
-      occurrenceId: occurrence.id,
-      occurrenceVersion: occurrence.version,
-      encounterVersion: version
-    })
-  }
+  if (!occurrence || !snapshot) throw new Error('Nothing waits on a decision.')
+  const pending = snapshot.applicationContext.kind.startsWith('ENCOUNTER_TURN_')
+    ? projectNativeTurnPending({
+        gameSystemId: srdSystemRecord.id,
+        snapshot,
+        occurrenceId: occurrence.id,
+        occurrenceVersion: occurrence.version,
+        encounterVersion: version
+      })
+    : projectEncounterSpatialOccurrenceSummary(
+        {
+          id: occurrence.id,
+          version: occurrence.version,
+          state: 'PENDING',
+          pendingSnapshot: snapshot
+        },
+        version,
+        { controlledActorIds: new Set([HERO, WOLF]), isOwner: true }
+      ).pending
+  if (!pending) throw new Error('The decision is nobody’s to answer.')
+  return { encounterVersion: version, occurrence, pending }
 }
 
 type Decision = Awaited<ReturnType<typeof waitingDecision>>
@@ -196,6 +207,17 @@ async function offer(room: ActionRoom) {
   if (pending.kind !== 'FAILED_SAVE_CHOICE')
     throw new Error(`Expected the failed-save choice, got ${pending.kind}.`)
   return { decision, pending, use: { kind: 'OPTION', optionId: pending.options[0]!.optionId } }
+}
+
+/** The Sheet pool a waiting failed save was offered. */
+function offeredPoolId({
+  failedSaveChoice
+}: {
+  failedSaveChoice?: EffectFailedSaveChoiceDto | undefined
+}) {
+  const source = failedSaveChoice?.pin.options[0]!.source
+  if (source?.kind !== 'CHARACTER_POOL') throw new Error('No pool was offered.')
+  return source.poolId
 }
 
 /** A use spent, or hit points lost, by hand on the Character's Sheet. */
@@ -354,6 +376,93 @@ describe('a save a zone asks for at its occupant’s turn end', () => {
   }, 60_000)
 })
 
+describe('a save a zone asks for as a creature walks through it', () => {
+  /** `walker` walks through a zone whose save (DC 30) it can't make, and fails it. */
+  async function walking(walker: 'HERO' | 'WOLF', config: Parameters<typeof frightened>[2] = {}) {
+    const room = await frightened(walker === 'HERO' ? [hero(), wolf()] : [wolf(), hero()], [], {
+      positions: { [HERO]: START, [WOLF]: { x: 150, y: 950 } },
+      spatialEffects: [ZONE(300)],
+      ...config
+    })
+    const { y } = walker === 'HERO' ? START : { y: 950 }
+    const moved = await room.room.move([
+      { x: 150, y },
+      { x: 850, y }
+    ])
+    committed(moved)
+    await roll(room, 1)
+    return room
+  }
+  const ZONE = (x: number) => ({
+    center: { x, y: 150 },
+    radius: 50,
+    save: true as const
+  })
+
+  it('is offered at each zone, counts the use the first took, and walks on unhurt', async () => {
+    const room = await walking('HERO', {
+      spatialEffects: [ZONE(300), { ...ZONE(600), variant: 1 }]
+    })
+    const before = await stored(room)
+    const first = await offer(room)
+    expect(first.pending).toMatchObject({ targetActorId: HERO, options: [{ remaining: 2 }] })
+    committed(await room.sendAsPlayer(answerCommand(room, first.decision, first.use)))
+    await roll(room, 1)
+    const second = await offer(room)
+    expect(second.pending.options).toMatchObject([{ remaining: 1 }])
+    committed(await answer(room, second.decision, second.use))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [2] })
+  }, 60_000)
+
+  it('goes on as the failure it was when the use is kept', async () => {
+    const room = await walking('HERO')
+    const before = await stored(room)
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet!.used).toEqual([])
+    expect(after.sheet!.hitPoints).toBeLessThan(before.sheet!.hitPoints)
+  }, 60_000)
+
+  it('takes the answer after a use went elsewhere on the Sheet', async () => {
+    const room = await walking('HERO')
+    const { sheet, snapshot } = await stored(room)
+    const context = snapshot?.applicationContext
+    if (context?.kind !== 'ENCOUNTER_SPATIAL_MOVEMENT') throw new Error('No walk waits.')
+    await onSheet(room, sheet!.version, {
+      type: 'USE_RESOURCE',
+      resourceGrantId: offeredPoolId(context.currentCandidate),
+      amount: 1
+    })
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: sheet!.hitPoints, used: [2] })
+  }, 60_000)
+
+  it('spends a Creature’s own charge', async () => {
+    const room = await walking('WOLF', {
+      spatialEffects: [{ ...ZONE(300), center: { x: 300, y: 950 } }]
+    })
+    const before = await stored(room)
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(
+      featureChargeUsed(
+        after.creature!,
+        creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)').id
+      )
+    ).toBe(1)
+    expect(after.creature!.currentHitPoints).toBe(before.creature!.currentHitPoints)
+  }, 60_000)
+})
+
 describe('a Character’s Sheet changed while its turn waits on the choice', () => {
   async function waiting() {
     const room = await frightened([hero(), wolf()], [FIRST_EFFECT])
@@ -362,9 +471,7 @@ describe('a Character’s Sheet changed while its turn waits on the choice', () 
     const { snapshot, sheet } = await stored(room)
     const context = snapshot?.applicationContext
     if (context?.kind !== 'ENCOUNTER_TURN_ACTIVE_EFFECTS') throw new Error('No effect waits.')
-    const source = context.currentCandidate.failedSaveChoice?.pin.options[0]!.source
-    if (source?.kind !== 'CHARACTER_POOL') throw new Error('No pool was offered.')
-    return { room, version: sheet!.version, poolId: source.poolId }
+    return { room, version: sheet!.version, poolId: offeredPoolId(context.currentCandidate) }
   }
 
   it('takes the answer after a use went elsewhere, and spends what is left', async () => {
