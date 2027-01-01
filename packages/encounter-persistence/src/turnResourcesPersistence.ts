@@ -33,7 +33,10 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import type { SpatialSceneToken } from '@artificer-toolkit/shared/vtt'
 
 import type { ReusableDefinitionCurrentDto } from '@artificer-toolkit/schema/shared/reusableDefinitions'
-import type { EncounterMechanicsBatchInput } from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
+import {
+  characterFailedSaveSpends,
+  type EncounterMechanicsBatchInput
+} from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
 import {
   activeSavingThrowDice,
   effectiveHitPointMaximum
@@ -46,10 +49,7 @@ import {
   savingThrowSpentEffects,
   targetEndedEffects
 } from '@artificer-toolkit/rules-runtime/encounterEndedEffectRelease'
-import {
-  characterFailedSaveSpends,
-  failedSaveSpendsOf
-} from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
+import { failedSaveSpendsOf } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import type { DamagedRaise } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
 import { deathSaveBatch } from '@artificer-toolkit/rules-runtime/encounterTurnDeathSave'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'

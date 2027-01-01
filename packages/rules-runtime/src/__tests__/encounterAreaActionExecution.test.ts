@@ -35,6 +35,7 @@ import {
 } from '../encounterAreaActionExecution.js'
 import {
   decideEncounterAreaFailedSaveChoice,
+  earlierAreaFailedSaveUses,
   encounterAreaFailedSaveChoiceAudits,
   encounterTargetFailedSaveChoice,
   offerEncounterAreaFailedSaveChoice
@@ -350,6 +351,7 @@ const usedChoice = (
     targetStateChecksum: 'a'.repeat(64),
     pin: sealFailedSaveChoicePin({
       targetActorId,
+      saveAbility: 'DEXTERITY',
       options: [{ ...option, remaining: 2 }],
       character: null,
       definitionId: '00000000-0000-4000-8000-0000000f3001',
@@ -870,7 +872,7 @@ describe('an area action executed as one occurrence', () => {
       tests,
       random: dice.random,
       // The choice graph's own execution is the room's; here it only has to be a sealed execution.
-      failedSaveChoice: new Map([[ALLY_ID, usedChoice(ALLY_ID, boundary)]])
+      failedSaveChoice: new Map([[allyTest.occurrenceId, usedChoice(ALLY_ID, boundary)]])
     })
 
     expect(applied(settled, ALLY_ID)).toEqual([13])
@@ -890,7 +892,9 @@ describe('an area action executed as one occurrence', () => {
         ...source,
         tests,
         random: scriptedRandom(EIGHT_D6).random,
-        failedSaveChoice: new Map([[ALLY_ID, usedChoice(ALLY_ID, boundary)]])
+        failedSaveChoice: new Map([
+          [testedOf(tests, ALLY_ID).occurrenceId, usedChoice(ALLY_ID, boundary)]
+        ])
       })
     ).rejects.toThrow('failed-save choice outcome audit is stale')
   })
@@ -1087,7 +1091,42 @@ async function decideDragon(
   })
 }
 
+/** The dragon's sealed save with what it decided. */
+const dragonSave = (
+  area: Awaited<ReturnType<typeof caughtDragonAndFoe>>,
+  failedSaveChoice: Awaited<ReturnType<typeof decideDragon>>
+) => ({
+  actorId: DRAGON_ID,
+  snapshot: { occurrenceId: testedOf(area.tests, DRAGON_ID).occurrenceId },
+  failedSaveChoice
+})
+
 describe('Legendary Resistance on an area save', () => {
+  it('keeps a creature’s two saves apart, and counts on the second what the first used', async () => {
+    const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
+    const used = dragonSave(
+      area,
+      await decideDragon(area, {
+        kind: 'OPTION',
+        optionId: area.offer!.pin.options[0]!.useOptionId
+      })
+    )
+    const struck = {
+      ...dragonSave(area, await decideDragon(area, NO_RESISTANCE)),
+      snapshot: { occurrenceId: 'struck' }
+    }
+    const foe = { actorId: FOE_ID, snapshot: { occurrenceId: 'foe' } }
+    const saves = [used, struck, foe]
+    const audits = encounterAreaFailedSaveChoiceAudits(saves)
+    expect(audits.get(used.snapshot.occurrenceId)).toMatchObject({ selection: 'USE' })
+    expect(audits.get('struck')).toMatchObject({ selection: 'DECLINE' })
+    expect(earlierAreaFailedSaveUses(saves, used)).toEqual([])
+    expect(earlierAreaFailedSaveUses(saves, struck)).toMatchObject([
+      { source: { ownerFeatureId: legendaryResistanceFeature.id }, cost: 1 }
+    ])
+    expect(earlierAreaFailedSaveUses(saves, foe)).toEqual([])
+  })
+
   it('finds the creature’s Legendary Resistance after its failed save, and only then', async () => {
     const failed = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
     expect(testedOf(failed.tests, DRAGON_ID).failedSaveChoice).toMatchObject({
@@ -1137,7 +1176,7 @@ describe('Legendary Resistance on an area save', () => {
       ...area.source,
       tests: area.tests,
       random: scriptedRandom(EIGHT_D6).random,
-      failedSaveChoice: encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, used]]))
+      failedSaveChoice: encounterAreaFailedSaveChoiceAudits([dragonSave(area, used)])
     })
     expect(applied(settled, DRAGON_ID)).toEqual([13])
     expect(applied(settled, FOE_ID)).toEqual([27])
@@ -1151,7 +1190,7 @@ describe('Legendary Resistance on an area save', () => {
       ...area.source,
       tests: area.tests,
       random: scriptedRandom(EIGHT_D6).random,
-      failedSaveChoice: encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, declined]]))
+      failedSaveChoice: encounterAreaFailedSaveChoiceAudits([dragonSave(area, declined)])
     })
     expect(applied(settled, DRAGON_ID)).toEqual([27])
     expect(applied(settled, FOE_ID)).toEqual([27])
@@ -1169,9 +1208,7 @@ describe('Legendary Resistance on an area save', () => {
         use ? { kind: 'OPTION', optionId: area.offer!.pin.options[0]!.useOptionId } : NO_RESISTANCE
       )
       const test = testedOf(area.tests, DRAGON_ID)
-      const [audit] = [
-        ...encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, decided]])).values()
-      ]
+      const [audit] = [...encounterAreaFailedSaveChoiceAudits([dragonSave(area, decided)]).values()]
       const recorded = encounterTargetFailedSaveChoice({
         audit: audit!,
         candidate: test.failedSaveChoice!,
@@ -1205,9 +1242,7 @@ describe('Legendary Resistance on an area save', () => {
       kind: 'OPTION',
       optionId: area.offer!.pin.options[0]!.useOptionId
     })
-    const [audit] = [
-      ...encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, decided]])).values()
-    ]
+    const [audit] = [...encounterAreaFailedSaveChoiceAudits([dragonSave(area, decided)]).values()]
     const emptied = dragonActor(3)
     expect(
       encounterTargetFailedSaveChoice({
@@ -1245,7 +1280,7 @@ describe('Legendary Resistance on an area save', () => {
       ...area.source,
       tests: area.tests,
       random: scriptedRandom(EIGHT_D6).random,
-      failedSaveChoice: encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, decided]]))
+      failedSaveChoice: encounterAreaFailedSaveChoiceAudits([dragonSave(area, decided)])
     })
     expect(applied(settled, DRAGON_ID)).toEqual([27])
   })

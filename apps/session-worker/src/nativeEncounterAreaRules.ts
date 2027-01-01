@@ -29,6 +29,7 @@ import { encounterActionCurrentnessChecksum } from '@artificer-toolkit/rules-run
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import {
   decideEncounterAreaFailedSaveChoice,
+  earlierAreaFailedSaveUses,
   encounterAreaFailedSaveChoiceAudits,
   offerEncounterAreaFailedSaveChoice
 } from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
@@ -570,11 +571,14 @@ async function recordAreaRoll(
     // A hit its creature can react to holds the ray on that offer, which no child is chosen at yet.
     return (await advanceAreaRay(input, snapshot, entry, { kind: 'ROLL', resolution })).snapshot
   }
+  const { applicationContext } = snapshot
+  if (applicationContext.kind !== 'ENCOUNTER_AREA_ACTION')
+    throw new Error('The pending area action is unavailable.')
   const result = await rollAreaTargetSave(
     input,
     { actor: entry.actor, target: entry },
     entry.sealed,
-    areaOccurrenceId,
+    { occurrenceId: areaOccurrenceId, targets: applicationContext.targets },
     resolution
   )
   if (result.kind === 'PENDING') {
@@ -638,7 +642,7 @@ async function openNextAreaSaveWindow(
     input,
     await revalidateAreaTarget(input, context, sealed, await prepareReach(input)),
     sealed,
-    snapshot.occurrenceId,
+    { occurrenceId: snapshot.occurrenceId, targets: context.targets },
     rolled
   )
   if (opened.kind !== 'PENDING') throw new Error('The area save has no d20 window to open.')
@@ -839,7 +843,7 @@ export async function planNativeLiveEncounterAreaFailedSaveChoice(
     input,
     revalidated,
     decided,
-    areaSnapshot.occurrenceId,
+    { occurrenceId: areaSnapshot.occurrenceId, targets: context.targets },
     resolution
   )
   const { prepared } = revalidated.target
@@ -848,7 +852,11 @@ export async function planNativeLiveEncounterAreaFailedSaveChoice(
     areaOccurrenceId: areaSnapshot.occurrenceId,
     test: tested,
     offer: decided.failedSaveChoice,
-    candidate: await currentNativeFailedSaveChoice(input, prepared),
+    candidate: await currentNativeFailedSaveChoice(
+      input,
+      prepared,
+      earlierAreaFailedSaveUses(context.targets, decided)
+    ),
     targetStateChecksum: checksumRuleDocument(prepared.target),
     selection
   })
@@ -1329,21 +1337,19 @@ export async function planNativeLiveEncounterAreaCommit(
         entry.sealed.testedJson
       )
       replayed.push(
-        await replayAreaTargetSave(input, entry, entry.sealed, areaOccurrenceId, resolution)
+        await replayAreaTargetSave(
+          input,
+          entry,
+          entry.sealed,
+          { occurrenceId: areaOccurrenceId, targets: context.targets },
+          resolution
+        )
       )
     }
     return replayed
   }
   const tests = rollsPerTarget ? [] : await replaySealedTests(kept)
-  const failedSaveChoiceAudits = (entries: readonly { sealed: AreaTargetRecord }[]) =>
-    encounterAreaFailedSaveChoiceAudits(
-      new Map(
-        entries.flatMap(({ sealed: { actorId, failedSaveChoice } }) =>
-          failedSaveChoice ? [[actorId, failedSaveChoice] as const] : []
-        )
-      )
-    )
-  const audits = failedSaveChoiceAudits(kept)
+  const audits = encounterAreaFailedSaveChoiceAudits(context.targets)
   // A point area rolls its damage on one tape; once its window opened, every replan settles on it.
   const sharedRolls = context.damageRoll?.rolls.map((roll) => ({ ...roll })) ?? []
   const source = {
@@ -1442,8 +1448,7 @@ export async function planNativeLiveEncounterAreaCommit(
     audits,
     struck: {
       entries: struck,
-      tests: await replaySealedTests(struck),
-      audits: failedSaveChoiceAudits(struck)
+      tests: await replaySealedTests(struck)
     },
     areaOccurrenceId,
     areaSnapshot,

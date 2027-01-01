@@ -9,15 +9,18 @@ import type {
   CharacterRuleActionApplication
 } from './characterRuleActionSystemAdapter.js'
 import type { prepareEncounterActionMechanics } from './encounterActionMechanicsPreparation.js'
-import { planEncounterMechanicsBatch } from './encounterMechanicsBatchPlan.js'
+import {
+  characterFailedSaveSpends,
+  planEncounterMechanicsBatch
+} from './encounterMechanicsBatchPlan.js'
 import { encounterStowedItemInstanceId } from './encounterWieldConflict.js'
 import { movesEncounterWeapon } from './encounterWeaponDraw.js'
 import type {
-  CharacterFailedSaveSpend,
   EncounterMechanicsBatchInput,
   EncounterMechanicsBatchPlan
 } from './encounterMechanicsBatchPlan.js'
 import type { CharacterMovementFacts } from './encounterMovementTargets.js'
+import type { FailedSaveSpendDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { CharacterSheetState } from '@artificer-toolkit/schema/projections/characterSheetState'
 import type { SpellSlotConsumptionReceiptDto } from '@artificer-toolkit/schema/shared/ruleExecutionEncounterApplications'
@@ -67,8 +70,8 @@ export type NativeEncounterActionMechanicsInput = {
   degradeTargetItem?: EncounterMechanicsBatchInput['degradeItem']
   /** The weapon the source hit with that the target's passive corrodes (Black Pudding Corrosive Form). */
   degradeSourceItem?: EncounterMechanicsBatchInput['degradeItem']
-  /** The Sheet pool the target's choice to turn its failed save into a success spends. */
-  targetFailedSaveSpend?: CharacterFailedSaveSpend
+  /** What the target spends to turn its failed save into a success; a Sheet pool's use rides its batch. */
+  failedSaveSpend?: FailedSaveSpendDto | null
   /** The form the target takes with this outcome (D130), when the action created the effect holding it. */
   enterForm?: EncounterMechanicsBatchInput['enterForm']
   eventPhases?: {
@@ -256,9 +259,7 @@ function prepareNativeActionMechanicsBatches(
       ? { releaseHeldItemInstanceId: input.releaseTargetItemInstanceId }
       : {}),
     ...(input.degradeTargetItem ? { degradeItem: input.degradeTargetItem } : {}),
-    ...(input.targetFailedSaveSpend
-      ? { characterFailedSaveSpends: [input.targetFailedSaveSpend] }
-      : {}),
+    ...(input.failedSaveSpend ? characterFailedSaveSpends([input.failedSaveSpend]) : {}),
     ...(onTargetBatch
       ? source.kind === 'CHARACTER_ACTION'
         ? sourceMutation

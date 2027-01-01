@@ -30,7 +30,7 @@ import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
 import { actionRoom, biteWolf } from './actionRoomFixture.js'
 import { readLegendaryChoice, respondToLegendaryChoice } from './legendaryRoomReads.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
-import { readPendingFailedSavePin } from './roomHistoryReads.js'
+import { readPendingFailedSavePin, readRoomHistory } from './roomHistoryReads.js'
 import { seededSrdCreature } from './seededSrdCreature.js'
 
 /**
@@ -885,6 +885,39 @@ describe('the save a Legendary Action asks for at the end of another’s turn', 
     const resistance = creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)')
     expect(featureChargeUsed(after.creature!, resistance.id)).toBe(1)
     expect(after.creature!.currentHitPoints).toBe(before.creature!.currentHitPoints)
+  }, 60_000)
+
+  it('spends a Creature’s next charge for each save of the turn', async () => {
+    const { room, before } = await struck(wolf(), {
+      dragons: [DRAGON, SECOND_DRAGON],
+      effectIds: [FIRST_EFFECT]
+    })
+    const use = async (remaining: number) => {
+      await roll(room, 1)
+      const held = await offer(room)
+      expect(held.pending.options).toMatchObject([{ remaining }])
+      committed(await answer(room, held.decision, held.use))
+    }
+    await use(3)
+    await aim(room, WOLF)
+    await use(2)
+    await aim(room, WOLF)
+    await use(1)
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    const resistance = creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)')
+    expect(featureChargeUsed(after.creature!, resistance.id)).toBe(3)
+    expect(after.creature!.currentHitPoints).toBe(before.creature!.currentHitPoints)
+    const { receipts } = await readRoomHistory(room.room.base.stub)
+    expect(
+      receipts
+        .flatMap(
+          ({ resultJson }) =>
+            resultJson.match(/"targetFeatureResourceConsumption":\{[^}]*\}/g) ?? []
+        )
+        .map((receipt) => receipt.match(/"beforeUsed":(\d)/)?.[1])
+    ).toEqual(['1', '2'])
   }, 60_000)
 
   it('counts the use an effect took, and stands while a later window waits', async () => {

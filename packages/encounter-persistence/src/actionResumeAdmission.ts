@@ -88,7 +88,10 @@ export async function readNativeEncounterActionResponseAdmission(
               answer.requestId === areaPick.requestId &&
               target.actorId === areaPick.targetActorId
             : answer.kind === 'AREA_FAILED_SAVE_CHOICE'
-              ? target.actorId === answer.actorId
+              ? // A creature may save twice; its offers are decided in the order they were made.
+                target.actorId === answer.actorId &&
+                target.failedSaveChoice !== undefined &&
+                !target.failedSaveChoice.decision
               : answer.kind === 'DECLINE' || answer.kind === 'OPTION'
                 ? // A choice names no request: it answers the ray held on an offer its hit raised.
                   encounterAreaSaveAwaiting(

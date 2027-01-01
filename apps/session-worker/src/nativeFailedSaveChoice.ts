@@ -1,4 +1,5 @@
-import { discoverEncounterFailedSaveChoiceCandidate } from '@artificer-toolkit/rules-runtime/encounterFailedSaveDiscovery'
+import { effectFailedSaveDiscovery } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
+import type { SpentFailedSaveUse } from '@artificer-toolkit/rules-runtime/encounterFailedSaveDiscovery'
 import type { EncounterFailedSaveChoicePinDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { ServerRuleExecutionPendingApplicationContextDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingApplication'
 
@@ -7,38 +8,44 @@ import { targetPoolLabels } from './nativeCharacterPools.js'
 
 /**
  * Looks up, once its save has failed, what the prepared action's target may turn it into a success
- * with. `answering` an offer already made reads its sources as they are now, emptied or not.
+ * with. `spent` are the uses its earlier saves of the same action took; `answering` an offer already
+ * made reads its sources as they are now, emptied or not.
  */
 export function discoverNativeFailedSaveChoice(
   input: Pick<AreaPlanBase, 'state' | 'capture'>,
-  prepared: Pick<AreaPrepared, 'targetFacts' | 'actorRules' | 'effectSource'>,
-  { answering = false }: { answering?: boolean } = {}
+  { targetFacts, effectSource }: Pick<AreaPrepared, 'targetFacts' | 'effectSource'>,
+  {
+    spent = [],
+    answering = false
+  }: { spent?: readonly SpentFailedSaveUse[]; answering?: boolean } = {}
 ) {
-  const { targetFacts } = prepared
-  return async () =>
-    discoverEncounterFailedSaveChoiceCandidate({
-      target: targetFacts,
-      actorRules: prepared.actorRules,
-      saveSource: prepared.effectSource,
-      poolLabel: targetPoolLabels(targetFacts),
-      encounter: input.state,
-      answering,
-      definitions: {
-        requireCurrent: async (definitionId) => {
-          const response = await input.capture({ kind: 'DEFINITION', definitionId })
-          if (response.kind !== 'DEFINITION' || !response.definition)
-            throw new Error('The failed-save choice definition is unavailable.')
-          return response.definition
-        }
+  const discover = effectFailedSaveDiscovery({
+    encounter: input.state,
+    definitions: {
+      requireCurrent: async (definitionId) => {
+        const response = await input.capture({ kind: 'DEFINITION', definitionId })
+        if (response.kind !== 'DEFINITION' || !response.definition)
+          throw new Error('The failed-save choice definition is unavailable.')
+        return response.definition
       }
-    })
+    },
+    loadLive: async () => targetFacts,
+    poolLabels: targetPoolLabels
+  })
+  return () =>
+    discover({ target: targetFacts, definition: null, saveSource: effectSource, spent, answering })
 }
 
 /** What the target of an offer already made may use now; the offer's choice graph must still be held. */
 export async function currentNativeFailedSaveChoice(
-  ...[input, prepared]: Parameters<typeof discoverNativeFailedSaveChoice>
+  input: Parameters<typeof discoverNativeFailedSaveChoice>[0],
+  prepared: Parameters<typeof discoverNativeFailedSaveChoice>[1],
+  spent: readonly SpentFailedSaveUse[] = []
 ) {
-  const candidate = await discoverNativeFailedSaveChoice(input, prepared, { answering: true })()
+  const candidate = await discoverNativeFailedSaveChoice(input, prepared, {
+    spent,
+    answering: true
+  })()
   if (!candidate) throw new Error('The failed-save choice evidence is stale.')
   return candidate
 }

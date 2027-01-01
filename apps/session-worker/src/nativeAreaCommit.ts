@@ -91,6 +91,7 @@ async function settleForcedMovementCollisions(args: {
   caughtActorIds: readonly string[]
   settled: Awaited<ReturnType<typeof settleEncounterAreaAction>>
   struck: StruckSaves
+  audits: ReturnType<typeof encounterAreaFailedSaveChoiceAudits>
   movements: readonly LiveSessionForcedMovement[]
 }) {
   const { input, caster, areaOccurrenceId } = args
@@ -193,7 +194,7 @@ async function settleForcedMovementCollisions(args: {
         }
       ],
       tests: [args.struck.tests[index]!],
-      failedSaveChoice: args.struck.audits,
+      failedSaveChoice: args.audits,
       rollsPerTarget: true
     })
     bindings.set(
@@ -280,7 +281,7 @@ export async function completeAreaCommit(args: {
     rollsPerTarget,
     tests,
     audits,
-    struck = { entries: [], tests: [], audits: new Map() },
+    struck = { entries: [], tests: [] },
     areaOccurrenceId,
     areaSnapshot,
     caughtChecksum,
@@ -360,11 +361,11 @@ export async function completeAreaCommit(args: {
     caughtActorIds: namedActorIds,
     settled: caughtSettled,
     struck,
+    audits,
     movements: forcedMovements
   })
   const kept = [...caughtKept, ...collisions.kept, ...collisions.struck.kept]
   const settled = [...caughtSettled, ...collisions.settled, ...collisions.struck.settled]
-  const struckStart = caughtKept.length + collisions.kept.length
   // The cast ends the caster's effects that end on a cast (Invisibility), and releases the condition
   // each held alone: in the caster's spend batch, or on their first outcome when the area catches them.
   const dispositions = new Map(actors.map(({ id, disposition }) => [id, disposition]))
@@ -432,17 +433,15 @@ export async function completeAreaCommit(args: {
     caughtCount: caughtKept.length,
     passedGates,
     wards,
-    struckStart,
-    tests,
+    tests: [...tests, ...struck.tests],
     audits,
-    struck,
     formCreature,
     maintenance,
     holdingZone,
     dispositions,
     consumedGrants,
     sourceReleases,
-    currentFailedSave: (prepared) => currentNativeFailedSaveChoice(input, prepared)
+    currentFailedSave: (prepared, spent) => currentNativeFailedSaveChoice(input, prepared, spent)
   })
   const { maintainedState, zoneMaintenanceTransition } = openZoneOnlyMaintenance({
     input,

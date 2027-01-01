@@ -4,7 +4,10 @@ import type {
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { ServerRuleExecutionApplicationOutputsDto } from '@artificer-toolkit/schema/shared/ruleExecutionApplicationOutputs'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import type { EncounterMechanicsBatchInput } from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
+import {
+  characterFailedSaveSpends,
+  type EncounterMechanicsBatchInput
+} from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
 import { settleActionSourceSpend, type SpendMutation } from './actionSourceSpend.js'
 import type { EncounterMechanicsBatchResult } from './mechanicsBatchPersistence.js'
 import type { EncounterWriteContext } from './store.js'
@@ -67,16 +70,14 @@ export async function settleActionTargetOutcome(
     forceVersionAdvance: input.forceVersionAdvance,
     ...input.sourceMutation,
     ...(pool
-      ? {
-          characterFailedSaveSpends: [
-            {
-              owner: pool.owner,
-              chargeId: pool.chargeId,
-              cost: pool.cost,
-              maximum: pool.beforeUsed + pool.beforeRemaining
-            }
-          ]
-        }
+      ? characterFailedSaveSpends([
+          {
+            source: { chargeId: pool.chargeId },
+            owner: pool.owner,
+            cost: pool.cost,
+            maximum: pool.beforeUsed + pool.beforeRemaining
+          }
+        ])
       : {})
   })
   if (

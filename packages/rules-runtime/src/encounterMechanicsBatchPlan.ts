@@ -6,7 +6,10 @@ import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projecti
 import { characterSheetStateSchema } from '@artificer-toolkit/schema/projections/characterSheetState'
 import { characterItemConsumptionPiecesMatch } from '@artificer-toolkit/schema/shared/ruleExecutionEncounterApplications'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import type { FailedSavePoolConsumptionDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
+import type {
+  FailedSavePoolConsumptionDto,
+  FailedSaveSpendDto
+} from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import {
   createCharacterResourceOwnerKey,
   type CharacterResourceOwnerKey
@@ -168,6 +171,18 @@ export type CharacterFailedSaveSpend = {
   chargeId: string
   cost: number
   maximum: number
+}
+
+/** The Sheet pools a Character's mechanics batch spends for the failed saves it turned into successes. */
+export function characterFailedSaveSpends(
+  spends: readonly (Pick<FailedSaveSpendDto, 'owner' | 'cost' | 'maximum'> & {
+    source: Pick<FailedSaveSpendDto['source'], 'chargeId'>
+  })[]
+): Pick<EncounterMechanicsBatchInput, 'characterFailedSaveSpends'> {
+  const pools = spends.flatMap(({ source, owner, cost, maximum }) =>
+    owner ? [{ owner, chargeId: source.chargeId, cost, maximum }] : []
+  )
+  return pools.length ? { characterFailedSaveSpends: pools } : {}
 }
 
 export type EncounterMechanicsBatchPlan = {

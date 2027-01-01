@@ -2,6 +2,7 @@ import { deriveEncounterCharacterMechanicsEventCommandId } from './encounterChar
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { FrozenMovementReactionRemainder } from './encounterSpatialMovementRuleService.js'
 import {
+  characterFailedSaveSpends,
   planEncounterMechanicsBatch,
   type EncounterMechanicsBatchInput,
   type EncounterMechanicsBatchPlan
@@ -11,7 +12,6 @@ import {
   type ProjectableCharacterFacts
 } from './encounterActionProjection.js'
 import {
-  characterFailedSaveSpends,
   creatureAfterFailedSaveSpends,
   failedSavesOf,
   failedSaveSpendsOf
@@ -200,6 +200,7 @@ export function planNativeSpatialMovementPrefix<
       ),
       ...(ends?.releases ?? [])
     ]
+    const spends = failedSaveSpends(targetActorId)
     const batch: EncounterMechanicsBatchInput = {
       encounterId: input.encounterId,
       targetActorId,
@@ -225,7 +226,7 @@ export function planNativeSpatialMovementPrefix<
       sheetMaximumHitPoints: target.sheetMaximumHitPoints,
       effectiveScalarValues: target.effectiveScalarValues,
       forceVersionAdvance: target.actor.kind === 'CHARACTER',
-      ...characterFailedSaveSpends(failedSaveSpends(targetActorId))
+      ...characterFailedSaveSpends(spends)
     }
     const settled = planEncounterMechanicsBatch({
       batch,
@@ -235,10 +236,7 @@ export function planNativeSpatialMovementPrefix<
     })
     const plan = {
       ...settled,
-      updatedActor: creatureAfterFailedSaveSpends(
-        settled.updatedActor,
-        failedSaveSpends(targetActorId)
-      )
+      updatedActor: creatureAfterFailedSaveSpends(settled.updatedActor, spends)
     }
     const last = executions.at(-1)
     if (

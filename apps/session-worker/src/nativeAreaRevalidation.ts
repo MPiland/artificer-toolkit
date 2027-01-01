@@ -4,7 +4,7 @@ import type { EncounterEvidenceAnswer } from '@artificer-toolkit/rules-runtime/e
 import { type EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { LiveSessionReactionChild } from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
 import { encounterActionCurrentnessChecksum } from '@artificer-toolkit/rules-runtime/encounterActionMechanicsPreparation'
-import { encounterAreaFailedSaveChoiceAudits } from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
+import { earlierAreaFailedSaveUses } from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
 import { answerEncounterAreaTest } from '@artificer-toolkit/rules-runtime/encounterAreaActionExecution'
 import { encounterAreaNamedActorId } from '@artificer-toolkit/rules-runtime/encounterAreaPending'
 import { collisionStruckCapability } from '@artificer-toolkit/rules-runtime/encounterForcedMovementCollision'
@@ -244,7 +244,7 @@ export async function rollAreaTargetSave(
   input: ReachPlanInput,
   { actor, target }: { actor: EncounterRunActorState; target: { prepared: AreaPrepared } },
   sealed: AreaTargetRecord,
-  areaOccurrenceId: string,
+  area: { occurrenceId: string; targets: readonly AreaTargetRecord[] },
   resolution: EncounterEvidenceAnswer | EncounterActionWindowAnswer
 ) {
   const [tested] = await answerEncounterAreaTest({
@@ -252,7 +252,7 @@ export async function rollAreaTargetSave(
     random: input.random,
     adapter: target.prepared.adapter,
     plan: target.prepared.plan,
-    occurrenceId: areaOccurrenceId,
+    occurrenceId: area.occurrenceId,
     target: {
       actorId: actor.id,
       occurrenceId: sealed.snapshot.occurrenceId,
@@ -267,7 +267,9 @@ export async function rollAreaTargetSave(
       // A kept answer replays the dice its TEST rolled after the d20; a first answer rolls them.
       testDice: sealed.testedJson === undefined ? undefined : (sealed.testDice ?? []),
       autoRoll: { SOURCE: false, TARGET: false },
-      discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, target.prepared)
+      discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, target.prepared, {
+        spent: earlierAreaFailedSaveUses(area.targets, sealed)
+      })
     },
     tests: [
       {
@@ -362,7 +364,7 @@ export async function replayAreaTargetSave(...args: Parameters<typeof rollAreaTa
   return tested
 }
 
-/** The creatures a push's movers struck (D159): their sealed saves, replayed, and their failed-save audits. */
+/** The creatures a push's movers struck (D159) and their sealed saves, replayed. */
 export type StruckSaves = {
   entries: readonly {
     sealed: AreaTargetRecord
@@ -370,5 +372,4 @@ export type StruckSaves = {
     target: { prepared: AreaPrepared }
   }[]
   tests: readonly Awaited<ReturnType<typeof replayAreaTargetSave>>[]
-  audits: ReturnType<typeof encounterAreaFailedSaveChoiceAudits>
 }

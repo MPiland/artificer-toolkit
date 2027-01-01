@@ -14,7 +14,10 @@ import {
   encounterFailedSaveChoiceAudit,
   encounterFailedSaveChoicePin
 } from './encounterFailedSaveChoice.js'
-import type { EncounterFailedSaveChoiceCandidate } from './encounterFailedSaveDiscovery.js'
+import type {
+  EncounterFailedSaveChoiceCandidate,
+  SpentFailedSaveUse
+} from './encounterFailedSaveDiscovery.js'
 import type { FailedSaveSuccessUse } from './encounterFailedSaveSuccesses.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 
@@ -66,16 +69,40 @@ export async function decideEncounterAreaFailedSaveChoice(input: {
   }
 }
 
-/** The decided creatures' audits, which the area's settlement applies to each failed save. */
+/** One save of an area and what its creature was offered; a creature may save more than once. */
+type AreaSave = {
+  actorId: string
+  snapshot: { occurrenceId: string }
+  failedSaveChoice?: EncounterAreaFailedSaveChoiceDto | undefined
+}
+
+/** The decided offers' audits by their save's occurrence, which the area's settlement applies to it. */
 export function encounterAreaFailedSaveChoiceAudits(
-  offers: ReadonlyMap<string, EncounterAreaFailedSaveChoiceDto>
+  saves: readonly Pick<AreaSave, 'snapshot' | 'failedSaveChoice'>[]
 ) {
   const audits = new Map<string, EncounterAreaFailedSaveChoiceAudit>()
-  for (const [actorId, offer] of offers) {
-    if (!offer.decision) continue
-    audits.set(actorId, encounterFailedSaveChoiceAudit(offer, offer.decision))
+  for (const { snapshot, failedSaveChoice } of saves) {
+    if (!failedSaveChoice?.decision) continue
+    audits.set(
+      snapshot.occurrenceId,
+      encounterFailedSaveChoiceAudit(failedSaveChoice, failedSaveChoice.decision)
+    )
   }
   return audits
+}
+
+/** The uses the same creature's earlier saves of an area take, which its commit spends. */
+export function earlierAreaFailedSaveUses(
+  saves: readonly AreaSave[],
+  { actorId, snapshot }: Pick<AreaSave, 'actorId' | 'snapshot'>
+): SpentFailedSaveUse[] {
+  const index = saves.findIndex((save) => save.snapshot.occurrenceId === snapshot.occurrenceId)
+  return saves.slice(0, Math.max(index, 0)).flatMap(({ failedSaveChoice, ...save }) => {
+    const decision = failedSaveChoice?.decision
+    return save.actorId === actorId && decision?.selection === 'USE' && decision.chosen
+      ? [decision.chosen]
+      : []
+  })
 }
 
 /**

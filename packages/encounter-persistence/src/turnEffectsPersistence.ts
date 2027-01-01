@@ -14,7 +14,6 @@ import {
   targetTransitionChecksum
 } from '@artificer-toolkit/rules-runtime/encounterCharacterMechanicsBatch'
 import {
-  characterFailedSaveSpends,
   failedSavesOf,
   failedSaveSpendsOf
 } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
@@ -48,7 +47,10 @@ import {
 import { sourceActorIdOf } from '@artificer-toolkit/rules-runtime/events/encounterEventHooks'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import type { EncounterMechanicsBatchInput } from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
+import {
+  characterFailedSaveSpends,
+  type EncounterMechanicsBatchInput
+} from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
 import type { DamagedRaise } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
 import { readRunActors } from './documents.js'
 import { createActiveRuleEffectStore, listActorRuleEffects } from './effectStore.js'

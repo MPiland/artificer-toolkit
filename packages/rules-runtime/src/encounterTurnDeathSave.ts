@@ -33,9 +33,11 @@ import {
   projectEncounterActionTarget,
   type ProjectableCharacterFacts
 } from './encounterActionProjection.js'
-import { planEncounterMechanicsBatch } from './encounterMechanicsBatchPlan.js'
 import {
   characterFailedSaveSpends,
+  planEncounterMechanicsBatch
+} from './encounterMechanicsBatchPlan.js'
+import {
   decideOfferedSave,
   failedSaveSpendsOf,
   failedSavesOf,

@@ -24,13 +24,16 @@ import type { planNativeEncounterActionMechanics } from '@artificer-toolkit/rule
 import { buildEncounterActionStoredExecution } from '@artificer-toolkit/rules-runtime/encounterActionReceipt'
 import type { actionEndedEffects } from '@artificer-toolkit/rules-runtime/encounterEndedEffectRelease'
 import { projectEncounterActionTarget } from '@artificer-toolkit/rules-runtime/encounterActionProjection'
-import type { EncounterFailedSaveChoiceCandidate } from '@artificer-toolkit/rules-runtime/encounterFailedSaveDiscovery'
+import type {
+  EncounterFailedSaveChoiceCandidate,
+  SpentFailedSaveUse
+} from '@artificer-toolkit/rules-runtime/encounterFailedSaveDiscovery'
 import type { HeldIncomingGate } from '@artificer-toolkit/rules-runtime/encounterIncomingAttackGate'
 import { plannedGateImmunityGrant } from './nativeGateImmunity.js'
 import { prepareNativeLiveMaintainedState } from './nativeEncounterMaintenance.js'
 import { windowSpentEffects } from '@artificer-toolkit/rules-runtime/encounterD20Window'
 import type { AreaPlanBase, AreaPrepared } from './nativeAreaPreparation.js'
-import type { StruckSaves, replayAreaTargetSave } from './nativeAreaRevalidation.js'
+import type { replayAreaTargetSave } from './nativeAreaRevalidation.js'
 import type { prepareAreaCommitMaintenance } from './nativeAreaCommitMaintenance.js'
 
 /**
@@ -86,17 +89,22 @@ export async function planAreaOutcomes(args: {
   passedGates: readonly (EncounterSettledIncomingGateDto | undefined)[]
   /** The ward each kept caught entry's passed gate names, re-derived at the commit; null when it names none. */
   wards: readonly (HeldIncomingGate | null)[]
-  struckStart: number
-  tests: readonly Pick<Awaited<ReturnType<typeof replayAreaTargetSave>>, 'actorId' | 'boundary'>[]
+  tests: readonly Pick<
+    Awaited<ReturnType<typeof replayAreaTargetSave>>,
+    'occurrenceId' | 'boundary'
+  >[]
   audits: ReturnType<typeof encounterAreaFailedSaveChoiceAudits>
-  struck: StruckSaves
   formCreature?: EncounterActorFormCreature | null
   maintenance: Awaited<ReturnType<typeof prepareAreaCommitMaintenance>>['maintenance']
   holdingZone: Parameters<typeof prepareNativeActionEffectsPlan>[0]['holdingZone']
   dispositions: ReadonlyMap<string, EncounterRunActorState['disposition']>
   consumedGrants: ReturnType<typeof actionEndedEffects>['consumedGrants']
   sourceReleases: ReturnType<typeof actionEndedEffects>['sourceReleases']
-  currentFailedSave: (prepared: AreaPrepared) => Promise<EncounterFailedSaveChoiceCandidate>
+  /** What a creature may use now, past the uses its earlier entries `spent`. */
+  currentFailedSave: (
+    prepared: AreaPrepared,
+    spent: readonly SpentFailedSaveUse[]
+  ) => Promise<EncounterFailedSaveChoiceCandidate>
 }) {
   const {
     input,
@@ -111,10 +119,8 @@ export async function planAreaOutcomes(args: {
     caughtCount,
     passedGates,
     wards,
-    struckStart,
     tests,
     audits,
-    struck,
     formCreature,
     maintenance,
     holdingZone,
@@ -134,6 +140,8 @@ export async function planAreaOutcomes(args: {
   const discovered = new Map<string, readonly ActiveRuleEffectRecord[]>()
   let maintainedState: ReturnType<typeof prepareNativeLiveMaintainedState> | null = null
   let maintenanceCarried = false
+  // What each creature's entries so far spent to turn a failed save into a success.
+  const failedSaveUses = new Map<string, SpentFailedSaveUse[]>()
   // A creature named again meets the hit points and Character record its earlier entries left it.
   const advanced = new Map<string, AreaPrepared>()
   const outcomes = kept.map((_, index) => {
@@ -201,24 +209,18 @@ export async function planAreaOutcomes(args: {
     // A die the creature's d20 window spent on its save is used up with the action.
     for (const spent of windowSpentEffects(complete, input.activeEffectsByActorId, [actor]))
       damageEndedEffects.set(spent.id, spent)
-    // Only the cast's own entries and the creatures its movers struck made the saves a failed-save
-    // audit answers.
-    const isStruck = index >= struckStart
-    const audit =
-      index < caughtCount
-        ? audits.get(actor.id)
-        : isStruck
-          ? struck.audits.get(actor.id)
-          : undefined
+    const audit = audits.get(occurrenceId)
     let failedSave: ReturnType<typeof encounterTargetFailedSaveChoice> | null = null
     if (audit) {
-      const test = (isStruck ? struck.tests : tests).find((entry) => entry.actorId === actor.id)
+      const test = tests.find((entry) => entry.occurrenceId === occurrenceId)
       if (!test) throw new Error('The area outcome is unavailable.')
       failedSave = encounterTargetFailedSaveChoice({
         audit,
-        candidate: await currentFailedSave(prepared),
+        candidate: await currentFailedSave(target.prepared, failedSaveUses.get(actor.id) ?? []),
         boundary: test.boundary
       })
+      if (failedSave.use)
+        failedSaveUses.set(actor.id, [...(failedSaveUses.get(actor.id) ?? []), failedSave.use])
     }
     const ward = index < caughtCount ? (wards[index] ?? null) : null
     const gateImmunityGrant =

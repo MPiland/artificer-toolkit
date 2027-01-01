@@ -62,6 +62,7 @@ export async function discoverTargetFailedSave<Facts extends CharacterMovementFa
     saveSource: input.saveSource ?? { creatureTypeIds: [] },
     poolLabel: input.poolLabel ?? (() => undefined),
     answering: input.answering,
+    spent: [],
     definitions: srdDefinitions
   })
 }

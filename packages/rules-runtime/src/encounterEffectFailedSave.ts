@@ -30,10 +30,10 @@ import {
 } from './encounterFailedSaveChoice.js'
 import {
   discoverEncounterFailedSaveChoiceCandidate,
-  type EncounterFailedSaveChoiceCandidate
+  type EncounterFailedSaveChoiceCandidate,
+  type SpentFailedSaveUse
 } from './encounterFailedSaveDiscovery.js'
 import type { FailedSaveSuccessUse } from './encounterFailedSaveSuccesses.js'
-import type { EncounterMechanicsBatchInput } from './encounterMechanicsBatchPlan.js'
 import type { CharacterMovementFacts, MovementTarget } from './encounterMovementTargets.js'
 import type { EncounterSealedChoiceSelection } from './encounterSealedChoice.js'
 import type { SpatialD20Roll } from './encounterSpatialCandidateExecution.js'
@@ -53,22 +53,22 @@ type EffectRun =
   | TargetBoundActiveRuleEffectExecutionPaused
 
 /**
- * Looks up what a creature that failed a save no action asked for may turn it into a success with: an
- * effect's or zone's (`definition`), or a damage save's, which has none.
- * `target` is the creature as the turn or move left it; `spent` the uses its earlier saves there took.
+ * Looks up what a creature that failed a save may turn it into a success with: one an effect or zone
+ * (`definition`), a damage roll or an action (`saveSource`) asked for. `target` is the creature as the
+ * turn, move or action left it; `spent` the uses its earlier saves there took.
  */
 export type EffectFailedSaveDiscovery = (input: {
   target: MovementTarget
   definition: Pick<ActiveRuleEffectDefinitionDto, 'originLevel'> | null
   /** The action the save is against, when one asked for it. */
   saveSource?: GrantSource
-  spent: readonly FailedSaveSpendDto[]
+  spent: readonly SpentFailedSaveUse[]
   /** Reads the sources of an offer already made, emptied or not. */
   answering?: boolean
 }) => Promise<EncounterFailedSaveChoiceCandidate | null>
 
 /**
- * The discovery of one turn or move. Uses are counted on the creature as it is now (`loadLive`), since
+ * The discovery of one turn, move or action. Uses are counted on the creature as it is now (`loadLive`), since
  * a Sheet may change while its holder decides, and the grants on the creature as the turn left it.
  */
 export function effectFailedSaveDiscovery<Facts extends CharacterMovementFacts>(input: {
@@ -79,7 +79,7 @@ export function effectFailedSaveDiscovery<Facts extends CharacterMovementFacts>(
   poolLabels(live: MovementTarget<Facts>): (poolId: string) => string | undefined
 }): EffectFailedSaveDiscovery {
   return async ({ target, definition, saveSource, ...discovery }) => {
-    if (!target.failedSaveSuccesses.length) return null
+    if (!discovery.answering && !target.failedSaveSuccesses.length) return null
     const live = await input.loadLive(target.actor.id)
     if (!live) throw new Error('The failed save’s creature is unavailable.')
     const { gameSystemId } = input.encounter
@@ -191,16 +191,6 @@ export function effectSaveFailed(run: EffectRun): boolean {
         nodeId === resultPath.nodeId && outputs[resultPath.port] === 'ON_SAVE_FAIL'
     )
   )
-}
-
-/** The Sheet pools a Character's mechanics batch spends for the failed saves it turned into successes. */
-export function characterFailedSaveSpends(
-  spends: readonly FailedSaveSpendDto[]
-): Pick<EncounterMechanicsBatchInput, 'characterFailedSaveSpends'> {
-  const pools = spends.flatMap(({ source, owner, cost, maximum }) =>
-    owner ? [{ owner, chargeId: source.chargeId, cost, maximum }] : []
-  )
-  return pools.length ? { characterFailedSaveSpends: pools } : {}
 }
 
 /**

@@ -278,6 +278,7 @@ export async function settleEncounterAreaAction(
   input: AreaActionSource & {
     targets: readonly EncounterAreaTarget[]
     tests: readonly EncounterAreaTargetTest[]
+    /** The decided failed saves, by their entry's occurrence. */
     failedSaveChoice?: ReadonlyMap<string, EncounterAreaFailedSaveChoiceAudit>
     rollsPerTarget?: boolean
     /** The shared tape a point area rolls on (`createFrozenRollTape`), when the caller keeps it. */
@@ -295,7 +296,7 @@ export async function settleEncounterAreaAction(
       (test) =>
         test.kind === 'TESTED' &&
         test.failedSaveChoice &&
-        !input.failedSaveChoice?.has(test.actorId)
+        !input.failedSaveChoice?.has(test.occurrenceId)
     )
   )
     throw new Error('A failed-save choice is undecided; the area cannot settle.')
@@ -315,7 +316,7 @@ export async function settleEncounterAreaAction(
       afterTest: async () => undefined,
       random: input.rollsPerTarget ? createFrozenRollTape(random)() : sharedRolls(),
       boundary: test.boundary,
-      failedSaveChoice: input.failedSaveChoice?.get(target.actorId) ?? null
+      failedSaveChoice: input.failedSaveChoice?.get(target.occurrenceId) ?? null
     })
     if (result.kind !== 'COMPLETE')
       throw new Error('An area outcome cannot ask for evidence beyond its damage.')

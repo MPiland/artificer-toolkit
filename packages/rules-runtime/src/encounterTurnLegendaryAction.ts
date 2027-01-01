@@ -39,7 +39,6 @@ import {
 import { reconstructNativeActionTest } from './encounterActionTestReconstruction.js'
 import { encounterTargetFailedSaveChoice } from './encounterAreaFailedSaveChoice.js'
 import {
-  characterFailedSaveSpends,
   creatureAfterFailedSaveSpends,
   failedSaveSpendOf,
   failedSaveSpendsOf,
@@ -48,7 +47,6 @@ import {
 } from './encounterEffectFailedSave.js'
 import { encounterFailedSaveChoiceAudit } from './encounterFailedSaveChoice.js'
 import { failedSaveFeatureCharge } from './encounterFailedSaveSuccesses.js'
-import { featureChargeUsed } from './encounterActorState.js'
 import { prepareActiveRuleEffectRecord } from './activeRuleEffectRecords.js'
 import { advanceNativeActionGraphs } from './encounterActionAdvance.js'
 import {
@@ -290,7 +288,15 @@ export async function prepareTurnLegendaryActions<
         target: prepared.targetFacts,
         definition: null,
         saveSource: prepared.effectSource,
-        spent: failedSaveSpendsOf(turnRootFailedSaves(root), target.id),
+        // A replayed action counts only what came before it, never its own use or a later stage's.
+        spent: failedSaveSpendsOf(
+          turnRootFailedSaves({
+            outgoingTurn: root.outgoingTurn,
+            outgoingZoneTurn: root.outgoingZoneTurn,
+            completedLegendaryActions: completed.slice(0, ordinal)
+          }),
+          target.id
+        ),
         answering
       })
     const answeringCandidate = async () => {
@@ -543,7 +549,6 @@ export async function prepareTurnLegendaryActions<
     })
     const { offer, decision } = failedSave ?? { offer: null, decision: null }
     const spends = decision?.spend ? [decision.spend] : []
-    const [poolSpend] = characterFailedSaveSpends(spends).characterFailedSaveSpends ?? []
     const planned = planNativeEncounterActionMechanics(
       {
         prepared,
@@ -558,7 +563,7 @@ export async function prepareTurnLegendaryActions<
         damageReleases: damageEnded.releases,
         eventPhases: { resource: 'LEGENDARY_ACTION_RESOURCE', outcome: 'LEGENDARY_ACTION_OUTCOME' },
         ordinal,
-        ...(poolSpend ? { targetFailedSaveSpend: poolSpend } : {}),
+        failedSaveSpend: decision?.spend ?? null,
         forceTargetVersionAdvance:
           target.kind === 'CHARACTER' &&
           Boolean(
@@ -687,6 +692,18 @@ export async function prepareTurnLegendaryActions<
     raises.push([target.id, damageEnded.repeatSaveEffects])
     if (retaliation?.settlement?.repeatSaveEffects)
       raises.push([actor.id, retaliation.settlement.repeatSaveEffects])
+    const settledChoice =
+      offer && decision
+        ? encounterTargetFailedSaveChoice({
+            audit: encounterFailedSaveChoiceAudit(offer, {
+              selection: decision.selection,
+              chosen: decision.chosen,
+              choiceExecution: decision.choiceExecution
+            }),
+            candidate: await answeringCandidate(),
+            boundary: { execution: offer.originalExecution, d20: offer.originalD20 }
+          })
+        : null
     const stored = buildEncounterActionStoredExecution({
       prepared,
       execution: result,
@@ -704,25 +721,10 @@ export async function prepareTurnLegendaryActions<
       actionEconomy: null,
       attackAction: null,
       meleeRetaliation: retaliation?.evidence ?? null,
-      failedSave:
-        offer && decision
-          ? encounterTargetFailedSaveChoice({
-              audit: encounterFailedSaveChoiceAudit(offer, {
-                selection: decision.selection,
-                chosen: decision.chosen,
-                choiceExecution: decision.choiceExecution
-              }),
-              candidate: await answeringCandidate(),
-              boundary: { execution: offer.originalExecution, d20: offer.originalD20 }
-            }).record
-          : null,
-      targetFeatureCharge:
-        decision?.spend?.source.kind === 'CREATURE_FEATURE'
-          ? failedSaveFeatureCharge(target.id, {
-              ...decision.spend,
-              used: featureChargeUsed(target, decision.spend.source.ownerFeatureId)
-            })
-          : null,
+      failedSave: settledChoice?.record ?? null,
+      targetFeatureCharge: settledChoice?.use
+        ? failedSaveFeatureCharge(target.id, settledChoice.use)
+        : null,
       grantEffectTransitions: grantEffects.flatMap(
         (grant) =>
           projectNativeActionEffectTransitions({

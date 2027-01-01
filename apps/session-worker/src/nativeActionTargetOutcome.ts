@@ -18,6 +18,7 @@ import {
   failedSaveFeatureCharge,
   type FailedSaveSuccessUse
 } from '@artificer-toolkit/rules-runtime/encounterFailedSaveSuccesses'
+import { failedSaveSpendOf } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import { withFeatureChargeUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import { targetEndedEffects } from '@artificer-toolkit/rules-runtime/encounterEndedEffectRelease'
 import type { PreparedLiveCharacterSheet } from './nativeCharacterRules.js'
@@ -156,16 +157,7 @@ export function planNativeActionTargetOutcome(input: {
       ...input.mechanics,
       damageReleases: [...damageEnded.releases, ...(input.mechanics.damageReleases ?? [])],
       ...(enterForm ? { enterForm } : {}),
-      ...(failedSaveUse?.source.kind === 'CHARACTER_POOL' && failedSaveUse.owner
-        ? {
-            targetFailedSaveSpend: {
-              owner: failedSaveUse.owner,
-              chargeId: failedSaveUse.source.chargeId,
-              cost: failedSaveUse.cost,
-              maximum: failedSaveUse.maximum
-            }
-          }
-        : {})
+      failedSaveSpend: failedSaveSpendOf(failedSaveUse)
     },
     input.userId
   )
@@ -190,6 +182,7 @@ export function planNativeActionTargetOutcome(input: {
     mechanics: {
       ...planned,
       mechanics: { ...planned.mechanics, updatedActor: spent(planned.mechanics.updatedActor) },
+      targetPlan: { ...planned.targetPlan, updatedActor: spent(planned.targetPlan.updatedActor) },
       settledSource:
         planned.settledSource.id === target.id
           ? spent(planned.settledSource)

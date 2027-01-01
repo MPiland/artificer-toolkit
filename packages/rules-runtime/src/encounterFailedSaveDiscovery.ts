@@ -100,6 +100,9 @@ async function readFailedSaveLifecycle(
   }
 }
 
+/** A use an earlier save of the same turn, move or area took, which its commit has still to spend. */
+export type SpentFailedSaveUse = Pick<FailedSaveSpendDto, 'source' | 'cost'>
+
 /** Whether a source still has enough uses for one more failed save. */
 export const hasFailedSaveUseLeft = ({ used, cost, maximum }: FailedSaveSuccessUse) =>
   used + cost <= maximum
@@ -118,8 +121,7 @@ export async function discoverEncounterFailedSaveChoiceCandidate(
     encounter: Pick<EncounterRunState, 'gameSystemId'>
     definitions: CurrentReusableDefinitionSource
     answering?: boolean
-    /** The uses earlier saves of the same turn or move already took, which its end spends. */
-    spent?: readonly FailedSaveSpendDto[]
+    spent: readonly SpentFailedSaveUse[]
   }
 ): Promise<EncounterFailedSaveChoiceCandidate | null> {
   const { target, encounter } = input
@@ -128,7 +130,7 @@ export async function discoverEncounterFailedSaveChoiceCandidate(
   if (!adapter) return null
   const uses = failedSaveSuccessUses(input).map((use) => ({
     ...use,
-    used: (input.spent ?? [])
+    used: input.spent
       .filter(({ source }) => checksumRuleDocument(source) === checksumRuleDocument(use.source))
       .reduce((used, { cost }) => used + cost, use.used)
   }))
