@@ -115,17 +115,19 @@ export const releaseHttp = liveStateHttp(false, 'Live Session release unavailabl
 )
 
 /**
- * Convex's own message for a function stopped at its execution limit; the function changed nothing,
- * so the room offers a retry (503) instead of reporting stale state (409).
+ * Convex's own messages for a function stopped at its execution limit and for one refused before it
+ * ran because the isolate was short of memory (`IsolateNotClean`; a nested call's error carries only
+ * the message). The function changed nothing, so the room offers a retry (503) instead of reporting
+ * stale state (409).
  */
-const EXECUTION_TIMEOUT_MESSAGE = 'Function execution timed out'
+const CONVEX_STOPPED_MESSAGES = ['Function execution timed out', 'Selected isolate was not clean']
 
-/** Whether a failed nested call was stopped by Convex's time limit rather than failing itself. */
-export function isConvexExecutionTimeout(error: unknown): boolean {
+/** Whether Convex stopped or refused a nested call, rather than the call failing itself. */
+export function isStoppedByConvex(error: unknown): boolean {
   return (
     error instanceof Error &&
     !(error instanceof ConvexError) &&
-    error.message.includes(EXECUTION_TIMEOUT_MESSAGE)
+    CONVEX_STOPPED_MESSAGES.some((message) => error.message.includes(message))
   )
 }
 
@@ -147,7 +149,7 @@ function liveStateHttp(
       const rejection =
         error instanceof ConvexError ? domainRejectionErrorDataSchema.safeParse(error.data) : null
       if (rejection?.success) return jsonResponse(rejection.data, 422)
-      return textResponse(unavailableMessage, isConvexExecutionTimeout(error) ? 503 : 409)
+      return textResponse(unavailableMessage, isStoppedByConvex(error) ? 503 : 409)
     }
   })
 }

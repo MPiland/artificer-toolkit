@@ -1137,8 +1137,9 @@ export const HoveringATokenOnTheCanvasListsItsStatuses: Story = {
   parameters: gmOfOpenCampaign,
   play: async ({ canvasElement }) => {
     await hoverWardenOnCanvas(canvasElement, async (card, canvas) => {
+      // The room can send the Encounter, which holds the statuses, after the card opens.
       for (const status of seededCreatureStatuses(STORY_OPEN_CAMPAIGN))
-        await expect(within(card).getByText(status)).toBeVisible()
+        await expect(await within(card).findByText(status)).toBeVisible()
       await expect(card).toHaveTextContent(/Hit points\s*\d+ of \d+/)
       // A custom combatant has no stat block, so its card has no armor, speed or attack rows.
       await expect(card).not.toHaveTextContent(/Armor|Speed|to hit/)
@@ -1162,7 +1163,7 @@ export const PlayerHoversATokenCard: Story = {
   play: async ({ canvasElement }) => {
     await hoverWardenOnCanvas(canvasElement, async (card) => {
       for (const status of seededCreatureStatuses(STORY_OPEN_CAMPAIGN))
-        await expect(within(card).getByText(status)).toBeVisible()
+        await expect(await within(card).findByText(status)).toBeVisible()
       await expect(card).not.toHaveTextContent(/Armor|Speed|to hit|Hit points|Fled/)
     })
   }

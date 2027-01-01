@@ -3,7 +3,7 @@ import { ConvexQueryClient } from '@convex-dev/react-query'
 import { api } from '@artificer-toolkit/apis/convex/api'
 import type { AuthSessionUserDto } from '@artificer-toolkit/schema/api/auth'
 import { ConvexProviderWithAuth, useMutation, type ConvexReactClient } from 'convex/react'
-import { expect, mocked, sb } from 'storybook/test'
+import { configure, expect, mocked, sb } from 'storybook/test'
 import { betterAuthClient } from '#app/auth/betterAuthClient'
 import { createAppQueryClient } from '#app/query/createAppQueryClient'
 import { recordMissingQueryFnReports } from '../../src/test/storybook/missingQueryFnReports'
@@ -30,6 +30,10 @@ import { StoryFrame } from '../StoryFrame.tsx'
 sb.mock(import('convex/react'), { spy: true })
 // The Scene renderer stays real; the spy lets a story read what the Stage asked it to draw.
 sb.mock(import('../../src/domains/campaigns/vtt/vttSceneRenderer.ts'), { spy: true })
+
+// A CI runner draws the Scene in software, where one frame holds the page for up to 2.4 s: longer than
+// the default 1 s wait, which then gives up without looking again.
+configure({ asyncUtilTimeout: 10_000 })
 
 type StoryBackend = {
   convex: ConvexQueryClient

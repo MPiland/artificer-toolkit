@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { ConvexHttpClient } from 'convex/browser'
 import { api } from '../convex/_generated/api.js'
 import { developmentTarget } from './developmentTarget'
+import { proofFetch } from './proofFetch'
 
 const { mode, selector, deploymentUrl, siteUrl } = developmentTarget(process.env)
-const client = new ConvexHttpClient(deploymentUrl.origin)
+const client = new ConvexHttpClient(deploymentUrl.origin, { fetch: proofFetch })
 const flags = await client.query(api.application.featureFlags, {})
 assert.equal(flags.publicSignUpEnabled, false, 'This check requires signup to remain closed.')
 await assert.rejects(client.query(api.account.identity, {}), /Unauthenticated/)

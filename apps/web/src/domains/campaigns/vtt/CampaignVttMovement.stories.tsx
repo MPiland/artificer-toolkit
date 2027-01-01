@@ -72,6 +72,11 @@ function MovementFixture({
   const [diagnosticsReads, setDiagnosticsReads] = useState(0)
   const [appearanceChanged, setAppearanceChanged] = useState(false)
   const [sceneRevision, setSceneRevision] = useState(0)
+  const [tokenRemoved, setTokenRemoved] = useState(false)
+  const shownScene = useMemo(
+    () => (tokenRemoved ? { ...scene, tokens: [] } : scene),
+    [scene, tokenRemoved]
+  )
   const tokenPresentations = useMemo(
     () =>
       appearanceChanged || facing
@@ -145,12 +150,12 @@ function MovementFixture({
       mapDelivery: null,
       mode: 'PLAY',
       role: 'PLAYER',
-      scene,
+      scene: shownScene,
       tokenPresentations,
       tool: 'SELECT'
     })
     // A revision re-sends equal inputs, as live presence and chat updates do mid-drag.
-  }, [scene, sceneRevision, tokenPresentations])
+  }, [shownScene, sceneRevision, tokenPresentations])
 
   return (
     <section aria-label='Movement path fixture' style={{ display: 'grid', gap: 12, padding: 16 }}>
@@ -185,6 +190,9 @@ function MovementFixture({
       </button>
       <button type='button' onClick={() => setSceneRevision((revision) => revision + 1)}>
         Resend scene
+      </button>
+      <button type='button' onClick={() => setTokenRemoved(true)}>
+        Remove token
       </button>
     </section>
   )
@@ -496,6 +504,41 @@ export const HoveringATokenRebuiltBeforeTheNextFrameReportsIt: Story = {
     fireEvent.click(canvas.getByRole('button', { name: 'Change token appearance' }))
     await movePointer(rendererCanvas, nextPointerId++, token.position)
     await waitFor(() => expect(canvas.getByTestId('movement-hover')).toHaveTextContent(token.id))
+  }
+}
+
+export const LeavingATokenRedrawnWhileHoveredEndsTheHover: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Movement scene ready.')).toBeVisible()
+    const rendererCanvas = canvas.getByRole('img', { name: 'Interactive campaign scene' })
+    const token = movementScene.tokens[0]!
+    const pointerId = nextPointerId++
+    await movePointer(rendererCanvas, pointerId, token.position)
+    await waitFor(() => expect(canvas.getByTestId('movement-hover')).toHaveTextContent(token.id))
+    // A status, art or turn change redraws the token under the resting pointer. The pointer leaves in
+    // the same synchronous block, before Pixi can replay the resting pointer over the redrawn token.
+    fireEvent.click(canvas.getByRole('button', { name: 'Change token appearance' }))
+    await expect(canvas.getByTestId('movement-hover')).toHaveTextContent(token.id)
+    await movePointer(rendererCanvas, pointerId, { x: 900, y: 700 })
+    await waitFor(() =>
+      expect(canvas.getByTestId('movement-hover')).toHaveTextContent('No hovered token.')
+    )
+  }
+}
+
+export const RemovingAHoveredTokenEndsTheHover: Story = {
+  play: async ({ canvasElement }) => {
+    const canvas = within(canvasElement)
+    await expect(await canvas.findByText('Movement scene ready.')).toBeVisible()
+    const rendererCanvas = canvas.getByRole('img', { name: 'Interactive campaign scene' })
+    const token = movementScene.tokens[0]!
+    await movePointer(rendererCanvas, nextPointerId++, token.position)
+    await waitFor(() => expect(canvas.getByTestId('movement-hover')).toHaveTextContent(token.id))
+    fireEvent.click(canvas.getByRole('button', { name: 'Remove token' }))
+    await waitFor(() =>
+      expect(canvas.getByTestId('movement-hover')).toHaveTextContent('No hovered token.')
+    )
   }
 }
 

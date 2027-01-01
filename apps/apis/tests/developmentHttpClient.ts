@@ -60,6 +60,7 @@ import { SOCKET_MESSAGE_BUDGETS } from '../../session-worker/src/roomLimits'
 import { api } from '../convex/_generated/api.js'
 import { executeEncounterCommand } from './developmentClient'
 import { bindScene, bindToken } from './developmentEncounterLifecycle'
+import { proofFetch } from './proofFetch'
 
 type RoomCommand = EncounterCommandInputDto | EncounterActorTokenBindingCommandInputDto
 export type RoomSheetCommand = Extract<LiveSessionCommandDto, { scope: 'CHARACTER_SHEET' }>
@@ -934,7 +935,7 @@ export class DevelopmentHttpClient extends ConvexHttpClient {
   // No `auth` option: the base constructor would call setAuth before this class's fields exist.
   // `holdRooms` keeps idle rooms connected, as a browser tab does, until `closeRooms`.
   constructor(address: string, options?: { logger?: boolean; holdRooms?: boolean }) {
-    super(address, { logger: options?.logger })
+    super(address, { fetch: proofFetch, logger: options?.logger })
     this.#holdRooms = options?.holdRooms ?? false
   }
 

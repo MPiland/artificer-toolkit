@@ -215,6 +215,10 @@ export async function verifyEncounterHeldEffectBrowser(
           page.getByRole('button', { name: 'Move', exact: true }).click()
         )
         // The offer leaves with the move, so its own "Effect moved." line unmounts; the mark shows on the new holder.
+        // Its card opens only under the pointer, which the Move button drew off the map.
+        await page.getByRole('button', { name: 'Close actions', exact: true }).click()
+        await expect(actionsDrawer).toBeHidden()
+        await page.mouse.move(next.x, next.y)
         await expect(
           page.getByRole('region', { name: `${input.next.label} statuses` })
         ).toContainText(/Hunter.s Mark/)
