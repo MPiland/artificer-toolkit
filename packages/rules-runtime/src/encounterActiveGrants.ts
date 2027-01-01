@@ -996,10 +996,14 @@ export function withCreatureGrantProtection<
   /** What the holder is, which needs no Encounter read. */
   holder: Pick<EncounterHolderState, 'kind' | 'creatureTypeIds'>
 }): TProtection {
+  const grants: HeldGrant[] = [
+    ...input.featureModifiers.map(foldedGrant),
+    ...activeEffectGrants(input.effects)
+  ]
   return {
     ...input.protection,
     ...foldGrantedDefenses({
-      grants: [...input.featureModifiers.map(foldedGrant), ...activeEffectGrants(input.effects)],
+      grants,
       holderState: input.holder,
       describe: () => ({}),
       held: input.protection
