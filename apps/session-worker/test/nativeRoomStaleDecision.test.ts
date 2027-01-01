@@ -4,9 +4,11 @@ import {
   creatureFeature,
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import { plannedTimedCondition } from '@artificer-toolkit/rules-runtime/testing/plannedTimedCondition'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { phantasmalKiller } from '@artificer-toolkit/source-data/srd/spells/phantasmal-killer.js'
 import { SRD_ABILITY_DEFINITION_IDS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { runInDurableObject } from 'cloudflare:test'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -143,7 +145,6 @@ function standing(room: Room) {
 async function answerSave(room: Room, face: number) {
   const { address, snapshot } = await decision(room)
   if (snapshot.snapshotKind !== 'KERNEL_EVIDENCE') throw new Error('The Run waits on no die.')
-  const { rollMode } = snapshot.request
   return send(room, {
     type: 'RESOLVE_RULE_OCCURRENCE',
     correlationId: null,
@@ -151,8 +152,8 @@ async function answerSave(room: Room, face: number) {
     resolution: {
       kind: 'ENTER_DICE',
       requestId: snapshot.request.requestId,
-      rawFaces: Array.from({ length: rollMode === 'NORMAL' ? 1 : 2 }, () => face),
-      rollMode
+      rawFaces: [face],
+      rollMode: 'NORMAL'
     }
   })
 }
@@ -201,8 +202,8 @@ async function expectCancelOnlyOnceChanged(
   expect(after.kept).toEqual(changed.kept)
 }
 
-/** The seeded Chain Devil whose hold asks a save at a boundary of the held creature's turn. */
-function holdingDevil(boundary: 'START_OF_TURN' | 'END_OF_TURN' = 'START_OF_TURN') {
+/** The seeded Chain Devil whose hold asks a save at the held creature's turn start. */
+function holdingDevil() {
   const creature = structuredClone(seededSrdCreature('Chain Devil'))
   const outcome = creatureFeature(creature, 'Chain')
     .effects?.flatMap(({ paths }) => paths)
@@ -210,7 +211,6 @@ function holdingDevil(boundary: 'START_OF_TURN' | 'END_OF_TURN' = 'START_OF_TURN
     .find(({ effectKind }) => effectKind === 'ACTOR_RELATIONSHIP')
   if (outcome?.effectKind !== 'ACTOR_RELATIONSHIP' || !outcome.recurrence)
     throw new Error('The Chain Devil’s Chain holds no recurring relationship.')
-  outcome.recurrence.turnAnchor = { actor: 'TARGET', boundary }
   outcome.recurrence.savingThrow = {
     id: testUuid(0x3d03),
     dcMethod: 'FIXED_DC',
@@ -312,37 +312,38 @@ describe('a turn that waits on the save of a Character that changed', () => {
   }, 60_000)
 
   it('is cancelled when the Character whose effect already settled changes while a zone asks the next creature', async () => {
-    const creature = holdingDevil('END_OF_TURN')
     const caltrops = turnCaltrops(['START_TURN_IN_SPACE'])
     const made = await actionRoom({
-      actors: [hero(), srdCreatureActor({ id: WOLF, creature, disposition: 'FRIENDLY' })],
+      actors: [hero(), wolf()],
       positions: { [HERO]: { x: 150, y: 350 }, [WOLF]: START },
       characterEquipment: [caltrops],
       characterAction: ({ label }) => label === caltrops.label,
-      fallbackRoll: 0
+      fallbackRoll: 0,
+      seed: async ({ effects, encounterId, occurredAt }) => {
+        const planned = plannedTimedCondition({
+          encounterId,
+          sourceActorId: WOLF,
+          holderActorId: HERO,
+          spell: phantasmalKiller,
+          lifetimeScope: 'ENCOUNTER'
+        })
+        await effects.create({
+          id: testUuid(0x3d04),
+          owner: { kind: 'ENCOUNTER_ACTOR', encounterId, targetActorId: HERO },
+          definition: planned.definition,
+          lifecycle: planned.lifecycle,
+          occurredAt
+        })
+      }
     })
     const { room } = made
     const spread = (await made.startAreaAction(START, ['TARGET_OUT_OF_RANGE'])).answer
     expect(spread.type, JSON.stringify(spread)).toBe('COMMAND_COMMITTED')
     await endTurn(room)
-    await failAll(room)
-    const devil = srdCreatureActor({ id: WOLF, creature, disposition: 'FRIENDLY' })
-    const chained = await made.startAction(
-      HERO,
-      ['TARGET_RANGE_UNCHECKED'],
-      null,
-      null,
-      made.featureActionId(devil, creatureFeature(creature, 'Chain').id),
-      WOLF
-    )
-    expect(chained.answer.type, JSON.stringify(chained.answer)).toBe('COMMAND_COMMITTED')
-    expect((await answerSave(room, 19)).type).toBe('COMMAND_COMMITTED')
-    await failAll(room)
-    await endTurn(room)
-    await endTurn(room)
     expect((await decision(room)).kind).toBe('ENCOUNTER_TURN_ACTIVE_EFFECTS')
-    while ((await decision(room)).kind === 'ENCOUNTER_TURN_ACTIVE_EFFECTS')
-      expect((await answerSave(room, 1)).type).toBe('COMMAND_COMMITTED')
+    const saved = await answerSave(room, 20)
+    expect(saved.type, JSON.stringify(saved)).toBe('COMMAND_COMMITTED')
+    // Only the settled effect names the Character now: the zone asks the Wolf alone.
     expect((await decision(room)).snapshot.applicationContext).toMatchObject({
       kind: 'ENCOUNTER_TURN_ZONE_EFFECTS',
       currentCandidate: { candidate: { targetActorId: WOLF } },
