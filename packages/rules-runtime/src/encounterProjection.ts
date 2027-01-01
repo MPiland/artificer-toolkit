@@ -193,7 +193,7 @@ export function characterFormStatBlock(
 ) {
   return actor.form === null
     ? null
-    : snapshotStatBlock({
+    : printedStatBlock({
         kind: 'CREATURE',
         systemId: actor.systemId,
         snapshot: actor.form.snapshot

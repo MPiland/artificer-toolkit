@@ -406,12 +406,11 @@ const stores = [
   store('encounterBlueprints', 1, async (ctx, row, report) => {
     const stored: JsonValue = JSON.parse(row.setupJson)
     report.defenses(stored)
-    const setup = convertStoredPathResults(stored, ctx)
-    if (!isRecord(setup) || !Array.isArray(setup.snapshots))
+    if (!isRecord(stored) || !Array.isArray(stored.snapshots))
       throw new Error('Stored Encounter Blueprint setup is not readable.')
     const snapshots = []
-    for (const snapshot of setup.snapshots) snapshots.push(await convertedSnapshot(ctx, snapshot))
-    const converted = { ...setup, snapshots }
+    for (const snapshot of stored.snapshots) snapshots.push(await convertedSnapshot(ctx, snapshot))
+    const converted = { ...stored, snapshots }
     if (same(converted, stored)) return undefined
     const patch = {
       setupJson: JSON.stringify(converted),
