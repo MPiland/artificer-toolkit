@@ -17,6 +17,15 @@ const focusRing = {
   }
 } as const
 
+/**
+ * Under a finger, a 28 px control keeps its size and takes a 44 px touch area, and rows grow to hold
+ * it. A mouse sees no change.
+ */
+const touchArea = {
+  position: 'relative',
+  selectors: { '&::after': { content: '""', position: 'absolute', inset: -8 } }
+} as const
+
 export const workspace = style({
   '@layer': {
     [app]: {
@@ -196,7 +205,7 @@ export const removeAction = style({
       selectors: {
         [`${node}:hover &, ${node}:focus-within &, ${node}[data-selected] &`]: { opacity: 1 }
       },
-      '@media': { '(hover: none)': { opacity: 1 } }
+      '@media': { '(hover: none)': { opacity: 1 }, '(pointer: coarse)': touchArea }
     }
   }
 })
@@ -271,7 +280,8 @@ export const row = style({
         // Clear of the round controls on the box's border, and of the + set just inside one.
         '&[data-borders="one"]': { paddingInlineEnd: '1.5rem' },
         '&[data-borders="both"]': { paddingInlineEnd: '3.75rem' }
-      }
+      },
+      '@media': { '(pointer: coarse)': { minBlockSize: '2.75rem' } }
     }
   }
 })
@@ -297,7 +307,13 @@ export const rowSummary = style({
 
 /** Kept away from the caret, so that opening a row is never a slip from removing it. */
 export const rowRemove = style({
-  '@layer': { [app]: { flexShrink: 0, marginInlineEnd: foundationVars.space[3] } }
+  '@layer': {
+    [app]: {
+      flexShrink: 0,
+      marginInlineEnd: foundationVars.space[3],
+      '@media': { '(pointer: coarse)': touchArea }
+    }
+  }
 })
 
 export const rowCaret = style({
@@ -318,7 +334,8 @@ export const rowCaret = style({
         ...focusRing,
         '&:hover': { color: foundationVars.color.text.primary },
         '&:disabled': { cursor: 'default', opacity: 0.5 }
-      }
+      },
+      '@media': { '(pointer: coarse)': touchArea }
     }
   }
 })
@@ -380,7 +397,9 @@ export const addButton = style({
           color: foundationVars.color.accent.contrast
         },
         '&:disabled, &[aria-disabled="true"]': { cursor: 'default', opacity: 0.5 }
-      }
+      },
+      // Already placed on the border, so only the area is added.
+      '@media': { '(pointer: coarse)': { selectors: touchArea.selectors } }
     }
   }
 })
