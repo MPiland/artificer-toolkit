@@ -309631,7 +309631,7 @@ export declare const internal: {
         "mutation",
         "internal",
         {
-          cursor: string | null;
+          at: { converted: boolean; cursor: string | null; step: number };
           defenseTypes: Array<{
             code: string;
             id: string;
@@ -309657,7 +309657,6 @@ export declare const internal: {
           }>;
           converted: number;
           current: number;
-          cursor: string | null;
           keptActivations: Array<{
             activation: string;
             castingTime: string;
@@ -309666,6 +309665,11 @@ export declare const internal: {
             label: string;
             table: string;
           }>;
+          next: {
+            converted: boolean;
+            cursor: string | null;
+            step: number;
+          } | null;
           refusals: Array<{ id: string; reason: string; table: string }>;
           removedRuleRecords: Array<{
             id: string;
@@ -309799,6 +309803,59 @@ export declare const internal: {
         "internal",
         { checksum: string; id: string },
         null
+      >;
+    };
+    retiredDefinitionRows: {
+      labels: FunctionReference<
+        "query",
+        "internal",
+        { definitionIds: Array<string> },
+        Array<{ family: string; id: string; label: string }>
+      >;
+      references: FunctionReference<
+        "query",
+        "internal",
+        {
+          at: { cursor: string | null; table: number };
+          definitionIds: Array<string>;
+        },
+        {
+          next: { cursor: string | null; table: number } | null;
+          references: Array<{
+            definitionId: string;
+            id: string;
+            label: string | null;
+            seeded: { id: string; kind: "SUBJECT" | "DEFINITION" } | null;
+            table: string;
+          }>;
+        }
+      >;
+      remove: FunctionReference<
+        "mutation",
+        "internal",
+        { definitionIds: Array<string> },
+        null
+      >;
+    };
+    retiredDefinitions: {
+      run: FunctionReference<
+        "action",
+        "internal",
+        { confirmedIds?: Array<string> },
+        {
+          definitions: Array<{
+            family: string;
+            id: string;
+            label: string;
+            references: Array<{
+              id: string;
+              label: string | null;
+              state: "IN_USE" | "REPLACED_BY_SEED" | "REMOVED_TOGETHER";
+              table: string;
+            }>;
+          }>;
+          removed: boolean;
+        }
       >;
     };
     schemaCostProbe: {
