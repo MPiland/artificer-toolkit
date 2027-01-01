@@ -1505,15 +1505,6 @@ export async function createVttSceneRenderer(
       let entry = tokenVisuals.get(token.id)
       const tokenChanged = entry?.token !== token
       if (!entry || entry.appearanceKey !== appearanceKey) {
-        if (entry)
-          console.warn(
-            'PROBE rebuild',
-            Math.round(performance.now()),
-            token.label,
-            entry.appearanceKey,
-            '=>',
-            appearanceKey
-          )
         entry?.visual.removeFromParent()
         entry?.visual.destroy({ children: true })
         const visual = createTokenVisual(token, presentation)
