@@ -226,11 +226,11 @@ export function readPendingAreaChoices(stub: RoomStub) {
     if (!occurrence) throw new Error('No area is pending.')
     const { targets } = await readNativeAreaActionPending({ db: room.store }, occurrence)
     return targets.flatMap((target) =>
-      target.legendaryResistance
+      target.failedSaveChoice
         ? [
             {
               actorId: target.actorId,
-              selection: target.legendaryResistance.decision?.selection ?? null
+              selection: target.failedSaveChoice.decision?.selection ?? null
             }
           ]
         : []

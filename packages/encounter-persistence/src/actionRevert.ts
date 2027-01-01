@@ -125,8 +125,11 @@ type CharacterInverse = {
   degradation: ActionBatch['sourceItemDegradation']
   /** Slot spends in the order they committed; one batch can carry several (the cast, then its counter). */
   spells: NonNullable<ActionBatch['spellCastConsumption']>[]
-  /** The Sheet pool charges the Character's feature-held damage interceptions spent, in spend order. */
-  interceptionCharges: DamageInterceptionChargeDto[]
+  /**
+   * The Sheet pool charges the Character's outcomes spent of its own, in spend order: its feature-held
+   * damage interceptions, then the use that turned its failed save into a success.
+   */
+  outcomeCharges: Pick<DamageInterceptionChargeDto, 'poolId' | 'beforeUsed' | 'afterUsed'>[]
   expectedStreamVersion: number
 }
 
@@ -154,7 +157,7 @@ function characterInverseAt(expectedStreamVersion: number): CharacterInverse {
     item: null,
     degradation: null,
     spells: [],
-    interceptionCharges: [],
+    outcomeCharges: [],
     expectedStreamVersion
   }
 }
@@ -522,7 +525,10 @@ export async function revertLastEncounterAction(
         const inverse = characterInverse(inverted.sheet.characterId, inverted.sheet.streamVersion)
         inverse.hitPoints = inverted.sheet.hitPoints
         inverse.removedConditionIds = inverted.sheet.removedConditionIds
-        inverse.interceptionCharges.push(...interceptionChargesSpent(action.applications))
+        inverse.outcomeCharges.push(
+          ...interceptionChargesSpent(action.applications),
+          ...(action.targetPoolConsumption ? [action.targetPoolConsumption] : [])
+        )
         if (action.targetItemUseStateTransition)
           inverse.unequipped = action.targetItemUseStateTransition
         inverse.degradation = action.targetItemDegradation
@@ -1121,7 +1127,7 @@ async function revertCheckAction(
           ...characterInverseAt(inverted.sheet.streamVersion),
           hitPoints: inverted.sheet.hitPoints,
           removedConditionIds: inverted.sheet.removedConditionIds,
-          interceptionCharges: interceptionChargesSpent(mechanics.applications)
+          outcomeCharges: interceptionChargesSpent(mechanics.applications)
         },
         userId: input.userId,
         ownerUserId: input.campaign.ownerUserId,
@@ -1497,9 +1503,9 @@ async function restoreCharacter(
   if (unequipped) reequip(unequipped.itemInstanceId, unequipped.beforeStateChecksum)
   const sheetState = ctx.ports.readCharacterSheetState(row)
   let restoredSheetState: typeof sheetState | null = null
-  // Latest spend first, so each charge finds the usage its own spend left: the interceptions spent
+  // Latest spend first, so each charge finds the usage its own spend left: what was spent
   // during settlement, then the action's own charge.
-  const charges = [...(inverse.resource ? [inverse.resource] : []), ...inverse.interceptionCharges]
+  const charges = [...(inverse.resource ? [inverse.resource] : []), ...inverse.outcomeCharges]
   for (const charge of charges.toReversed()) {
     const base: typeof sheetState = restoredSheetState ?? sheetState
     const usage = base.resourceUsage.find(

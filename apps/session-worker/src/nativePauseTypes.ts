@@ -8,7 +8,7 @@ import type {
   withEncounterAppRoll
 } from '@artificer-toolkit/rules-runtime/encounterEvidenceAnswer'
 import type { advanceNativeActionGraphs } from '@artificer-toolkit/rules-runtime/encounterActionAdvance'
-import type { resolveNativeActionLegendaryResistance } from '@artificer-toolkit/rules-runtime/encounterActionLegendaryResistance'
+import type { resolveNativeActionFailedSaveChoice } from '@artificer-toolkit/rules-runtime/encounterActionFailedSaveChoice'
 import type { resolveNativeActionOnHit } from '@artificer-toolkit/rules-runtime/encounterActionOnHit'
 import type { onHitCandidates } from '@artificer-toolkit/rules-runtime/character/characterOnHitCosts'
 import type {
@@ -56,7 +56,7 @@ export type NativeD20WindowAnswer = {
 export type NativePauseAnswer =
   | { kind: 'EVIDENCE'; answer: EncounterEvidenceAnswer }
   | { kind: 'ROLL_WINDOW'; answer: NativeD20WindowAnswer }
-  | { kind: 'LEGENDARY_RESISTANCE'; answer: NativeSealedChoiceAnswer<'LEGENDARY_RESISTANCE'> }
+  | { kind: 'FAILED_SAVE_CHOICE'; answer: NativeSealedChoiceAnswer<'FAILED_SAVE_CHOICE'> }
   | { kind: 'CAST_REACTION'; answer: NativeCastReactionAnswer }
   | { kind: 'INCOMING_GATE'; answer: NativeIncomingGateAnswer }
   | { kind: 'ATTACK_RETARGET'; answer: NativeSealedChoiceAnswer<'ATTACK_RETARGET'> }
@@ -79,10 +79,10 @@ export type NativePauseSettleContext = {
     Parameters<typeof resolveNativeActionOnHit>[0],
     'offer' | 'selection' | 'candidates'
   >
-  currentResistance: () => Promise<
+  currentFailedSave: () => Promise<
     Pick<
-      Parameters<typeof resolveNativeActionLegendaryResistance>[0],
-      'candidate' | 'currentFeatureResource' | 'targetStateChecksum'
+      Parameters<typeof resolveNativeActionFailedSaveChoice>[0],
+      'candidate' | 'targetStateChecksum'
     >
   >
   onHitNow: ReturnType<typeof onHitCandidates>
@@ -91,7 +91,7 @@ export type NativePauseSettleContext = {
 /** What a settled answer leaves the planner: the execution it continued and the records it made. */
 export type NativePauseSettlement = {
   execution: Awaited<ReturnType<typeof advanceNativeActionGraphs>>
-  resistance?: Awaited<ReturnType<typeof resolveNativeActionLegendaryResistance>>['resistance']
+  failedSave?: Awaited<ReturnType<typeof resolveNativeActionFailedSaveChoice>>['failedSave']
   onHit?: Awaited<ReturnType<typeof resolveNativeActionOnHit>>
 }
 

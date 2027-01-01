@@ -80,7 +80,7 @@ it.each(['USE', 'DECLINE'] as const)(
       })
     })
     const pending = resisted.occurrence?.pending
-    if (!pending || pending.kind !== 'LEGENDARY_RESISTANCE_CHOICE')
+    if (!pending || pending.kind !== 'FAILED_SAVE_CHOICE')
       throw new Error('Expected a Legendary Resistance choice.')
     const resistanceCommand = command({
       encounterId: base.run.id,
@@ -122,7 +122,7 @@ it('issues and settles Legendary Resistance for a used automatic Scene reaction'
   await queueRoomRolls(base.campaign.id, { rolls: [], repeat: 0 })
   const used = await useMovementReactionsInRoom(value)
   const pending = used.occurrence?.pending
-  if (!pending || pending.kind !== 'LEGENDARY_RESISTANCE_CHOICE' || !pending.options[0])
+  if (!pending || pending.kind !== 'FAILED_SAVE_CHOICE' || !pending.options[0])
     throw new Error('Expected a Legendary Resistance choice after the reaction Use.')
   const completed = await executeInRoom(value.owner.caller, {
     command: command({
@@ -170,7 +170,7 @@ it('retains assisted TEST evidence before issuing Legendary Resistance', async (
   })
   expect(rolled.occurrence).toMatchObject({ status: 'PENDING' })
   const resistance = rolled.occurrence?.pending
-  if (!resistance || resistance.kind !== 'LEGENDARY_RESISTANCE_CHOICE')
+  if (!resistance || resistance.kind !== 'FAILED_SAVE_CHOICE')
     throw new Error('Expected Legendary Resistance choice.')
   // App rolls post to the table roll log, which needs a username.
   await value.owner.caller.mutation(api.account.updateProfile, {

@@ -14,7 +14,10 @@ import {
 import { isMeleeAttackSource } from '@artificer-toolkit/rules-runtime/encounterActionSources'
 import { actorFormEntry } from '@artificer-toolkit/encounter-persistence/actorFormPersistence'
 import type { EncounterActorFormCreature } from '@artificer-toolkit/rules-runtime/encounterActorForm'
-import type { encounterTargetLegendaryResistance } from '@artificer-toolkit/rules-runtime/encounterAreaLegendaryResistance'
+import {
+  failedSaveFeatureCharge,
+  type FailedSaveSuccessUse
+} from '@artificer-toolkit/rules-runtime/encounterFailedSaveSuccesses'
 import { withFeatureChargeUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import { targetEndedEffects } from '@artificer-toolkit/rules-runtime/encounterEndedEffectRelease'
 import type { PreparedLiveCharacterSheet } from './nativeCharacterRules.js'
@@ -68,8 +71,8 @@ export function planNativeActionTargetOutcome(input: {
   grants: readonly PlannedEffect[]
   /** The creature the lasting effect turns the target into. */
   formCreature: EncounterActorFormCreature | null
-  /** The Legendary Resistance charge the target used against the outcome. */
-  charge: NonNullable<ReturnType<typeof encounterTargetLegendaryResistance>>['charge'] | null
+  /** The use that turned the target's failed save into this outcome; null when it spends none. */
+  failedSaveUse: FailedSaveSuccessUse | null
   /** The source's and the target's other writes that ride the same mechanics. */
   mechanics: Pick<
     NativeEncounterActionMechanicsInput,
@@ -82,7 +85,7 @@ export function planNativeActionTargetOutcome(input: {
     | 'degradeSourceItem'
   >
 }) {
-  const { prepared, effects, occurredAt } = input
+  const { prepared, effects, occurredAt, failedSaveUse } = input
   const { state, target } = prepared
   const damageEnded = targetEndedEffects({
     holderActorId: target.id,
@@ -152,12 +155,22 @@ export function planNativeActionTargetOutcome(input: {
       forceTargetVersionAdvance: target.kind === 'CHARACTER' && createdEffects.length > 0,
       ...input.mechanics,
       damageReleases: [...damageEnded.releases, ...(input.mechanics.damageReleases ?? [])],
-      ...(enterForm ? { enterForm } : {})
+      ...(enterForm ? { enterForm } : {}),
+      ...(failedSaveUse?.source.kind === 'CHARACTER_POOL' && failedSaveUse.owner
+        ? {
+            targetFailedSaveSpend: {
+              owner: failedSaveUse.owner,
+              chargeId: failedSaveUse.source.chargeId,
+              cost: failedSaveUse.cost,
+              maximum: failedSaveUse.maximum
+            }
+          }
+        : {})
     },
     input.userId
   )
-  // A Legendary Resistance the target used spends its own charge with the outcome.
-  const { charge } = input
+  // A Creature's use is a charge of its own Feature, which its outcome carries.
+  const charge = failedSaveUse && failedSaveFeatureCharge(target.id, failedSaveUse)
   const spent = (actor: EncounterRunActorState) =>
     charge
       ? encounterRunActorStateSchema.parse({
@@ -188,6 +201,7 @@ export function planNativeActionTargetOutcome(input: {
       riders: riderEffects,
       targetActorId: target.id
     }),
-    grantEffectTransitions: grantEffects.flatMap(transition)
+    grantEffectTransitions: grantEffects.flatMap(transition),
+    targetFeatureCharge: charge
   }
 }

@@ -33,18 +33,16 @@ import {
   type EncounterAreaTargetTest
 } from '../encounterAreaActionExecution.js'
 import {
-  decideEncounterAreaLegendaryResistance,
-  encounterAreaLegendaryResistanceAudits,
-  encounterTargetLegendaryResistance,
-  offerEncounterAreaLegendaryResistance
-} from '../encounterAreaLegendaryResistance.js'
+  decideEncounterAreaFailedSaveChoice,
+  encounterAreaFailedSaveChoiceAudits,
+  encounterTargetFailedSaveChoice,
+  offerEncounterAreaFailedSaveChoice
+} from '../encounterAreaFailedSaveChoice.js'
 import { encounterChosenActorEntries } from '../encounterAreaPending.js'
 import { openEncounterAreaDamageRollWindow } from '../encounterDamageRollWindow.js'
-import { findEncounterFeatureResource } from '../encounterActorRuleOutput.js'
-import { decideEncounterLegendaryResistance } from '../encounterLegendaryResistanceChoice.js'
-import { discoverEncounterLegendaryResistanceCandidate } from '../encounterLegendaryResistanceDiscovery.js'
-import { srdActorRules, srdDefinitions } from '../testing/dnd5eSrdEncounter.js'
-import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { decideEncounterFailedSaveChoice } from '../encounterFailedSaveChoice.js'
+import { failedSaveFeatureCharge } from '../encounterFailedSaveSuccesses.js'
+import { discoverCreatureFailedSave } from '../testing/failedSaveSuccess.js'
 import {
   creatureActor,
   prepareCreatureAction,
@@ -254,9 +252,9 @@ function featureHolder(
 async function areaSource(
   caster: EncounterRunActorState,
   caught: readonly EncounterRunActorState[],
-  discoverLegendaryResistance: (
+  discoverFailedSaveChoice: (
     actor: EncounterRunActorState
-  ) => EncounterAreaTarget['discoverLegendaryResistance'] = () => async () => null
+  ) => EncounterAreaTarget['discoverFailedSaveChoice'] = () => async () => null
 ) {
   const prepared = await Promise.all(
     caught.map((target) =>
@@ -280,7 +278,7 @@ async function areaSource(
       binding: value.binding,
       // Each creature rolls its own save; the caster's dice are the app's.
       autoRoll: { SOURCE: true, TARGET: false },
-      discoverLegendaryResistance: discoverLegendaryResistance(caught[index]!)
+      discoverFailedSaveChoice: discoverFailedSaveChoice(caught[index]!)
     }))
   }
 }
@@ -774,7 +772,7 @@ describe('an area action executed as one occurrence', () => {
       tests,
       random: dice.random,
       // The choice graph's own execution is the room's; here it only has to be a sealed execution.
-      legendaryResistance: new Map([
+      failedSaveChoice: new Map([
         [
           ALLY_ID,
           {
@@ -822,7 +820,7 @@ describe('an area action executed as one occurrence', () => {
         ...source,
         tests,
         random: scriptedRandom(EIGHT_D6).random,
-        legendaryResistance: new Map([
+        failedSaveChoice: new Map([
           [
             ALLY_ID,
             {
@@ -1005,16 +1003,11 @@ function dragonActor(used = 0) {
 }
 
 /** Real discovery of the SRD Legendary Resistance on the given creature's current pool. */
-function discoverFor(actors: readonly EncounterRunActorState[]) {
-  const actorRules = srdActorRules(actors)
-  return (actor: EncounterRunActorState) => () =>
-    discoverEncounterLegendaryResistanceCandidate({
-      encounter: { gameSystemId: SRD_SYSTEM_ID },
-      targetActor: actor,
-      actorRules,
-      definitions: srdDefinitions
-    })
-}
+const discoverFor =
+  (actors: readonly EncounterRunActorState[], answering = false) =>
+  (actor: EncounterRunActorState) =>
+  () =>
+    discoverCreatureFailedSave(actor, { actors, answering })
 
 function testedOf(tests: readonly EncounterAreaTargetTest[], actorId: string) {
   const test = tests.find((entry) => entry.actorId === actorId)
@@ -1029,48 +1022,42 @@ async function caughtDragonAndFoe(naturals: Readonly<Record<string, number>>) {
   const actors = [caster, dragon, foe]
   const source = await areaSource(caster, [dragon, foe], discoverFor(actors))
   const tests = await answerSaves(source, naturals, [DRAGON_ID, FOE_ID])
-  const offer = offerEncounterAreaLegendaryResistance({
+  const offer = offerEncounterAreaFailedSaveChoice({
     test: testedOf(tests, DRAGON_ID),
     targetStateChecksum: 'a'.repeat(64)
   })
-  const currentFeatureResource = findEncounterFeatureResource(
-    srdActorRules(actors),
-    DRAGON_ID,
-    legendaryResistanceFeature.id
-  )!
-  return { source, tests, offer, currentFeatureResource, dragon }
+  return { source, tests, offer, dragon }
 }
 
 async function decideDragon(
   area: Awaited<ReturnType<typeof caughtDragonAndFoe>>,
-  selection: Parameters<typeof decideEncounterAreaLegendaryResistance>[0]['selection'],
-  candidate = testedOf(area.tests, DRAGON_ID).legendaryResistance!
+  selection: Parameters<typeof decideEncounterAreaFailedSaveChoice>[0]['selection'],
+  candidate = testedOf(area.tests, DRAGON_ID).failedSaveChoice!
 ) {
-  return decideEncounterAreaLegendaryResistance({
+  return decideEncounterAreaFailedSaveChoice({
     runtime,
     areaOccurrenceId: OCCURRENCE_ID,
     test: testedOf(area.tests, DRAGON_ID),
     offer: area.offer!,
     candidate,
     targetStateChecksum: 'a'.repeat(64),
-    selection,
-    currentFeatureResource: area.currentFeatureResource
+    selection
   })
 }
 
 describe('Legendary Resistance on an area save', () => {
   it('finds the creature’s Legendary Resistance after its failed save, and only then', async () => {
     const failed = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
-    expect(testedOf(failed.tests, DRAGON_ID).legendaryResistance).toMatchObject({
+    expect(testedOf(failed.tests, DRAGON_ID).failedSaveChoice).toMatchObject({
       targetActorId: DRAGON_ID,
-      ownerFeatureId: legendaryResistanceFeature.id,
-      poolBefore: 3,
-      poolRemaining: 2
+      uses: [
+        { source: { ownerFeatureId: legendaryResistanceFeature.id }, used: 0, maximum: 3, cost: 1 }
+      ]
     })
-    expect(testedOf(failed.tests, FOE_ID).legendaryResistance).toBeNull()
+    expect(testedOf(failed.tests, FOE_ID).failedSaveChoice).toBeNull()
 
     const saved = await caughtDragonAndFoe({ [DRAGON_ID]: 11, [FOE_ID]: 10 })
-    expect(testedOf(saved.tests, DRAGON_ID).legendaryResistance).toBeNull()
+    expect(testedOf(saved.tests, DRAGON_ID).failedSaveChoice).toBeNull()
     expect(saved.offer).toBeNull()
   })
 
@@ -1088,7 +1075,7 @@ describe('Legendary Resistance on an area save', () => {
           : target
       )
     })
-    expect(testedOf(tests, DRAGON_ID).legendaryResistance).toMatchObject({
+    expect(testedOf(tests, DRAGON_ID).failedSaveChoice).toMatchObject({
       targetActorId: DRAGON_ID
     })
     expect(tests.find((test) => test.actorId === FOE_ID)?.kind).toBe('PENDING')
@@ -1098,21 +1085,17 @@ describe('Legendary Resistance on an area save', () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
     const used = await decideDragon(area, {
       kind: 'OPTION',
-      optionId: area.offer!.resistance.useOptionId
+      optionId: area.offer!.pin.options[0]!.useOptionId
     })
-    expect(used.chargeProposal).toMatchObject({
-      ownerActorId: DRAGON_ID,
-      cost: 1,
-      beforeRemaining: 3,
-      afterRemaining: 2
+    expect(used.decision).toMatchObject({
+      selection: 'USE',
+      chosen: { source: { ownerFeatureId: legendaryResistanceFeature.id }, cost: 1 }
     })
     const settled = await settleEncounterAreaAction({
       ...area.source,
       tests: area.tests,
       random: scriptedRandom(EIGHT_D6).random,
-      legendaryResistance: encounterAreaLegendaryResistanceAudits(
-        new Map([[DRAGON_ID, used.legendaryResistance]])
-      )
+      failedSaveChoice: encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, used]]))
     })
     expect(applied(settled, DRAGON_ID)).toEqual([13])
     expect(applied(settled, FOE_ID)).toEqual([27])
@@ -1121,14 +1104,12 @@ describe('Legendary Resistance on an area save', () => {
   it('leaves the failure, and the full damage, when the creature declines', async () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
     const declined = await decideDragon(area, NO_RESISTANCE)
-    expect(declined.chargeProposal).toBeNull()
+    expect(declined.decision).toMatchObject({ selection: 'DECLINE', chosen: null })
     const settled = await settleEncounterAreaAction({
       ...area.source,
       tests: area.tests,
       random: scriptedRandom(EIGHT_D6).random,
-      legendaryResistance: encounterAreaLegendaryResistanceAudits(
-        new Map([[DRAGON_ID, declined.legendaryResistance]])
-      )
+      failedSaveChoice: encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, declined]]))
     })
     expect(applied(settled, DRAGON_ID)).toEqual([27])
     expect(applied(settled, FOE_ID)).toEqual([27])
@@ -1143,47 +1124,56 @@ describe('Legendary Resistance on an area save', () => {
       const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
       const decided = await decideDragon(
         area,
-        use ? { kind: 'OPTION', optionId: area.offer!.resistance.useOptionId } : NO_RESISTANCE
+        use ? { kind: 'OPTION', optionId: area.offer!.pin.options[0]!.useOptionId } : NO_RESISTANCE
       )
       const test = testedOf(area.tests, DRAGON_ID)
       const [audit] = [
-        ...encounterAreaLegendaryResistanceAudits(
-          new Map([[DRAGON_ID, decided.legendaryResistance]])
-        ).values()
+        ...encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, decided]])).values()
       ]
-      const recorded = encounterTargetLegendaryResistance({
+      const recorded = encounterTargetFailedSaveChoice({
         audit: audit!,
-        candidate: test.legendaryResistance!,
-        boundary: test.boundary,
-        currentFeatureResource: area.currentFeatureResource
+        candidate: test.failedSaveChoice!,
+        boundary: test.boundary
       })
-      expect(recorded.legendaryResistance).toMatchObject({
+      expect(recorded.record).toMatchObject({
         use,
         originalExecution: test.boundary.execution,
         originalD20: test.boundary.d20
       })
-      expect(recorded.charge).toEqual(use ? decided.chargeProposal : null)
+      expect(recorded.use && failedSaveFeatureCharge(DRAGON_ID, recorded.use)).toEqual(
+        use
+          ? {
+              ownerActorId: DRAGON_ID,
+              ownerFeatureId: legendaryResistanceFeature.id,
+              chargeId: legendaryResistanceFeature.charges!.id,
+              cost: 1,
+              beforeUsed: 0,
+              afterUsed: 1,
+              beforeRemaining: 3,
+              afterRemaining: 2
+            }
+          : null
+      )
     }
   )
 
-  it('refuses to record a decision against a creature’s pool that has changed since', async () => {
+  it('spends nothing for a use whose last one went after the decision, which stands', async () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
-    const decided = await decideDragon(area, NO_RESISTANCE)
+    const decided = await decideDragon(area, {
+      kind: 'OPTION',
+      optionId: area.offer!.pin.options[0]!.useOptionId
+    })
     const [audit] = [
-      ...encounterAreaLegendaryResistanceAudits(
-        new Map([[DRAGON_ID, decided.legendaryResistance]])
-      ).values()
+      ...encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, decided]])).values()
     ]
-    const spent = dragonActor(1)
-    const stale = await discoverFor([spent])(spent)()
-    expect(() =>
-      encounterTargetLegendaryResistance({
+    const emptied = dragonActor(3)
+    expect(
+      encounterTargetFailedSaveChoice({
         audit: audit!,
-        candidate: stale!,
-        boundary: testedOf(area.tests, DRAGON_ID).boundary,
-        currentFeatureResource: area.currentFeatureResource
+        candidate: (await discoverFor([emptied], true)(emptied)())!,
+        boundary: testedOf(area.tests, DRAGON_ID).boundary
       })
-    ).toThrow('Legendary Resistance evidence is stale')
+    ).toMatchObject({ record: { selection: 'USE', use: true }, use: null })
   })
 
   it('does not settle while a creature’s Legendary Resistance choice is undecided', async () => {
@@ -1194,23 +1184,34 @@ describe('Legendary Resistance on an area save', () => {
         tests: area.tests,
         random: scriptedRandom(EIGHT_D6).random
       })
-    ).rejects.toThrow('Legendary Resistance choice is undecided')
+    ).rejects.toThrow('failed-save choice is undecided')
   })
 
-  it('refuses a decision once the pool it was offered against has changed', async () => {
+  it('leaves the failure, saying why, when the last use went since the offer', async () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
-    const spent = dragonActor(1)
-    const stale = await discoverFor([spent])(spent)()
-    expect(stale?.poolBefore).toBe(2)
-    await expect(
-      decideDragon(area, { kind: 'OPTION', optionId: area.offer!.resistance.useOptionId }, stale!)
-    ).rejects.toThrow('Legendary Resistance evidence is stale')
+    const emptied = dragonActor(3)
+    const decided = await decideDragon(
+      area,
+      { kind: 'OPTION', optionId: area.offer!.pin.options[0]!.useOptionId },
+      (await discoverFor([emptied], true)(emptied)())!
+    )
+    expect(decided.decision).toMatchObject({
+      selection: 'UNAVAILABLE',
+      chosen: { label: legendaryResistanceFeature.label }
+    })
+    const settled = await settleEncounterAreaAction({
+      ...area.source,
+      tests: area.tests,
+      random: scriptedRandom(EIGHT_D6).random,
+      failedSaveChoice: encounterAreaFailedSaveChoiceAudits(new Map([[DRAGON_ID, decided]]))
+    })
+    expect(applied(settled, DRAGON_ID)).toEqual([27])
   })
 
   it('refuses an option the offer never issued', async () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
     await expect(decideDragon(area, { kind: 'OPTION', optionId: 'f'.repeat(64) })).rejects.toThrow(
-      'Legendary Resistance selection was not issued'
+      'Failed-save choice selection was not issued'
     )
   })
 })
@@ -1218,17 +1219,16 @@ describe('Legendary Resistance on an area save', () => {
 describe('the Legendary Resistance decision a single-target action shares with an area', () => {
   async function decideShared(
     area: Awaited<ReturnType<typeof caughtDragonAndFoe>>,
-    overrides: Partial<Parameters<typeof decideEncounterLegendaryResistance>[0]> = {}
+    overrides: Partial<Parameters<typeof decideEncounterFailedSaveChoice>[0]> = {}
   ) {
-    return decideEncounterLegendaryResistance({
+    return decideEncounterFailedSaveChoice({
       runtime,
       occurrenceId: OCCURRENCE_ID,
       boundary: testedOf(area.tests, DRAGON_ID).boundary,
       offer: area.offer!,
-      candidate: testedOf(area.tests, DRAGON_ID).legendaryResistance!,
+      candidate: testedOf(area.tests, DRAGON_ID).failedSaveChoice!,
       targetStateChecksum: area.offer!.targetStateChecksum,
-      selection: { kind: 'OPTION', optionId: area.offer!.resistance.useOptionId },
-      currentFeatureResource: area.currentFeatureResource,
+      selection: { kind: 'OPTION', optionId: area.offer!.pin.options[0]!.useOptionId },
       ...overrides
     })
   }
@@ -1236,38 +1236,31 @@ describe('the Legendary Resistance decision a single-target action shares with a
   it('audits a use against the failed save, spending nothing itself', async () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
     const decided = await decideShared(area)
-    expect(decided.audit.selection).toBe('USE')
-    expect(decided.chargeProposal).toMatchObject({ ownerActorId: DRAGON_ID, cost: 1 })
+    expect(decided).toMatchObject({ selection: 'USE', chosen: { cost: 1 } })
   })
 
-  it('refuses a creature whose pool changed since the offer', async () => {
+  it('uses what is left when some of the pool went since the offer', async () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
     const spent = dragonActor(1)
     const candidate = (await discoverFor([spent])(spent)())!
-    await expect(decideShared(area, { candidate })).rejects.toThrow(
-      'Legendary Resistance evidence is stale.'
-    )
-    const resource = { ...area.currentFeatureResource, used: 1, remaining: 2 }
-    await expect(decideShared(area, { currentFeatureResource: resource })).rejects.toThrow(
-      'Legendary Resistance charge is stale.'
-    )
+    expect(await decideShared(area, { candidate })).toMatchObject({ selection: 'USE' })
   })
 
   it('refuses a creature whose state changed since the offer', async () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
     await expect(decideShared(area, { targetStateChecksum: 'b'.repeat(64) })).rejects.toThrow(
-      'Legendary Resistance evidence is stale.'
+      'The failed-save choice evidence is stale.'
     )
   })
 
   it('refuses a candidate whose pin differs from the offer', async () => {
     const area = await caughtDragonAndFoe({ [DRAGON_ID]: 10, [FOE_ID]: 10 })
     const candidate = {
-      ...testedOf(area.tests, DRAGON_ID).legendaryResistance!,
-      ownerFeatureId: FEATURE_ID
+      ...testedOf(area.tests, DRAGON_ID).failedSaveChoice!,
+      targetActorId: FOE_ID
     }
     await expect(decideShared(area, { candidate })).rejects.toThrow(
-      'Legendary Resistance evidence is stale.'
+      'The failed-save choice evidence is stale.'
     )
   })
 })

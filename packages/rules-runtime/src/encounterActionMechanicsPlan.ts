@@ -66,6 +66,8 @@ export type NativeEncounterActionMechanicsInput = {
   degradeTargetItem?: EncounterMechanicsBatchInput['degradeItem']
   /** The weapon the source hit with that the target's passive corrodes (Black Pudding Corrosive Form). */
   degradeSourceItem?: EncounterMechanicsBatchInput['degradeItem']
+  /** The Sheet pool the target's choice to turn its failed save into a success spends. */
+  targetFailedSaveSpend?: EncounterMechanicsBatchInput['characterFailedSaveSpend']
   /** The form the target takes with this outcome (D130), when the action created the effect holding it. */
   enterForm?: EncounterMechanicsBatchInput['enterForm']
   eventPhases?: {
@@ -253,6 +255,9 @@ function prepareNativeActionMechanicsBatches(
       ? { releaseHeldItemInstanceId: input.releaseTargetItemInstanceId }
       : {}),
     ...(input.degradeTargetItem ? { degradeItem: input.degradeTargetItem } : {}),
+    ...(input.targetFailedSaveSpend
+      ? { characterFailedSaveSpend: input.targetFailedSaveSpend }
+      : {}),
     ...(onTargetBatch
       ? source.kind === 'CHARACTER_ACTION'
         ? sourceMutation
@@ -272,6 +277,7 @@ type SettledMechanicsPlan = Pick<
   | 'itemReleaseTransition'
   | 'itemDrawTransition'
   | 'itemDegradationTransition'
+  | 'failedSavePoolConsumption'
 >
 
 /** The receipts of the source's one spend, read from what the action prepared. */
@@ -446,6 +452,7 @@ export function finishNativeActionMechanicsSettlement(
     sourceItemDegradation: sourceResourceMechanics?.itemDegradationTransition ?? null,
     targetItemUseStateTransition: mechanics.itemReleaseTransition,
     targetItemDegradation: mechanics.itemDegradationTransition,
+    targetPoolConsumption: mechanics.failedSavePoolConsumption,
     sourceApplications: settledSourceApplications,
     ...(spendsSource
       ? nativeSourceSpendReceipts(prepared)

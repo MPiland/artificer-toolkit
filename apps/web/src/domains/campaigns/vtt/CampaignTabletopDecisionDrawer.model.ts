@@ -126,7 +126,7 @@ export function movementPassageOptionLabel(option: MovementPassageOption): strin
 export function decisionTitle(kind: PendingEncounterRuleOccurrenceSummaryDto['kind']): string {
   if (kind === 'D20_EVIDENCE') return 'Roll required'
   if (kind === 'MOVEMENT_PASSAGE_CHOICE') return 'Passage choice'
-  if (kind === 'LEGENDARY_RESISTANCE_CHOICE') return 'Legendary Resistance'
+  if (kind === 'FAILED_SAVE_CHOICE') return 'Legendary Resistance'
   if (kind === 'REACTION_CHOICE') return 'Reaction available'
   if (kind === 'REACTION_OFFER') return 'Reaction available'
   if (kind === 'ON_HIT_CHOICE') return 'Add an on-hit effect'

@@ -12,8 +12,8 @@ import type { EncounterWriteContext } from './store.js'
 /**
  * Settles one target's outcome of an action, a single-target action's or one creature an area caught:
  * the one mechanics batch the room planned on the target, with every spend that rides it, checked
- * against the room's receipt, and then what the target spent of its own against the outcome (a
- * Legendary Resistance charge). `label` names the committing action in the charge error. Returns the
+ * against the room's receipt, and then the charge a Creature target spent of its own to turn its
+ * failed save into a success. `label` names the committing action in the charge error. Returns the
  * batch result and the target as settled.
  *
  * The caller checks what only it plans on the batch: the receipts of `extra` and `sourceMutation`.
@@ -46,6 +46,8 @@ export async function settleActionTargetOutcome(
   }
 ) {
   const { state, target, batch } = input
+  // A Character's use rides its batch, in the same Sheet version as the outcome.
+  const pool = batch.kind === 'CHARACTER_MECHANICS_BATCH' ? batch.targetPoolConsumption : null
   const mechanics = await input.applyMechanics({
     encounterId: state.id,
     expectedEncounterVersion: state.version,
@@ -63,18 +65,29 @@ export async function settleActionTargetOutcome(
     grantedMaximumHitPoints: batch.targetTransition.grantedMaximumHitPoints,
     effectiveScalarValues: batch.targetTransition.before.scalarValues,
     forceVersionAdvance: input.forceVersionAdvance,
-    ...input.sourceMutation
+    ...input.sourceMutation,
+    ...(pool
+      ? {
+          characterFailedSaveSpend: {
+            owner: pool.owner,
+            chargeId: pool.chargeId,
+            cost: pool.cost,
+            maximum: pool.beforeUsed + pool.beforeRemaining
+          }
+        }
+      : {})
   })
   if (
     checksumCanonicalJson(mechanics.receiptApplications) !==
       checksumCanonicalJson(batch.applications) ||
     checksumCanonicalJson(mechanics.targetTransition) !==
       checksumCanonicalJson(batch.targetTransition) ||
+    checksumCanonicalJson(mechanics.failedSavePoolConsumption) !== checksumCanonicalJson(pool) ||
     (batch.kind === 'CHARACTER_MECHANICS_BATCH' &&
       batch.targetCharacterStreamVersion !== mechanics.characterStreamVersion)
   )
     throw new Error('Live Session mechanics receipt mismatch.')
-  // A Legendary Resistance the target used spends one of its own charges with the outcome.
+  // A Creature's use is a charge of its own Feature, spent after its outcome.
   const charge =
     batch.kind === 'ENCOUNTER_ACTOR_MECHANICS_BATCH' ? batch.targetFeatureResourceConsumption : null
   if (charge && charge.ownerActorId !== target.id)

@@ -69,10 +69,10 @@ import {
 } from './encounterDamageRollWindow.js'
 import type { EncounterD20RollMode, EncounterEvidenceAnswer } from './encounterEvidenceAnswer.js'
 import {
-  encounterLegendaryResistancePin,
-  openEncounterLegendaryResistanceChoice
-} from './encounterLegendaryResistanceChoice.js'
-import type { EncounterLegendaryResistanceCandidate } from './encounterLegendaryResistanceDiscovery.js'
+  encounterFailedSaveChoicePin,
+  openEncounterFailedSaveChoice
+} from './encounterFailedSaveChoice.js'
+import type { EncounterFailedSaveChoiceCandidate } from './encounterFailedSaveDiscovery.js'
 import { holdForOnHitChoice, type EncounterOnHitCandidate } from './encounterOnHitChoice.js'
 import {
   encounterReactionPin,
@@ -101,11 +101,11 @@ export async function advanceNativeActionGraphs(input: {
   testBinding?: Omit<Parameters<CharacterRuleActionSystemAdapter['bindFacts']>[0], 'published'>
   afterTest(execution: ServerCompletedRuleExecutionDto): Promise<void>
   /**
-   * The Legendary Resistance the resisting target may use against a failed TEST save. A found
+   * What the target may turn a failed TEST save into a success with. A found
    * candidate holds the action before its OUTCOME for the target's choice.
    */
-  legendaryResistance?: {
-    discover(): Promise<EncounterLegendaryResistanceCandidate | null>
+  failedSaveChoice?: {
+    discover(): Promise<EncounterFailedSaveChoiceCandidate | null>
     targetStateChecksum: string
   }
   /**
@@ -193,7 +193,7 @@ export async function advanceNativeActionGraphs(input: {
 }): Promise<PendingNativeActionGraphs | CompleteNativeActionGraphs> {
   if (input.plan.kind === 'TEST_OUTCOME') {
     const {
-      legendaryResistance,
+      failedSaveChoice,
       reaction,
       heldHit,
       heldOnHit,
@@ -220,7 +220,7 @@ export async function advanceNativeActionGraphs(input: {
           execution: outcome.testExecution,
           d20: outcome.testRollEvidence
         }),
-        legendaryResistance: outcome.legendaryResistance,
+        failedSaveChoice: outcome.failedSaveChoice,
         onHit: outcome.onHit,
         saveWindow,
         damageRerolls,
@@ -326,11 +326,11 @@ export async function advanceNativeActionGraphs(input: {
       originalExecutionChecksum: checksumRuleDocument(test.execution)
     })
     const candidate =
-      legendaryResistance && test.d20.resultPath === 'ON_SAVE_FAIL'
-        ? await legendaryResistance.discover()
+      failedSaveChoice && test.d20.resultPath === 'ON_SAVE_FAIL'
+        ? await failedSaveChoice.discover()
         : null
-    if (legendaryResistance && candidate) {
-      const choice = await openEncounterLegendaryResistanceChoice({
+    if (failedSaveChoice && candidate) {
+      const choice = await openEncounterFailedSaveChoice({
         runtime: input.runtime,
         occurrenceId: input.occurrenceId,
         candidate
@@ -342,11 +342,11 @@ export async function advanceNativeActionGraphs(input: {
         twoPhase: test.twoPhase,
         roller: 'TARGET',
         pause: {
-          kind: 'LEGENDARY_RESISTANCE',
+          kind: 'FAILED_SAVE_CHOICE',
           payload: {
             ...sealedRoll(),
-            targetStateChecksum: legendaryResistance.targetStateChecksum,
-            resistance: encounterLegendaryResistancePin(candidate)
+            targetStateChecksum: failedSaveChoice.targetStateChecksum,
+            pin: encounterFailedSaveChoicePin(candidate)
           }
         }
       }

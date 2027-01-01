@@ -189,6 +189,7 @@ function target(conditions: readonly string[], initialConditionRows: unknown[] |
     conditionImmunityIds: [],
     sourceConditionImmunities: [],
     sourceSaves: [],
+    failedSaveSuccesses: [],
     spellSchoolImmunityIds: [],
     characterCurrentness: null,
     attackAgainstContributors: [],

@@ -1,4 +1,3 @@
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import { z, lazySchema } from '../zod.js'
 import {
   type ActiveRuleEffectRecord,
@@ -20,15 +19,15 @@ import {
   damageSaveApplicationDtoSchema
 } from './ruleExecutionConcentration.js'
 
-import { MAX_ENCOUNTER_ACTORS, authoredIdentifierSchema } from './authoredLimits.js'
+import { MAX_ENCOUNTER_ACTORS } from './authoredLimits.js'
 import {
   canonicalConcentrationContributorsDtoSchema,
   frozenCheckD20DtoSchema,
-  serverRuleExecutionD20EvidenceDtoSchema,
   serverRuleExecutionD20ModeAdjustmentDtoSchema,
   serverRuleExecutionD20PolicyDtoSchema,
   serverRuleExecutionNestedD20EvidenceDtoSchema
 } from './ruleExecutionEvidence.js'
+import { failedSaveChoiceAuditDtoSchema } from './ruleExecutionFailedSaveChoice.js'
 import { encounterOnHitAuditDtoSchema } from './ruleExecutionOnHitChoice.js'
 import { pendingD20FaceSchema } from './ruleExecutionSpatial.js'
 import { serverCompletedRuleExecutionDtoSchema } from './ruleExecutionProtocol.js'
@@ -36,8 +35,6 @@ import {
   ruleExecutionChecksumSchema as checksumSchema,
   ruleExecutionIdentifierSchema as identifierSchema,
   ruleExecutionIntegerSchema as integerSchema,
-  ruleExecutionNonNegativeIntegerSchema as nonNegativeIntegerSchema,
-  ruleExecutionPortNameSchema as portNameSchema,
   ruleExecutionPositiveIntegerSchema as positiveIntegerSchema,
   ruleExecutionUuidSchema as uuidSchema
 } from './ruleExecutionPrimitives.js'
@@ -48,97 +45,6 @@ import {
   systemCoreCodeSchema,
   type RollModeKeep
 } from './systemCoreCode.js'
-
-/** The exact Legendary Resistance source a failed save is offered, pinned when it is offered. */
-export const encounterLegendaryResistancePinDtoSchema = lazySchema(() =>
-  z.strictObject({
-    targetActorId: uuidSchema,
-    ownerFeatureId: authoredIdentifierSchema,
-    chargeId: authoredIdentifierSchema,
-    featureCost: positiveIntegerSchema,
-    poolBefore: nonNegativeIntegerSchema,
-    poolRemaining: nonNegativeIntegerSchema,
-    definitionId: uuidSchema,
-    definitionVersion: positiveIntegerSchema,
-    definitionChecksum: checksumSchema,
-    choiceGraphDefinitionId: uuidSchema,
-    choiceGraphDefinitionVersion: positiveIntegerSchema,
-    choiceGraphDefinitionChecksum: checksumSchema,
-    useOutput: portNameSchema,
-    useOptionId: checksumSchema,
-    selectionChecksum: checksumSchema
-  })
-)
-
-export type EncounterLegendaryResistancePinDto = z.infer<
-  typeof encounterLegendaryResistancePinDtoSchema
->
-
-/** The pin's selection checksum and use option identity are derived, never free-standing. */
-export function validateEncounterLegendaryResistancePin(
-  pin: EncounterLegendaryResistancePinDto,
-  context: z.core.$RefinementCtx,
-  path: readonly (string | number)[]
-) {
-  if (
-    checksumRuleDocument({
-      targetActorId: pin.targetActorId,
-      ownerFeatureId: pin.ownerFeatureId,
-      chargeId: pin.chargeId,
-      featureCost: pin.featureCost,
-      definitionId: pin.definitionId,
-      definitionVersion: pin.definitionVersion,
-      definitionChecksum: pin.definitionChecksum,
-      choiceGraphDefinitionId: pin.choiceGraphDefinitionId,
-      choiceGraphDefinitionVersion: pin.choiceGraphDefinitionVersion,
-      choiceGraphDefinitionChecksum: pin.choiceGraphDefinitionChecksum
-    }) !== pin.selectionChecksum
-  )
-    context.addIssue({
-      code: 'custom',
-      path: [...path, 'selectionChecksum'],
-      message: 'Legendary Resistance selection checksum is invalid.'
-    })
-  if (
-    checksumRuleDocument({ kind: 'USE', selectionChecksum: pin.selectionChecksum }) !==
-    pin.useOptionId
-  )
-    context.addIssue({
-      code: 'custom',
-      path: [...path, 'useOptionId'],
-      message: 'Legendary Resistance use option identity is invalid.'
-    })
-}
-
-/**
- * A failed save held for its creature's Legendary Resistance choice: the failed TEST execution and its
- * d20, the exact TEST policy a later sealed OUTCOME continues from, and the pin of the resistance offered.
- */
-export const encounterLegendaryResistanceOfferDtoSchema = lazySchema(() =>
-  z.strictObject({
-    originalExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
-    originalD20: z.lazy(() => serverRuleExecutionD20EvidenceDtoSchema),
-    d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema),
-    originalExecutionChecksum: checksumSchema,
-    targetStateChecksum: checksumSchema,
-    resistance: encounterLegendaryResistancePinDtoSchema
-  })
-)
-export type EncounterLegendaryResistanceOfferDto = z.infer<
-  typeof encounterLegendaryResistanceOfferDtoSchema
->
-
-/** Server-only interstitial control evidence retained when a failed TEST uses Legendary Resistance. */
-const directActionLegendaryResistanceOutcomeAuditDtoSchema = lazySchema(() =>
-  z.strictObject({
-    choiceExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
-    selection: z.enum(['DECLINE', 'USE']),
-    originalExecutionChecksum: checksumSchema,
-    targetStateChecksum: checksumSchema,
-    resistance: encounterLegendaryResistancePinDtoSchema,
-    d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema)
-  })
-)
 
 /** Server-sealed direct-action phase identity. Legacy pending actions retain null. */
 export const directActionTwoPhaseDtoSchema = lazySchema(() =>
@@ -171,11 +77,8 @@ export const directActionTwoPhaseDtoSchema = lazySchema(() =>
           z.nullable(z.lazy(() => serverRuleExecutionNestedD20EvidenceDtoSchema)),
           null
         ),
-        /** Null unless an interstitial Legendary Resistance choice preceded this OUTCOME. */
-        legendaryResistance: z._default(
-          z.nullable(directActionLegendaryResistanceOutcomeAuditDtoSchema),
-          null
-        ),
+        /** Null unless a choice to turn the failed TEST save into a success preceded this OUTCOME. */
+        failedSaveChoice: z._default(z.nullable(failedSaveChoiceAuditDtoSchema), null),
         /** Null unless the attacker decided an optional on-hit rider before this OUTCOME. */
         onHit: z._default(z.nullable(encounterOnHitAuditDtoSchema), null),
         /** Server-sealed d20 evidence from the completed TEST phase. */

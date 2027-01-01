@@ -279,13 +279,14 @@ export const storedRuleExecutionResultDtoSchema = lazySchema(() =>
         }
         if (
           value.status === 'COMPLETE' &&
-          value.applicationOutputs.kind === 'ENCOUNTER_ACTOR_MECHANICS_BATCH' &&
-          value.applicationOutputs.legendaryResistance
+          (value.applicationOutputs.kind === 'ENCOUNTER_ACTOR_MECHANICS_BATCH' ||
+            value.applicationOutputs.kind === 'CHARACTER_MECHANICS_BATCH') &&
+          value.applicationOutputs.failedSaveChoice
         ) {
-          const legendaryResistance = value.applicationOutputs.legendaryResistance
-          const original = legendaryResistance.originalExecution
-          const choice = legendaryResistance.execution
-          const d20 = legendaryResistance.originalD20
+          const failedSaveChoice = value.applicationOutputs.failedSaveChoice
+          const original = failedSaveChoice.originalExecution
+          const choice = failedSaveChoice.execution
+          const d20 = failedSaveChoice.originalD20
           const d20RequestTraces = original.evidence.trace.filter(
             (trace) =>
               trace.operation.key === 'evidence.integer-range' &&
@@ -339,20 +340,19 @@ export const storedRuleExecutionResultDtoSchema = lazySchema(() =>
             !bindsOriginal ||
             value.applicationOutputs.d20 === null ||
             checksumRuleDocument(value.applicationOutputs.d20) !==
-              checksumRuleDocument(legendaryResistance.originalD20) ||
+              checksumRuleDocument(failedSaveChoice.originalD20) ||
             !hasExactOriginalD20Trace ||
             choice.evidence.source.definitionId !==
-              legendaryResistance.lifecycle.choiceGraphDefinitionId ||
+              failedSaveChoice.lifecycle.choiceGraphDefinitionId ||
             choice.evidence.source.checksum !==
-              legendaryResistance.lifecycle.choiceGraphDefinitionChecksum ||
-            choice.outputs[legendaryResistance.lifecycle.useOutput] !== legendaryResistance.use
+              failedSaveChoice.lifecycle.choiceGraphDefinitionChecksum ||
+            choice.outputs[failedSaveChoice.lifecycle.useOutput] !== failedSaveChoice.use
           )
             context.addIssue({
               code: 'custom',
-              path: ['applicationOutputs', 'legendaryResistance'],
-              message: 'Legendary Resistance terminal action binding is invalid.'
+              path: ['applicationOutputs', 'failedSaveChoice'],
+              message: 'Failed-save choice terminal action binding is invalid.'
             })
-          return
         }
         if (
           value.status !== 'COMPLETE' ||

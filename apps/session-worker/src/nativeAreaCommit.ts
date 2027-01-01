@@ -18,7 +18,7 @@ import type {
 import { type EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { damageRowHits } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import { encounterAreaLegendaryResistanceAudits } from '@artificer-toolkit/rules-runtime/encounterAreaLegendaryResistance'
+import { encounterAreaFailedSaveChoiceAudits } from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
 import {
   bindingAfterHitPoints,
   settleEncounterAreaAction
@@ -63,9 +63,12 @@ import {
 import {
   type AreaTargetRecord,
   type StruckSaves,
-  discoverNativeLegendaryResistance,
   replayAreaTargetSave
 } from './nativeAreaRevalidation.js'
+import {
+  currentNativeFailedSaveChoice,
+  discoverNativeFailedSaveChoice
+} from './nativeFailedSaveChoice.js'
 import type { planNativeLiveEncounterAreaCommit } from './nativeEncounterAreaRules.js'
 
 /**
@@ -186,11 +189,11 @@ async function settleForcedMovementCollisions(args: {
           currentBinding: bindings.get(actor.id),
           attackSight: target.prepared.attackSight,
           autoRoll: { SOURCE: false, TARGET: false },
-          discoverLegendaryResistance: discoverNativeLegendaryResistance(input, target.prepared)
+          discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, target.prepared)
         }
       ],
       tests: [args.struck.tests[index]!],
-      legendaryResistance: args.struck.audits,
+      failedSaveChoice: args.struck.audits,
       rollsPerTarget: true
     })
     bindings.set(
@@ -238,9 +241,9 @@ export async function completeAreaCommit(args: {
   settled: Awaited<ReturnType<typeof settleEncounterAreaAction>>
   /** Whether each entry of `kept` rolled its own dice (a projectile list) rather than sharing one set. */
   rollsPerTarget: boolean
-  /** The settled saves; only a Legendary Resistance audit reads one. */
+  /** The settled saves; only a failed-save audit reads one. */
   tests: readonly Pick<Awaited<ReturnType<typeof replayAreaTargetSave>>, 'actorId' | 'boundary'>[]
-  audits: ReturnType<typeof encounterAreaLegendaryResistanceAudits>
+  audits: ReturnType<typeof encounterAreaFailedSaveChoiceAudits>
   /** The creatures the area's movers struck, with the saves they sealed (none for a list of chosen creatures). */
   struck?: StruckSaves
   areaOccurrenceId: string
@@ -301,7 +304,7 @@ export async function completeAreaCommit(args: {
   )
   const caughtEntries = sealedEntries.filter((_, index) => !caught[index]!.lost)
   // A zone a failed save leaves around its target is left only when the creature it encloses failed
-  // that save and spent no Legendary Resistance against it.
+  // that save and did not turn it into a success.
   const placement =
     args.placement?.zone.attachment === 'PRIMARY_TARGET' &&
     !caughtKept.some(
@@ -439,7 +442,7 @@ export async function completeAreaCommit(args: {
     dispositions,
     consumedGrants,
     sourceReleases,
-    discoverResistance: (prepared) => discoverNativeLegendaryResistance(input, prepared)
+    currentFailedSave: (prepared) => currentNativeFailedSaveChoice(input, prepared)
   })
   const { maintainedState, zoneMaintenanceTransition } = openZoneOnlyMaintenance({
     input,

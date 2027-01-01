@@ -28,7 +28,7 @@ type CommittedGraphOutputs = {
  */
 export type CommittedExecutionOutputs = CommittedGraphOutputs & {
   phaseReceipts?: readonly { phase: string; execution: CommittedGraphOutputs }[]
-  applicationOutputs?: { kind: string; legendaryResistance?: { use: boolean } | null }
+  applicationOutputs?: { kind: string; failedSaveChoice?: { use: boolean } | null }
 }
 
 /**

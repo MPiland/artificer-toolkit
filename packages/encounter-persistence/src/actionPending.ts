@@ -5,6 +5,7 @@ import {
   type ResolveEncounterActionInputDto
 } from '@artificer-toolkit/schema/api/encounterRuleCommands'
 import { d20AddedDiceTotal } from '@artificer-toolkit/schema/shared/d20AddedDice'
+import type { EncounterFailedSaveChoicePinDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { ServerRuleExecutionPendingApplicationContextDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingApplication'
 import type { ServerKernelRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import { isDamageRollWindow } from '@artificer-toolkit/schema/shared/ruleExecutionDamageRollWindow'
@@ -143,7 +144,7 @@ type CastPendingContext<Gate extends PendingGate = PendingGate> = {
     /** The failed ward save whose attacker is offered another creature to turn the action on. */
     | { kind: 'ATTACK_RETARGET'; payload: { gate: Gate } }
     | {
-        kind: 'ROLL_WINDOW' | 'LEGENDARY_RESISTANCE' | 'ON_HIT' | 'FORCED_MOVEMENT'
+        kind: 'ROLL_WINDOW' | 'FAILED_SAVE_CHOICE' | 'ON_HIT' | 'FORCED_MOVEMENT'
         payload: unknown
       }
   reactionChildren?: readonly { commandId: string; resumeOutcome?: object | null }[]
@@ -346,10 +347,13 @@ export function heldActionContinues(input: {
 export const castCancelledByReactionChild = (previous: CastPendingContext) =>
   castReactionOf(previous) != null && awaitsReactionChild(previous)
 
-/** The use options a paused action offers its decider: a Legendary Resistance, every on-hit rider, or every reaction (innermost first). */
+/** The use options a paused action offers its decider: every source that may turn a failed save into a success, every on-hit rider, or every reaction (innermost first). */
 export function offeredDecisionOptionIds(context: {
   pause?:
-    | { kind: 'LEGENDARY_RESISTANCE'; payload: { resistance: { useOptionId: string } } }
+    | {
+        kind: 'FAILED_SAVE_CHOICE'
+        payload: { pin: { options: readonly { useOptionId: string }[] } }
+      }
     | {
         kind: 'CAST_REACTION'
         payload: { reactions: readonly { useOptionId: string }[] }
@@ -363,8 +367,8 @@ export function offeredDecisionOptionIds(context: {
 }): string[] {
   const { pause } = context
   switch (pause?.kind) {
-    case 'LEGENDARY_RESISTANCE':
-      return [pause.payload.resistance.useOptionId]
+    case 'FAILED_SAVE_CHOICE':
+      return pause.payload.pin.options.map((option) => option.useOptionId)
     case 'ATTACK_RETARGET':
     case 'ON_HIT':
       return pause.payload.options.map((option) => option.useOptionId)
@@ -374,6 +378,12 @@ export function offeredDecisionOptionIds(context: {
       return []
   }
 }
+
+/** The sources a failed save is offered, as the prompt that asks for one names them. */
+export const failedSaveChoiceSummaryOptions = ({
+  options
+}: Pick<EncounterFailedSaveChoicePinDto, 'options'>) =>
+  options.map(({ useOptionId, label, remaining }) => ({ optionId: useOptionId, label, remaining }))
 
 /**
  * The pending summary one viewer reads. The campaign owner sees the d20's true mode and reasons;
@@ -388,14 +398,14 @@ export function projectNativeActionPending(
 ): PendingEncounterRuleOccurrenceSummaryDto {
   const { pause } = context
   switch (pause?.kind) {
-    case 'LEGENDARY_RESISTANCE':
+    case 'FAILED_SAVE_CHOICE':
       return {
-        kind: 'LEGENDARY_RESISTANCE_CHOICE',
+        kind: 'FAILED_SAVE_CHOICE',
         occurrenceId: occurrence.id,
         occurrenceVersion: occurrence.version,
         encounterVersion: occurrence.expectedEncounterVersion,
         targetActorId: context.rollerActorId,
-        options: [{ optionId: pause.payload.resistance.useOptionId }],
+        options: failedSaveChoiceSummaryOptions(pause.payload.pin),
         allowedResponses: ['DECLINE', 'OPTION']
       }
     case 'CAST_REACTION':

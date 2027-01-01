@@ -1,6 +1,5 @@
 import { advanceNativeActionGraphs } from '@artificer-toolkit/rules-runtime/encounterActionAdvance'
-import { replayNativeActionLegendaryResistance } from '@artificer-toolkit/rules-runtime/encounterActionLegendaryResistance'
-import { findEncounterFeatureResource } from '@artificer-toolkit/rules-runtime/encounterActorRuleOutput'
+import { replayNativeActionFailedSaveChoice } from '@artificer-toolkit/rules-runtime/encounterActionFailedSaveChoice'
 import {
   chosenEncounterReaction,
   settleEncounterCastReactionUse
@@ -10,7 +9,10 @@ import type { EncounterCastReactionOfferDto } from '@artificer-toolkit/schema/sh
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import type { EncounterRunState } from '@artificer-toolkit/schema/projections/encounterRunState'
 
-import { discoverNativeLegendaryResistance } from './nativeAreaRevalidation.js'
+import {
+  currentNativeFailedSaveChoice,
+  discoverNativeFailedSaveChoice
+} from './nativeFailedSaveChoice.js'
 import { discoverNativeAttackReaction } from './nativeEncounterAttackReaction.js'
 import { readNativeLiveSpellPins } from './nativeEncounterTargets.js'
 import { settleNativePauseAnswer } from './nativePauseHandlers.js'
@@ -21,7 +23,7 @@ type DiscoverReactionInput = Parameters<typeof discoverNativeAttackReaction>[0]
 
 /**
  * Advances an action against one target through what happens between its TEST and its OUTCOME: the
- * target's Legendary Resistance against a failed save, its reaction to a hit (chosen from the held
+ * target's choice to turn its failed save into a success, its reaction to a hit (chosen from the held
  * offer and run as its own child action, D219), and the attacker's on-hit rider. A response that
  * answers one of those is settled against the target as it stands now; a decision an earlier answer kept is replayed and proved against it. Nothing is spent here: the
  * returned records carry each cost for the action's commit.
@@ -31,12 +33,12 @@ export async function advanceNativeActionTarget(input: {
   system: SystemAuthoredDto
   capture: DiscoverReactionInput['capture']
   /** The action as it was prepared against this target. */
-  attack: DiscoverReactionInput['attack'] & Parameters<typeof discoverNativeLegendaryResistance>[1]
+  attack: DiscoverReactionInput['attack'] & Parameters<typeof discoverNativeFailedSaveChoice>[1]
   /** The prepared action's graphs, bound to the target. */
   actionSource: NativePauseSettleContext['actionSource'] &
     Omit<
       GraphsInput,
-      'attackSight' | 'onHitCandidates' | 'resume' | 'legendaryResistance' | 'reaction' | 'heldRoll'
+      'attackSight' | 'onHitCandidates' | 'resume' | 'failedSaveChoice' | 'reaction' | 'heldRoll'
     >
   targetStateChecksum: string
   /** Prepares a reaction the target holds, as the target's own action. */
@@ -51,21 +53,12 @@ export async function advanceNativeActionTarget(input: {
   resume: GraphsInput['resume'] | null
 }) {
   const { state, capture, attack, actionSource, targetStateChecksum, onHitNow, resume } = input
-  const discoverResistance = discoverNativeLegendaryResistance({ state, capture }, attack)
-  /** The creature's Legendary Resistance and pool as they are now; a decision or its record needs both. */
-  const currentResistance = async () => {
-    const candidate = await discoverResistance()
-    const currentFeatureResource =
-      candidate &&
-      findEncounterFeatureResource(
-        attack.actorRules,
-        candidate.targetActorId,
-        candidate.ownerFeatureId
-      )
-    if (!candidate || !currentFeatureResource)
-      throw new Error('Legendary Resistance evidence is stale.')
-    return { candidate, currentFeatureResource, targetStateChecksum }
-  }
+  const captured = { state, capture }
+  /** What the target may use as it is now; a decision or its record needs it. */
+  const currentFailedSave = async () => ({
+    candidate: await currentNativeFailedSaveChoice(captured, attack),
+    targetStateChecksum
+  })
   const discoverReaction = discoverNativeAttackReaction({
     state,
     system: input.system,
@@ -76,7 +69,7 @@ export async function advanceNativeActionTarget(input: {
   })
   const settled = await settleNativePauseAnswer(input.pauseAnswer, {
     actionSource,
-    currentResistance,
+    currentFailedSave,
     onHitNow
   })
   const retained =
@@ -180,7 +173,10 @@ export async function advanceNativeActionTarget(input: {
             }
           }
         : {}),
-      legendaryResistance: { discover: discoverResistance, targetStateChecksum },
+      failedSaveChoice: {
+        discover: discoverNativeFailedSaveChoice(captured, attack),
+        targetStateChecksum
+      },
       reaction: {
         discover: async (critical) => {
           const found = await discoverReaction({ critical })
@@ -194,18 +190,18 @@ export async function advanceNativeActionTarget(input: {
         targetStateChecksum
       }
     }))
-  const resistance =
-    settled?.resistance ??
-    (execution.kind !== 'PENDING' && retained?.phase === 'OUTCOME' && retained.legendaryResistance
-      ? await replayNativeActionLegendaryResistance({
+  const failedSave =
+    settled?.failedSave ??
+    (execution.kind !== 'PENDING' && retained?.phase === 'OUTCOME' && retained.failedSaveChoice
+      ? await replayNativeActionFailedSaveChoice({
           ...actionSource,
           outcome: retained,
-          ...(await currentResistance())
+          ...(await currentFailedSave())
         })
       : null)
   return {
     execution,
-    resistance,
+    failedSave,
     /**
      * The reaction chosen from the held offer, which runs as its holder's own action (D219): one to
      * the rolled d20 at the attacker, one to the hit at its holder, the attack's target.

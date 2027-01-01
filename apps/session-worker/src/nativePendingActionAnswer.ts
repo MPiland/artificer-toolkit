@@ -16,7 +16,7 @@ type AreaAnswer<Kind extends ResolveRuleOccurrenceInputDto['resolution']['kind']
 
 /**
  * Reads what a response answers on the pending ordinary action it names: an area creature's
- * Legendary Resistance decision, an area's push pick, or the answer to the pause the action holds.
+ * failed-save decision, an area's push pick, or the answer to the pause the action holds.
  * The response must match the stored root command and the evidence the action waits on.
  */
 export function readNativePendingActionAnswer(input: {
@@ -29,12 +29,12 @@ export function readNativePendingActionAnswer(input: {
   const { response, snapshot, areaSnapshot } = input
   if (!snapshot || snapshot.applicationContext.kind !== 'ENCOUNTER_ACTION')
     throw new Error('The pending action snapshot is unavailable.')
-  let areaDecision: AreaAnswer<'AREA_LEGENDARY_RESISTANCE'> | null = null
+  let areaDecision: AreaAnswer<'AREA_FAILED_SAVE_CHOICE'> | null = null
   let areaLanding: AreaAnswer<'FORCED_MOVEMENT'> | null = null
   let pauseAnswer: NativePauseAnswer | null = null
   // An app roll settles with the faces Convex recorded for it, never client-supplied values.
   const resolution = withEncounterAppRoll(response.resolution, input.appRoll)
-  if (resolution.kind === 'AREA_LEGENDARY_RESISTANCE') areaDecision = resolution
+  if (resolution.kind === 'AREA_FAILED_SAVE_CHOICE') areaDecision = resolution
   // An area's push pick is the area's own, never its pushed creature's save (D157).
   else if (areaSnapshot && resolution.kind === 'FORCED_MOVEMENT') areaLanding = resolution
   else {

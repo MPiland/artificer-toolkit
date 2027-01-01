@@ -57,14 +57,14 @@ const areaPending = validated(pendingEncounterRuleOccurrenceSummaryDtoSchema)({
       derivedRollModeReasons: []
     }
   })),
-  legendaryResistance: [],
+  failedSaveChoice: [],
   windows: [],
   allowedResponses: [
     'ENTER_DICE',
     'SYSTEM_ROLL',
     'ROLL_WINDOW_DECLINE',
     'ROLL_WINDOW_USE',
-    'AREA_LEGENDARY_RESISTANCE'
+    'AREA_FAILED_SAVE_CHOICE'
   ]
 })
 

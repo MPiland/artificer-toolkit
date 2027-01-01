@@ -37,7 +37,7 @@ import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projectio
 import type { EncounterRunCharacterActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import type { PreparedLiveCharacterSheet } from './nativeCharacterRules.js'
-import { projectRoomCharacterSheet } from './roomCharacterSheetProjection.js'
+import { characterPoolLabels } from './nativeCharacterPools.js'
 import {
   readNativeLiveAttackPerception,
   readNativeLivePointSight
@@ -100,17 +100,9 @@ export function createNativeLiveTurnStages(
   const readCharacterPools = async (actor: { id: string }) => {
     const facts = (await loadTarget(actor.id))?.characterFacts
     if (!facts) return null
-    // The Sheet is projected only when a pool needs its name.
-    let names: ReadonlyMap<string, string> | undefined
     return {
       resources: facts.ruleEvaluation.output.resources,
-      label: (poolId: string) =>
-        (names ??= new Map(
-          projectRoomCharacterSheet(
-            facts,
-            activeEffectsByActorId.get(actor.id) ?? []
-          ).resources.items.map((item) => [item.id, item.label])
-        )).get(poolId)
+      label: characterPoolLabels(facts, activeEffectsByActorId.get(actor.id) ?? [])
     }
   }
   const stages: Parameters<typeof prepareEncounterTurn<CharacterFacts>>[1] = {

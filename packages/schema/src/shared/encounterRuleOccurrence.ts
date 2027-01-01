@@ -4,7 +4,11 @@ import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules/contracts'
 
 import { characterResourcePoolIdentitySchema } from './characterResourceIdentity.js'
 import { postgresUuidSchema } from './postgresUuid.js'
-import { MAX_ENCOUNTER_ACTORS, MAX_ENCOUNTER_REACTION_OPTIONS } from './authoredLimits.js'
+import {
+  MAX_ENCOUNTER_ACTORS,
+  MAX_ENCOUNTER_REACTION_OPTIONS,
+  MAX_FAILED_SAVE_CHOICE_OPTIONS
+} from './authoredLimits.js'
 import { ruleExecutionReceiptD20FaceSchema } from './ruleExecutionPrimitives.js'
 import type { DamageSaveSource } from './ruleExecutionConcentration.js'
 import { MAX_D20_ADDED_DICE, d20AddedDiceDtoSchema, rolledDieShape } from './d20AddedDice.js'
@@ -24,6 +28,19 @@ const uuidSchema = lazySchema(() =>
   )
 )
 const versionSchema = lazySchema(() => z.number().check(z.int()).check(z.nonnegative()))
+/** The sources that may turn a failed save into a success, each with the uses it had left when offered. */
+const failedSaveChoiceSummaryOptionsSchema = lazySchema(() =>
+  z
+    .array(
+      z.strictObject({
+        optionId: z.string().check(z.regex(/^[a-f0-9]{64}$/)),
+        label: z.string().check(z.minLength(1)),
+        remaining: z.number().check(z.int()).check(z.positive())
+      })
+    )
+    .check(z.minLength(1))
+    .check(z.maxLength(MAX_FAILED_SAVE_CHOICE_OPTIONS))
+)
 const initiativeDeclarationOptionSummarySchema = lazySchema(() =>
   z.strictObject({
     kind: z.enum([
@@ -333,16 +350,15 @@ export const pendingEncounterRuleOccurrenceSummaryDtoSchema = lazySchema(() =>
             )
             .check(z.maxLength(MAX_ENCOUNTER_ACTORS)),
           /**
-           * The Legendary Resistance choices this viewer may answer, after a creature's failed save:
-           * the GM's for every creature, otherwise the viewer's own creatures'. Nobody else, the caster
-           * included, is told a choice exists.
+           * The choices to turn a failed save into a success this viewer may answer: the GM's for every
+           * creature, otherwise the viewer's own creatures'. Nobody else, the caster included, is told a
+           * choice exists.
            */
-          legendaryResistance: z
+          failedSaveChoice: z
             .array(
               z.strictObject({
                 actorId: uuidSchema,
-                /** The option that uses the Legendary Resistance; declining needs no option. */
-                optionId: z.string().check(z.regex(/^[a-f0-9]{64}$/))
+                options: failedSaveChoiceSummaryOptionsSchema
               })
             )
             .check(z.maxLength(MAX_ENCOUNTER_ACTORS)),
@@ -351,7 +367,7 @@ export const pendingEncounterRuleOccurrenceSummaryDtoSchema = lazySchema(() =>
             z.literal('SYSTEM_ROLL'),
             z.literal('ROLL_WINDOW_DECLINE'),
             z.literal('ROLL_WINDOW_USE'),
-            z.literal('AREA_LEGENDARY_RESISTANCE')
+            z.literal('AREA_FAILED_SAVE_CHOICE')
           ])
         })
         .check(
@@ -359,7 +375,7 @@ export const pendingEncounterRuleOccurrenceSummaryDtoSchema = lazySchema(() =>
             if (
               summary.saves.length === 0 &&
               summary.windows.length === 0 &&
-              summary.legendaryResistance.length === 0 &&
+              summary.failedSaveChoice.length === 0 &&
               summary.caught.length === 0
             )
               context.addIssue({
@@ -384,14 +400,12 @@ export const pendingEncounterRuleOccurrenceSummaryDtoSchema = lazySchema(() =>
         allowedResponses: z.tuple([z.literal('ENTER_INTEGER'), z.literal('SYSTEM_ROLL')])
       }),
       z.strictObject({
-        kind: z.literal('LEGENDARY_RESISTANCE_CHOICE'),
+        kind: z.literal('FAILED_SAVE_CHOICE'),
         occurrenceId: uuidSchema,
         occurrenceVersion: versionSchema,
         encounterVersion: versionSchema,
         targetActorId: uuidSchema,
-        options: z.tuple([
-          z.strictObject({ optionId: z.string().check(z.regex(/^[a-f0-9]{64}$/)) })
-        ]),
+        options: failedSaveChoiceSummaryOptionsSchema,
         allowedResponses: z.tuple([z.literal('DECLINE'), z.literal('OPTION')])
       }),
       z.strictObject({

@@ -296,7 +296,7 @@ export type PendingNativeActionGraphs = {
   pause?: Extract<
     EncounterActionPauseDto,
     {
-      kind: 'ROLL_WINDOW' | 'LEGENDARY_RESISTANCE' | 'CAST_REACTION' | 'ON_HIT' | 'FORCED_MOVEMENT'
+      kind: 'ROLL_WINDOW' | 'FAILED_SAVE_CHOICE' | 'CAST_REACTION' | 'ON_HIT' | 'FORCED_MOVEMENT'
     }
   >
 }
@@ -676,8 +676,8 @@ export async function prepareNativeActionTest(
   return boundary
 }
 
-type NativeActionLegendaryResistanceAudit = NonNullable<
-  Extract<NativeTwoPhase, { phase: 'OUTCOME' }>['legendaryResistance']
+type NativeActionFailedSaveChoiceAudit = NonNullable<
+  Extract<NativeTwoPhase, { phase: 'OUTCOME' }>['failedSaveChoice']
 >
 
 export const isHitPath = (resultPath: string | null | undefined) =>
@@ -688,7 +688,7 @@ export async function continueNativeActionAfterTest(
   input: NativeActionBaseInput & {
     boundary: NativeActionTestBoundary
     effectivePath?: string
-    legendaryResistance?: NativeActionLegendaryResistanceAudit | null
+    failedSaveChoice?: NativeActionFailedSaveChoiceAudit | null
     /** The ways the attacker could pay for an optional on-hit rider; any found holds a hit for the attacker's choice. */
     onHitCandidates?: readonly EncounterOnHitCandidate[]
     /** The attacker's decision about those riders, once made. */
@@ -719,13 +719,13 @@ export async function continueNativeActionAfterTest(
     source: { ...input, binding: input.testBinding ?? input.binding },
     boundary: input.boundary
   })
-  const audit = input.legendaryResistance ?? null
+  const audit = input.failedSaveChoice ?? null
   if (
     audit &&
     (audit.originalExecutionChecksum !== checksumRuleDocument(input.boundary.execution) ||
       checksumRuleDocument(audit.d20) !== checksumRuleDocument(input.boundary.d20Policy))
   )
-    throw new Error('The Legendary Resistance outcome audit is stale.')
+    throw new Error('The failed-save choice outcome audit is stale.')
   if (input.effectivePath !== undefined && !audit)
     throw new Error('A native action effective path requires its sealed interstitial audit.')
   const effectivePath = audit
@@ -734,9 +734,7 @@ export async function continueNativeActionAfterTest(
       : 'ON_SAVE_FAIL'
     : undefined
   if (input.effectivePath !== undefined && input.effectivePath !== effectivePath)
-    throw new Error(
-      'The native action effective path does not match its Legendary Resistance decision.'
-    )
+    throw new Error('The native action effective path does not match its failed-save decision.')
   const outcome = resolveEncounterActionPhaseExecution({
     plan: current.plan,
     phase: 'TEST',
@@ -804,7 +802,7 @@ export async function continueNativeActionAfterTest(
     testExecutionChecksum: checksumRuleDocument(input.boundary.execution),
     nestedOutcomeD20: nestedPolicy,
     nestedOutcomeD20Evidence: null,
-    legendaryResistance: audit,
+    failedSaveChoice: audit,
     onHit,
     testRollEvidence: {
       requestId: input.boundary.d20.requestId,
@@ -909,8 +907,8 @@ export async function continueNativeActionAfterTest(
       pending.twoPhase.outcomeTemplateChecksum !== twoPhase.outcomeTemplateChecksum ||
       pending.twoPhase.boundFactsChecksum !== twoPhase.boundFactsChecksum ||
       pending.twoPhase.testExecutionChecksum !== twoPhase.testExecutionChecksum ||
-      checksumRuleDocument(pending.twoPhase.legendaryResistance) !==
-        checksumRuleDocument(twoPhase.legendaryResistance) ||
+      checksumRuleDocument(pending.twoPhase.failedSaveChoice) !==
+        checksumRuleDocument(twoPhase.failedSaveChoice) ||
       checksumRuleDocument(pending.twoPhase.onHit) !== checksumRuleDocument(twoPhase.onHit) ||
       checksumRuleDocument(pending.twoPhase.nestedOutcomeD20) !== checksumRuleDocument(nestedPolicy)
     )

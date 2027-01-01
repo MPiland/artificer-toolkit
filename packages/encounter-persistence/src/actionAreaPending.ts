@@ -30,7 +30,7 @@ import {
   holdEncounterAreaDamageRoll,
   holdEncounterAreaForcedMovement,
   landEncounterAreaForcedMovement,
-  markEncounterAreaLegendaryResistanceDecided,
+  markEncounterAreaFailedSaveChoiceDecided,
   holdEncounterAreaCollisionSaves,
   encounterAreaSaveAwaiting,
   markEncounterAreaSaveRolled,
@@ -118,7 +118,7 @@ function areaTargets(context: EncounterAreaActionPendingContextDto) {
       context: inner,
       testedJson: target.testedJson,
       rolledJson: target.rolledJson,
-      legendaryResistance: target.legendaryResistance,
+      failedSaveChoice: target.failedSaveChoice,
       collision: target.collision
     }
   })
@@ -861,7 +861,7 @@ function requireAreaActionRayHit(
 /**
  * Verifies the area snapshot a save answer stores: it is the stored area with exactly the answered
  * creature's save marked tested (or, for a roll a held die could still change, rolled), with the
- * Legendary Resistance it offered and not yet decided, and nothing else changed but the d20 window
+ * failed-save choice it offered and not yet decided, and nothing else changed but the d20 window
  * it may open on the next rolled save and the push pick it may open.
  */
 export function requireAreaActionAnswer(input: {
@@ -919,7 +919,7 @@ export function requireAreaActionAnswer(input: {
     !stored ||
     !next ||
     !answered ||
-    answered.legendaryResistance?.decision !== undefined ||
+    answered.failedSaveChoice?.decision !== undefined ||
     input.stored.snapshotKind !== 'AGGREGATE_CHOICE'
   )
     throw new Error('Live Session pending area answer mismatch.')
@@ -968,10 +968,10 @@ export function requireAreaActionAnswer(input: {
 }
 
 /**
- * Verifies the area snapshot a Legendary Resistance decision stores: it is the stored area with
+ * Verifies the area snapshot a failed-save decision stores: it is the stored area with
  * exactly that creature's offer decided, and nothing else changed but the push pick it may open.
  */
-export function requireAreaActionLegendaryResistance(input: {
+export function requireAreaActionFailedSaveChoice(input: {
   stored: ServerRuleExecutionPendingSnapshotDto
   next: ServerRuleExecutionPendingSnapshotDto
   actorId: string
@@ -981,17 +981,17 @@ export function requireAreaActionLegendaryResistance(input: {
     areaActionPendingContext(input.stored)?.targets.findIndex(
       (target) =>
         target.actorId === input.actorId &&
-        target.legendaryResistance &&
-        !target.legendaryResistance.decision
+        target.failedSaveChoice &&
+        !target.failedSaveChoice.decision
     ) ?? -1
-  ]?.legendaryResistance
+  ]?.failedSaveChoice
   if (
     decided?.decision === undefined ||
     input.stored.snapshotKind !== 'AGGREGATE_CHOICE' ||
     checksumCanonicalJson(input.next) !==
       checksumCanonicalJson(
         withOpenedHold(
-          markEncounterAreaLegendaryResistanceDecided(input.stored, input.actorId, decided),
+          markEncounterAreaFailedSaveChoiceDecided(input.stored, input.actorId, decided),
           input.next
         )
       )
@@ -1120,12 +1120,12 @@ export function projectNativeAreaActionPending(
             : []
         })
       : []
-  const legendaryResistance = pending.targets.flatMap((target) =>
-    target.legendaryResistance && !target.legendaryResistance.decision && answers(target.actorId)
+  const failedSaveChoice = pending.targets.flatMap((target) =>
+    target.failedSaveChoice && !target.failedSaveChoice.decision && answers(target.actorId)
       ? [
           {
             actorId: target.actorId,
-            optionId: target.legendaryResistance.resistance.useOptionId
+            options: failedSaveChoiceSummaryOptions(target.failedSaveChoice.pin)
           }
         ]
       : []
@@ -1164,7 +1164,7 @@ export function projectNativeAreaActionPending(
   })
   return saves.length === 0 &&
     windows.length === 0 &&
-    legendaryResistance.length === 0 &&
+    failedSaveChoice.length === 0 &&
     caught.length === 0
     ? null
     : {
@@ -1180,13 +1180,13 @@ export function projectNativeAreaActionPending(
         caught,
         saves,
         windows,
-        legendaryResistance,
+        failedSaveChoice,
         allowedResponses: [
           'ENTER_DICE',
           'SYSTEM_ROLL',
           'ROLL_WINDOW_DECLINE',
           'ROLL_WINDOW_USE',
-          'AREA_LEGENDARY_RESISTANCE'
+          'AREA_FAILED_SAVE_CHOICE'
         ]
       }
 }

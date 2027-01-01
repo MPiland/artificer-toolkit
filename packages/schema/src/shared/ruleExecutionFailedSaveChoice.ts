@@ -1,0 +1,293 @@
+import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
+import { z, lazySchema } from '../zod.js'
+import { characterResourceUsageOwnerSchema } from '../projections/characterSheetState.js'
+import { authoredIdentifierSchema, MAX_FAILED_SAVE_CHOICE_OPTIONS } from './authoredLimits.js'
+import { characterResourcePoolIdentitySchema } from './characterResourceIdentity.js'
+import {
+  serverRuleExecutionD20EvidenceDtoSchema,
+  serverRuleExecutionD20PolicyDtoSchema,
+  type ServerRuleExecutionD20EvidenceDto,
+  type ServerRuleExecutionD20PolicyDto
+} from './ruleExecutionEvidence.js'
+import { characterMechanicsResourceReceiptDtoSchema } from './ruleExecutionMechanics.js'
+import {
+  ruleExecutionChecksumSchema as checksumSchema,
+  ruleExecutionNonNegativeIntegerSchema as nonNegativeIntegerSchema,
+  ruleExecutionPortNameSchema as portNameSchema,
+  ruleExecutionPositiveIntegerSchema as positiveIntegerSchema,
+  ruleExecutionUuidSchema as uuidSchema
+} from './ruleExecutionPrimitives.js'
+import {
+  serverCompletedRuleExecutionDtoSchema,
+  type ServerCompletedRuleExecutionDto
+} from './ruleExecutionProtocol.js'
+
+/** Where a use that turns a failed save into a success is spent: a Creature's own Feature, or a Character's Sheet. */
+const failedSaveChoiceSourceDtoSchema = lazySchema(() =>
+  z.discriminatedUnion('kind', [
+    z.strictObject({
+      kind: z.literal('CREATURE_FEATURE'),
+      ownerFeatureId: authoredIdentifierSchema,
+      chargeId: authoredIdentifierSchema
+    }),
+    z.strictObject({
+      kind: z.literal('CHARACTER_POOL'),
+      poolId: characterResourcePoolIdentitySchema,
+      chargeId: authoredIdentifierSchema
+    })
+  ])
+)
+export type FailedSaveChoiceSourceDto = z.infer<typeof failedSaveChoiceSourceDtoSchema>
+
+const failedSaveChoiceOptionFields = () => ({
+  /** The name of what grants it, as its holder knows it. */
+  label: z.string().check(z.minLength(1)),
+  source: failedSaveChoiceSourceDtoSchema,
+  cost: positiveIntegerSchema
+})
+
+const failedSaveChoiceOptionDtoSchema = lazySchema(() =>
+  z.strictObject({
+    useOptionId: checksumSchema,
+    ...failedSaveChoiceOptionFields(),
+    /** The uses left when it was offered. */
+    remaining: positiveIntegerSchema
+  })
+)
+export type FailedSaveChoiceOptionDto = z.infer<typeof failedSaveChoiceOptionDtoSchema>
+
+/**
+ * What a failed save is offered, pinned when it is offered: every source with a use left, and, for a
+ * Character, its Sheet version and the offered pools' recorded usage then (null when a pool had no usage
+ * row), which tell a use spent since from any other change.
+ */
+export const encounterFailedSaveChoicePinDtoSchema = lazySchema(() =>
+  z.strictObject({
+    targetActorId: uuidSchema,
+    options: z
+      .array(failedSaveChoiceOptionDtoSchema)
+      .check(z.minLength(1))
+      .check(z.maxLength(MAX_FAILED_SAVE_CHOICE_OPTIONS)),
+    character: z.nullable(
+      z.strictObject({
+        streamVersion: nonNegativeIntegerSchema,
+        pools: z
+          .array(
+            z.strictObject({
+              poolId: characterResourcePoolIdentitySchema,
+              used: z.nullable(nonNegativeIntegerSchema)
+            })
+          )
+          .check(z.minLength(1))
+          .check(z.maxLength(MAX_FAILED_SAVE_CHOICE_OPTIONS))
+      })
+    ),
+    definitionId: uuidSchema,
+    definitionVersion: positiveIntegerSchema,
+    definitionChecksum: checksumSchema,
+    choiceGraphDefinitionId: uuidSchema,
+    choiceGraphDefinitionVersion: positiveIntegerSchema,
+    choiceGraphDefinitionChecksum: checksumSchema,
+    useOutput: portNameSchema,
+    selectionChecksum: checksumSchema
+  })
+)
+export type EncounterFailedSaveChoicePinDto = z.infer<typeof encounterFailedSaveChoicePinDtoSchema>
+
+/** Seals a pin: its selection checksum covers everything offered, and each option's identity derives from it. */
+export function sealFailedSaveChoicePin(
+  offered: Omit<EncounterFailedSaveChoicePinDto, 'options' | 'selectionChecksum'> & {
+    options: readonly Omit<FailedSaveChoiceOptionDto, 'useOptionId'>[]
+  }
+): EncounterFailedSaveChoicePinDto {
+  const selectionChecksum = checksumRuleDocument(offered)
+  return {
+    ...offered,
+    options: offered.options.map((option) => ({
+      ...option,
+      useOptionId: checksumRuleDocument({
+        kind: 'USE',
+        selectionChecksum,
+        source: option.source
+      })
+    })),
+    selectionChecksum
+  }
+}
+
+/** The pin's selection checksum and use option identities are derived, never free-standing. */
+export function validateEncounterFailedSaveChoicePin(
+  pin: EncounterFailedSaveChoicePinDto,
+  context: z.core.$RefinementCtx,
+  path: readonly (string | number)[]
+) {
+  const { selectionChecksum: _selectionChecksum, options, ...offered } = pin
+  const sealed = sealFailedSaveChoicePin({
+    ...offered,
+    options: options.map(({ useOptionId: _useOptionId, ...option }) => option)
+  })
+  if (sealed.selectionChecksum !== pin.selectionChecksum)
+    context.addIssue({
+      code: 'custom',
+      path: [...path, 'selectionChecksum'],
+      message: 'Failed-save choice selection checksum is invalid.'
+    })
+  if (
+    options.some((option, index) => option.useOptionId !== sealed.options[index]?.useOptionId) ||
+    new Set(options.map(({ useOptionId }) => useOptionId)).size !== options.length
+  )
+    context.addIssue({
+      code: 'custom',
+      path: [...path, 'options'],
+      message: 'Failed-save choice use option identity is invalid.'
+    })
+}
+
+/** How a failed-save choice ended. `UNAVAILABLE` was answered with a use that was gone by then, so the failure stands. */
+const failedSaveChoiceSelectionSchema = lazySchema(() => z.enum(['DECLINE', 'USE', 'UNAVAILABLE']))
+
+/** What was decided, and the source the answer named; null exactly when it declined. */
+export const failedSaveChoiceDecisionFields = () => ({
+  selection: failedSaveChoiceSelectionSchema,
+  chosen: z.nullable(z.strictObject(failedSaveChoiceOptionFields())),
+  choiceExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema)
+})
+const failedSaveChoiceDecisionDtoSchema = lazySchema(() =>
+  z.strictObject(failedSaveChoiceDecisionFields())
+)
+export type FailedSaveChoiceDecisionDto = z.infer<typeof failedSaveChoiceDecisionDtoSchema>
+
+/** The use a choice spent on its Character's own Sheet: the pool, its owner and its uses before and after. */
+export const failedSavePoolConsumptionDtoSchema = lazySchema(() =>
+  z.extend(characterMechanicsResourceReceiptDtoSchema, { owner: characterResourceUsageOwnerSchema })
+)
+export type FailedSavePoolConsumptionDto = z.infer<typeof failedSavePoolConsumptionDtoSchema>
+
+export type EncounterFailedSaveChoiceOfferDto = {
+  originalExecution: ServerCompletedRuleExecutionDto
+  originalD20: ServerRuleExecutionD20EvidenceDto
+  d20: ServerRuleExecutionD20PolicyDto
+  originalExecutionChecksum: string
+  targetStateChecksum: string
+  pin: EncounterFailedSaveChoicePinDto
+}
+
+/**
+ * A failed save held for its creature's choice to succeed instead: the failed TEST execution and its
+ * d20, the exact TEST policy a later sealed OUTCOME continues from, and what was offered.
+ */
+// Explicitly typed so the pending-context declarations stay within the compiler's size limit (TS7056).
+export const encounterFailedSaveChoiceOfferDtoSchema: z.ZodMiniType<EncounterFailedSaveChoiceOfferDto> =
+  lazySchema(() =>
+    z.strictObject({
+      originalExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
+      originalD20: z.lazy(() => serverRuleExecutionD20EvidenceDtoSchema),
+      d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema),
+      originalExecutionChecksum: checksumSchema,
+      targetStateChecksum: checksumSchema,
+      pin: encounterFailedSaveChoicePinDtoSchema
+    })
+  )
+
+export type FailedSaveChoiceAuditDto = FailedSaveChoiceDecisionDto & {
+  originalExecutionChecksum: string
+  targetStateChecksum: string
+  pin: EncounterFailedSaveChoicePinDto
+  d20: ServerRuleExecutionD20PolicyDto
+}
+
+/** Server-only evidence of a decided choice, retained by the OUTCOME that follows it. */
+export const failedSaveChoiceAuditDtoSchema: z.ZodMiniType<FailedSaveChoiceAuditDto> = lazySchema(
+  () =>
+    z.strictObject({
+      ...failedSaveChoiceDecisionFields(),
+      originalExecutionChecksum: checksumSchema,
+      targetStateChecksum: checksumSchema,
+      pin: encounterFailedSaveChoicePinDtoSchema,
+      d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema)
+    })
+)
+
+export type FailedSaveChoiceRecordDto = {
+  selectedIndex: 0 | 1
+  use: boolean
+  selection: FailedSaveChoiceDecisionDto['selection']
+  chosen: FailedSaveChoiceDecisionDto['chosen']
+  /** Whether the outcome spent the use. A use that went elsewhere before the outcome landed spends nothing. */
+  spent: boolean
+  lifecycle: {
+    definitionId: string
+    definitionVersion: number
+    definitionChecksum: string
+    choiceGraphDefinitionId: string
+    choiceGraphDefinitionVersion: number
+    choiceGraphDefinitionChecksum: string
+    useOutput: string
+    interruptedStage: 'AFTER_FAILED_SAVE_BEFORE_OUTCOME'
+    replacement: 'SAVE_SUCCESS'
+  }
+  execution: ServerCompletedRuleExecutionDto
+  originalExecution: ServerCompletedRuleExecutionDto
+  originalExecutionChecksum: string
+  originalD20: ServerRuleExecutionD20EvidenceDto
+}
+
+/** What a target's settled outcome records of the choice its failed save held for. */
+export const failedSaveChoiceRecordDtoSchema: z.ZodMiniType<FailedSaveChoiceRecordDto> = lazySchema(
+  () =>
+    z
+      .strictObject({
+        selectedIndex: z.union([z.literal(0), z.literal(1)]),
+        use: z.boolean(),
+        selection: failedSaveChoiceSelectionSchema,
+        chosen: z.nullable(z.strictObject(failedSaveChoiceOptionFields())),
+        spent: z.boolean(),
+        lifecycle: z.strictObject({
+          definitionId: uuidSchema,
+          definitionVersion: positiveIntegerSchema,
+          definitionChecksum: checksumSchema,
+          choiceGraphDefinitionId: uuidSchema,
+          choiceGraphDefinitionVersion: positiveIntegerSchema,
+          choiceGraphDefinitionChecksum: checksumSchema,
+          useOutput: portNameSchema,
+          interruptedStage: z.literal('AFTER_FAILED_SAVE_BEFORE_OUTCOME'),
+          replacement: z.literal('SAVE_SUCCESS')
+        }),
+        /** The choice-graph completion is nested evidence, never the action receipt root. */
+        execution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
+        originalExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
+        originalExecutionChecksum: checksumSchema,
+        originalD20: z.lazy(() => serverRuleExecutionD20EvidenceDtoSchema)
+      })
+      .check(
+        z.superRefine((value, context) => {
+          if (
+            value.use !== (value.selection === 'USE') ||
+            value.use !== (value.selectedIndex === 1) ||
+            (value.spent && !value.use) ||
+            (value.selection === 'DECLINE') !== (value.chosen === null) ||
+            value.originalExecution.outputs.resultPath !== 'ON_SAVE_FAIL' ||
+            checksumRuleDocument(value.originalExecution) !== value.originalExecutionChecksum
+          )
+            context.addIssue({
+              code: 'custom',
+              message: 'Failed-save choice evidence is invalid.'
+            })
+        })
+      )
+)
+
+/** Whether a target's outcome spent exactly the use its choice recorded as spent, and nothing otherwise. */
+export function failedSaveChoiceSpendMatches(input: {
+  record: FailedSaveChoiceRecordDto | null
+  source: FailedSaveChoiceSourceDto | null
+  cost: number
+}): boolean {
+  const { record, source, cost } = input
+  if (source === null || !record?.spent) return source === null && !record?.spent
+  return (
+    record.chosen !== null &&
+    checksumRuleDocument(record.chosen.source) === checksumRuleDocument(source) &&
+    record.chosen.cost === cost
+  )
+}

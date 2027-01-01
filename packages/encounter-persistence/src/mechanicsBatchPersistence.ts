@@ -280,6 +280,7 @@ export async function persistEncounterMechanicsBatchPlan<CharacterSources>(
       itemReleaseTransition: plan.itemReleaseTransition,
       itemDrawTransition: plan.itemDrawTransition,
       itemDegradationTransition: null,
+      failedSavePoolConsumption: null,
       endedGrants: [
         ...(await spendDamageInterceptions(ctx, target, plan.receiptApplications)),
         ...(await endGrantsOnRegain(ctx, target, plan.targetTransition))
@@ -357,6 +358,7 @@ export async function persistEncounterMechanicsBatchPlan<CharacterSources>(
     itemReleaseTransition: plan.itemReleaseTransition,
     itemDrawTransition: plan.itemDrawTransition,
     itemDegradationTransition: plan.itemDegradationTransition,
+    failedSavePoolConsumption: plan.failedSavePoolConsumption,
     endedGrants: [
       ...(await spendDamageInterceptions(ctx, target, plan.receiptApplications)),
       ...(await endGrantsOnRegain(ctx, target, plan.targetTransition))

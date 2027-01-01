@@ -1,0 +1,83 @@
+import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import type { EncounterPausePayload } from '@artificer-toolkit/schema/shared/encounterPause'
+
+import type { EncounterSealedChoiceSelection } from './encounterSealedChoice.js'
+import {
+  continueNativeActionAfterTest,
+  type ResumedNativeActionGraphs
+} from './encounterActionExecution.js'
+import { reconstructNativeActionTest } from './encounterActionTestReconstruction.js'
+import { encounterTargetFailedSaveChoice } from './encounterAreaFailedSaveChoice.js'
+import {
+  decideEncounterFailedSaveChoice,
+  encounterFailedSaveChoiceAudit
+} from './encounterFailedSaveChoice.js'
+import type { EncounterFailedSaveChoiceCandidate } from './encounterFailedSaveDiscovery.js'
+
+type ActionSource = Omit<
+  Parameters<typeof continueNativeActionAfterTest>[0],
+  'boundary' | 'effectivePath' | 'failedSaveChoice' | 'resume'
+>
+type RetainedOutcome = Extract<
+  NonNullable<ResumedNativeActionGraphs['twoPhase']>,
+  { phase: 'OUTCOME' }
+>
+type CurrentChoice = {
+  candidate: EncounterFailedSaveChoiceCandidate
+  targetStateChecksum: string
+}
+
+/**
+ * Answers a single-target action's held failed-save choice. The failed TEST is rebuilt from the
+ * retained faces, the creature's decision is checked against the offer and its uses as they are now,
+ * and the OUTCOME that decision selects continues. Nothing is spent here: the returned record names
+ * the use for the action's commit.
+ */
+export async function resolveNativeActionFailedSaveChoice(
+  input: ActionSource &
+    CurrentChoice & {
+      offer: EncounterPausePayload<'FAILED_SAVE_CHOICE'>
+      selection: EncounterSealedChoiceSelection
+    }
+) {
+  const boundary = await reconstructNativeActionTest({
+    ...input,
+    execution: input.offer.originalExecution,
+    d20: input.offer.originalD20
+  })
+  const audit = encounterFailedSaveChoiceAudit(
+    input.offer,
+    await decideEncounterFailedSaveChoice({ ...input, boundary })
+  )
+  return {
+    execution: await continueNativeActionAfterTest({
+      ...input,
+      boundary,
+      failedSaveChoice: audit
+    }),
+    failedSave: encounterTargetFailedSaveChoice({ audit, candidate: input.candidate, boundary })
+  }
+}
+
+/**
+ * Rebuilds the record of a decision a paused OUTCOME kept through its resume, so the completed action
+ * still names what it used and the use it cost.
+ */
+export async function replayNativeActionFailedSaveChoice(
+  input: ActionSource & CurrentChoice & { outcome: RetainedOutcome }
+) {
+  const { outcome } = input
+  const audit = outcome.failedSaveChoice
+  if (!audit) throw new Error('The retained action OUTCOME holds no failed-save decision.')
+  const boundary = await reconstructNativeActionTest({
+    ...input,
+    execution: outcome.testExecution,
+    d20: outcome.testRollEvidence
+  })
+  if (
+    input.targetStateChecksum !== audit.targetStateChecksum ||
+    checksumRuleDocument(boundary.d20Policy) !== checksumRuleDocument(audit.d20)
+  )
+    throw new Error('The retained failed-save decision is stale.')
+  return encounterTargetFailedSaveChoice({ audit, candidate: input.candidate, boundary })
+}

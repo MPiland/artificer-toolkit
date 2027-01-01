@@ -178,6 +178,7 @@ function characterHolder(
     conditionImmunityIds: [],
     sourceConditionImmunities: [],
     sourceSaves: [],
+    failedSaveSuccesses: [],
     spellSchoolImmunityIds: [],
     characterCurrentness: null,
     attackAgainstContributors: [],

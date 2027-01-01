@@ -29,6 +29,7 @@ import {
 } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
+import { foldDnd5eCreatureFeatureGrants } from '../systems/dnd5e/creatureFeatureGrantFold.js'
 import { compileDnd5eCreatureRuleFacts } from '../systems/dnd5e/creatureRuleFacts.js'
 import { withFeatureChargeUsed } from '../encounterActorState.js'
 import { executeNativeActionGraphs } from '../encounterActionExecution.js'
@@ -275,7 +276,7 @@ export function creatureActor(input: {
             saveProficiencyBonuses: {},
             resourceAbilityScores: wolf.abilityScores,
             initiativeAbilityDefinitionId: srdAbilityId('DEXTERITY'),
-            modifiers: []
+            modifiers: foldDnd5eCreatureFeatureGrants(payload)
           }
     }
   })

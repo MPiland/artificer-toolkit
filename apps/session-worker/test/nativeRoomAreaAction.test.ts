@@ -444,13 +444,13 @@ describe('room Legendary Resistance on an area save', () => {
 
   it('offers the choice to the creature’s controllers once its save fails, and only then', async () => {
     const room = await resistanceRoom()
-    expect((await gmView(room))?.legendaryResistance).toEqual([])
+    expect((await gmView(room))?.failedSaveChoice).toEqual([])
     // A natural 20 passes the DC 10 save, so there is nothing to resist.
     expect((await answer(room, RESISTER_ID, 20)).type).toBe('COMMAND_COMMITTED')
-    expect((await gmView(room))?.legendaryResistance).toEqual([])
+    expect((await gmView(room))?.failedSaveChoice).toEqual([])
     // A Wolf has no Legendary Resistance to offer when it fails.
     expect((await answer(room, CAUGHT_IDS[0]!, 1)).type).toBe('COMMAND_COMMITTED')
-    expect((await gmView(room))?.legendaryResistance).toEqual([])
+    expect((await gmView(room))?.failedSaveChoice).toEqual([])
   })
 
   it('shows the choice to the GM and the creature’s controller, never to the caster or others', async () => {
@@ -461,12 +461,12 @@ describe('room Legendary Resistance on an area save', () => {
       actorId: RESISTER_ID,
       optionId: expect.stringMatching(/^[a-f0-9]{64}$/)
     }
-    expect((await gmView(room))?.legendaryResistance).toEqual([choice])
-    expect((await playerView(room, [RESISTER_ID]))?.legendaryResistance).toEqual([choice])
+    expect((await gmView(room))?.failedSaveChoice).toEqual([choice])
+    expect((await playerView(room, [RESISTER_ID]))?.failedSaveChoice).toEqual([choice])
     // The caster's player still answers their own save and learns nothing of the choice.
     const caster = await playerView(room, [CASTER_ID])
     expect(caster?.saves.map(({ actorId }) => actorId)).toEqual([CASTER_ID])
-    expect(caster?.legendaryResistance).toEqual([])
+    expect(caster?.failedSaveChoice).toEqual([])
     expect(JSON.stringify(caster)).not.toContain(choice.actorId)
     // A player with no creature in the area reads nothing at all.
     expect(await playerView(room, [FAR_ID])).toBeNull()
@@ -477,7 +477,7 @@ describe('room Legendary Resistance on an area save', () => {
     expect((await answer(room, RESISTER_ID, 1)).type).toBe('COMMAND_COMMITTED')
     for (const actorId of [CAUGHT_IDS[1]!, CASTER_ID]) {
       expect((await answer(room, actorId, 9)).type).toBe('COMMAND_COMMITTED')
-      expect((await gmView(room))?.legendaryResistance.map((entry) => entry.actorId)).toEqual([
+      expect((await gmView(room))?.failedSaveChoice.map((entry) => entry.actorId)).toEqual([
         RESISTER_ID
       ])
     }
@@ -498,7 +498,7 @@ describe('room Legendary Resistance on an area save', () => {
       type: 'COMMAND_REJECTED',
       reason: 'TARGET_UNAVAILABLE'
     })
-    expect((await gmView(room))?.legendaryResistance).toHaveLength(1)
+    expect((await gmView(room))?.failedSaveChoice).toHaveLength(1)
   })
 
   /** The command deciding `actorId`'s choice, naming the option its offer sealed unless told otherwise. */
@@ -510,10 +510,10 @@ describe('room Legendary Resistance on an area save', () => {
   ) {
     const pending = await room.pendingDecision()
     if (pending.pending.kind !== 'AREA_SAVES') throw new Error('Expected the area saves.')
-    const offered = pending.pending.legendaryResistance.find((entry) => entry.actorId === actorId)
+    const offered = pending.pending.failedSaveChoice.find((entry) => entry.actorId === actorId)
     if (!offered) throw new Error('The creature has no pending choice.')
     return room.resolveCommand(pending, {
-      kind: 'AREA_LEGENDARY_RESISTANCE',
+      kind: 'AREA_FAILED_SAVE_CHOICE',
       actorId,
       decision:
         decision === 'USE'
@@ -523,7 +523,7 @@ describe('room Legendary Resistance on an area save', () => {
   }
   const choicesOf = (room: Room) => readPendingAreaChoices(room.room.base.stub)
   const offeredTo = async (room: Room) =>
-    ((await gmView(room))?.legendaryResistance ?? []).map(({ actorId }) => actorId).sort()
+    ((await gmView(room))?.failedSaveChoice ?? []).map(({ actorId }) => actorId).sort()
 
   it('lets the controller use it while other saves wait, which stay answerable', async () => {
     const room = await resistanceRoom({ playerControls: [RESISTER_ID] })
@@ -533,7 +533,7 @@ describe('room Legendary Resistance on an area save', () => {
 
     expect(await choicesOf(room)).toEqual([{ actorId: RESISTER_ID, selection: 'USE' }])
     const waiting = await gmView(room)
-    expect(waiting?.legendaryResistance).toEqual([])
+    expect(waiting?.failedSaveChoice).toEqual([])
     expect(waiting?.saves.map(({ actorId }) => actorId).sort()).toEqual(
       [CASTER_ID, CAUGHT_IDS[0]!, CAUGHT_IDS[1]!].sort()
     )
@@ -579,7 +579,7 @@ describe('room Legendary Resistance on an area save', () => {
     const room = await resistanceRoom({ twin: true })
     expect((await answer(room, RESISTER_ID, 1)).type).toBe('COMMAND_COMMITTED')
     expect((await answer(room, TWIN_ID, 1)).type).toBe('COMMAND_COMMITTED')
-    const offers = (await gmView(room))?.legendaryResistance ?? []
+    const offers = (await gmView(room))?.failedSaveChoice ?? []
     const twinOption = offers.find(({ actorId }) => actorId === TWIN_ID)?.optionId
     const ownOption = offers.find(({ actorId }) => actorId === RESISTER_ID)?.optionId
     expect(twinOption).toBeDefined()
@@ -615,7 +615,7 @@ describe('room Legendary Resistance on an area save', () => {
       ...again,
       commandId: crypto.randomUUID(),
       resolution: {
-        kind: 'AREA_LEGENDARY_RESISTANCE',
+        kind: 'AREA_FAILED_SAVE_CHOICE',
         actorId: CAUGHT_IDS[0]!,
         decision: { kind: 'DECLINE' }
       }
@@ -636,11 +636,11 @@ describe('room Legendary Resistance on an area save', () => {
     // Legendary Resistance creature is offered its choice at open.
     const opened = await gmView(room)
     expect(opened?.saves.map(({ actorId }) => actorId)).toEqual([CAUGHT_IDS[1]!])
-    expect(opened?.legendaryResistance.map(({ actorId }) => actorId)).toEqual([RESISTER_ID])
+    expect(opened?.failedSaveChoice.map(({ actorId }) => actorId)).toEqual([RESISTER_ID])
     expect((await room.send(await decideCommand(room, RESISTER_ID, 'USE'))).type).toBe(
       'COMMAND_COMMITTED'
     )
-    expect((await gmView(room))?.legendaryResistance).toEqual([])
+    expect((await gmView(room))?.failedSaveChoice).toEqual([])
   })
 
   it('leaves a save waiting whose roller does not auto-roll', async () => {
@@ -651,7 +651,7 @@ describe('room Legendary Resistance on an area save', () => {
     })
     const opened = await gmView(room)
     expect(opened?.saves.map(({ actorId }) => actorId)).toEqual([RESISTER_ID])
-    expect(opened?.legendaryResistance).toEqual([])
+    expect(opened?.failedSaveChoice).toEqual([])
   })
 })
 
@@ -1153,13 +1153,11 @@ describe('room area commit with Legendary Resistance', () => {
   async function decide(room: AnyAreaRoom, kind: 'USE' | 'DECLINE') {
     const decision = await room.pendingDecision()
     if (decision.pending.kind !== 'AREA_SAVES') throw new Error('Expected the area saves.')
-    const offered = decision.pending.legendaryResistance.find(
-      (entry) => entry.actorId === RESISTER_ID
-    )
+    const offered = decision.pending.failedSaveChoice.find((entry) => entry.actorId === RESISTER_ID)
     if (!offered) throw new Error('The creature has no pending choice.')
     return room.send(
       room.resolveCommand(decision, {
-        kind: 'AREA_LEGENDARY_RESISTANCE',
+        kind: 'AREA_FAILED_SAVE_CHOICE',
         actorId: RESISTER_ID,
         decision: kind === 'USE' ? { kind: 'USE', optionId: offered.optionId } : { kind: 'DECLINE' }
       })
@@ -1733,7 +1731,7 @@ describe('room area visibility by role', () => {
     expect(gm?.caughtChecksum).toMatch(/^[a-f0-9]{64}$/)
 
     expect((await room.send(await saveCommand(room, HIDDEN_ID, 1))).type).toBe('COMMAND_COMMITTED')
-    expect((await gmView(room))?.legendaryResistance.map(({ actorId }) => actorId)).toEqual([
+    expect((await gmView(room))?.failedSaveChoice.map(({ actorId }) => actorId)).toEqual([
       HIDDEN_ID
     ])
   })
@@ -1744,12 +1742,12 @@ describe('room area visibility by role', () => {
 
     const seen = await playerView(room, [SEEN_ID])
     expect(seen?.saves.map(({ actorId }) => actorId)).toEqual([SEEN_ID])
-    expect(seen?.legendaryResistance).toEqual([])
+    expect(seen?.failedSaveChoice).toEqual([])
     expect(JSON.stringify(seen)).not.toContain(HIDDEN_ID)
 
     const hidden = await playerView(room, [HIDDEN_ID])
     expect(hidden?.saves).toEqual([])
-    expect(hidden?.legendaryResistance.map(({ actorId }) => actorId)).toEqual([HIDDEN_ID])
+    expect(hidden?.failedSaveChoice.map(({ actorId }) => actorId)).toEqual([HIDDEN_ID])
     expect(JSON.stringify(hidden)).not.toContain(SEEN_ID)
     expect((await playerView(room, [CASTER_ID]))?.saves.map(({ actorId }) => actorId)).toEqual([
       CASTER_ID
@@ -2051,11 +2049,11 @@ describe('room area perception for the caster', () => {
       for (;;) {
         const pending = await readPendingActionDecision(room.room.base.stub)
         if (pending?.pending.kind !== 'AREA_SAVES') return
-        const [offered] = pending.pending.legendaryResistance
+        const [offered] = pending.pending.failedSaveChoice
         if (!offered) return
         const sent = await room.send(
           room.resolveCommand(pending, {
-            kind: 'AREA_LEGENDARY_RESISTANCE',
+            kind: 'AREA_FAILED_SAVE_CHOICE',
             actorId: offered.actorId,
             decision: uses.includes(offered.actorId)
               ? { kind: 'USE', optionId: offered.optionId }

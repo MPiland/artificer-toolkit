@@ -514,16 +514,17 @@ export function CampaignTabletopDecisionDrawer({
                 Lose the action
               </Button>
             </Stack>
-          ) : pending.kind === 'LEGENDARY_RESISTANCE_CHOICE' ? (
+          ) : pending.kind === 'FAILED_SAVE_CHOICE' ? (
             <Group>
-              <Button
-                disabled={disabled}
-                onClick={() =>
-                  void resolve({ kind: 'OPTION', optionId: pending.options[0].optionId })
-                }
-              >
-                Use resistance
-              </Button>
+              {pending.options.map((option) => (
+                <Button
+                  disabled={disabled}
+                  key={option.optionId}
+                  onClick={() => void resolve({ kind: 'OPTION', optionId: option.optionId })}
+                >
+                  Use resistance
+                </Button>
+              ))}
               <Button
                 disabled={disabled}
                 variant='default'
@@ -867,28 +868,31 @@ function AreaSavesControls({
           </Button>
         </Stack>
       ))}
-      {pending.legendaryResistance.map((offer) => (
+      {pending.failedSaveChoice.map((offer) => (
         <Stack gap='xs' key={offer.actorId}>
           <Text size='sm'>{labelOf(offer.actorId)} failed its save</Text>
           <Group>
-            <Button
-              disabled={disabled}
-              onClick={() =>
-                onSubmit({
-                  kind: 'AREA_LEGENDARY_RESISTANCE',
-                  actorId: offer.actorId,
-                  decision: { kind: 'USE', optionId: offer.optionId }
-                })
-              }
-            >
-              Use Legendary Resistance
-            </Button>
+            {offer.options.map((option) => (
+              <Button
+                disabled={disabled}
+                key={option.optionId}
+                onClick={() =>
+                  onSubmit({
+                    kind: 'AREA_FAILED_SAVE_CHOICE',
+                    actorId: offer.actorId,
+                    decision: { kind: 'USE', optionId: option.optionId }
+                  })
+                }
+              >
+                Use Legendary Resistance
+              </Button>
+            ))}
             <Button
               disabled={disabled}
               variant='default'
               onClick={() =>
                 onSubmit({
-                  kind: 'AREA_LEGENDARY_RESISTANCE',
+                  kind: 'AREA_FAILED_SAVE_CHOICE',
                   actorId: offer.actorId,
                   decision: { kind: 'DECLINE' }
                 })
@@ -901,7 +905,7 @@ function AreaSavesControls({
       ))}
       {pending.saves.length === 0 &&
       pending.windows.length === 0 &&
-      pending.legendaryResistance.length === 0 ? (
+      pending.failedSaveChoice.length === 0 ? (
         <Text c='dimmed' size='sm'>
           Waiting for saves.
         </Text>

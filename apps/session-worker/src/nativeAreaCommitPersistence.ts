@@ -236,7 +236,7 @@ export async function settleAreaCommit(args: {
   })
 
   // The actors as persistence leaves them: the caster's resource write, each outcome with the charge
-  // a Legendary Resistance spent, then the caster's feature charge, action economy and Attack action.
+  // a use that turned a failed save into a success, then the caster's feature charge, action economy and Attack action.
   const settledActors = new Map(actors.map((actor) => [actor.id, actor] as const))
   if (sourceSpend?.sourceResourcePlan)
     settledActors.set(caster.id, sourceSpend.sourceResourcePlan.updatedActor)

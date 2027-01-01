@@ -14,7 +14,6 @@ import {
   canonicalD20ContributorKey,
   compareCanonicalD20Contributors
 } from '@artificer-toolkit/shared/rules/contributors'
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules/contracts'
 import { d20RolledAddedDiceDtoSchema, type D20RolledAddedDieDto } from './d20AddedDice.js'
 import { d20CheckTotal, d20MinimumRollDtoSchema, type D20MinimumRollDto } from './d20MinimumRoll.js'
@@ -47,7 +46,10 @@ import {
   serverRuleExecutionD20EvidenceDtoSchema,
   serverRuleExecutionNestedD20EvidenceDtoSchema
 } from './ruleExecutionEvidence.js'
-import { serverCompletedRuleExecutionDtoSchema } from './ruleExecutionProtocol.js'
+import {
+  failedSaveChoiceRecordDtoSchema,
+  failedSaveChoiceSpendMatches
+} from './ruleExecutionFailedSaveChoice.js'
 // A cycle: the reaction receipt reuses this module's spend receipts; both sides are lazy schemas.
 import { encounterSettledIncomingGateDtoSchema } from './ruleExecutionReactionChoice.js'
 import {
@@ -58,7 +60,6 @@ import {
   ruleExecutionIntegerSchema as integerSchema,
   ruleExecutionLocalNodeIdSchema as localNodeIdSchema,
   ruleExecutionNonNegativeIntegerSchema as nonNegativeIntegerSchema,
-  ruleExecutionPortNameSchema as portNameSchema,
   ruleExecutionPositiveIntegerSchema as positiveIntegerSchema,
   ruleExecutionReceiptD20FaceSchema as receiptD20FaceSchema,
   ruleExecutionUuidSchema as uuidSchema
@@ -557,34 +558,8 @@ export const encounterActorMechanicsBatchApplicationOutputDtoSchema = lazySchema
       attackActionTransition: z.optional(encounterAttackActionTransitionDtoSchema),
       /** Present when the source attacked in place of an attack of its commanding actor's Attack action. */
       delegatingActorSpend: z.optional(encounterDelegatingActorSpendDtoSchema),
-      legendaryResistance: z._default(
-        z.nullable(
-          z.strictObject({
-            selectedIndex: z.union([z.literal(0), z.literal(1)]),
-            use: z.boolean(),
-            ownerFeatureId: authoredIdentifierSchema,
-            chargeId: authoredIdentifierSchema,
-            featureCost: positiveIntegerSchema,
-            lifecycle: z.strictObject({
-              definitionId: uuidSchema,
-              definitionVersion: positiveIntegerSchema,
-              definitionChecksum: checksumSchema,
-              choiceGraphDefinitionId: uuidSchema,
-              choiceGraphDefinitionVersion: positiveIntegerSchema,
-              choiceGraphDefinitionChecksum: checksumSchema,
-              useOutput: portNameSchema,
-              interruptedStage: z.literal('AFTER_FAILED_SAVE_BEFORE_OUTCOME'),
-              replacement: z.literal('SAVE_SUCCESS')
-            }),
-            /** The choice-graph completion is nested evidence, never the action receipt root. */
-            execution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
-            originalExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
-            originalExecutionChecksum: checksumSchema,
-            originalD20: z.lazy(() => serverRuleExecutionD20EvidenceDtoSchema)
-          })
-        ),
-        null
-      ),
+      /** The target's choice to turn its failed save into a success, when it held for one. */
+      failedSaveChoice: z._default(z.nullable(failedSaveChoiceRecordDtoSchema), null),
       d20: z.nullable(serverRuleExecutionD20EvidenceDtoSchema),
       nestedD20: z._default(z.nullable(serverRuleExecutionNestedD20EvidenceDtoSchema), null),
       /** The action's lasting effects: its lead effect, then its riders and the other result blocks' effects. */
@@ -962,40 +937,21 @@ export const encounterActorMechanicsBatchApplicationOutputDtoSchema = lazySchema
             path: ['targetFeatureResourceConsumption'],
             message: 'Target Encounter feature resource receipt is invalid.'
           })
-        const legendaryResistance = value.legendaryResistance
-        if (legendaryResistance) {
-          const expectedUse = legendaryResistance.selectedIndex === 1
-          if (
-            legendaryResistance.use !== expectedUse ||
-            legendaryResistance.originalExecution.outputs.resultPath !== 'ON_SAVE_FAIL' ||
-            checksumRuleDocument(legendaryResistance.originalExecution) !==
-              legendaryResistance.originalExecutionChecksum
-          )
-            context.addIssue({
-              code: 'custom',
-              path: ['legendaryResistance'],
-              message: 'Legendary Resistance action evidence is invalid.'
-            })
-          const consumptionMatches =
-            targetFeatureResource !== null &&
-            targetFeatureResource.ownerActorId === value.targetActorId &&
-            targetFeatureResource.ownerFeatureId === legendaryResistance.ownerFeatureId &&
-            targetFeatureResource.chargeId === legendaryResistance.chargeId &&
-            targetFeatureResource.cost === legendaryResistance.featureCost
-          if (
-            (legendaryResistance.use && !consumptionMatches) ||
-            (!legendaryResistance.use && targetFeatureResource !== null)
-          )
-            context.addIssue({
-              code: 'custom',
-              path: ['targetFeatureResourceConsumption'],
-              message: 'Legendary Resistance charge consumption does not match the selected choice.'
-            })
-        } else if (targetFeatureResource !== null)
+        if (
+          !failedSaveChoiceSpendMatches({
+            record: value.failedSaveChoice,
+            source: targetFeatureResource && {
+              kind: 'CREATURE_FEATURE',
+              ownerFeatureId: targetFeatureResource.ownerFeatureId,
+              chargeId: targetFeatureResource.chargeId
+            },
+            cost: targetFeatureResource?.cost ?? 0
+          })
+        )
           context.addIssue({
             code: 'custom',
             path: ['targetFeatureResourceConsumption'],
-            message: 'Target Feature resource consumption requires Legendary Resistance evidence.'
+            message: 'Target Feature resource consumption does not match its failed-save choice.'
           })
         const contributorKeys = new Set<string>()
         for (const contributor of value.d20?.contributors ?? []) {

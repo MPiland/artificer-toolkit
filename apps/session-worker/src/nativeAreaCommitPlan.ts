@@ -3,9 +3,9 @@ import type { EncounterSettledIncomingGateDto } from '@artificer-toolkit/schema/
 import { type EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import {
-  encounterAreaLegendaryResistanceAudits,
-  encounterTargetLegendaryResistance
-} from '@artificer-toolkit/rules-runtime/encounterAreaLegendaryResistance'
+  encounterAreaFailedSaveChoiceAudits,
+  encounterTargetFailedSaveChoice
+} from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
 import { settleEncounterAreaAction } from '@artificer-toolkit/rules-runtime/encounterAreaActionExecution'
 import { encounterAreaTargetCommandId } from '@artificer-toolkit/rules-runtime/encounterAreaPending'
 import type { EncounterActorFormCreature } from '@artificer-toolkit/rules-runtime/encounterActorForm'
@@ -24,17 +24,13 @@ import type { planNativeEncounterActionMechanics } from '@artificer-toolkit/rule
 import { buildEncounterActionStoredExecution } from '@artificer-toolkit/rules-runtime/encounterActionReceipt'
 import type { actionEndedEffects } from '@artificer-toolkit/rules-runtime/encounterEndedEffectRelease'
 import { projectEncounterActionTarget } from '@artificer-toolkit/rules-runtime/encounterActionProjection'
-import { findEncounterFeatureResource } from '@artificer-toolkit/rules-runtime/encounterActorRuleOutput'
+import type { EncounterFailedSaveChoiceCandidate } from '@artificer-toolkit/rules-runtime/encounterFailedSaveDiscovery'
 import type { HeldIncomingGate } from '@artificer-toolkit/rules-runtime/encounterIncomingAttackGate'
 import { plannedGateImmunityGrant } from './nativeGateImmunity.js'
 import { prepareNativeLiveMaintainedState } from './nativeEncounterMaintenance.js'
 import { windowSpentEffects } from '@artificer-toolkit/rules-runtime/encounterD20Window'
 import type { AreaPlanBase, AreaPrepared } from './nativeAreaPreparation.js'
-import type {
-  StruckSaves,
-  discoverNativeLegendaryResistance,
-  replayAreaTargetSave
-} from './nativeAreaRevalidation.js'
+import type { StruckSaves, replayAreaTargetSave } from './nativeAreaRevalidation.js'
 import type { prepareAreaCommitMaintenance } from './nativeAreaCommitMaintenance.js'
 
 /**
@@ -70,7 +66,7 @@ function advanceAreaPrepared(
 /**
  * Plans each creature's outcome in an area commit, in entry order: its effects, the one maintained
  * state the first maintaining outcome creates and later ones join, the damage-ended effects, the
- * mechanics, any Legendary Resistance audit and the stored execution.
+ * mechanics, any failed-save audit and the stored execution.
  */
 export async function planAreaOutcomes(args: {
   input: AreaPlanBase
@@ -92,7 +88,7 @@ export async function planAreaOutcomes(args: {
   wards: readonly (HeldIncomingGate | null)[]
   struckStart: number
   tests: readonly Pick<Awaited<ReturnType<typeof replayAreaTargetSave>>, 'actorId' | 'boundary'>[]
-  audits: ReturnType<typeof encounterAreaLegendaryResistanceAudits>
+  audits: ReturnType<typeof encounterAreaFailedSaveChoiceAudits>
   struck: StruckSaves
   formCreature?: EncounterActorFormCreature | null
   maintenance: Awaited<ReturnType<typeof prepareAreaCommitMaintenance>>['maintenance']
@@ -100,9 +96,7 @@ export async function planAreaOutcomes(args: {
   dispositions: ReadonlyMap<string, EncounterRunActorState['disposition']>
   consumedGrants: ReturnType<typeof actionEndedEffects>['consumedGrants']
   sourceReleases: ReturnType<typeof actionEndedEffects>['sourceReleases']
-  discoverResistance: (
-    prepared: AreaPrepared
-  ) => ReturnType<typeof discoverNativeLegendaryResistance>
+  currentFailedSave: (prepared: AreaPrepared) => Promise<EncounterFailedSaveChoiceCandidate>
 }) {
   const {
     input,
@@ -127,7 +121,7 @@ export async function planAreaOutcomes(args: {
     dispositions,
     consumedGrants,
     sourceReleases,
-    discoverResistance
+    currentFailedSave
   } = args
   const { state } = input
   const userId = input.initial.expectedUserId
@@ -207,8 +201,8 @@ export async function planAreaOutcomes(args: {
     // A die the creature's d20 window spent on its save is used up with the action.
     for (const spent of windowSpentEffects(complete, input.activeEffectsByActorId, [actor]))
       damageEndedEffects.set(spent.id, spent)
-    // Only the cast's own entries and the creatures its movers struck made the saves a Legendary
-    // Resistance audit answers.
+    // Only the cast's own entries and the creatures its movers struck made the saves a failed-save
+    // audit answers.
     const isStruck = index >= struckStart
     const audit =
       index < caughtCount
@@ -216,24 +210,14 @@ export async function planAreaOutcomes(args: {
         : isStruck
           ? struck.audits.get(actor.id)
           : undefined
-    let resistance: ReturnType<typeof encounterTargetLegendaryResistance> | null = null
+    let failedSave: ReturnType<typeof encounterTargetFailedSaveChoice> | null = null
     if (audit) {
       const test = (isStruck ? struck.tests : tests).find((entry) => entry.actorId === actor.id)
       if (!test) throw new Error('The area outcome is unavailable.')
-      const candidate = await discoverResistance(prepared)()
-      const resource =
-        candidate &&
-        findEncounterFeatureResource(
-          prepared.actorRules,
-          candidate.targetActorId,
-          candidate.ownerFeatureId
-        )
-      if (!candidate || !resource) throw new Error('Legendary Resistance evidence is stale.')
-      resistance = encounterTargetLegendaryResistance({
+      failedSave = encounterTargetFailedSaveChoice({
         audit,
-        candidate,
-        boundary: test.boundary,
-        currentFeatureResource: resource
+        candidate: await currentFailedSave(prepared),
+        boundary: test.boundary
       })
     }
     const ward = index < caughtCount ? (wards[index] ?? null) : null
@@ -292,7 +276,7 @@ export async function planAreaOutcomes(args: {
       maintainedState: joined,
       grants: gateImmunityGrant ? [gateImmunityGrant] : [],
       formCreature: formCreature ?? null,
-      charge: resistance?.charge ?? null,
+      failedSaveUse: failedSave?.use ?? null,
       mechanics: carriesSpend
         ? { sourceSpend: 'WITH_OUTCOME', sourceReleases }
         : { sourceSpend: 'NONE' }
@@ -329,7 +313,6 @@ export async function planAreaOutcomes(args: {
       complete,
       mechanics,
       createdEffects: created,
-      resistance,
       execution: buildEncounterActionStoredExecution({
         prepared,
         execution: complete,
@@ -343,7 +326,8 @@ export async function planAreaOutcomes(args: {
         attackAction: null,
         area: { parentOccurrenceId: areaOccurrenceId },
         passedGate: index < caughtCount ? (passedGates[index] ?? null) : null,
-        resistance,
+        failedSave: failedSave?.record ?? null,
+        targetFeatureCharge: outcome.targetFeatureCharge,
         grantEffectTransitions: outcome.grantEffectTransitions
       })
     })

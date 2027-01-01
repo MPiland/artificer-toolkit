@@ -1,10 +1,8 @@
 import { z, lazySchema } from '../zod.js'
 import { d20RolledAddedDieDtoSchema } from './d20AddedDice.js'
 import { encounterActionPauseDtoSchema } from './encounterPause.js'
-import {
-  directActionTwoPhaseDtoSchema,
-  validateEncounterLegendaryResistancePin
-} from './ruleExecutionDirectActionPendingContexts.js'
+import { directActionTwoPhaseDtoSchema } from './ruleExecutionDirectActionPendingContexts.js'
+import { validateEncounterFailedSaveChoicePin } from './ruleExecutionFailedSaveChoice.js'
 import {
   serverRuleExecutionD20BeliefDtoSchema,
   serverRuleExecutionD20PolicyDtoSchema
@@ -187,19 +185,19 @@ export const encounterActionPendingContextDtoSchema = lazySchema(() =>
           const holdsActionD20 = value.d20Policy !== null || !!value.contest || !!value.heldD20
           const test = value.twoPhase?.phase === 'TEST'
           switch (pause.kind) {
-            case 'LEGENDARY_RESISTANCE':
-              validateEncounterLegendaryResistancePin(pause.payload.resistance, context, [
+            case 'FAILED_SAVE_CHOICE':
+              validateEncounterFailedSaveChoicePin(pause.payload.pin, context, [
                 'pause',
                 'payload',
-                'resistance'
+                'pin'
               ])
               if (
                 holdsActionD20 ||
                 !test ||
-                value.rollerActorId !== pause.payload.resistance.targetActorId
+                value.rollerActorId !== pause.payload.pin.targetActorId
               )
                 issue(
-                  'A Legendary Resistance offer belongs to a TEST held for the resisting creature.'
+                  'A failed-save choice belongs to a TEST held for the creature that failed it.'
                 )
               break
             case 'CAST_REACTION':

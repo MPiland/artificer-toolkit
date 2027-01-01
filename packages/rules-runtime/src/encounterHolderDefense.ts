@@ -25,6 +25,10 @@ import {
 } from './encounterActiveGrants.js'
 import { snapshotCreatureTypeId } from './encounterActorState.js'
 import { encounterActorCannotAct } from './encounterBasicActions.js'
+import {
+  hasFailedSaveSuccessGrants,
+  heldFailedSaveSuccesses
+} from './encounterFailedSaveSuccesses.js'
 import { encounterConditionSpeed } from './encounterConditionMechanics.js'
 import { snapshotCreatureEquipmentItems } from './encounterCreatureEquipmentSources.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
@@ -174,6 +178,7 @@ function hasHolderDefenseGrants(gameSystemId: string, target: MovementTarget): b
     hasFeatureSourceRestrictedGrants(featureGrants(target)) ||
     hasFeatureHolderStateConditionImmunities(featureGrants(target)) ||
     hasFeatureHolderStateDefenses(featureGrants(target)) ||
+    hasFailedSaveSuccessGrants(featureGrants(target)) ||
     hasEffectSourceRestrictedGrants(target.activeEffects) ||
     sourceSightSaveGrants(gameSystemId, target).length > 0
   )
@@ -209,6 +214,7 @@ export function withHolderDefenseGrants<T extends MovementTarget>(
       featureGrants: featureGrants(target),
       holderState
     }),
+    failedSaveSuccesses: heldFailedSaveSuccesses(featureGrants(target), holderState),
     sourceSightSaves: sourceSightSaves
       .filter(({ restrictions }) => holderStateRestrictionsHold(restrictions, holderState))
       .map(({ abilityDefinitionId, contributor }) => ({ abilityDefinitionId, contributor })),

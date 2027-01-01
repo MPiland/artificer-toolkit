@@ -203,9 +203,9 @@ export async function persistEncounterTurnResources(
       application.resourceConsumption !== null ||
       application.maintenanceTransition != null ||
       application.targetFeatureResourceConsumption !== null ||
-      (application.kind === 'ENCOUNTER_ACTOR_MECHANICS_BATCH'
-        ? application.legendaryResistance !== null
-        : application.spellCastConsumption !== null)
+      application.failedSaveChoice !== null ||
+      (application.kind === 'CHARACTER_MECHANICS_BATCH' &&
+        application.spellCastConsumption !== null)
     )
       throw new Error('Live Session Legendary Action application is unavailable.')
     const createdEffects = evidence.resolution.createdEffects.map((effect) =>

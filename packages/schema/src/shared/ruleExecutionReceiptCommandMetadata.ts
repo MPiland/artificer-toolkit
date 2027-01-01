@@ -42,7 +42,7 @@ export const serverRuleExecutionReceiptCommandMetadataDtoSchema = lazySchema(() 
           'ENTER_INTEGER',
           'SYSTEM_ROLL',
           'CONTEST_CHECK',
-          'AREA_LEGENDARY_RESISTANCE',
+          'AREA_FAILED_SAVE_CHOICE',
           'DECLINE',
           'OPTION',
           'FORCED_MOVEMENT',

@@ -67,7 +67,7 @@ export async function readNativeEncounterActionResponseAdmission(
       ? await readNativeAreaActionPending(ctx, occurrence)
       : null
   const { resolution: answer } = response
-  // A Legendary Resistance decision names its creature, an open push pick (D157) takes only its own
+  // A failed-save decision names its creature, an open push pick (D157) takes only its own
   // destination, an open damage window (D208) only its caster's answer, a reaction choice answers the
   // held ray, and every other area answer names a save's request.
   const areaPick = area?.context.forcedMovement?.pick
@@ -87,7 +87,7 @@ export async function readNativeEncounterActionResponseAdmission(
             ? answer.kind === 'FORCED_MOVEMENT' &&
               answer.requestId === areaPick.requestId &&
               target.actorId === areaPick.targetActorId
-            : answer.kind === 'AREA_LEGENDARY_RESISTANCE'
+            : answer.kind === 'AREA_FAILED_SAVE_CHOICE'
               ? target.actorId === answer.actorId
               : answer.kind === 'DECLINE' || answer.kind === 'OPTION'
                 ? // A choice names no request: it answers the ray held on an offer its hit raised.
@@ -212,12 +212,16 @@ export async function readNativeEncounterActionResponseAdmission(
       !areaPick.positions.some(({ x, y }) => x === answer.position.x && y === answer.position.y)
     )
       rejectDomain('VERSION_STALE', 'The forced-movement destination is not on offer.')
-  } else if (answer.kind === 'AREA_LEGENDARY_RESISTANCE') {
+  } else if (answer.kind === 'AREA_FAILED_SAVE_CHOICE') {
     // Only a creature whose failed save offered a choice, not yet decided, can answer it.
-    const offer = areaSave?.legendaryResistance
+    const offer = areaSave?.failedSaveChoice
     if (!offer || offer.decision) rejectDomain('DECISION_NOT_PENDING')
-    if (answer.decision.kind === 'USE' && answer.decision.optionId !== offer.resistance.useOptionId)
-      rejectDomain('VERSION_STALE', 'The Legendary Resistance option is stale.')
+    const { decision } = answer
+    if (
+      decision.kind === 'USE' &&
+      !offer.pin.options.some(({ useOptionId }) => useOptionId === decision.optionId)
+    )
+      rejectDomain('VERSION_STALE', 'The failed-save option is stale.')
   } else if (awaiting === null) rejectDomain('DECISION_NOT_PENDING')
   else if (
     awaiting !== undefined &&
@@ -226,7 +230,7 @@ export async function readNativeEncounterActionResponseAdmission(
   )
     rejectDomain('VERSION_STALE', 'The area save is not at this step.')
   else {
-    // A single-target action holding a creature's Legendary Resistance or reaction offer takes only
+    // A single-target action holding a creature's failed-save or reaction offer takes only
     // its answer.
     // So does a ray held on an offer its hit raised; no other area answer is a decision.
     const offeredOptionIds =
@@ -261,7 +265,7 @@ export async function readNativeEncounterActionResponseAdmission(
     resolution.kind !== 'ENTER_DICE' &&
     resolution.kind !== 'ENTER_INTEGER' &&
     resolution.kind !== 'SYSTEM_ROLL' &&
-    resolution.kind !== 'AREA_LEGENDARY_RESISTANCE' &&
+    resolution.kind !== 'AREA_FAILED_SAVE_CHOICE' &&
     resolution.kind !== 'DECLINE' &&
     resolution.kind !== 'OPTION' &&
     resolution.kind !== 'FORCED_MOVEMENT' &&

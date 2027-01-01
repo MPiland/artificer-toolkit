@@ -3083,12 +3083,20 @@ describe('rules runtime contracts', () => {
         beforeRemaining: 3,
         afterRemaining: 2
       },
-      legendaryResistance: {
+      failedSaveChoice: {
         selectedIndex: 1 as const,
         use: true,
-        ownerFeatureId: 'feature:legendary-resistance',
-        chargeId: 'charge:legendary-resistance',
-        featureCost: 1,
+        selection: 'USE' as const,
+        chosen: {
+          label: 'Legendary Resistance',
+          source: {
+            kind: 'CREATURE_FEATURE' as const,
+            ownerFeatureId: 'feature:legendary-resistance',
+            chargeId: 'charge:legendary-resistance'
+          },
+          cost: 1
+        },
+        spent: true,
         lifecycle: {
           definitionId: turnBatchIds.effect,
           definitionVersion: 1,
@@ -3126,14 +3134,14 @@ describe('rules runtime contracts', () => {
       applications: []
     }
     expect(serverRuleExecutionApplicationOutputsDtoSchema.parse(receipt)).toMatchObject({
-      legendaryResistance: { selectedIndex: 1, use: true }
+      failedSaveChoice: { selectedIndex: 1, use: true }
     })
     expect(() =>
       serverRuleExecutionApplicationOutputsDtoSchema.parse({
         ...receipt,
-        legendaryResistance: { ...receipt.legendaryResistance, selectedIndex: 0 }
+        failedSaveChoice: { ...receipt.failedSaveChoice, selectedIndex: 0 }
       })
-    ).toThrow('Legendary Resistance')
+    ).toThrow('Failed-save choice evidence is invalid')
     const terminal = {
       status: 'COMPLETE' as const,
       occurrenceId: turnBatchIds.occurrence,
@@ -3144,7 +3152,7 @@ describe('rules runtime contracts', () => {
     }
     expect(storedRuleExecutionResultDtoSchema.parse(terminal)).toMatchObject({
       status: 'COMPLETE',
-      applicationOutputs: { legendaryResistance: { use: true } }
+      applicationOutputs: { failedSaveChoice: { use: true } }
     })
     expect(() =>
       storedRuleExecutionResultDtoSchema.parse({
@@ -3165,7 +3173,7 @@ describe('rules runtime contracts', () => {
           applicationOutputs: {
             ...receipt,
             d20,
-            legendaryResistance: { ...receipt.legendaryResistance, originalD20: d20 }
+            failedSaveChoice: { ...receipt.failedSaveChoice, originalD20: d20 }
           }
         })
       ).toThrow('terminal action binding')
@@ -3183,8 +3191,8 @@ describe('rules runtime contracts', () => {
         ...terminal,
         applicationOutputs: {
           ...receipt,
-          legendaryResistance: {
-            ...receipt.legendaryResistance,
+          failedSaveChoice: {
+            ...receipt.failedSaveChoice,
             execution: {
               ...choiceExecution,
               evidence: {
@@ -3201,7 +3209,7 @@ describe('rules runtime contracts', () => {
         ...receipt,
         targetFeatureResourceConsumption: null
       })
-    ).toThrow('Legendary Resistance')
+    ).toThrow('Target Feature resource consumption does not match')
     expect(() =>
       serverRuleExecutionApplicationOutputsDtoSchema.parse({
         ...receipt,
@@ -3210,7 +3218,7 @@ describe('rules runtime contracts', () => {
           chargeId: 'other-charge'
         }
       })
-    ).toThrow('Legendary Resistance')
+    ).toThrow('Target Feature resource consumption does not match')
   })
 })
 

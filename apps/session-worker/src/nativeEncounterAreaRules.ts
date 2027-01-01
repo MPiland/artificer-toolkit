@@ -28,10 +28,10 @@ import { type EncounterRunActorState } from '@artificer-toolkit/schema/projectio
 import { encounterActionCurrentnessChecksum } from '@artificer-toolkit/rules-runtime/encounterActionMechanicsPreparation'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import {
-  decideEncounterAreaLegendaryResistance,
-  encounterAreaLegendaryResistanceAudits,
-  offerEncounterAreaLegendaryResistance
-} from '@artificer-toolkit/rules-runtime/encounterAreaLegendaryResistance'
+  decideEncounterAreaFailedSaveChoice,
+  encounterAreaFailedSaveChoiceAudits,
+  offerEncounterAreaFailedSaveChoice
+} from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
 import {
   absentEncounterActorIds,
   advanceEncounterListAttacks,
@@ -58,7 +58,7 @@ import {
   holdEncounterAreaDamageRoll,
   holdEncounterAreaForcedMovement,
   landEncounterAreaForcedMovement,
-  markEncounterAreaLegendaryResistanceDecided,
+  markEncounterAreaFailedSaveChoiceDecided,
   markEncounterAreaSaveRolled,
   markEncounterAreaSaveTested,
   nextEncounterAreaWindowRequestId,
@@ -85,7 +85,6 @@ import { targetingExcludesCreatureType } from '@artificer-toolkit/rules-runtime/
 import { nextRollInt } from '@artificer-toolkit/rules-runtime/random'
 import { evaluateRollExpression, parseRollExpression } from '@artificer-toolkit/shared/rolls'
 import { snapshotCreatureTypeId } from '@artificer-toolkit/rules-runtime/encounterActorState'
-import { findEncounterFeatureResource } from '@artificer-toolkit/rules-runtime/encounterActorRuleOutput'
 import { readNativeLiveAttackPerception } from './nativeAttackPerception.js'
 import { evaluateNativeLiveActionEconomy } from './nativeEncounterActionEconomy.js'
 import { refuseActionOutsideItsWindow } from './nativeEncounterActionInputs.js'
@@ -117,7 +116,6 @@ import {
 import {
   type AreaContext,
   type AreaTargetRecord,
-  discoverNativeLegendaryResistance,
   prepareStruckTarget,
   replayAreaTargetSave,
   revalidateAreaTarget,
@@ -125,6 +123,10 @@ import {
   rollAreaTargetSave,
   sealedListAttack
 } from './nativeAreaRevalidation.js'
+import {
+  currentNativeFailedSaveChoice,
+  discoverNativeFailedSaveChoice
+} from './nativeFailedSaveChoice.js'
 import { completeAreaCommit } from './nativeAreaCommit.js'
 import { advanceAreaRay, advanceAreaRayAim, answerAreaRayRetarget } from './nativeAreaRayAdvance.js'
 import type { NativePauseAnswer } from './nativePauseTypes.js'
@@ -411,7 +413,7 @@ export async function sealReachSaves(
       binding: prepared.binding,
       attackSight: prepared.attackSight,
       autoRoll: { SOURCE: false, TARGET: false },
-      discoverLegendaryResistance: discoverNativeLegendaryResistance(input, prepared)
+      discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, prepared)
     }))
   })
   const commandJson = JSON.stringify(command)
@@ -511,7 +513,7 @@ function sealedAt(snapshot: ServerAggregateChoicePendingSnapshotDto, index: numb
 
 /**
  * An entry whose roller auto-rolls has its roll made now, so an auto-rolled failed save opens its
- * Legendary Resistance choice. It is kept as the dice it rolled, which replay without rolling again.
+ * failed-save choice. It is kept as the dice it rolled, which replay without rolling again.
  */
 async function autoRollAreaSave(
   input: ReachPlanInput,
@@ -545,7 +547,7 @@ async function autoRollAreaSave(
 }
 
 /**
- * Keeps one entry's roll in the pending area. A save settles with the Legendary Resistance its
+ * Keeps one entry's roll in the pending area. A save settles with the failed-save choice its
  * failure offers; one whose creature holds dice for after its d20 keeps the roll as the dice it
  * rolled, to open its window with (D168), and replays it without rolling again. A rolled die is
  * never rolled twice: an auto-roll is kept as its faces, and a settled window as its d20.
@@ -598,8 +600,8 @@ async function recordAreaRoll(
       : resolution
   return markEncounterAreaSaveTested(snapshot, requestId, {
     testedJson: JSON.stringify(kept),
-    legendaryResistance:
-      offerEncounterAreaLegendaryResistance({
+    failedSaveChoice:
+      offerEncounterAreaFailedSaveChoice({
         test: result,
         targetStateChecksum: checksumRuleDocument(entry.prepared.target)
       }) ?? undefined,
@@ -788,18 +790,17 @@ export async function planNativeLiveEncounterAreaAnswer(
 }
 
 /**
- * Plans one creature's Legendary Resistance decision on its failed area save. Its save is replayed
- * from the answer kept with it, so the decision is checked against the save, the creature's facts and
- * its pool as they are now; no other creature is touched. The charge it proposes is spent when the
- * area commits, not here.
+ * Plans one creature's decision on its failed area save. Its save is replayed from the answer kept
+ * with it, so the decision is checked against the save, the creature's facts and its uses as they are
+ * now; no other creature is touched. The use it chose is spent when the area commits, not here.
  */
-export async function planNativeLiveEncounterAreaLegendaryResistance(
+export async function planNativeLiveEncounterAreaFailedSaveChoice(
   input: ReachPlanInput & {
     response: ResolveRuleOccurrenceInputDto
     areaSnapshot: ServerAggregateChoicePendingSnapshotDto
     decision: Extract<
       ResolveRuleOccurrenceInputDto['resolution'],
-      { kind: 'AREA_LEGENDARY_RESISTANCE' }
+      { kind: 'AREA_FAILED_SAVE_CHOICE' }
     >
   }
 ) {
@@ -815,18 +816,18 @@ export async function planNativeLiveEncounterAreaLegendaryResistance(
   const decided = context.targets.find(
     (target) =>
       target.actorId === decision.actorId &&
-      target.legendaryResistance &&
-      !target.legendaryResistance.decision
+      target.failedSaveChoice &&
+      !target.failedSaveChoice.decision
   )
   if (
-    !decided?.legendaryResistance ||
+    !decided?.failedSaveChoice ||
     decided.testedJson === undefined ||
     decided.snapshot.applicationContext.kind !== 'ENCOUNTER_ACTION' ||
     areaSnapshot.occurrenceId !== input.response.occurrenceId ||
     context.commandFingerprint !== input.fingerprint ||
     command.optionalCombatIntent != null
   )
-    throw new Error('The pending Legendary Resistance evidence is invalid.')
+    throw new Error('The pending failed-save evidence is invalid.')
   const reach = await prepareReach(input)
   const revalidated = decided.collision
     ? await revalidateStruckTarget(input, context, decided, decided.collision, reach)
@@ -842,28 +843,19 @@ export async function planNativeLiveEncounterAreaLegendaryResistance(
     resolution
   )
   const { prepared } = revalidated.target
-  const candidate = await discoverNativeLegendaryResistance(input, prepared)()
-  if (!candidate) throw new Error('Legendary Resistance evidence is stale.')
-  const resource = findEncounterFeatureResource(
-    prepared.actorRules,
-    candidate.targetActorId,
-    candidate.ownerFeatureId
-  )
-  if (!resource) throw new Error('The Legendary Resistance resource is unavailable.')
-  const { legendaryResistance, chargeProposal } = await decideEncounterAreaLegendaryResistance({
+  const failedSaveChoice = await decideEncounterAreaFailedSaveChoice({
     runtime: input.runtime,
     areaOccurrenceId: areaSnapshot.occurrenceId,
     test: tested,
-    offer: decided.legendaryResistance,
-    candidate,
+    offer: decided.failedSaveChoice,
+    candidate: await currentNativeFailedSaveChoice(input, prepared),
     targetStateChecksum: checksumRuleDocument(prepared.target),
-    selection,
-    currentFeatureResource: resource
+    selection
   })
-  const snapshot = markEncounterAreaLegendaryResistanceDecided(
+  const snapshot = markEncounterAreaFailedSaveChoiceDecided(
     areaSnapshot,
     decision.actorId,
-    legendaryResistance
+    failedSaveChoice
   )
   if (encounterAreaSettled(snapshot))
     return planNativeLiveEncounterAreaCommit({
@@ -875,7 +867,6 @@ export async function planNativeLiveEncounterAreaLegendaryResistance(
     command,
     response: input.response,
     snapshot,
-    chargeProposal,
     prepared: { actors },
     fingerprint: input.fingerprint,
     initiatorUserId: context.initiatorUserId,
@@ -962,7 +953,7 @@ export async function planNativeLiveEncounterAreaRayOffer(
         binding: prepared.binding,
         attackSight: prepared.attackSight,
         autoRoll: { SOURCE: false, TARGET: false },
-        discoverLegendaryResistance: discoverNativeLegendaryResistance(input, prepared)
+        discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, prepared)
       }))
     })
     snapshot = resealEncounterAreaTargets(
@@ -1085,7 +1076,7 @@ export function buildNativeLiveEncounterAreaActionPendingInput(
     Extract<
       | Awaited<ReturnType<typeof planNativeLiveEncounterAreaAction>>
       | Awaited<ReturnType<typeof planNativeLiveEncounterAreaAnswer>>
-      | Awaited<ReturnType<typeof planNativeLiveEncounterAreaLegendaryResistance>>,
+      | Awaited<ReturnType<typeof planNativeLiveEncounterAreaFailedSaveChoice>>,
       { kind: 'AREA_PENDING' }
     >,
     'command' | 'response' | 'snapshot'
@@ -1344,15 +1335,15 @@ export async function planNativeLiveEncounterAreaCommit(
     return replayed
   }
   const tests = rollsPerTarget ? [] : await replaySealedTests(kept)
-  const legendaryResistanceAudits = (entries: readonly { sealed: AreaTargetRecord }[]) =>
-    encounterAreaLegendaryResistanceAudits(
+  const failedSaveChoiceAudits = (entries: readonly { sealed: AreaTargetRecord }[]) =>
+    encounterAreaFailedSaveChoiceAudits(
       new Map(
-        entries.flatMap(({ sealed: { actorId, legendaryResistance } }) =>
-          legendaryResistance ? [[actorId, legendaryResistance] as const] : []
+        entries.flatMap(({ sealed: { actorId, failedSaveChoice } }) =>
+          failedSaveChoice ? [[actorId, failedSaveChoice] as const] : []
         )
       )
     )
-  const audits = legendaryResistanceAudits(kept)
+  const audits = failedSaveChoiceAudits(kept)
   // A point area rolls its damage on one tape; once its window opened, every replan settles on it.
   const sharedRolls = context.damageRoll?.rolls.map((roll) => ({ ...roll })) ?? []
   const source = {
@@ -1379,10 +1370,10 @@ export async function planNativeLiveEncounterAreaCommit(
           binding: target.prepared.binding,
           attackSight: target.prepared.attackSight,
           autoRoll: { SOURCE: false, TARGET: false },
-          discoverLegendaryResistance: discoverNativeLegendaryResistance(input, target.prepared)
+          discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, target.prepared)
         })),
         tests,
-        legendaryResistance: audits,
+        failedSaveChoice: audits,
         sharedRolls
       })
   // A caster who can pay to reroll damage dice answers the area's one shared roll before any of it
@@ -1452,7 +1443,7 @@ export async function planNativeLiveEncounterAreaCommit(
     struck: {
       entries: struck,
       tests: await replaySealedTests(struck),
-      audits: legendaryResistanceAudits(struck)
+      audits: failedSaveChoiceAudits(struck)
     },
     areaOccurrenceId,
     areaSnapshot,
@@ -1581,7 +1572,7 @@ async function sealCollisionSaves(
           binding: prepared.binding,
           attackSight: prepared.attackSight,
           autoRoll: { SOURCE: false, TARGET: false },
-          discoverLegendaryResistance: discoverNativeLegendaryResistance(input, prepared)
+          discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, prepared)
         }
       ]
     })

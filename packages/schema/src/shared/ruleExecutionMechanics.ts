@@ -382,6 +382,9 @@ export const encounterFeatureResourceReceiptDtoSchema = lazySchema(() =>
     afterRemaining: integerSchema.check(z.gte(0))
   })
 )
+export type EncounterFeatureResourceReceiptDto = z.infer<
+  typeof encounterFeatureResourceReceiptDtoSchema
+>
 export const characterActiveEffectCreateReceiptDtoSchema = lazySchema(() =>
   z.strictObject({
     kind: z.literal('CREATE'),
