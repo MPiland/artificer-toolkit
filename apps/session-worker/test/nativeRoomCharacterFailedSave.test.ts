@@ -314,21 +314,25 @@ describe('a Character’s Sheet changed while it decides', () => {
   })
 })
 
-describe('a Character hit by an attack whose follow-up save it fails', () => {
-  /** A Wolf's Bite that hits with a 15, rolls its lowest damage, and is failed with a natural 1. */
-  async function bitten() {
-    const wolf = seededSrdCreature('Wolf')
+describe('a creature hit by an attack whose follow-up save it fails', () => {
+  /** An attack (a Wolf's Bite) that hits with a 15, rolls its lowest damage, and is failed with a natural 1. */
+  async function bitten(
+    attacker = 'Wolf',
+    attack = 'Bite',
+    target: ReturnType<typeof character> | ReturnType<typeof srdCreatureActor> = character(
+      HERO_ID,
+      HERO_CHARACTER_ID
+    )
+  ) {
+    const wolf = seededSrdCreature(attacker)
     const room = await actionRoom({
-      actors: [
-        srdCreatureActor({ id: WOLF_ID, creature: wolf }),
-        character(HERO_ID, HERO_CHARACTER_ID)
-      ],
+      actors: [srdCreatureActor({ id: WOLF_ID, creature: wolf }), target],
       characterClassFeatures: [ironWill, oldSoldier],
       playerControlledActorIds: [HERO_ID],
-      ownerFeatureId: creatureFeature(wolf, 'Bite').id
+      ownerFeatureId: creatureFeature(wolf, attack).id
     })
-    const before = await sheetOf(room)
-    const started = (await room.startAction(HERO_ID, ['TARGET_RANGE_UNCHECKED'])).answer
+    const before = target.id === HERO_ID ? await sheetOf(room) : null
+    const started = (await room.startAction(target.id, ['TARGET_RANGE_UNCHECKED'])).answer
     expect(started.type, JSON.stringify(started)).toBe('COMMAND_COMMITTED')
     const faces = [15, 1]
     for (;;) {
@@ -372,7 +376,7 @@ describe('a Character hit by an attack whose follow-up save it fails', () => {
     })
     expect(await sheetOf(room)).toMatchObject({
       used: { 'Iron Will': 1 },
-      hitPoints: before.hitPoints - 4
+      hitPoints: before!.hitPoints - 4
     })
   })
 
@@ -385,6 +389,43 @@ describe('a Character hit by an attack whose follow-up save it fails', () => {
     expect(lost(batch)).toBe(4)
     expect(batch.targetTransition.after.conditionIds).toHaveLength(1)
     expect((await sheetOf(room)).used).toEqual({})
+  })
+
+  /** Poison that lasts an hour, and knocks out a creature that fails by 5 or more. */
+  const shot = async (target?: ReturnType<typeof srdCreatureActor>) =>
+    (await bitten('Drow', 'Hand Crossbow', target)).room
+  const settledShot = async (room: Room, targetId: string, label: string | null) => {
+    const { decision, use } = await offered(room)
+    const answer = await room.resolve(decision, label ? use(label) : { kind: 'DECLINE' })
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    const { activeEffects, characterEffects } = await readRoomHistory(room.room.base.stub)
+    return {
+      conditionIds: [
+        ...(await outcomes(room)).get(targetId)!.targetTransition.after.conditionIds
+      ].sort(),
+      effects: activeEffects.length + characterEffects.length
+    }
+  }
+  const conditionId = (code: string) =>
+    srdSystemRecord.conditionTypes.find((condition) => condition.code === code)!.id
+
+  it('takes no row of a save failed by a margin once it succeeds, and the row it reached when not', async () => {
+    expect(await settledShot(await shot(), HERO_ID, 'Iron Will')).toEqual({
+      conditionIds: [],
+      effects: 0
+    })
+    const kept = await settledShot(await shot(), HERO_ID, null)
+    expect(kept.conditionIds).toEqual([conditionId('POISONED'), conditionId('UNCONSCIOUS')].sort())
+    expect(kept.effects).toBeGreaterThan(0)
+  })
+
+  it('offers the same to a Creature', async () => {
+    const room = await shot(srdCreatureActor({ id: RESISTER_ID, creature: legendaryWolf }))
+    const { options } = await offered(room)
+    expect(await settledShot(room, RESISTER_ID, options[0]!.label)).toEqual({
+      conditionIds: [],
+      effects: 0
+    })
   })
 })
 
