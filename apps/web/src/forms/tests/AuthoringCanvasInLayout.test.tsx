@@ -343,4 +343,42 @@ describe('the canvas inside the authoring layout', () => {
     expect(setting).toHaveAttribute('aria-expanded', 'true')
     expect(canvas.queryAllByRole('button', { name: /^(add|remove) /i })).toEqual([])
   }, 120_000)
+
+  it('says so while its tools load, and offers a retry when they do not', async () => {
+    const user = userEvent.setup()
+    const failure = new Error('Resolution failed.')
+    const waiting: (() => void)[] = []
+    convexMocks.nodeRuntimeResolve.mockImplementation(
+      () => new Promise((_, reject) => waiting.push(() => reject(failure)))
+    )
+    render(
+      <TestRouterProvider initialPath='/spells' user={author}>
+        <AuthoringLayout data={spellDraft()} domain='spell' mode='edit' />
+      </TestRouterProvider>
+    )
+
+    expect(await screen.findByText('Loading authoring tools…')).toBeInTheDocument()
+    convexMocks.nodeRuntimeResolve.mockRejectedValue(failure)
+    waiting.forEach((fail) => fail())
+    const alert = await screen.findByRole(
+      'alert',
+      { name: 'Could not load authoring tools' },
+      { timeout: 10_000 }
+    )
+    expect(screen.queryByText('Loading authoring tools…')).toBeNull()
+    // The record is still the one that was opened.
+    expect(screen.getByRole('heading', { level: 1, name: 'Fireball' })).toBeInTheDocument()
+
+    convexMocks.nodeRuntimeResolve.mockImplementation(async (queryKey: unknown[]) =>
+      compactNodeRuntimeResponse(
+        await resolveFixtureNodeRuntime(nodeRuntimeResolveRequestDtoSchema.parse(queryKey[2]))
+      )
+    )
+    await user.click(within(alert).getByRole('button', { name: 'Retry' }))
+
+    expect(
+      await screen.findByRole('group', { name: 'Fireball' }, { timeout: 20_000 })
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Could not load authoring tools')).toBeNull()
+  }, 120_000)
 })

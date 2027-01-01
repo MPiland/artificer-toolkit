@@ -39,9 +39,10 @@ import { AuthoringValidationAlert } from './AuthoringValidationAlert'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { StructuralChangeConfirmationModal } from './StructuralChangeConfirmationModal'
 import * as styles from './FormRenderer.css'
-import { Alert, Button, Loader, Stack, Text } from '@mantine/core'
+import { Loader, Stack, Text } from '@mantine/core'
 import { CircleHelp } from 'lucide-react'
 import { AuthoringArtworkControl } from '../AuthoringArtworkControl'
+import { AuthoringResolutionAlert } from './AuthoringResolutionAlert'
 
 type FormRendererOptions<TValues extends object> = {
   defaultValues: TValues
@@ -292,18 +293,7 @@ export function FormRenderer<TValues extends object>({
       ) : null
 
       const resolutionAlert = resolutionError ? (
-        <Alert color='red' title='Could not load authoring tools'>
-          <Text size='sm'>Your current form values are still here. Retry to continue.</Text>
-          <Button
-            mt='sm'
-            type='button'
-            variant='default'
-            loading={isRetrying}
-            onClick={() => void retryResolution()}
-          >
-            Retry
-          </Button>
-        </Alert>
+        <AuthoringResolutionAlert isRetrying={isRetrying} onRetry={() => void retryResolution()} />
       ) : null
 
       if (canvasContent) {
