@@ -8,7 +8,11 @@ import type {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { isRenderableNode } from '../rendering/FormRenderer.utils'
-import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
+import {
+  getAuthoringFieldValue,
+  setAuthoringFieldValue,
+  toAuthoringFieldName
+} from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
 import { restateRowOrder } from '../rendering/collectionOrdering'
 
@@ -183,6 +187,24 @@ export type CanvasForm = {
   removeFieldValue(field: string, index: number): unknown
   setFieldValue(field: string, value: unknown, options?: { dontUpdateMeta: boolean }): void
   validateField(field: string, cause: 'blur'): unknown
+}
+
+type CanvasDraft = Pick<CanvasForm, 'state' | 'setFieldValue' | 'pushFieldValue'>
+
+/** Takes a form's writes on a copy of its values, to work out a change before any of it is made. */
+export function draftCanvasForm(values: Record<string, unknown>): CanvasDraft {
+  const state = { values }
+  const write = (field: string, value: unknown) => {
+    state.values = setAuthoringFieldValue(state.values, field, value)
+  }
+  return {
+    state,
+    setFieldValue: write,
+    pushFieldValue: (field, value) => {
+      const rows = getAuthoringFieldValue(state.values, field)
+      write(field, [...(Array.isArray(rows) ? rows : []), value])
+    }
+  }
 }
 
 /** The visible, author-editable nodes of a resolved map, in reading order. */
@@ -369,7 +391,7 @@ export class CanvasListFullError extends Error {}
  * `index`, or at its end, and refuses it once full.
  */
 export function attachCanvasPart(
-  form: CanvasForm,
+  form: CanvasDraft,
   slot: CanvasSlot,
   part: unknown,
   index?: number

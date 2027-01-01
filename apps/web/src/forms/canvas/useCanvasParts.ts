@@ -15,6 +15,7 @@ import { buildAuthoringCanvasGraph } from './authoringCanvasGraph'
 import {
   attachCanvasPart,
   CanvasListFullError,
+  draftCanvasForm,
   getOpenKey,
   isSameOrInside,
   removeCanvasPart,
@@ -106,9 +107,10 @@ export function useCanvasParts({
     slot: CanvasSlot,
     kind?: string,
     shape?: Record<string, string>,
-    pasted?: Record<string, unknown>
+    pasted?: Record<string, unknown>,
+    values = form.state.values
   ) => {
-    const rows = getAuthoringFieldValue(form.state.values, slot.fieldName)
+    const rows = getAuthoringFieldValue(values, slot.fieldName)
     return createCanvasPart({
       convex,
       kind,
@@ -154,25 +156,32 @@ export function useCanvasParts({
         return opened(attachCanvasPart(form, slot, await build(slot, kind, undefined, pasted)))
       }
 
-      let list = result.join(kind)
-      if (!list) {
-        const blocks = result.grow()
-        const records = blocks ?? result.records
-        const record = await build(records, blocks ? undefined : result.code)
-        attachCanvasPart(form, records, record)
-        list = buildAuthoringCanvasGraph({
-          model: await resolveCurrent(),
-          openAll: true,
-          recordModels,
-          rootKindLabel,
-          values: form.state.values
-        })
-          .flatMap((node) => node.rows)
-          .find((candidate) => candidate.id === row.id)
-          ?.result?.join(kind)
+      const joined = result.join(kind)
+      if (joined) {
+        return opened(attachCanvasPart(form, joined, await build(joined, kind, undefined, pasted)))
       }
+
+      // No record takes the effect yet. Where its new record puts it is worked out on a draft, so
+      // that the form gets both or, when a request fails, neither.
+      const blocks = result.grow()
+      const records = blocks ?? result.records
+      const record = await build(records, blocks ? undefined : result.code)
+      const draft = draftCanvasForm(form.state.values)
+      attachCanvasPart(draft, records, record)
+      const list = buildAuthoringCanvasGraph({
+        model: await resolve(draft.state.values),
+        openAll: true,
+        recordModels,
+        rootKindLabel,
+        values: draft.state.values
+      })
+        .flatMap((node) => node.rows)
+        .find((candidate) => candidate.id === row.id)
+        ?.result?.join(kind)
       if (!list) throw new Error('No record accepts the new effect.')
-      return opened(attachCanvasPart(form, list, await build(list, kind, undefined, pasted)))
+      const effect = await build(list, kind, undefined, pasted, draft.state.values)
+      attachCanvasPart(form, records, record)
+      return opened(attachCanvasPart(form, list, effect))
     })
   const copy = (node: CanvasNode) => {
     setCopied({
@@ -207,6 +216,8 @@ export function useCanvasParts({
       const { code, recordId, records } = result?.fieldNames.includes(field.fieldName)
         ? { ...result, code: undefined }
         : holder
+      // Asked for first: what the author goes on to change meanwhile is read after it, and kept.
+      const blank = await build(records, code)
       const held = getAuthoringFieldValue(form.state.values, list)
       const effects: unknown[] = Array.isArray(held) ? held : []
       const relative = (fieldName: string) => fieldName.slice(recordId.length + 1)
@@ -219,7 +230,7 @@ export function useCanvasParts({
       let record = setAuthoringFieldValue(
         // Its record goes on holding the others: what is taken over is a copy, with ids of its own.
         {
-          ...(await build(records, code)),
+          ...blank,
           ...(cloneAuthoringGroupValue(kept, 0) as typeof kept)
         },
         relative(list),
@@ -242,12 +253,13 @@ export function useCanvasParts({
       setExpanded((keys) => new Set([...keys, fieldName, getRevealKey(fieldName)]))
       return `${id}.${relative(list)}[0]`
     })
-  const resolveCurrent = () =>
+  const resolve = (values: Record<string, unknown>) =>
     fetchNodeRuntimeResolve(queryClient, {
       mapId: model.mapId,
       systemId,
-      values: toResolvedNodeValues(form.state.values)
+      values: toResolvedNodeValues(values)
     })
+  const resolveCurrent = () => resolve(form.state.values)
 
   const confirmRemoval = () => {
     if (!removal) return
