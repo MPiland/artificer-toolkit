@@ -44,7 +44,7 @@ function contextOf(subject: NodeSubjectCode, predicateCode?: PredicateCode) {
 }
 
 /** A place's visible fields for one context. */
-async function visibleNodes(place: FormPlace, values: object) {
+async function visibleNodes(place: FormPlace, values: Record<string, unknown>) {
   const model = await resolveNodeRuntime(reader, {
     mapId: facetPlaceMapIds(place).facet,
     systemId: srdSystemRecord.id,

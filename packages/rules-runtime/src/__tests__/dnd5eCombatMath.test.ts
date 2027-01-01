@@ -1212,7 +1212,8 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
                   order: 0,
                   kind: 'EXISTS',
                   constraint: 'EXCLUDE',
-                  relationCode: 'CREATURE'
+                  relationCode: 'CREATURE',
+                  authoringModeKind: 'ALL'
                 }
               ]
             }
