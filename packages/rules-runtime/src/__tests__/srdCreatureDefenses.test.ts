@@ -94,8 +94,8 @@ describe("an SRD Creature's defenses as an Encounter target", () => {
   }, 60_000)
 
   it('print on the GM stat block, whose feature list does not repeat them', () => {
-    const couatl = srdByLabel(SRD.creatures, 'Couatl')
-    const actor = srdCreatureActor({ id: testUuid(0xe3ff), creature: couatl })
+    const lich = srdByLabel(SRD.creatures, 'Lich')
+    const actor = srdCreatureActor({ id: testUuid(0xe3ff), creature: lich })
     const { source } = projectEncounterActorFacts(
       actor,
       evaluateInstalledEncounterActors({
@@ -105,8 +105,8 @@ describe("an SRD Creature's defenses as an Encounter target", () => {
     )
     expect(source?.statBlock).toMatchObject({
       damageDefenses: [
-        { kind: 'RESISTANCE', damageTypeIds: [damageTypeId('RADIANT')] },
-        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('PSYCHIC')] },
+        { kind: 'RESISTANCE', damageTypeIds: ['COLD', 'LIGHTNING', 'NECROTIC'].map(damageTypeId) },
+        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] },
         {
           kind: 'IMMUNITY',
           damageTypeIds: expect.arrayContaining(
@@ -115,8 +115,10 @@ describe("an SRD Creature's defenses as an Encounter target", () => {
           restriction: { constraint: 'EXCLUDE', traits: ['MAGICAL'] }
         }
       ],
-      conditionImmunities: [conditionTypeId('CHARMED')]
+      conditionImmunities: expect.arrayContaining(
+        ['CHARMED', 'EXHAUSTION', 'FRIGHTENED', 'PARALYZED', 'POISONED'].map(conditionTypeId)
+      )
     })
-    expect(source?.features).toHaveLength(couatl.features.length - 1)
+    expect(source?.features).toHaveLength(lich.features.length - 1)
   })
 })

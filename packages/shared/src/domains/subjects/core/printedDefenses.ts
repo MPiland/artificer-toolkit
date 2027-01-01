@@ -31,10 +31,10 @@ const DEFENSE_KIND_BY_DOMAIN: Readonly<Record<string, DamageDefenseKind>> = {
 
 /** A restriction that asks only for attack traits, which a stat block has words for; else null. */
 function attackTraitRestriction({ restrictions }: ModifierGrant): AttackTraitRestriction | null {
-  const contexts = restrictions?.groups.flatMap((group) => group.contexts) ?? []
-  const [condition, ...rest] = contexts.flatMap((context) => context.conditions ?? [])
-  return contexts.length === 1 &&
-    rest.length === 0 &&
+  const [context, ...otherContexts] = restrictions?.groups.flatMap((group) => group.contexts) ?? []
+  const [condition, ...otherConditions] = context?.conditions ?? []
+  return otherContexts.length === 0 &&
+    otherConditions.length === 0 &&
     condition?.kind === 'PREDICATE' &&
     condition.predicateCode === 'SOURCE_TRAIT' &&
     condition.authoringModeKind === 'SELECTED'
