@@ -35,7 +35,7 @@ import { StructuralChangeConfirmationModal } from '../rendering/StructuralChange
 import { cloneAuthoringGroupValue } from '../rendering/authoringCollectionValues'
 import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefaults'
 import { useStructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
-import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
+import { getAuthoringFieldValue, parseAuthoringFieldName } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
 import {
   findMissingRequiredFields,
@@ -70,6 +70,7 @@ import { getGroupKeysHolding } from './canvasFieldGroups'
 import { holdOpenCanvasKeys } from './canvasCarry'
 import { changesOneValue, isTextEntry, useCanvasHistory } from './useCanvasHistory'
 import { useCanvasParts } from './useCanvasParts'
+import { useCanvasRefusals } from './useCanvasRefusals'
 import { useCanvasView } from './useCanvasView'
 import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
 import { clearUntouchedBlanks } from './untouchedBlanks'
@@ -186,6 +187,7 @@ const AuthoringCanvasTree = withForm({
       setSelection(() => (id === undefined ? [] : [id]))
     const [menuId, setMenuId] = useState<string>()
     const [failedNames, setFailedNames] = useRowStableKeys(values, readValues)
+    const refused = useCanvasRefusals(readValues, values)
     const [asksRepeated, setAsksRepeated] = useState(false)
     const [listsIssues, setListsIssues] = useState(false)
 
@@ -394,12 +396,15 @@ const AuthoringCanvasTree = withForm({
     const openWhole = () =>
       buildAuthoringCanvasGraph({ model, openAll: true, recordModels, rootKindLabel, values })
 
-    // Publication refused the values: the first thing it named is brought into view.
+    // Publication refused the values: the first thing it named is brought into view. Settling one
+    // refusal of several leaves the author where they are.
+    const ledTo = useRef(validationIssues)
     useEffect(() => {
-      const [issue] = validationIssues
-      if (!issue) return
+      const isNew = validationIssues.some((issue) => !ledTo.current.includes(issue))
+      ledTo.current = validationIssues
+      if (!isNew || !refused[0]) return
       setListsIssues(true)
-      show(openWhole(), toAuthoringFieldName(undefined, issue.path), true)
+      show(openWhole(), refused[0].fieldName, true)
     }, [validationIssues])
 
     /**
@@ -513,14 +518,14 @@ const AuthoringCanvasTree = withForm({
     const repeated = asksRepeated ? findRepeatedRecord(graph, values) : undefined
     // A box says everything publication refused about it, in the order it was told.
     const refusals = new Map<string, string>()
-    for (const issue of validationIssues) {
-      const box = locateRefusedBox(graph, toAuthoringFieldName(undefined, issue.path))
-      if (box) refusals.set(box.id, [refusals.get(box.id), issue.message].filter(Boolean).join(' '))
+    for (const { fieldName, message } of refused) {
+      const box = locateRefusedBox(graph, fieldName)
+      if (box) refusals.set(box.id, [refusals.get(box.id), message].filter(Boolean).join(' '))
     }
     const isRefused =
       missing.some((entry) => failedNames.has(entry.fieldName)) ||
       Boolean(repeated) ||
-      validationIssues.length > 0
+      refused.length > 0
     // Every entry is named by its box with everything open, so it is only worked out to be read.
     const listIssues = () => {
       const whole = openWhole()
@@ -545,13 +550,13 @@ const AuthoringCanvasTree = withForm({
               }
             ]
           : []),
-        ...validationIssues.map((issue, index) => {
-          const fieldName = toAuthoringFieldName(undefined, issue.path)
+        ...refused.map(({ fieldName, message }, index) => {
           const place = locate(whole, fieldName, true)
           return {
             key: `refused ${index}`,
-            place: describeIssuePath(model, issue.path) || place?.node.title,
-            text: issue.message,
+            place:
+              describeIssuePath(model, parseAuthoringFieldName(fieldName)) || place?.node.title,
+            text: message,
             // What no box holds is still read here.
             onShow: place ? () => show(openWhole(), fieldName, true) : undefined
           }
@@ -787,7 +792,7 @@ const AuthoringCanvasTree = withForm({
                 </>
               ) : null}
               <AuthoringCanvasIssues
-                count={missing.length + (repeated ? 1 : 0) + validationIssues.length}
+                count={missing.length + (repeated ? 1 : 0) + refused.length}
                 failed={isRefused}
                 issues={listsIssues ? listIssues() : []}
                 opened={listsIssues}
@@ -798,8 +803,8 @@ const AuthoringCanvasTree = withForm({
                   ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
                   : repeated
                     ? `Not activated. ${repeated.message}`
-                    : validationIssues[0]
-                      ? `Not activated. ${validationIssues[0].message}`
+                    : refused[0]
+                      ? `Not activated. ${refused[0].message}`
                       : ''}
               </VisuallyHidden>
               <Tooltip label='Undo (Ctrl+Z)'>

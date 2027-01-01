@@ -66,6 +66,38 @@ describe('a refused publication on the canvas, its issues supplied by the test',
     // Every box on the way to it was opened, and no other box is selected.
     expect(document.querySelectorAll('[data-canvas-node][data-selected]')).toHaveLength(1)
   }, 120_000)
+  it('leaves the author where they are when one refusal of two is settled', async () => {
+    const damage = {
+      code: 'custom',
+      message: 'This damage type cannot be published.',
+      path: ['effects', 0, 'paths', 0, 'results', 0, 'outcomes', 0, 'damageTypeId']
+    }
+    const name = { code: 'custom', message: 'This name is taken.', path: ['label'] }
+    const box = () =>
+      document.querySelector<HTMLElement>(
+        '[data-canvas-node="effects[0].paths[0].results[0].outcomes[0]"]'
+      )
+    const canvas = (refusedWith: (typeof damage)[]) => (
+      <TestRouterProvider>
+        <AuthoringCanvasHarness initialValues={{ ...fireball }} refusedWith={refusedWith} />
+      </TestRouterProvider>
+    )
+    const { rerender } = render(canvas([]))
+    await screen.findByRole('group', { name: fireball.label }, { timeout: 30_000 })
+    rerender(canvas([damage, name]))
+    await waitFor(() => expect(box()).toHaveAttribute('data-selected', 'true'), {
+      timeout: 30_000
+    })
+    const damageType = within(box()!).getByRole('combobox', { name: /^damage type/i })
+    await waitFor(() => expect(damageType).toHaveFocus())
+
+    rerender(canvas([name]))
+
+    await waitFor(() => expect(box()).not.toHaveTextContent(damage.message))
+    await new Promise((resolve) => setTimeout(resolve, 300))
+    expect(damageType).toHaveFocus()
+    expect(box()).toHaveAttribute('data-selected', 'true')
+  }, 120_000)
 })
 
 describe('a publication the server refuses, activated from the canvas', () => {
@@ -128,6 +160,48 @@ describe('a publication the server refuses, activated from the canvas', () => {
     expect(box()).toHaveTextContent(refused.message)
     expect(screen.getByText(`Not activated. ${refused.message}`)).toHaveRole('status')
     expect(document.querySelectorAll('[data-canvas-node][data-selected]')).toHaveLength(1)
+  }, 120_000)
+
+  const status = () => screen.queryByText(`Not activated. ${refused.message}`)
+  const refuseDamage = async () => {
+    const user = userEvent.setup()
+    renderRefusedFireball()
+    await screen.findByRole('group', { name: fireball.label }, { timeout: 30_000 })
+    const box = () =>
+      document.querySelector<HTMLElement>(
+        '[data-canvas-node="effects[0].paths[0].results[0].outcomes[0]"]'
+      )
+    return { user, box }
+  }
+
+  it('says no more of an entry once it is removed', async () => {
+    const { user, box } = await refuseDamage()
+    await user.click(screen.getByRole('button', { name: 'Activate' }))
+    await waitFor(() => expect(status()).toBeInTheDocument(), { timeout: 30_000 })
+
+    await user.click(within(box()!).getByRole('button', { name: /^remove damage/i }))
+    await user.click(
+      within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' })
+    )
+
+    await waitFor(() => expect(status()).toBeNull())
+    expect(screen.queryByText(refused.message)).toBeNull()
+    expect(screen.queryByRole('button', { name: /1 problem to fix/i })).toBeNull()
+  }, 120_000)
+
+  it('says no more of a value once a step back has changed it', async () => {
+    const { user, box } = await refuseDamage()
+    const damageType = () => within(box()!).getByRole('combobox', { name: /^damage type/i })
+    await user.click(damageType())
+    await user.click(await screen.findByRole('option', { name: 'Cold' }))
+    await user.click(screen.getByRole('button', { name: 'Activate' }))
+    await waitFor(() => expect(status()).toBeInTheDocument(), { timeout: 30_000 })
+    expect(box()).toHaveTextContent(refused.message)
+
+    await user.click(screen.getByRole('button', { name: 'Undo' }))
+
+    await waitFor(() => expect(status()).toBeNull())
+    expect(box()).not.toHaveTextContent(refused.message)
   }, 120_000)
 
   it('opens the sheet of the refused part on a phone, at the field the refusal names', async () => {
