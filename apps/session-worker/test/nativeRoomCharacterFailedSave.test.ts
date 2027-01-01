@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { RoomEncounterStore } from '../src/roomEncounterStore.js'
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
-import { legendaryWolf, plainWolf } from '../src/testing/movementPlannerFixture.js'
+import { legendaryWolf } from '../src/testing/movementPlannerFixture.js'
 import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
 import { actionRoom, biteWolf, fireballWolf } from './actionRoomFixture.js'
 import { answerAllSaves, areaReceipts } from './areaRoomReads.js'
@@ -21,6 +21,7 @@ import {
   readPendingFailedSavePin,
   readRoomHistory
 } from './roomHistoryReads.js'
+import { seededSrdCreature } from './seededSrdCreature.js'
 
 /**
  * RULES-9.T4a: a Character that fails a save is asked whether to spend a use of what it has, and the
@@ -77,8 +78,9 @@ const biteRoom = (classFeatures: readonly ClassFeature[] = [ironWill, oldSoldier
 type Room = Awaited<ReturnType<typeof actionRoom>>
 
 /** The Bite at the Character, whose natural 1 fails the save. */
-async function failedBite(room: Room) {
-  expect((await room.startAction(HERO_ID)).answer.type).toBe('COMMAND_COMMITTED')
+async function failedBite(room: Room, acknowledged: Parameters<Room['startAction']>[1] = []) {
+  const started = (await room.startAction(HERO_ID, acknowledged)).answer
+  expect(started.type, JSON.stringify(started)).toBe('COMMAND_COMMITTED')
   const decision = await room.pendingDecision()
   if (decision.pending.kind !== 'D20_EVIDENCE') throw new Error('Expected the save prompt.')
   const { request } = decision.pending
@@ -219,7 +221,7 @@ describe('a Character that fails a single-target save', () => {
     await room.resolve(first.decision, first.use('Iron Will'))
     expect((await sheetOf(room)).used).toEqual({ 'Iron Will': 1 })
     expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
-    await failedBite(room)
+    await failedBite(room, ['ACTION_ECONOMY_UNAVAILABLE'])
     expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
     expect((await sheetOf(room)).used).toEqual({ 'Iron Will': 1 })
   })
@@ -289,17 +291,19 @@ describe('a Character’s Sheet changed while it decides', () => {
 describe('a Character hit by an attack whose follow-up save it fails', () => {
   /** A Wolf's Bite that hits with a 15, rolls its lowest damage, and is failed with a natural 1. */
   async function bitten() {
+    const wolf = seededSrdCreature('Wolf')
     const room = await actionRoom({
       actors: [
-        srdCreatureActor({ id: WOLF_ID, creature: plainWolf }),
+        srdCreatureActor({ id: WOLF_ID, creature: wolf }),
         character(HERO_ID, HERO_CHARACTER_ID)
       ],
       characterClassFeatures: [ironWill, oldSoldier],
       playerControlledActorIds: [HERO_ID],
-      ownerFeatureId: creatureFeature(plainWolf, 'Bite').id
+      ownerFeatureId: creatureFeature(wolf, 'Bite').id
     })
     const before = await sheetOf(room)
-    expect((await room.startAction(HERO_ID)).answer.type).toBe('COMMAND_COMMITTED')
+    const started = (await room.startAction(HERO_ID, ['TARGET_RANGE_UNCHECKED'])).answer
+    expect(started.type, JSON.stringify(started)).toBe('COMMAND_COMMITTED')
     const faces = [15, 1]
     for (;;) {
       const decision = await room.pendingDecision()

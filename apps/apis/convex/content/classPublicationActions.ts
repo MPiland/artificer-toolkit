@@ -20,6 +20,7 @@ import {
   authoredPublicationResultSchema,
   type AuthoredPublicationResult
 } from '@artificer-toolkit/schema/api/authoredPublication'
+import { failedSaveSuccessRefusals } from '@artificer-toolkit/rules-runtime/failedSaveSuccessPublication'
 import { canonicalizeRuleDocument, checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { internal } from '../_generated/api'
 import { action } from '../lib/actions'
@@ -134,6 +135,8 @@ export const publishDraft = action({
       parsePublicationDocument('CLASS', normalized.values, context)
     )
     refuseInvalidFields((context) => featuresPublicationSchema.parse(subject.document, context))
+    const refusals = failedSaveSuccessRefusals(subject)
+    if (refusals.length > 0) refusePublication(refusals)
     const checksum = checksumRuleDocument(subject.document)
     const sourceChecksums = nodeRuntimeSourceChecksumsSchema.parse(
       await Promise.all(

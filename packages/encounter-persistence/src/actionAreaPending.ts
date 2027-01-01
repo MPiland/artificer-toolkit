@@ -1041,8 +1041,8 @@ export function requireAreaActionRemoval(input: {
 }
 
 /**
- * What one viewer reads of an area. The GM reads every unanswered save and every undecided Legendary
- * Resistance choice; a player reads only those of the creatures they control, each save with what that
+ * What one viewer reads of an area. The GM reads every unanswered save and every undecided failed-save
+ * choice; a player reads only those of the creatures they control, each save with what that
  * creature's own facts imply. Nobody else learns a choice exists. Null when the viewer has neither.
  * The caught-set seal is the GM's alone, and a caster the players cannot see is named only to the GM
  * and the caster's own controller, so neither lets a player infer a hidden creature. Before the area

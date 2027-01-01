@@ -37,35 +37,17 @@ export const featuresPublicationSchema = lazySchema(() =>
       z
         .array(
           z.looseObject({
-            label: z.string(),
-            charges: z.optional(z.unknown()),
-            grants: z.optional(
-              z.looseObject({
-                modifiers: z.optional(
-                  z.array(z.looseObject({ valueDomainCode: z.optional(z.string()) }))
-                )
-              })
-            )
+            label: z.string()
           })
         )
         .check(
           z.superRefine((features, context) => {
-            features.forEach(({ label, charges, grants }, index) => {
+            features.forEach(({ label }, index) => {
               if (!label.trim())
                 context.addIssue({
                   code: 'custom',
                   path: [index, 'label'],
                   message: `Feature ${index + 1} needs a name.`
-                })
-              // The modifier spends a use of the Feature that grants it; with none it never applies.
-              const spending = grants?.modifiers?.findIndex(
-                ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
-              )
-              if (spending !== undefined && spending >= 0 && !charges)
-                context.addIssue({
-                  code: 'custom',
-                  path: [index, 'grants', 'modifiers', spending, 'valueDomainCode'],
-                  message: `Feature ${index + 1} needs uses: turning a failed save into a success spends one.`
                 })
             })
           })

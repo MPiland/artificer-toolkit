@@ -1,3 +1,5 @@
+import type { AuthoredPublicationDocument } from '@artificer-toolkit/schema/api/authoredPublication'
+import { facetDtoSchema } from '@artificer-toolkit/schema/shared/facet'
 import type { FeatureAuthored } from '@artificer-toolkit/shared/authored'
 import type {
   CharacterAuthored,
@@ -14,6 +16,7 @@ import { describe, expect, it } from 'vitest'
 import { resourceOwner } from '../character/characterNativeActionResources.js'
 import { encounterFailedSaveChoicePin } from '../encounterFailedSaveChoice.js'
 import { hasFailedSaveUseLeft } from '../encounterFailedSaveDiscovery.js'
+import { failedSaveSuccessRefusals } from '../failedSaveSuccessPublication.js'
 import { buildMovementTarget } from '../encounterMovementTargets.js'
 import {
   fixtureSheetPools,
@@ -340,5 +343,183 @@ describe('what a Creature may turn a failed save into a success with', () => {
     expect(offers(await discoverCreatureFailedSave(actor, { saveSource: MAGICAL }))).toMatchObject([
       { label: 'Spell Breaker' }
     ])
+  })
+})
+
+/** A restriction with one condition on a holder of `subject`'s kind. */
+const condition = (
+  subject: 'CHARACTER' | 'CREATURE',
+  predicateCode: string,
+  payload: Record<string, unknown> = {}
+) =>
+  facetDtoSchema.parse({
+    id: testUuid(0xf600),
+    groups: [
+      {
+        id: testUuid(0xf601),
+        order: 0,
+        contexts: [
+          {
+            id: testUuid(0xf602),
+            order: 0,
+            subject,
+            authoringModeKind: 'ALL',
+            conditions: [
+              {
+                id: testUuid(0xf603),
+                order: 0,
+                kind: 'PREDICATE',
+                constraint: 'INCLUDE',
+                predicateCode,
+                ...payload
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }) as ReturnType<typeof againstMagic>
+
+/** What publication reads of a document that grants the modifier. */
+const publishing = (subjectKind: AuthoredPublicationDocument['subjectKind'], document: object) =>
+  ({ subjectKind, document }) as AuthoredPublicationDocument
+
+describe('publishing what turns a failed save into a success (RULES-9.T4a)', () => {
+  it.each([
+    { limit: 'being able to act', restriction: condition('CHARACTER', 'CAN_ACT'), offered: true },
+    { limit: 'a free hand', restriction: condition('CHARACTER', 'FREE_HAND'), offered: true },
+    { limit: 'magic', restriction: againstMagic(0xf610), offered: true },
+    {
+      limit: 'the save ability, which nothing reads yet',
+      restriction: condition('CHARACTER', 'SAVING_THROW_ABILITY', { authoringModeKind: 'ALL' }),
+      offered: false
+    },
+    {
+      limit: 'another weapon used this turn',
+      restriction: condition('CHARACTER', 'ATTACK_ACTION_OTHER_WEAPON', {
+        authoringModeKind: 'ALL'
+      }),
+      offered: false
+    },
+    {
+      limit: 'an item being worn, on a feature no item grants',
+      restriction: condition('CHARACTER', 'WHILE_SOURCE_EQUIPPED'),
+      offered: false
+    },
+    {
+      limit: 'a Creature holder',
+      restriction: condition('CREATURE', 'CAN_ACT'),
+      offered: false
+    }
+  ])(
+    'lets a Character source be limited to $limit only when play offers it',
+    async ({ restriction, offered }) => {
+      const held = feature(0xf200, 'Limited Will', uses(0xf201, 1), restriction)
+      const discover = await heldBy({ classFeatures: [held] })
+      expect((await discover({ saveSource: MAGICAL })) !== null).toBe(offered)
+      expect(
+        failedSaveSuccessRefusals(publishing('CLASS', { features: [held] })).map(({ path }) => path)
+      ).toEqual(offered ? [] : [['features', 0, 'grants', 'modifiers', 0, 'restrictions']])
+    }
+  )
+
+  it.each<{ from: string; held: FeatureAuthored; offered: boolean }>([
+    { from: 'a fixed number of uses', held: feature(0xf200, 'Stubborn Hide'), offered: true },
+    {
+      from: 'uses from an ability modifier',
+      held: feature(0xf200, 'Stubborn Hide', {
+        id: testUuid(0xf201),
+        limitKind: 'ABILITY_MODIFIER',
+        scalingKind: 'NONE',
+        resetKind: 'LONG_REST',
+        ability: 'CONSTITUTION'
+      }),
+      offered: true
+    },
+    {
+      from: 'uses from a proficiency bonus, which a Creature does not resolve',
+      held: feature(0xf200, 'Stubborn Hide', {
+        id: testUuid(0xf201),
+        limitKind: 'PROFICIENCY_BONUS',
+        scalingKind: 'NONE',
+        resetKind: 'LONG_REST'
+      }),
+      offered: false
+    },
+    { from: 'no uses', held: feature(0xf200, 'Stubborn Hide', null), offered: false },
+    {
+      from: 'an option of a Feature',
+      held: {
+        ...feature(0xf200, 'Choices', null),
+        grants: {},
+        options: [feature(0xf300, 'Stubborn Hide')]
+      },
+      offered: false
+    },
+    {
+      from: 'a Character-only restriction',
+      held: feature(0xf200, 'Stubborn Hide', uses(0xf201, 1), condition('CHARACTER', 'CAN_ACT')),
+      offered: false
+    }
+  ])('lets a Creature have it from $from only when play offers it', async ({ held, offered }) => {
+    const creature = { ...installedSrdCreature(adultBlackDragon), features: [held] }
+    const actor = srdCreatureActor({ id: ACTOR_ID, creature })
+    expect((await discoverCreatureFailedSave(actor)) !== null).toBe(offered)
+    expect(failedSaveSuccessRefusals(publishing('CREATURE', creature))).toHaveLength(
+      offered ? 0 : 1
+    )
+  })
+
+  it('needs uses on the option, feat or item itself', () => {
+    const [grant] = feature(0xf200, 'Will').grants!.modifiers!
+    const option = { ...feature(0xf300, 'Choice', null), grants: { modifiers: [grant] } }
+    const reasons = (subject: AuthoredPublicationDocument, charges?: Charges) =>
+      failedSaveSuccessRefusals(subject, charges).map(({ message }) => message)
+    const needsUses = 'needs uses: turning a failed save into a success spends one.'
+
+    expect(
+      reasons(publishing('CLASS', { features: [{ charges: uses(0xf301, 1), options: [option] }] }))
+    ).toEqual([`Option 1 ${needsUses}`])
+    expect(reasons(publishing('FEAT', feat))).toEqual([])
+    expect(reasons(publishing('FEAT', { ...feat, charges: undefined }))).toEqual([
+      `This feat ${needsUses}`
+    ])
+    expect(reasons(publishing('EQUIPMENT', talisman), talisman.charges)).toEqual([])
+    expect(reasons(publishing('EQUIPMENT', talisman))).toEqual([`This item ${needsUses}`])
+
+    const drawing = {
+      features: [
+        {
+          ...feature(0xf400, 'Ward', null),
+          charges: {
+            id: testUuid(0xf401),
+            limitKind: 'SOURCE_CHARGES',
+            scalingKind: 'NONE',
+            cost: 1
+          }
+        }
+      ]
+    }
+    expect(reasons(publishing('EQUIPMENT', drawing), uses(0xf402, 3))).toEqual([])
+    expect(reasons(publishing('EQUIPMENT', drawing))).toEqual([
+      "Feature 1 spends its item's charges, but there are none."
+    ])
+  })
+
+  it('refuses it where an effect would apply it, and outside the Global scope', () => {
+    const grant = failedSaveSuccessGrant(testUuid(0xf202))
+    const applied = [{ paths: [{ outcomes: [{ grants: { modifiers: [grant] } }] }] }]
+    for (const subject of [
+      publishing('SPELL', { effects: applied }),
+      publishing('CLASS', { features: [{ charges: uses(0xf201, 1), effects: applied }] })
+    ])
+      expect(failedSaveSuccessRefusals(subject)).toMatchObject([
+        { message: expect.stringContaining('Only a feature, feat or item can') }
+      ])
+    expect(
+      failedSaveSuccessRefusals(
+        publishing('FEAT', { ...feat, grants: { modifiers: [{ ...grant, scope: 'SOURCE' }] } })
+      )
+    ).toMatchObject([{ path: ['grants', 'modifiers', 0, 'scope'] }])
   })
 })
