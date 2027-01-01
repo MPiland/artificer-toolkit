@@ -544,6 +544,26 @@ describe('the Concentration save a walk’s damage asks for', () => {
     expect(after.sheet).toMatchObject({ hitPoints: sheet!.hitPoints, used: [2] })
   }, 60_000)
 
+  it('takes the answer to a later zone’s save after a use went elsewhere while it waited', async () => {
+    const { room } = await burned(HERO)
+    const first = await stored(room)
+    const held =
+      first.snapshot?.snapshotKind === 'KERNEL_EVIDENCE' ? first.snapshot.heldDamageSave : undefined
+    const poolId = offeredPoolId({ failedSaveChoice: held && { ...held, decision: null } })
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+    await roll(room, 1)
+    const zone = await offer(room)
+    await onSheet(room, (await stored(room)).sheet!.version, {
+      type: 'USE_RESOURCE',
+      resourceGrantId: poolId,
+      amount: 1
+    })
+    committed(await answer(room, zone.decision, zone.use))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: first.sheet!.hitPoints, used: [2] })
+  }, 60_000)
+
   it('refuses the answer once anything else changed', async () => {
     const { room } = await burned(HERO)
     const { sheet } = await stored(room)
