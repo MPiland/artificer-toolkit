@@ -142,6 +142,11 @@ export const authoredRouteStorySystem = {
       id: '00000000-0000-0000-0004-000b00000000',
       code: 'RADIANT',
       label: 'Radiant'
+    },
+    {
+      id: '00000000-0000-0000-0004-000c00000000',
+      code: 'SLASHING',
+      label: 'Slashing'
     }
   ],
   heritages: [],
