@@ -1,3 +1,4 @@
+import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import { selectHitPointTier } from './hitPointTiers.js'
 
 /** The row of a tiered result a compiled entry or plan belongs to, of whichever fact picks the row. */
@@ -16,6 +17,18 @@ export type ResultTier =
  */
 export type ResultTiers = { hitPointTiers?: number[]; failedByTiers?: number[] }
 
+type FollowUpEntry = Pick<
+  Extract<CompiledEffectGroup['entries'][number], { outcome: unknown }>,
+  'outcome'
+>
+
+/** The Failed By rows of the follow-up save an entry calls for, or null when it has none. */
+export function followUpSaveRows({ outcome }: FollowUpEntry) {
+  return outcome.effectKind === 'FOLLOW_UP_SAVE' && outcome.onFailure.kind === 'FAILED_BY_TIERS'
+    ? outcome.onFailure.results
+    : null
+}
+
 /** What picks a row: the target's current hit points, and how much its save failed by. */
 type ResultTierFacts = { currentHitPoints?: number; saveFailedBy?: number }
 
@@ -23,6 +36,17 @@ type ResultTierFacts = { currentHitPoints?: number; saveFailedBy?: number }
 export function resultTierOf(value: object): ResultTier | null {
   const { hitPointTier, failedByTier } = value as Tiered
   return hitPointTier ? { hitPointTier } : failedByTier ? { failedByTier } : null
+}
+
+/** Every row an entry holds: its own, or those of the follow-up save it calls for. */
+function resultTiersIn(entry: object): ResultTier[] {
+  const own = resultTierOf(entry)
+  if (own) return [own]
+  return 'outcome' in entry
+    ? (followUpSaveRows(entry as FollowUpEntry)?.map(({ failedBy }) => ({
+        failedByTier: { failedBy }
+      })) ?? [])
+    : []
 }
 
 const tierBound = (tier: ResultTier) =>
@@ -36,7 +60,7 @@ export function sameResultTier(left: ResultTier | null, right: ResultTier | null
 }
 
 export function resultTiersOf(entries: readonly object[]): ResultTiers {
-  const tiers = entries.flatMap((entry) => resultTierOf(entry) ?? [])
+  const tiers = entries.flatMap(resultTiersIn)
   const bounds = (kind: 'hitPointTier' | 'failedByTier') =>
     [...new Set(tiers.filter((tier) => kind in tier).map(tierBound))].sort(
       (left, right) => left - right

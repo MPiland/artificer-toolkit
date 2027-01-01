@@ -11,11 +11,7 @@ import {
   type CompiledDuration,
   type CompiledEffectGroup
 } from '@artificer-toolkit/shared/compilers'
-import type { FailureMarginRiderAuthored } from '@artificer-toolkit/shared/authored'
-import {
-  compareThresholdRuleOperation,
-  type RuleGraphDefinition
-} from '@artificer-toolkit/shared/rules'
+import type { RuleGraphDefinition } from '@artificer-toolkit/shared/rules'
 import { CharacterRuleActionUnsupportedCompilationError } from '../../characterRuleActionSystemAdapter.js'
 import { DND5E_SYSTEM_ID } from './characterActionCapabilityDiscovery.js'
 import { dnd5eD20TestNodes } from './d20AddedDiceGraph.js'
@@ -23,25 +19,23 @@ import {
   DND5E_EFFECT_ACTION_FAMILY_KEY,
   DND5E_TARGET_ACTOR_FACT_KEY,
   DND5E_SAVE_DC_FACT_KEY,
-  DND5E_TARGET_STATE_CHECKSUM_FACT_KEY,
-  MAX_CONDITIONS_PER_PATH,
   conditionImmuneFactKey,
-  DND5E_TEST_CONDITION_PROPOSAL_OPERATION_KEY,
   UUID,
   isUuid,
   uuid,
   unsupported,
   Dnd5eEffectActionCompilerError,
-  NESTED_SAVE_MARGIN_NODE_ID,
-  nestedSaveRiderConditionNodeId,
   DND5E_NESTED_SAVE_GATE_OPERATION_KEY,
-  nestedSaveGateNodeId
+  DND5E_NESTED_SAVE_ROW_OPERATION_KEY
 } from './effectActionContracts.js'
-import { conditionDurationTurns, type FollowUpSaveOutcome } from './effectActionFollowUp.js'
+import {
+  conditionDurationTurns,
+  followUpSaveOnRow,
+  type FollowUpSaveOutcome
+} from './effectActionFollowUp.js'
 import {
   hitPointMaximumReductionProposalNode,
-  forcedMovementProposalNode,
-  dnd5eTestMarginConditionProposalOperation
+  forcedMovementProposalNode
 } from './effectActionOperationRegistry.js'
 import { isTallyCount } from './effectActionRepeatSaveEvidence.js'
 import { isRollTableEntry } from './effectActionRollTable.js'
@@ -94,7 +88,8 @@ export type FollowUpSaveConditionOutcome = Extract<
  * A save a hit calls for at once, settled inside the hit's OUTCOME so it cannot become an
  * independently invoked action or a delayed workflow: one roll against a fixed DC, or against the
  * attacker's (its spell save DC, or one derived as 8 + bonuses), whose failure has outcomes and whose
- * success ends it or has outcomes of its own.
+ * success ends it or has outcomes of its own. A save made once may pick its failure's outcomes by how
+ * much it failed by.
  */
 export function isImmediateFollowUpSave(save: FollowUpSaveOutcome): save is FollowUpSaveOutcome & {
   attempts: Extract<FollowUpSaveOutcome['attempts'], { kind: 'ONCE' }>
@@ -105,7 +100,10 @@ export function isImmediateFollowUpSave(save: FollowUpSaveOutcome): save is Foll
     UUID.test(save.savingThrow.abilityDefinitionId) &&
     (save.savingThrow.dcMethod === 'SOURCE_SAVE_DC' ||
       Number.isSafeInteger(save.savingThrow.baseDc)) &&
-    save.onFailure.kind === 'OUTCOMES' &&
+    (save.onFailure.kind === 'OUTCOMES' ||
+      (save.onFailure.kind === 'FAILED_BY_TIERS' &&
+        save.attempts.repeatOnFailure !== true &&
+        !save.onDurationComplete)) &&
     (save.onSuccess.kind === 'END' || save.onSuccess.kind === 'OUTCOMES')
   )
 }
@@ -115,7 +113,7 @@ export function isImmediateFollowUpSave(save: FollowUpSaveOutcome): save is Foll
  * says. Null for any other branch, or none.
  */
 function soleBranchCondition(
-  branch: FollowUpSaveOutcome['onDurationComplete'],
+  branch: FollowUpSaveOutcome['onFailure'] | undefined,
   endsEffect: boolean
 ): FollowUpSaveConditionOutcome | null {
   const [outcome] = branch?.kind === 'OUTCOMES' ? branch.outcomes : []
@@ -424,27 +422,6 @@ export function immediateFollowUpSaveDuration(
 }
 
 /**
- * A margin rider the nested save can gate: a bounded margin and identified conditions, which share
- * the failed-save path's immunity facts after the failure's own condition.
- */
-export function exactFailureMarginRider(rider: FailureMarginRiderAuthored): boolean {
-  return (
-    UUID.test(rider.id) &&
-    Number.isSafeInteger(rider.failedBy) &&
-    rider.failedBy >= 1 &&
-    rider.failedBy <= 30 &&
-    rider.outcomes.length > 0 &&
-    rider.outcomes.length < MAX_CONDITIONS_PER_PATH &&
-    rider.outcomes.every(
-      (outcome) =>
-        outcome.effectKind === 'CONDITION' &&
-        UUID.test(outcome.id) &&
-        UUID.test(outcome.conditionId)
-    )
-  )
-}
-
-/**
  * The dice one primary hit-damage outcome requests before the nested save: its exact bounded
  * term (a flat modifier or ability bonuses allowed, at most 15 dice) or none for a fixed amount. A
  * damage that scales by level is one such row per level, of which the hit rolls one.
@@ -469,7 +446,65 @@ export function primaryDamageDiceCount(outcome: ImmediatePrimaryDamageOutcome): 
   }
 }
 
-type BandGate = NonNullable<Extract<FollowUpSaveOutcome['onFailure'], { kind: 'OUTCOMES' }>['gate']>
+type FailureBand = Extract<FollowUpSaveOutcome['onFailure'], { kind: 'OUTCOMES' }>
+
+/** One set of outcomes a nested save may resolve: a branch's, or one Failed By row's. */
+interface NestedSaveBand {
+  pathCode: 'ON_SAVE_FAIL' | 'ON_SAVE_SUCCESS'
+  /** Names the band's nodes. */
+  name: string
+  /** The row's margin, or null for a branch with no rows. */
+  failedBy: number | null
+  outcomes: FailureBand['outcomes']
+  gate: FailureBand['gate']
+}
+
+type OutputBinding = { kind: 'NODE_OUTPUT'; nodeId: string; port: 'resultPath' }
+
+/** The bands of a save, a failure's first. The repeat of an escalating save is no outcome of the hit. */
+function nestedSaveBands(save: FollowUpSaveOutcome): NestedSaveBand[] {
+  const failures =
+    save.onFailure.kind === 'FAILED_BY_TIERS'
+      ? save.onFailure.results.map((row) => ({
+          failedBy: row.failedBy,
+          failed: followUpSaveOnRow(save, row)
+        }))
+      : [{ failedBy: null, failed: save }]
+  return [
+    ...failures.flatMap(({ failedBy, failed }): NestedSaveBand[] => {
+      if (failed.onFailure.kind !== 'OUTCOMES') return []
+      // A band's timings are held by its active effects; this refuses one that cannot be.
+      timedBandConditions(failed)
+      const repeat = escalatingImmediateSave(failed)?.repeat
+      return [
+        {
+          pathCode: 'ON_SAVE_FAIL',
+          name: failedBy === null ? 'on_save_fail' : `failed-by-${failedBy}`,
+          failedBy,
+          outcomes: failed.onFailure.outcomes.filter((outcome) => outcome !== repeat),
+          gate: failed.onFailure.gate
+        }
+      ]
+    }),
+    ...(save.onSuccess.kind === 'OUTCOMES'
+      ? [
+          {
+            pathCode: 'ON_SAVE_SUCCESS' as const,
+            name: 'on_save_success',
+            failedBy: null,
+            outcomes: save.onSuccess.outcomes,
+            gate: save.onSuccess.gate
+          }
+        ]
+      : [])
+  ]
+}
+
+const NESTED_SAVE_RESULT_PATH: OutputBinding = {
+  kind: 'NODE_OUTPUT',
+  nodeId: 'nested-save-test',
+  port: 'resultPath'
+}
 
 /**
  * A band's gate node: the save's result path, handed to the band's outcomes only while the target
@@ -479,11 +514,12 @@ type BandGate = NonNullable<Extract<FollowUpSaveOutcome['onFailure'], { kind: 'O
  * node's trace and relies on the named damage being the band's first outcome.
  */
 function nestedSaveBandGateNode(
-  pathCode: string,
-  band: Extract<FollowUpSaveOutcome['onFailure'], { kind: 'OUTCOMES' }>['outcomes'],
-  gate: BandGate
+  id: string,
+  { name, outcomes }: NestedSaveBand,
+  gate: NonNullable<NestedSaveBand['gate']>,
+  resultPath: OutputBinding
 ) {
-  const [first] = band
+  const [first] = outcomes
   if (gate.kind === 'TARGET_CHALLENGE_RATING_AT_MOST')
     unsupported('D&D challenge rating gate belongs to a test path, not a nested save band.')
   if (
@@ -494,13 +530,13 @@ function nestedSaveBandGateNode(
   )
     unsupported('D&D reduced-to-0 gate must name the first damage of its nested save band.')
   return {
-    id: nestedSaveGateNodeId(pathCode),
+    id,
     operation: { key: DND5E_NESTED_SAVE_GATE_OPERATION_KEY, contractVersion: 2 },
     inputs: {
-      resultPath: { kind: 'NODE_OUTPUT' as const, nodeId: 'nested-save-test', port: 'resultPath' },
+      resultPath,
       ...gateNodeInputs(
         gate.kind === 'REDUCED_TO_ZERO_BY'
-          ? { gate, reducedToZeroByNodeId: `nested-save-${pathCode.toLowerCase()}-1` }
+          ? { gate, reducedToZeroByNodeId: `nested-save-${name}-1` }
           : { gate }
       )
     }
@@ -517,31 +553,60 @@ export function immediateFollowUpSaveGraphDefinition(
 ): RuleGraphDefinition {
   const resolved = immediateFollowUpSaveEntries(action.compiledEffect.entries)
   const save = resolved?.saveEntry.outcome
-  if (!resolved || !save || !isImmediateFollowUpSave(save) || save.onFailure.kind !== 'OUTCOMES')
+  if (!resolved || !save || !isImmediateFollowUpSave(save))
     unsupported('D&D immediate follow-up save source is unavailable.')
-  // A band's timings are held by its active effects; this refuses one that cannot be.
-  timedBandConditions(save)
   const { savingThrow } = save
   // A fixed DC is the graph's own; the attacker's (its spell save DC, or a derived one) is bound at the hit.
   const fixedDc = savingThrow.dcMethod === 'FIXED_DC' ? savingThrow.baseDc : null
-  // An escalating save's repeat is held by its active effect, not proposed by the hit.
-  const repeat = escalatingImmediateSave(save)?.repeat
-  const bands = [
-    [
-      'ON_SAVE_FAIL',
-      save.onFailure.outcomes.filter((outcome) => outcome !== repeat),
-      save.onFailure.gate
-    ],
-    [
-      'ON_SAVE_SUCCESS',
-      save.onSuccess.kind === 'OUTCOMES' ? save.onSuccess.outcomes : [],
-      save.onSuccess.kind === 'OUTCOMES' ? save.onSuccess.gate : undefined
-    ]
-  ] as const
-  const outcomes = bands.flatMap(([, band]) => band)
-  const gateNodes = bands.flatMap(([pathCode, band, gate]) =>
-    gate ? [nestedSaveBandGateNode(pathCode, band, gate)] : []
-  )
+  const threshold: RuleGraphDefinition['nodes'][number]['inputs'][string] =
+    fixedDc === null
+      ? { kind: 'FACT', factKey: DND5E_SAVE_DC_FACT_KEY }
+      : { kind: 'LITERAL', value: fixedDc }
+  const bands = nestedSaveBands(save)
+  const outcomes = bands.flatMap((band) => band.outcomes)
+  const failedByTiers = bands
+    .flatMap(({ failedBy }) => failedBy ?? [])
+    .sort((left, right) => left - right)
+    .join(',')
+  // The path each band's outcomes read: the save's own, through the row it is and its gate.
+  const bandPaths = bands.map((band) => {
+    const nodes: RuleGraphDefinition['nodes'][number][] = []
+    const open = (node: RuleGraphDefinition['nodes'][number]): OutputBinding => {
+      nodes.push(node)
+      return { kind: 'NODE_OUTPUT', nodeId: node.id, port: 'resultPath' }
+    }
+    const ungated: OutputBinding =
+      band.failedBy === null
+        ? NESTED_SAVE_RESULT_PATH
+        : open({
+            id: `nested-save-row-${band.name}`,
+            operation: { key: DND5E_NESTED_SAVE_ROW_OPERATION_KEY, contractVersion: 1 },
+            inputs: {
+              resultPath: NESTED_SAVE_RESULT_PATH,
+              total: { kind: 'NODE_OUTPUT', nodeId: 'nested-save-test', port: 'total' },
+              dc: threshold,
+              outcomeRule: { kind: 'FACT', factKey: DND5E_TEST_OUTCOME_RULE_FACT_KEY },
+              failedBy: { kind: 'LITERAL', value: band.failedBy },
+              failedByTiers: { kind: 'LITERAL', value: failedByTiers }
+            }
+          })
+    const gated = band.gate
+      ? open(nestedSaveBandGateNode(`nested-save-gate-${band.name}`, band, band.gate, ungated))
+      : ungated
+    return { band, nodes, ungated, gated }
+  })
+  // Each condition of a path reads its own immunity fact; rows that restate one share it.
+  const conditionsOn = (pathCode: NestedSaveBand['pathCode']) => [
+    ...new Set(
+      bands.flatMap((band) =>
+        band.pathCode === pathCode
+          ? band.outcomes.flatMap((outcome) =>
+              outcome.effectKind === 'CONDITION' ? [outcome.conditionId] : []
+            )
+          : []
+      )
+    )
+  ]
   const diceConfigs = new Set(
     outcomes.flatMap((outcome) =>
       outcome.effectKind === 'DAMAGE' && outcome.valueKind === 'DICE' ? [outcome.dice] : []
@@ -582,19 +647,15 @@ export function immediateFollowUpSaveGraphDefinition(
   if (outcomes.filter((outcome) => outcome.effectKind === 'HIT_POINT_MAXIMUM_REDUCTION').length > 1)
     unsupported('D&D immediate follow-up save reduces hit point maximum more than once.')
   const roll = dice ? rolledDiceNodes(dice.term, 'nested-save-') : null
-  const resultPath = {
-    kind: 'NODE_OUTPUT',
-    nodeId: 'nested-save-test',
-    port: 'resultPath'
-  } as const
-  const bandOutcomeNodes = bands.flatMap(([pathCode, band, gate]) =>
-    band.map((outcome, index) => {
-      const gated = gate !== undefined
+  const bandOutcomeNodes = bandPaths.flatMap(({ band, ungated, gated }) =>
+    band.outcomes.map((outcome, index) => {
+      const { gate, pathCode } = band
       // The damage a reduced-to-0 gate names is dealt whatever the gate says; the gate holds the outcomes that follow it.
-      const gatedByBand = gated && !(gate.kind === 'REDUCED_TO_ZERO_BY' && index === 0)
-      const testNodeId = gatedByBand ? nestedSaveGateNodeId(pathCode) : 'nested-save-test'
+      const resultPath = gate?.kind === 'REDUCED_TO_ZERO_BY' && index === 0 ? ungated : gated
+      const testNodeId = resultPath.nodeId
+      const gatedByBand = testNodeId !== 'nested-save-test'
       uuid(outcome.id, 'D&D immediate follow-up save outcome identity')
-      const id = `nested-save-${pathCode.toLowerCase()}-${index + 1}`
+      const id = `nested-save-${band.name}-${index + 1}`
       if (
         gatedByBand &&
         (outcome.effectKind === 'HIT_POINT_MAXIMUM_REDUCTION' ||
@@ -641,6 +702,7 @@ export function immediateFollowUpSaveGraphDefinition(
         return { sourceEntryId: outcome.id, id, nodes: [...multiplied.nodes, node] }
       }
       const bounded = boundedOutcome(outcome, gatedByBand)
+      const condition = outcome.effectKind === 'CONDITION' ? outcome.conditionId : null
       const node =
         bounded.kind === 'FORCED_MOVEMENT'
           ? forcedMovementProposalNode({
@@ -655,32 +717,14 @@ export function immediateFollowUpSaveGraphDefinition(
               pathCode,
               testNodeId,
               outcome: bounded,
-              // Each of a band's conditions reads its own immunity fact, in authored order.
-              conditionImmuneFactKey: conditionImmuneFactKey(
-                pathCode,
-                band.slice(0, index + 1).filter((prior) => prior.effectKind === 'CONDITION').length
-              )
+              conditionImmuneFactKey:
+                condition === null
+                  ? undefined
+                  : conditionImmuneFactKey(pathCode, conditionsOn(pathCode).indexOf(condition) + 1)
             })
       return { sourceEntryId: outcome.id, id, nodes: [node] }
     })
   )
-  const rider = save.failureMarginRider
-  if (
-    rider &&
-    (save.attempts.repeatOnFailure === true ||
-      bands[0][2] ||
-      repeat ||
-      save.onDurationComplete ||
-      !exactFailureMarginRider(rider) ||
-      fixedDc === null)
-  )
-    unsupported(
-      'D&D failure-margin rider must add bounded conditions to a save that does not repeat.'
-    )
-  // The failed save's own conditions hold the path's first immunity facts.
-  const failureConditionCount = bands[0][1].filter(
-    (outcome) => outcome.effectKind === 'CONDITION'
-  ).length
   return {
     schemaVersion: 1,
     id: action.effectId,
@@ -704,10 +748,7 @@ export function immediateFollowUpSaveGraphDefinition(
             port: 'value'
           },
           modifier: { kind: 'FACT', factKey: DND5E_SAVE_MODIFIER_FACT_KEY },
-          threshold:
-            fixedDc === null
-              ? { kind: 'FACT', factKey: DND5E_SAVE_DC_FACT_KEY }
-              : { kind: 'LITERAL', value: fixedDc },
+          threshold,
           contributorChecksum: {
             kind: 'FACT',
             factKey: DND5E_ROLL_CONTRIBUTOR_CHECKSUM_FACT_KEY
@@ -716,49 +757,8 @@ export function immediateFollowUpSaveGraphDefinition(
         }
       },
       ...(roll?.nodes ?? []),
-      ...gateNodes,
-      ...bandOutcomeNodes.flatMap(({ nodes }) => nodes),
-      ...(rider && fixedDc !== null
-        ? [
-            {
-              id: NESTED_SAVE_MARGIN_NODE_ID,
-              operation: { key: compareThresholdRuleOperation.key, contractVersion: 1 },
-              inputs: {
-                value: { kind: 'NODE_OUTPUT' as const, nodeId: 'nested-save-test', port: 'total' },
-                // A total at or above this does not fail by the rider's margin.
-                threshold: { kind: 'LITERAL' as const, value: fixedDc - rider.failedBy + 1 }
-              }
-            },
-            ...rider.outcomes.map((outcome, index) => ({
-              id: nestedSaveRiderConditionNodeId(index),
-              operation: {
-                key: DND5E_TEST_CONDITION_PROPOSAL_OPERATION_KEY,
-                contractVersion: dnd5eTestMarginConditionProposalOperation.contractVersion
-              },
-              inputs: {
-                targetActorId: { kind: 'FACT' as const, factKey: DND5E_TARGET_ACTOR_FACT_KEY },
-                resolvedPath: resultPath,
-                authoredPath: { kind: 'LITERAL' as const, value: 'ON_SAVE_FAIL' },
-                conditionId: { kind: 'LITERAL' as const, value: outcome.conditionId },
-                conditionImmune: {
-                  kind: 'FACT' as const,
-                  factKey:
-                    conditionImmuneFactKey('ON_SAVE_FAIL', failureConditionCount + index + 1) ??
-                    unsupported('D&D result path applies too many conditions.')
-                },
-                marginCleared: {
-                  kind: 'NODE_OUTPUT' as const,
-                  nodeId: NESTED_SAVE_MARGIN_NODE_ID,
-                  port: 'passed'
-                },
-                targetStateChecksum: {
-                  kind: 'FACT' as const,
-                  factKey: DND5E_TARGET_STATE_CHECKSUM_FACT_KEY
-                }
-              }
-            }))
-          ]
-        : [])
+      ...bandPaths.flatMap(({ nodes }) => nodes),
+      ...bandOutcomeNodes.flatMap(({ nodes }) => nodes)
     ],
     outputs: {
       nestedSaveAbilityDefinitionId: {
@@ -768,11 +768,7 @@ export function immediateFollowUpSaveGraphDefinition(
     },
     sourceEntryBindings: [
       { sourceEntryId: resolved.saveEntry.entryId, nodeId: 'nested-save-test' },
-      ...bandOutcomeNodes.map(({ sourceEntryId, id }) => ({ sourceEntryId, nodeId: id })),
-      ...(rider?.outcomes.map((outcome, index) => ({
-        sourceEntryId: outcome.id,
-        nodeId: nestedSaveRiderConditionNodeId(index)
-      })) ?? [])
+      ...bandOutcomeNodes.map(({ sourceEntryId, id }) => ({ sourceEntryId, nodeId: id }))
     ]
   }
 }

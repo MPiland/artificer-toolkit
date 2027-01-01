@@ -29,7 +29,8 @@ import {
 import { dnd5eOutcomeDefinition } from './effectActionOutcomes.js'
 import { repeatSaveConditionIds } from './effectActionEvidenceChecks.js'
 import { testApplications } from './effectActionInterpretation.js'
-import { isDnd5eTestOutcomeRule, dnd5eTestResultPath } from './effectActionOperationRegistry.js'
+import { isDnd5eTestOutcomeRule } from './effectActionContracts.js'
+import { dnd5eTestResultPath } from './effectActionOperationRegistry.js'
 
 /** Whether a repeat save's d20 can be settled without a request: a gated, thresholds or triggers-only save. */
 export function repeatSaveGated(

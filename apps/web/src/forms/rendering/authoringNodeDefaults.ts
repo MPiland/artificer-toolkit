@@ -71,7 +71,8 @@ import type {
   FacetBodyGroupAuthored,
   FacetContextAuthored,
   FacetGroupAuthored,
-  FailureMarginRiderAuthored,
+  FailedByRowAuthored,
+  FollowUpSaveBandAuthored,
   FeatGrantAuthored,
   FeatureGrantedSpellCastAuthored,
   FeatureOptionActionReferenceAuthored,
@@ -581,14 +582,10 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<FollowUpSaveBranchAuthored>
     case 'followUpSaveAttempts':
       return {} satisfies Unfinished<FollowUpSaveAuthored['attempts']>
-    case 'followUpSaveFailureMarginRider':
-      return {
-        id: crypto.randomUUID(),
-        outcomes: [],
-        lifecycle: { endTriggers: [] }
-      } satisfies Unfinished<FailureMarginRiderAuthored>
-    case 'followUpSaveFailureMarginRiderLifecycle':
-      return { endTriggers: [] } satisfies FailureMarginRiderAuthored['lifecycle']
+    case 'followUpSaveFailedByRow':
+      return { id: crypto.randomUUID(), order, outcomes: [] } satisfies Unfinished<
+        FailedByRowAuthored & FollowUpSaveBandAuthored
+      >
     case 'followUpSaveRepeatRollInfluence':
       return {
         when: createFollowUpSaveRepeatPerception()

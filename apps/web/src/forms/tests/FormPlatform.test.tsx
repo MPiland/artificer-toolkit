@@ -1281,6 +1281,29 @@ describe('authoring form platform', () => {
     expect(screen.queryByRole('button', { name: /edit proficiency 1/i })).not.toBeInTheDocument()
   })
 
+  it('shows a list’s help beside its heading', async () => {
+    const user = userEvent.setup()
+    const model = {
+      ...directGrantRowsResolvedModel,
+      steps: directGrantRowsResolvedModel.steps.map((step) => ({
+        ...step,
+        sections: step.sections.map((section) => ({
+          ...section,
+          nodes: section.nodes.map((node) => ({ ...node, description: 'What it teaches.' }))
+        }))
+      }))
+    }
+
+    await renderForm(
+      <TestRouterProvider>
+        <TestForm model={model} />
+      </TestRouterProvider>
+    )
+
+    await user.click(getFormContent().getByRole('button', { name: /^about proficienc/i }))
+    expect(await screen.findByText('What it teaches.')).toBeInTheDocument()
+  })
+
   it('renders starting equipment rows inline on the owning step', async () => {
     const user = userEvent.setup()
 

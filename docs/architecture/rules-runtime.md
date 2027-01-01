@@ -376,8 +376,8 @@ shared by `dnd5eActiveEffectPlans` and the Concentration check.
 the save's one shared damage roll, then composes each band (`ON_SAVE_FAIL`, `ON_SAVE_SUCCESS`) from the outcome
 registry as path-gated proposals on `nested-save-test`'s result path, so any outcome the registry admits under a test
 works on either band ("half as much damage on a successful one" is the success band's `multiplier: 0.5`). Each
-band's conditions read their own path's immunity facts in authored order; a failure-margin rider's conditions follow
-the failed band's. Interpretation verifies each nested proposal against its path-gated operation
+band's conditions read their own path's immunity facts in authored order, one fact for each different condition.
+Interpretation verifies each nested proposal against its path-gated operation
 (`dnd5ePathGatedProposalOperations`) and settles it as its direct operation with the nested paths kept. A halved roll
 of 1 proposes 0 damage.
 
@@ -388,8 +388,8 @@ other save. `effectActionNestedSave.ts` owns the nested-save graph. A gated band
 `resultPath` only when `gatesAdmit` holds, otherwise `GATE_CLOSED`, which no authored path satisfies. The band's outcomes
 bind `resolvedPath` to that output, and `interpretDirect` re-executes the gate node and checks `gateEvidenceIsValid`.
 A `KILL` is admitted in a band only when the band is gated; `REDUCED_TO_ZERO_BY` names the band's first damage outcome,
-which is dealt ungated, and holds the outcomes after it. Forced movement, HP-maximum reduction and a failure-margin
-rider are unsupported on a gated band. The save is still rolled for targets outside an HP band, with no effect.
+which is dealt ungated, and holds the outcomes after it. Forced movement and HP-maximum reduction
+are unsupported on a gated band. The save is still rolled for targets outside an HP band, with no effect.
 
 **Revive (current, SPELLS-4.T2g1, D177).** `REVIVE { valueKind: 'FIXED', amount } | { valueKind: 'MAXIMUM' }` returns a dead target to a fixed number of hit points (never above its maximum) or to its maximum
 and clears its death saves (`deathSavesAfterRevive`, beside `deathSavesAfterHealing`, which cannot raise a dead Character). A target is
@@ -1279,8 +1279,8 @@ follow-up saves on a hit is still refused, and a hit point maximum reduction in 
 save's own result block only.
 
 **What a Character's hit save binds (current, RULES-7).** The save of a hit is rolled against a fixed DC, a derived one
-(8 + bonuses) or the attacker's spell save DC (`SOURCE_SAVE_DC`); `isImmediateFollowUpSave` admits all three, and a
-failure-margin rider still needs the fixed DC. The attacker's DC is settled on the action (`action.save.dc`) and bound
+(8 + bonuses) or the attacker's spell save DC (`SOURCE_SAVE_DC`); `isImmediateFollowUpSave` admits all three, and
+failed-by rows read whichever it is. The attacker's DC is settled on the action (`action.save.dc`) and bound
 on `nested-save-test`: a spell cast binds the spell save DC of the source it is cast through, an item's or a class
 Feature's hit binds the Character's own spell save DC, and a Character with none is refused at binding ("D&D nested
 save needs the save DC of its source, which has none."); no DC is ever defaulted. The hit's primary damage may scale
@@ -1732,7 +1732,7 @@ the target's state before the use, so the condition stays until the last of them
 (`turnEffectRetainedConditions`, `endedMaintenanceConditions`).
 
 **The lasting effects of one outcome (current, RULES-6.T1d).** One outcome leaves one target at most
-`MAX_ACTION_LASTING_EFFECTS` (4) lasting effects: each selected plan is one, and each failure-margin rider, source
+`MAX_ACTION_LASTING_EFFECTS` (4) lasting effects: each selected plan is one, and each further timed condition, source
 immunity or repeat carrier one more. A block's conditions and grants share its one effect, so the limit counts
 result blocks, not what they leave. The receipts (`activeEffectTransitions`), the Legendary evidence and
 `classifyCreatedEffects` in persistence read the same constants in `activeRuleEffectLifecycle.ts`
@@ -1770,7 +1770,7 @@ two plans.
 A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
 active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside
 `compilation.hitPointTiers` (every ceiling, including a tier that authors no plan; `resultTiers.ts` reads both kinds
-of tier, see the failed-by rows of a direct save). `hitPointTiers.ts` is the one
+of tier, see the failed-by rows below). `hitPointTiers.ts` is the one
 place a ceiling is compared with current hit points (the lowest `atMost` the target satisfies wins, none means no
 tier); `encounterActiveEffectPlans` picks the target's plan with it and the hit-point-gated proposal operations
 decide with it. Tier plans author no maintenance or source immunity, and a cast pick cannot also tier.
@@ -2889,16 +2889,6 @@ sources of the held, sourced, fleeing owners. An Action other than Dash taken by
 read by `readTurnMovementView`) drives the tabletop's "Dash away from the source" prompt. Shown and
 softly enforced, never blocked. SRD Fear authors it.
 
-**Failure-margin rider (SPELLS-27.T11, D149).** An immediate `FOLLOW_UP_SAVE` whose failed outcomes are
-timed conditions may author `failureMarginRider { id, failedBy, outcomes, lifecycle { endTriggers } }`:
-one more condition applied when the save fails by `failedBy` or more. The compiler adds a
-`nested-save-margin` threshold node (`dc - failedBy + 1`) and a margin-gated condition proposal, and the
-plan carries `marginRiders` (required list, at most `MAX_ACTION_RIDERS` = 3), each with its own `rider-condition-duration` node (the first keeps that name, later ones `-2`, `-3`). The
-encounter planner then creates a second active effect, the rider's, with the parent's duration and the
-rider's own end triggers, so waking (`DAMAGE_TAKEN`, `ACTION_USED_ON_HOLDER`) ends it and leaves the
-parent condition. A receipt may therefore carry the recurring effect and up to `MAX_ACTION_RIDERS` rider transitions. A margin rider may name the parent condition it lasts only while with `endsWithOutcomeId` (SPELLS-33.T4i3f, D172, below);
-without it the rider is not linked. Only a follow-up save takes a rider: a direct saving throw picks its result by margin with failed-by rows (below). `marginRiderPlan` builds the rider's second active effect, and the rider applies only when one of its conditions lands. SRD Drow Hand Crossbow, Pseudodragon Sting and Sprite Shortbow author it.
-
 **Failed-by rows of a direct save (current, RULES-9.5; ADR 0043).** The `ON_SAVE_FAIL` path of a saving throw may select
 its result with `FAILED_BY_TIERS` rows `{ failedBy, resultBlocks }`. Exactly one row applies, the highest the save
 reached. `resultTiers.ts` is the one place a tiered result is read, for hit-point tiers and failed-by rows alike:
@@ -2915,12 +2905,29 @@ more dice than the one below it but not dice of another size in the same place (
 SRD Mummy and Mummy Lord Dreadful Glare, Ghost Horrifying Visage and Medusa Petrifying Gaze author rows; the gaze is a
 passive save, which the Encounter does not start yet. Limitation of the Mummies' `SOURCE_IMMUNITY`: that immunity is per source, so a save against one mummy does not make the target immune to other mummies (SRD text covers all mummies).
 
+**Failed-by rows of a follow-up save (current, RULES-9; ADR 0043).** The `onFailure` of a `FOLLOW_UP_SAVE` may hold the
+same rows: `{ kind: 'FAILED_BY_TIERS', results: [{ failedBy, endCurrent, resultKind, gate?, outcomes }] }`, each row
+what a plain failure holds. Only an immediate save made once reads its margin, so the schema refuses rows on any other
+and the form does not offer them. Rows are replace-only and need one at 1, by the same check as a direct save's.
+`resultTiersOf` lists them, `resultTierActions` narrows the action to each row (one lasting-effect plan set per row) and
+`encounterActiveEffectPlans` picks the row from the nested d20. The hit's graph is made before that d20 is rolled, so it
+holds every row: a `nested-save-row-failed-by-<n>` node (`dnd5e.nested-save-failed-by-row`, PURE) reads the save's path,
+total and DC and republishes the path only for the row `selectResultTier` picks. It opens no row for a made save, which
+is what a failure turned into a success settles as. A row's gate node reads the row node, and interpretation re-executes
+both. Rows share the save's one damage roll and, for a condition they restate, its immunity fact. Forced movement and a
+hit point maximum reduction are refused by name in a row, as in a gated band. SRD Drow Hand Crossbow, Pseudodragon
+Sting, Sprite Shortbow and Homunculus Bite author rows.
+
 **Timed conditions in a band (current, SPELLS-33.T4i3e, D172; supersedes D149's no-link note for this form).** A
 gated or plain failure band of an immediate `FOLLOW_UP_SAVE` may time its `CONDITION` outcomes: each carries
 its own `duration`, and one may carry `endsWithOutcomeId` naming a sibling condition of the same band that it
-lasts only while; a condition the band leaves untimed applies as always. `timedBandConditions` (`systems/dnd5e/effectActionBandConditions.ts`) validates the band and
+lasts only while; a condition the band leaves untimed applies as always. A timed condition may also carry
+`endTriggers` ("End On", RULES-9), events that end it and leave its siblings, such as waking (`DAMAGE_TAKEN`,
+`ACTION_USED_ON_HOLDER`) a creature that stays poisoned. `checkConditionEndTriggers` refuses them on any condition
+outside the failure of an immediate one-time save, and the form hides the field there. `timedBandConditions` (`systems/dnd5e/effectActionBandConditions.ts`) validates the band and
 the compiler plans the first timed condition that ends with no other as the recurring effect and every other
-timed condition as an entry of `marginRiders` with its own `initialRemaining`, ordered so each follows the one
+timed condition as an entry of `marginRiders` (at most `MAX_ACTION_RIDERS` = 3) with its own `initialRemaining`,
+end triggers and `rider-condition-duration` node (later ones `-2`, `-3`), ordered so each follows the one
 it ends with (SPELLS-33.T4i3g: any number up to the `MAX_CONDITIONS_PER_PATH` bound, as a chain, a fan-out or
 both). A rider's `endsWith` is `'PRIMARY'` or the index of an earlier rider. Compile refuses by name a timing
 outside the failure band, a link without a duration, a self-link, a link to anything but a timed sibling
@@ -3013,13 +3020,6 @@ a later Run's START (`planResumedCarriedEffects`) only expires it once the clock
 clock advance ends it, for every effect kind, through `expiredCampaignClockEffects` and the GM-only `END_ACTIVE_EFFECT`
 Sheet command in `campaigns/clockGrantExpiry.ts`.
 
-**Linked margin rider (current, SPELLS-33.T4i3f, D172).** `failureMarginRider.endsWithOutcomeId` names the one
-condition outcome of the rider's own failed immediate save; `marginRiderPlan(rider, primaryOutcomeId)` sets
-`endsWith: 'PRIMARY'` and refuses by name any other target, and any link where there is no such condition (the
-direct-save form). Roots create it through `createLinkedRiders` as above, so the same cascade ends the sleep with
-the poison. The SRD Drow, Pseudodragon and Sprite riders author the link; their effect-compile golden lines are
-the three entries that changed. The node map registers the field on the rider (`followUpSaveFailureMarginRider`).
-
 **Initiative restores (current, SPELLS-31.T5o).** A PASSIVE effect with `triggerCode: ROLL_INITIATIVE` (path code
 `PASSIVE`) and a `RESTORE_RESOURCE { chargeId, floor, whenAtOrBelow }` outcome raises a feature charge when its
 holder's initiative settles: Perfect Self (`kiCharge`, floor 4) and Superior Inspiration (`bardicInspirationCharge`,
@@ -3043,7 +3043,7 @@ keyed by the grant id, and is `INDEFINITE` (the source's long rest; a Run holds 
 The encounter planner creates the immunity as a second effect on the holder in the plan's `riderEffect` slot
 (`riderMaintained: false`, so it outlives the source's Concentration). It holds one `SOURCE_IMMUNITY` state
 contribution `{ immuneToId, sourceCharacterId, sourceLabel }`. The compiler refuses a save immunity under
-Concentration and a lockout beside a failure-margin rider. Admission (`encounterSourceImmunityLabel`) refuses a
+Concentration and a lockout beside a second timed condition. Admission (`encounterSourceImmunityLabel`) refuses a
 single-target use against an immune holder ("Immune to <label>"), and an area leaves that holder out: the pending
 area seals it as `unaffectedActorIds`, caught but not tested, so the persisted Scene check still matches. It matches
 by source actor, or for a Character by source Character, since a carried effect outlives the Encounter actor.

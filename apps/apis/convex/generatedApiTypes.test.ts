@@ -99,6 +99,7 @@ describe('generated Convex API types stay real', () => {
     // A typed outcome schema still yields an untyped leaf: the opaque leaf is named, not inferred.
     expect(leaves(createFollowUpSaveDtoSchema(conditionDtoSchema))).toEqual([
       'onDurationComplete|OUTCOMES.outcomes[]',
+      'onFailure|FAILED_BY_TIERS.results[].outcomes[]',
       'onFailure|OUTCOMES.outcomes[]',
       'onSuccess|OUTCOMES.outcomes[]'
     ])

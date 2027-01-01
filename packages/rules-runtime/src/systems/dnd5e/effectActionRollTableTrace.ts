@@ -12,9 +12,9 @@ import {
 } from './effectActionContracts.js'
 import {
   dnd5eMovementInterruptionAuthorizationOperation,
-  dnd5eRollTableRerollFaceOperation,
-  dnd5eRollTableRowGateOperation
+  dnd5eRollTableRerollFaceOperation
 } from './effectActionOperationRegistry.js'
+import { dnd5eRollTableRowGateOperation } from './effectActionPathGateOperations.js'
 
 type RuleTrace = Parameters<
   CharacterRuleActionSystemAdapter['interpret']

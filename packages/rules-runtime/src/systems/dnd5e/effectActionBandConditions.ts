@@ -1,7 +1,4 @@
-import type {
-  FailureMarginRiderAuthored,
-  PathLifecycleAuthored
-} from '@artificer-toolkit/shared/authored'
+import type { PathLifecycleAuthored } from '@artificer-toolkit/shared/authored'
 import {
   canonicalActiveEffectEndTriggers,
   type ActiveEffectEndTrigger
@@ -25,13 +22,13 @@ const bandConditions = (band: Band) =>
     (outcome): outcome is FollowUpSaveConditionOutcome => outcome.effectKind === 'CONDITION'
   )
 
-const timesItself = ({ duration, endsWithOutcomeId }: FollowUpSaveConditionOutcome) =>
-  duration !== undefined || endsWithOutcomeId !== undefined
+const timesItself = ({ duration, endsWithOutcomeId, endTriggers }: FollowUpSaveConditionOutcome) =>
+  duration !== undefined || endsWithOutcomeId !== undefined || endTriggers !== undefined
 
 /**
  * The timed conditions of a failed immediate save's band: any conditions that each carry a
- * duration, one lasting only while another holds (`endsWithOutcomeId`); the band's other conditions
- * stay untimed. Null when the band times none. The first timed condition that ends with no other is
+ * duration, one lasting only while another holds (`endsWithOutcomeId`) or ending early on its own
+ * events (`endTriggers`); the band's other conditions stay untimed. Null when the band times none. The first timed condition that ends with no other is
  * the plan's own effect and the rest are riders, ordered so each follows the one it ends with. A
  * timing anywhere else, a link without a duration and a link to anything but a timed sibling
  * condition of the band (itself, a cycle) are refused by name.
@@ -47,7 +44,7 @@ export function timedBandConditions(
   if (timed.length === 0) return null
   // A condition the band leaves untimed applies as it always does; only a timing or a link needs a duration.
   if (timed.some(({ duration }) => !duration))
-    unsupported('D&D a condition that ends with another or is timed needs its own duration.')
+    unsupported('D&D a condition that ends early or with another needs its own duration.')
   for (const { id, endsWithOutcomeId } of timed) {
     if (endsWithOutcomeId === undefined) continue
     if (endsWithOutcomeId === id) unsupported('D&D a condition cannot end with itself.')
@@ -77,7 +74,6 @@ export function timedBandConditions(
     riders: placed.slice(1).map((condition, index) => ({
       compiledEntryId: condition.id,
       frozenGraphNodeId: riderGraphNodeId(index),
-      failedBy: null,
       initialRemaining: turnsOf(condition),
       endsWith:
         condition.endsWithOutcomeId === undefined
@@ -92,7 +88,7 @@ export function timedBandConditions(
           fleesSource: condition.fleesSource === true
         }
       ],
-      lifecycle: { endTriggers: [] }
+      lifecycle: { endTriggers: canonicalEndTriggers(condition.endTriggers ?? []) }
     }))
   }
 }
@@ -128,30 +124,4 @@ export function canonicalEndTriggers(
     }
   })
   return canonicalActiveEffectEndTriggers(compiled)
-}
-
-/**
- * The second active effect a failure-margin rider holds its conditions in. A rider that names the
- * condition it ends with (`endsWithOutcomeId`, D172) lasts only while that condition, the failed
- * save's one timed condition, holds; naming anything else is refused.
- */
-export function marginRiderPlan(
-  rider: FailureMarginRiderAuthored,
-  primaryOutcomeId?: string
-): NonNullable<CharacterRuleActionActiveEffectPlan['marginRiders']>[number] {
-  if (rider.endsWithOutcomeId !== undefined && rider.endsWithOutcomeId !== primaryOutcomeId)
-    unsupported('D&D a failure-margin rider ends with the one condition its failed save applies.')
-  return {
-    compiledEntryId: rider.id,
-    frozenGraphNodeId: riderGraphNodeId(0),
-    failedBy: rider.failedBy,
-    initialRemaining: null,
-    endsWith: rider.endsWithOutcomeId === undefined ? null : 'PRIMARY',
-    conditionContributions: rider.outcomes.map((outcome) => ({
-      conditionId: outcome.conditionId,
-      recordsSource: outcome.recordsSource === true,
-      fleesSource: outcome.fleesSource === true
-    })),
-    lifecycle: { endTriggers: canonicalEndTriggers(rider.lifecycle.endTriggers ?? []) }
-  }
 }

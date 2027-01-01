@@ -51,23 +51,17 @@ describe('the condition another condition ends with', () => {
     expect(picker.options).toEqual([{ value: 'other', label: second!.label }])
   })
 
-  it('offers a failure margin rider the conditions of the failed save', async () => {
-    const [first] = (await inputNamed('conditionId', { effectKind: 'CONDITION' })).options
-    const failed = { id: 'failed', effectKind: 'CONDITION', conditionId: first!.value }
-    for (const parent of [{ outcomes: [failed] }, { onFailure: { outcomes: [failed] } }]) {
-      const resolved = await resolveNodeRuntime(reader, {
-        mapId: 'followUpSaveFailureMarginRider',
-        systemId: srdSystemRecord.id,
-        values: {},
-        ancestors: [parent]
-      })
-      const picker = resolved.steps
-        .flatMap((step) => step.sections.flatMap((section) => section.nodes))
-        .find((node) => node.path.join('.') === 'endsWithOutcomeId')
+  it('offers a condition of a Failed By row the conditions of its own row', async () => {
+    const [first, second] = (await inputNamed('conditionId', { effectKind: 'CONDITION' })).options
+    const self = { id: 'asleep', effectKind: 'CONDITION', conditionId: second!.value }
+    const row = (id: string) => ({
+      outcomes: [{ id, effectKind: 'CONDITION', conditionId: first!.value }]
+    })
+    const own = { outcomes: [...row('own').outcomes, self] }
+    const onFailure = { kind: 'FAILED_BY_TIERS', results: [row('other'), own] }
 
-      expect(picker && 'options' in picker && picker.options).toEqual([
-        { value: 'failed', label: first!.label }
-      ])
-    }
+    const picker = await inputNamed('endsWithOutcomeId', self, [own, onFailure, { onFailure }])
+
+    expect(picker.options).toEqual([{ value: 'own', label: first!.label }])
   })
 })

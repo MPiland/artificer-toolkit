@@ -40,11 +40,14 @@ import {
   dnd5eTeleportAllowanceProposalOperation,
   dnd5eTemporaryHitPointsProposalOperation,
   dnd5eMovementInterruptionAuthorizationOperation,
-  dnd5eNestedSaveGateOperation,
-  dnd5eRollTableRowGateOperation,
   dnd5eRollTableRerollFaceOperation,
   dnd5ePathGatedProposalOperations
 } from './effectActionOperationRegistry.js'
+import {
+  dnd5eNestedSaveGateOperation,
+  dnd5eNestedSaveRowOperation,
+  dnd5eRollTableRowGateOperation
+} from './effectActionPathGateOperations.js'
 import { dnd5eDamageDerivedHealProposalOperation } from './effectActionDamageDerivedHeal.js'
 import { dnd5eAttackKind, isDnd5eMeleeAttackKind, isDnd5eSpellAttackKind } from './attackKind.js'
 import { dnd5eConcentrationDamageDcOperation } from './concentrationPolicy.js'
@@ -110,6 +113,7 @@ export const operations: readonly RuleOperationContract[] = [
   dnd5eAttackTestOperation,
   dnd5eSaveTestOperation,
   dnd5eNestedSaveGateOperation,
+  dnd5eNestedSaveRowOperation,
   dnd5eRollTableRowGateOperation,
   dnd5eRollTableRerollFaceOperation,
   dnd5eMovementInterruptionAuthorizationOperation,

@@ -66,8 +66,7 @@ type AuthoringDefaultKind =
   | 'featGrantProgression'
   | 'followUpSaveAttempts'
   | 'followUpSaveBranch'
-  | 'followUpSaveFailureMarginRider'
-  | 'followUpSaveFailureMarginRiderLifecycle'
+  | 'followUpSaveFailedByRow'
   | 'forcedMovement'
   | 'forcedMovementCollision'
   | 'followUpSaveRepeatAttemptGate'
@@ -266,9 +265,8 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   featGrantLevel: ['featGrantLevel'],
   featGrantProgression: ['featGrantProgression'],
   followUpSaveAttempts: ['followUpSaveAttempts'],
-  followUpSaveBranch: ['followUpSaveBranch'],
-  followUpSaveFailureMarginRider: ['followUpSaveFailureMarginRider'],
-  followUpSaveFailureMarginRiderLifecycle: ['followUpSaveFailureMarginRiderLifecycle'],
+  followUpSaveBranch: ['followUpSaveBranch', 'followUpSaveFailure'],
+  followUpSaveFailedByRow: ['followUpSaveFailedByRow'],
   forcedMovement: ['forcedMovement'],
   forcedMovementCollision: ['forcedMovementCollision'],
   followUpSaveRepeatAttemptGate: ['followUpSaveRepeatAttemptGate'],
@@ -316,7 +314,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   modifierGrantPayload: ['modifierGrantPayload'],
   numericExpr: ['numericAtom', 'numericExpr'],
   optionalOnHit: ['optionalOnHit'],
-  outcome: ['nonManifestOutcome', 'outcome'],
+  outcome: ['failedSaveOutcome', 'nonManifestOutcome', 'outcome'],
   outcomeBreakpoint: ['outcomeBreakpoint'],
   outcomeBreakpointValue: ['outcomeBreakpointValue'],
   outcomeBonus: ['outcomeBonus'],

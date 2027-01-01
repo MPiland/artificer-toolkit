@@ -461,10 +461,11 @@ describe('seeded SRD Creature hit riders in the room', () => {
       conditionCodes: ['POISONED'],
       playerAutoRoll: false
     })
-    // A natural 19 hits for a fixed 1 piercing; the Character's save waits on its player.
+    // A natural 19 hits for a fixed 1 piercing; the Character's save waits on its player. Its natural
+    // 6 fails by less than 5, short of the row that also puts it to sleep.
     await rollFaces(base, [18])
     const pending = await executeInRoom(base.owner.caller, { command: base.command })
-    const answered = await executeInRoom(base.player.caller, answerSave(base, pending, 1))
+    const answered = await executeInRoom(base.player.caller, answerSave(base, pending, 6))
     expect(answered.occurrence?.status).toBe('COMPLETE')
     await expectConditions(base, ['POISONED'])
     // One active effect times the poison: 10 of the Character's turns, with no repeated save.
