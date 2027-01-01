@@ -394,6 +394,11 @@ const AuthoringCanvasTree = withForm({
         message: 'Your values are still here. Check your connection and try again.'
       })
 
+    // While a new part is on its way, nothing may move the place it was asked for.
+    const askRemoval = (pending: PendingRemoval) => {
+      if (isBusy) return
+      setRemoval(pending)
+    }
     const moveRow = (place: NonNullable<CanvasRow['place']>, toIndex: number) => {
       const rows = getAuthoringFieldValue(form.state.values, place.list)
       if (Array.isArray(rows))
@@ -421,6 +426,7 @@ const AuthoringCanvasTree = withForm({
       })
     }
     const change = async (failure: string, apply: () => Promise<string>) => {
+      if (isBusy) return
       setIsBusy(true)
       try {
         const id = await history.group(apply)
@@ -729,7 +735,7 @@ const AuthoringCanvasTree = withForm({
             }}
             onSplit={(field) => void split(node, field)}
             onRemove={({ fieldName, label }) =>
-              setRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
+              askRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
             }
             onToggle={toggleExpanded}
             onToggleField={toggleField}
@@ -776,7 +782,7 @@ const AuthoringCanvasTree = withForm({
               : undefined,
           onRemove:
             rowRemoval &&
-            (() => setRemoval({ title: row.label, target: rowRemoval, nextSelectedId: node.id })),
+            (() => askRemoval({ title: row.label, target: rowRemoval, nextSelectedId: node.id })),
           // Once chosen, the choice is changed on the box it opens.
           control:
             choice && !toggle ? (
@@ -841,7 +847,7 @@ const AuthoringCanvasTree = withForm({
           isRoot: node.parentId === undefined,
           isDetail: node.isDetail,
           rows,
-          onMoveRow: guard.blocked ? undefined : moveRow,
+          onMoveRow: guard.blocked || isBusy ? undefined : moveRow,
           missingResult: resultList
             ? markRow(nodeMissing, { fieldNames: [resultList] }, failedNames)
             : undefined,
@@ -853,7 +859,7 @@ const AuthoringCanvasTree = withForm({
             node.entry && !isBusy && !guard.blocked ? () => void duplicate(node) : undefined,
           onRemove: nodeRemoval
             ? () =>
-                setRemoval({
+                askRemoval({
                   title: node.title,
                   target: nodeRemoval,
                   nextSelectedId: node.parentId

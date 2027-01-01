@@ -32,8 +32,17 @@ vi.mock('@dnd-kit/react/sortable', () => ({
 }))
 vi.mock('convex/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('convex/react')>()),
-  useConvex: () => fixtureNodeRuntimeClient
+  useConvex: () => heldClient
 }))
+
+/** Answers as the fixture does, once `held.until` lets it. */
+const held: { until?: Promise<void> } = {}
+const heldClient: typeof fixtureNodeRuntimeClient = {
+  query: async (reference, input) => {
+    await held.until
+    return fixtureNodeRuntimeClient.query(reference, input)
+  }
+}
 
 afterEach(cleanup)
 
@@ -223,6 +232,90 @@ describe('arranging a list on the canvas', () => {
     const published = saved.mock.lastCall![0].effects as { invocation: { resourceUse?: unknown } }[]
     expect(published.map((effect) => effect.invocation.resourceUse ?? null)).toEqual([null, null])
   }, 60_000)
+
+  it('lets nothing be removed or moved while a new part is on its way', async () => {
+    const [damage] = fireball.effects!
+    const effects = [
+      { ...holdPerson.effects![0]!, label: 'Grip', order: 1 },
+      { ...damage!, label: 'Blast', order: 2 }
+    ]
+    const saved = vi.fn()
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={{ ...fireball, effects } as unknown as Record<string, unknown>}
+          onSave={saved}
+        />
+      </TestRouterProvider>
+    )
+    const root = await screen.findByRole('group', { name: fireball.label })
+    await vi.waitFor(() =>
+      expect(within(root).getAllByRole('button', { name: /^Reorder / })).toHaveLength(2)
+    )
+    const second = within(root)
+      .getAllByRole('button', { name: /^Reorder / })[1]!
+      .getAttribute('aria-label')!
+      .replace('Reorder ', '')
+    const box = within(screen.getByRole('group', { name: (name) => name.startsWith(`${second},`) }))
+    let release = () => {}
+    held.until = new Promise((resolve) => {
+      release = resolve
+    })
+    await userEvent.click(
+      await box.findByRole('button', { name: 'Add to On Save Failure' }, { timeout: 20_000 })
+    )
+    const [condition] = await screen.findAllByRole(
+      'option',
+      { name: /^condition/i },
+      { timeout: 20_000 }
+    )
+    await userEvent.click(condition!)
+
+    // The part was asked for the second effect: the first may not be taken from before it.
+    await userEvent.click(within(root).getAllByRole('button', { name: /^Remove / })[0]!)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    act(() =>
+      drops.get('list')!({
+        canceled: false,
+        operation: {
+          source: { id: effects[1]!.id!, index: 0, initialIndex: 1 },
+          target: { id: effects[0]!.id!, index: 0, initialIndex: 0 }
+        }
+      })
+    )
+    release()
+    held.until = undefined
+
+    const added = await screen.findByRole(
+      'group',
+      { name: /^condition.*, under On Save Failure$/i },
+      { timeout: 20_000 }
+    )
+    await userEvent.click(
+      await within(added).findByRole('combobox', { name: /^condition/i }, { timeout: 20_000 })
+    )
+    await userEvent.click(
+      await screen.findByRole('option', { name: /^prone/i }, { timeout: 20_000 })
+    )
+    // Two outcomes of one result are asked how they resolve.
+    await userEvent.click(
+      await within(screen.getByRole('group', { name: /^Shared settings: / })).findByRole(
+        'combobox',
+        { name: /^outcome type/i },
+        { timeout: 20_000 }
+      )
+    )
+    await userEvent.click(
+      await screen.findByRole('option', { name: /^Resolve In Order/ }, { timeout: 20_000 })
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Activate' }))
+    await vi.waitFor(() => expect(saved).toHaveBeenCalled(), { timeout: 20_000 })
+    const published = saved.mock.lastCall![0].effects as { id: string }[]
+    expect(published.map((effect) => effect.id)).toEqual(effects.map((effect) => effect.id))
+    const conditions = (effect: unknown) =>
+      JSON.stringify(effect).match(/"effectKind":"CONDITION"/g)?.length ?? 0
+    expect(published.map(conditions)).toEqual([conditions(effects[0]), 1])
+  }, 90_000)
 
   it("drags a feature's row and keeps each order equal to its position", async () => {
     const saved = vi.fn()
