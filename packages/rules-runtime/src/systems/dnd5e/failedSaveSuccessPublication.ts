@@ -4,12 +4,12 @@ import type { ChargeUseDto } from '@artificer-toolkit/schema/shared/charge'
 import type { ModifierGrantDto } from '@artificer-toolkit/schema/grants/modifier'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 
-import { normalizeCharacterGrantRestrictions } from './character/characterGrantFoldRestrictionFacts.js'
-import { resolveFeatureUseMaximum } from './systems/dnd5e/encounterActorPolicy.js'
-import { DND5E_ACTION_CONDITION_KINDS } from './systems/dnd5e/modifierApplicability.js'
+import { normalizeCharacterGrantRestrictions } from '../../character/characterGrantFoldRestrictionFacts.js'
+import type { LegendaryActionEligibilityAdapter } from '../../legendaryActionEligibilityService.js'
+import { resolveFeatureUseMaximum } from './encounterActorPolicy.js'
+import { DND5E_ACTION_CONDITION_KINDS } from './modifierApplicability.js'
 
 type Path = (string | number)[]
-type FailedSaveSuccessRefusal = { code: 'custom'; path: Path; message: string }
 type RestrictionCondition = ReturnType<
   typeof normalizeCharacterGrantRestrictions
 >[number]['conditions'][number]
@@ -40,7 +40,7 @@ const NOT_READ_BY_A_SAVE: ReadonlySet<RestrictionCondition['kind']> = new Set([
 export function failedSaveSuccessRefusals(
   subject: AuthoredPublicationDocument,
   itemCharges?: ChargeUseDto
-): FailedSaveSuccessRefusal[] {
+): ReturnType<LegendaryActionEligibilityAdapter['failedSaveSuccessRefusals']> {
   return grantPaths(subject.document).flatMap((path) => {
     const grant = getValueAtPath(subject.document, path) as ModifierGrantDto
     const refuse = (field: string, message: string) => [

@@ -1,3 +1,5 @@
+import type { AuthoredPublicationDocument } from '@artificer-toolkit/schema/api/authoredPublication'
+import type { ChargeUseDto } from '@artificer-toolkit/schema/shared/charge'
 import {
   legendaryActionEligibilityOutputDtoSchema,
   type LegendaryActionEligibilityOutputDto
@@ -54,6 +56,11 @@ export interface LegendaryActionEligibilityAdapter {
   legendaryActionLifecycleDefinitionId: string
   /** The lifecycle every Feature that turns a failed save into a success runs under (D245). */
   failedSaveSuccessLifecycleDefinitionId: string
+  /** Why a document may not publish the grant that raises that choice: where play would never offer it. */
+  failedSaveSuccessRefusals: (
+    subject: AuthoredPublicationDocument,
+    itemCharges?: ChargeUseDto
+  ) => { code: 'custom'; path: (string | number)[]; message: string }[]
   requiredCapabilityDefinitionIds: readonly string[]
   evaluate(input: {
     runtime: RulesRuntimeService

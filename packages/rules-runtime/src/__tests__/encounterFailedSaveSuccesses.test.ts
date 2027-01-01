@@ -16,7 +16,7 @@ import { describe, expect, it } from 'vitest'
 import { resourceOwner } from '../character/characterNativeActionResources.js'
 import { encounterFailedSaveChoicePin } from '../encounterFailedSaveChoice.js'
 import { hasFailedSaveUseLeft } from '../encounterFailedSaveDiscovery.js'
-import { failedSaveSuccessRefusals } from '../failedSaveSuccessPublication.js'
+import { failedSaveSuccessRefusals } from '../systems/dnd5e/failedSaveSuccessPublication.js'
 import { buildMovementTarget } from '../encounterMovementTargets.js'
 import {
   fixtureSheetPools,
