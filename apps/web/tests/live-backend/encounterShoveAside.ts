@@ -13,6 +13,7 @@ import {
   watchAuthenticatedSession
 } from './campaignCollaboration'
 import { captureLegacyRequests } from './sceneLive'
+import { openPendingDecision, setPendingDecisionAside } from './pendingDecision'
 import { captureEncounterCommands, waitForCommand } from './encounterCommandCapture'
 
 const expect = playwrightExpect.configure({ timeout: 90_000 })
@@ -81,10 +82,6 @@ export async function verifyEncounterShoveAsideBrowser(
     const instruction = owner.getByRole('status').filter({
       hasText: `Pick where ${input.targetLabel} lands.`
     })
-    const pendingDecision = owner.getByRole('button', {
-      name: 'Open pending decision',
-      exact: true
-    })
 
     await verify({
       shoveAside: async () => {
@@ -99,14 +96,16 @@ export async function verifyEncounterShoveAsideBrowser(
         if (result.command.type !== 'RESOLVE_ACTION')
           throw new Error('Basic actions did not submit RESOLVE_ACTION.')
         submitted.push(result.command.type)
+        // The contest roll opened over the actions drawer.
+        await setPendingDecisionAside(owner)
         await owner.getByRole('button', { name: 'Close actions', exact: true }).click()
         return { command: result.command, result: result.result }
       },
       enterDice: async (faces) => {
         stage = `enter the contest faces ${faces.join(', ')}`
-        await pendingDecision.click()
+        await openPendingDecision(owner)
         const check = owner.getByRole('combobox', { name: 'Check', exact: true })
-        // The drawer opens on either a choice of check or the dice themselves.
+        // The decision opens on either a choice of check or the dice themselves.
         await expect(check.or(owner.getByLabel('Die 1', { exact: true })).first()).toBeVisible()
         if (await check.count()) {
           await check.click()
@@ -122,8 +121,6 @@ export async function verifyEncounterShoveAsideBrowser(
         if (result.command.type !== 'RESOLVE_RULE_OCCURRENCE')
           throw new Error('Decision drawer did not submit RESOLVE_RULE_OCCURRENCE.')
         submitted.push(result.command.type)
-        const close = owner.getByRole('button', { name: 'Close pending decision', exact: true })
-        if (await close.isVisible()) await close.click()
         return { command: result.command, result: result.result }
       },
       pickDestination: async (position) => {
