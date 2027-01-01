@@ -23,8 +23,6 @@ export const tribalWarrior: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 8,

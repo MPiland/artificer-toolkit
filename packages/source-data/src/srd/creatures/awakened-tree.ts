@@ -22,11 +22,6 @@ export const awakenedTree: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['FIRE']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 7,
     die: 12,
@@ -107,6 +102,12 @@ export const awakenedTree: CreatureAuthored = {
         }
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.AWAKENED_TREE, 4, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['FIRE']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING'])
+      ]
+    })
   ]
 }

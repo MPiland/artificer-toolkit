@@ -419,15 +419,7 @@ const activeRuleEffectActorRelationshipContributionDtoSchema = lazySchema(() =>
       .array(actorRelationshipModuleDtoSchema)
       .check(z.minLength(1))
       .check(z.maxLength(RULE_GRAPH_LIMITS.NODES)),
-    conditionIds: z.array(uuidSchema).check(z.maxLength(32)),
-    capabilitySuppressions: z
-      .array(
-        z.strictObject({
-          contributionId: uuidSchema,
-          capabilityDefinitionIds: z.array(uuidSchema).check(z.minLength(1)).check(z.maxLength(32))
-        })
-      )
-      .check(z.maxLength(32))
+    conditionIds: z.array(uuidSchema).check(z.maxLength(32))
   })
 )
 

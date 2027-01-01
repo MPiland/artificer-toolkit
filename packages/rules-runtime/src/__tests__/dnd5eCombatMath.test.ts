@@ -1,3 +1,5 @@
+import { creatureGrantProtection } from '../encounterActiveGrants.js'
+import { foldDnd5eCreatureFeatureGrants } from '../systems/dnd5e/creatureFeatureGrantFold.js'
 import { describe, expect, it } from 'vitest'
 import type {
   FacetAuthored,
@@ -15,17 +17,14 @@ import {
 } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { normalizeCharacterGrantRestrictions } from '../character/characterGrantFoldRestrictionFacts.js'
-import { buildEncounterActorRuleFacts } from '../encounterActorRuleFacts.js'
+import { damageDefensesAgainstSource } from '../grantedDefenses.js'
 import {
   encounterFeatureSkillCheckContributors,
-  encounterSourceSightSaveGrants,
-  holderStateRestrictionsHold
+  encounterSourceSightSaveGrants
 } from '../encounterActiveGrants.js'
+import { holderStateRestrictionsHold } from '../grantRestrictions.js'
 import { evaluateEncounterCharacterActionWieldConflict } from '../encounterWieldConflict.js'
-import {
-  dnd5eAttackDamageDefenses,
-  dnd5eCharacterAttackTraits
-} from '../systems/dnd5e/attackDamageDefenses.js'
+import { dnd5eCharacterAttackTraits } from '../systems/dnd5e/attackDamageDefenses.js'
 import {
   dnd5eAttackKind,
   dnd5eAttackModifierDomain,
@@ -894,9 +893,13 @@ describe('D&D 5e saving throws and defenses', () => {
       { kind: 'IMMUNITY' as const, damageTypeId: 'cold' }
     ]
     const met = (sourceId: string | null) =>
-      dnd5eAttackDamageDefenses(defenses, [], null, sourceId).map(
-        (defense) => `${defense.kind}:${defense.damageTypeId}`
-      )
+      damageDefensesAgainstSource({
+        defenses,
+        sourceDefenses: [],
+        source: { creatureTypeIds: [] },
+        fromAttack: false,
+        sourceContentId: sourceId
+      }).map((defense) => `${defense.kind}:${defense.damageTypeId}`)
     // Filtered: only the listed spell's damage is met.
     expect(met('spell:magic-missile')).toEqual([
       'IMMUNITY:force',
@@ -908,38 +911,25 @@ describe('D&D 5e saving throws and defenses', () => {
   })
 
   it('a Couatl is immune to nonmagical weapons but takes damage from a magic weapon', () => {
-    const couatl = srdByLabel(SRD.creatures, 'Couatl')
-    expect(couatl.damageDefenses.some(({ bypassedBy }) => bypassedBy?.length)).toBe(true)
-    const protection = buildEncounterActorRuleFacts({
-      actors: [
-        {
-          id: '6f1c2d3e-4b5a-4c6d-8e7f-9a0b1c2d3e4f',
-          kind: 'CREATURE',
-          systemId: couatl.systemId,
-          snapshot: {
-            payload: {
-              ...couatl,
-              conditionImmunities: couatl.conditionImmunities ?? []
-            }
-          },
-          resources: null
-        }
-      ]
-    }).actors[0]!.targetProtection
-    if (protection.status !== 'NORMALIZED') throw new Error('Couatl protection is unnormalized.')
-    const piercingId = protection.qualifiedDefenses.find(
+    const protection = creatureGrantProtection({
+      effects: [],
+      featureModifiers: foldDnd5eCreatureFeatureGrants(srdByLabel(SRD.creatures, 'Couatl')),
+      holder: { kind: 'CREATURE', creatureTypeIds: [] }
+    })
+    const piercingId = protection.sourceDefenses.find(
       (defense) => defense.kind === 'IMMUNITY'
     )!.damageTypeId
-    const immune = (traits: Parameters<typeof dnd5eAttackDamageDefenses>[2]) =>
-      dnd5eAttackDamageDefenses(
-        protection.defenses,
-        protection.qualifiedDefenses,
-        traits,
-        null
-      ).some((defense) => defense.kind === 'IMMUNITY' && defense.damageTypeId === piercingId)
-    expect(immune({ magical: false, silvered: false, adamantine: false })).toBe(true)
-    expect(immune({ magical: true, silvered: false, adamantine: false })).toBe(false)
-    // A qualified defense is "from attacks": damage outside an attack is not reduced by it.
+    const immune = (traits: readonly 'MAGICAL'[] | null) =>
+      damageDefensesAgainstSource({
+        defenses: protection.defenses,
+        sourceDefenses: protection.sourceDefenses,
+        source: { creatureTypeIds: [], traits: traits ?? [] },
+        fromAttack: traits !== null,
+        sourceContentId: null
+      }).some((defense) => defense.kind === 'IMMUNITY' && defense.damageTypeId === piercingId)
+    expect(immune([])).toBe(true)
+    expect(immune(['MAGICAL'])).toBe(false)
+    // A limited defense is "from attacks": damage outside an attack is not reduced by it.
     expect(immune(null)).toBe(false)
 
     const character = evaluateSrdCharacter({
@@ -1468,10 +1458,12 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
     pathCode: string,
     damageTypeId: string,
     dice: string,
-    amountKind: 'HALF' | null = null
+    amountKind: 'HALF' | null = null,
+    failedBy?: number
   ) => ({
     kind: 'DAMAGE' as const,
     pathCode,
+    ...(failedBy !== undefined && { failedBy }),
     label: null,
     damageTypeId,
     valueKind: 'DICE' as const,
@@ -1650,6 +1642,27 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
       'ON_SAVE_SUCCESS half of 8d6 + 4'
     ])
     expect(damage('sleepy-bolt').damage).toEqual(['ON_SAVE_FAIL 3d6'])
+  })
+
+  it('a bonus adds once to each row of a failed save read by its margin, since one row applies (RULES-9.5)', () => {
+    const coldSnap = spellEffect(
+      'cold-snap',
+      { level: 1, magicSchoolId: 'evocation', triggerCode: 'SAVING_THROW' },
+      [
+        damageOutcome('ON_SAVE_FAIL', 'cold', '2d6', null, 1),
+        damageOutcome('ON_SAVE_FAIL', 'cold', '4d6', null, 5),
+        damageOutcome('ON_SAVE_FAIL', 'fire', '1d6', null, 5)
+      ]
+    )
+    const damage = spellDamage(
+      [coldSnap],
+      [spellDamageBonus('empowered-evocation', 4, evocationOnly)]
+    )
+    expect(damage('cold-snap').damage).toEqual([
+      'ON_SAVE_FAIL 2d6 + 4',
+      'ON_SAVE_FAIL 4d6 + 4',
+      'ON_SAVE_FAIL 1d6'
+    ])
   })
 
   it('a typed bonus (Elemental Affinity) adds once to the first roll of its type on each path', () => {

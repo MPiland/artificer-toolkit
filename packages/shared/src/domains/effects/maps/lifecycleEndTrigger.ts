@@ -1,4 +1,4 @@
-import { type FailureMarginRiderAuthored, type PathLifecycleAuthored } from '#authored'
+import { type PathLifecycleAuthored } from '#authored'
 import { buildNodeMap, type NodeMap } from '#utils'
 
 type PathLifecycleEndTriggerNode = NonNullable<PathLifecycleAuthored['endTriggers']>[number]
@@ -167,24 +167,9 @@ export const PATH_LIFECYCLE_END_TRIGGER_NODE_MAP: NodeMap<PathLifecycleEndTrigge
           'Actions',
           {
             kind: 'DATA',
-            relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] })
+            relationship: table('basic_actions', { selectColumns: ['id', 'label'] })
           },
           { requiredIf: isActionUsed, showIf: isActionUsed }
         )
       )
   })
-
-const followUpSaveFailureMarginRiderLifecycle =
-  buildNodeMap<FailureMarginRiderAuthored['lifecycle']>()
-export const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP =
-  followUpSaveFailureMarginRiderLifecycle.define(
-    'followUpSaveFailureMarginRiderLifecycle',
-    ({ map, nodes }) => {
-      map.set(
-        'endTriggers',
-        nodes.groupArray(['endTriggers'], 'End On', () => PATH_LIFECYCLE_END_TRIGGER_NODE_MAP, {
-          presentation: 'inline'
-        })
-      )
-    }
-  )

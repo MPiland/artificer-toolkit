@@ -29,7 +29,7 @@ const reader = createNodeRuntimeSourceReader({
   coreCodes: dnd5eCoreCodeAdapter.lists,
   system: srdSystemRecord,
   readAuthoredRows: () => [],
-  readReusableDefinitions: async () => []
+  readBasicActions: async () => []
 })
 
 const vocabularyTables = Object.keys(
@@ -92,7 +92,7 @@ describe('System vocabulary option descriptions', () => {
 
   it('serves the vocabulary description for a damage type option', async () => {
     expectDescriptions(
-      await optionsOf('damageDefense', 'damageTypeIds'),
+      await optionsOf('pathLifecycleEndTrigger', 'damageTypeIds', { event: 'DAMAGE_TAKEN' }),
       srdSystemRecord.damageTypes
     )
   })

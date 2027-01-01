@@ -1,3 +1,4 @@
+import { encounterCreatureRuleFactsSnapshotSchema } from '@artificer-toolkit/schema/api/encounterActorRules'
 import {
   summonBodyDtoSchema,
   type SummonStatBlockDto
@@ -20,6 +21,16 @@ export function summonBody(
     occupiesSpace: statBlock.occupiesSpace === true,
     ...(cannotAttack ? { cannotAttack: true as const } : {})
   }
+}
+
+/**
+ * The modifiers a conjured creature's stat block grants it, folded as a Creature's features are
+ * (`buildEncounterSummon`); empty for any actor no stat block conjured.
+ */
+export function summonedActorModifiers({ snapshot }: { snapshot: unknown }) {
+  return typeof snapshot === 'object' && snapshot !== null && 'modifiers' in snapshot
+    ? encounterCreatureRuleFactsSnapshotSchema.shape.modifiers.parse(snapshot.modifiers)
+    : []
 }
 
 /** Every actor no stat block conjured: a Character or Creature takes damage and fills its space. */

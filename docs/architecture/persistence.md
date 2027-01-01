@@ -1225,12 +1225,23 @@ Compiled projections and Run snapshots keep the activation each effect runs with
 version, for canonical roots too. Removing `ROUND` narrows `authoredRoots.catalogue` and
 `authoredSpellClasses.entry`, so the deploy that carries it is a two-deploy narrowing migration.
 
-The same run folds a stat block's four damage defense lists (`damageResistances`, `damageImmunities`,
-`damageVulnerabilities`, `qualifiedDamageDefenses`) into `damageDefenses` (RULES-9, D245) in every store, including the
-source facts a finished Encounter prints. A defense stored as text becomes the damage type of the record's System with
-that exact code or label (case ignored). Any other text is left out and listed in the report's `unmappedDefenses` by
-table, id, stat block, kind and text: the runtime already ignored every defense of a creature that held text. Read
-that list in the dry run, and have the author add what each entry meant.
+The same run makes a stat block's defenses modifiers (RULES-9, D245) in every store. A creature's former lists
+(`damageResistances`, `damageImmunities`, `damageVulnerabilities`, `qualifiedDamageDefenses`, or the later
+`damageDefenses`, and `conditionImmunities`) become one feature after its own, and a summoned stat block's become its
+`grants.modifiers`. Ids come from `defensesFeature` and `defenseGrants` in `packages/source-data`, which the seed also uses, so a
+converted canonical creature is the one the seed writes and its pins stay current. A Creature snapshot's `ruleFacts.modifiers` is folded
+again from the converted features. A defense modifier that named one `damageTypeId` or `conditionTypeId` lists it, and its
+`bypassedBy` becomes a restriction. The source facts a finished Encounter prints keep printed lines. A defense stored
+as text becomes the damage or condition type of the record's System with that exact code or label (case ignored). Any
+other text, and a draft defense whose kind was never chosen, is left out and listed in the report's `unmappedDefenses`
+by table, id, stat block, kind and text. Read that list in the dry run, and have the author add what each entry meant.
+
+No stored field names an internal rule record after the run (RULES-9.T8, D245). A movement reaction loses its
+`eligibilityDefinitionId`, and a hold loses its `TARGET_CAPABILITY_SUPPRESSION` modules, `capabilityDefinitionIds` and (in an active
+effect) `capabilitySuppressions`, which nothing read. The report's `removedRuleRecords` lists each removed capability, and each
+movement reaction that named a graph other than the System's, by table, id, record, kind and text. A saving throw modifier that
+named the Concentration rule gets a `CONCENTRATION_SAVE` restriction; one that named any other rule is refused, because dropping it
+would widen the modifier to every save. A condition's own capability suppressions are kept: the runtime reads them.
 
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;

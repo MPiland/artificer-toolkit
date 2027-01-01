@@ -2,7 +2,8 @@ import { v5 as uuidv5 } from 'uuid'
 import { innateConditionIds } from './encounterInnateConditions.js'
 import type {
   CharacterGrantFoldModifier,
-  CharacterGrantFoldOutput
+  CharacterGrantFoldOutput,
+  GrantSourceQualifier
 } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import {
   incomingDamagePayloadDtoSchema,
@@ -20,7 +21,6 @@ import {
   modifierRollInfluence,
   type AttackDomainCode,
   type AttackOccasionCode,
-  type DamageDefenseBypassCode,
   type ValueDomainCode
 } from '@artificer-toolkit/shared/core'
 import { rollModeContributorSourceOfMechanicSource } from '@artificer-toolkit/shared/rules'
@@ -36,6 +36,24 @@ import {
   listActiveEffectGrants,
   record
 } from './character/activeEffectGrantTotals.js'
+import {
+  foldedGrant,
+  foldGrantedDefenses,
+  immuneConditionTypeIds,
+  isDamageDefenseDomain,
+  type HeldGrant
+} from './grantedDefenses.js'
+import {
+  hasConcentrationSaveRestriction,
+  hasHolderStateRestriction,
+  hasSourceRestriction,
+  holderStateRestrictionsHold,
+  holderStateSourceQualifier,
+  sourceQualifierAdmits,
+  type EncounterHolderState,
+  type GrantSource,
+  type ModifierRestrictions
+} from './grantRestrictions.js'
 import type { EffectActionCapabilityDescriptor } from './characterActionCapabilityDiscovery.js'
 import { snapshotAbilityScores } from './encounterActorState.js'
 import { snapshotCreatureEquipmentItems } from './encounterCreatureEquipmentSources.js'
@@ -207,7 +225,7 @@ export function withCreatureActiveGrantSaves(
       entry.contributors.push(contributor)
       scoped.set(key, entry)
     } else if (
-      domain.ruleDefinitionId === undefined &&
+      !hasConcentrationSaveRestriction(restrictions) &&
       !hasHolderStateRestriction(restrictions) &&
       !scope.saveRequiresSourceSight(modifier)
     ) {
@@ -219,11 +237,7 @@ export function withCreatureActiveGrantSaves(
     ...[...scoped.values()].flatMap(({ abilityDefinitionId, conditionTypeId, contributors }) => {
       const base = savingThrowDefinitions.find((definition) => {
         const row = record(definition)
-        return (
-          row?.abilityDefinitionId === abilityDefinitionId &&
-          row.conditionTypeId === undefined &&
-          row.ruleDefinitionId === undefined
-        )
+        return row?.abilityDefinitionId === abilityDefinitionId && row.conditionTypeId === undefined
       })
       const row = record(base)
       if (!row || typeof row.modifier !== 'number' || !Array.isArray(row.contributors)) return []
@@ -244,208 +258,14 @@ export function withCreatureActiveGrantSaves(
   return plain.size === 0 ? rows : withSaveRowContributors(gameSystemId, rows, plain)
 }
 
-const CREATURE_DEFENSE_KIND_BY_DOMAIN: Readonly<
-  Record<string, 'RESISTANCE' | 'IMMUNITY' | 'VULNERABILITY'>
-> = {
-  DAMAGE_RESISTANCE: 'RESISTANCE',
-  DAMAGE_IMMUNITY: 'IMMUNITY',
-  DAMAGE_VULNERABILITY: 'VULNERABILITY'
-}
-
 /**
- * What a holder is and can do now, read by the holder-state restrictions `CAN_ACT`,
- * `SPEED_ABOVE_ZERO`, `FREE_HAND` (a hand slot empty and not holding a creature, D107) and the
- * holder restrictions `HOLDER_KIND` and `CREATURE_TYPE` (D152).
+ * Whether a restriction on a grant's source waits for the holder's state to be read. A damage
+ * defense's does not: its source is decided where the damage is dealt.
  */
-export type EncounterHolderState = {
-  kind: 'CHARACTER' | 'CREATURE' | 'CUSTOM'
-  /** A Creature holder's type; empty for any other holder. */
-  creatureTypeIds: readonly string[]
-  canAct: boolean
-  speedAboveZero: boolean
-  freeHand: boolean
-  /**
-   * The feet the holder has moved this turn and its speed in feet (its fastest after conditions),
-   * which `TURN_MOVEMENT` weighs; both 0 off its turn.
-   */
-  turnMovement: { usedFeet: number; speedFeet: number }
-  /** The authored ids of the holder's live active effects, which HOLDER_ACTIVE_EFFECT reads. */
-  activeAuthoredEffectIds: readonly string[]
-  /** How many Concentrations the holder keeps now, which HOLDER_CONCENTRATION_COUNT reads. */
-  heldConcentrationCount: number
-  /**
-   * When no hand is free, the held weapon a Character can stow for free to free one (its off hand
-   * first, never a shield, D152); null otherwise.
-   */
-  stowableHeldItemInstanceId: string | null
-}
-
-type ModifierRestrictions = CharacterGrantFoldModifier['restrictions']
-
-const HOLDER_STATE_FLAG = {
-  CAN_ACT: 'canAct',
-  SPEED_ABOVE_ZERO: 'speedAboveZero',
-  FREE_HAND: 'freeHand'
-} as const satisfies Record<string, keyof EncounterHolderState>
-
-function isHolderStateKind(kind: string): kind is keyof typeof HOLDER_STATE_FLAG {
-  return Object.hasOwn(HOLDER_STATE_FLAG, kind)
-}
-
-/** Whether a creature of these types meets a creature-type condition, before its constraint. */
-function creatureTypeConditionMatches(
-  condition: Pick<ModifierRestrictions[number]['conditions'][number], 'mode' | 'requiredIds'>,
-  creatureTypeIds: readonly string[]
-): boolean {
-  return (
-    condition.mode === 'ALL' || condition.requiredIds.some((id) => creatureTypeIds.includes(id))
-  )
-}
-
-/**
- * Whether the holder meets a condition, or `undefined` when it cannot be decided here: it is no
- * holder condition, or the part of the holder state it reads is not known.
- */
-function holderConditionMatches(
-  condition: ModifierRestrictions[number]['conditions'][number],
-  holderState: Partial<EncounterHolderState>
-): boolean | undefined {
-  switch (condition.kind) {
-    case 'HOLDER_KIND':
-      return holderState.kind && condition.requiredIds.includes(holderState.kind)
-    case 'CREATURE_TYPE':
-      return (
-        holderState.creatureTypeIds &&
-        creatureTypeConditionMatches(condition, holderState.creatureTypeIds)
-      )
-    case 'TURN_MOVEMENT': {
-      if (!holderState.turnMovement) return undefined
-      const { usedFeet, speedFeet } = holderState.turnMovement
-      return (
-        (condition.max === null || usedFeet <= condition.max) &&
-        (condition.speedFraction === null || usedFeet <= speedFeet * condition.speedFraction)
-      )
-    }
-    case 'HOLDER_ACTIVE_EFFECT': {
-      const activeIds = holderState.activeAuthoredEffectIds
-      return activeIds && condition.requiredIds.some((id) => activeIds.includes(id))
-    }
-    case 'HOLDER_CONCENTRATION_COUNT': {
-      const count = holderState.heldConcentrationCount
-      return (
-        count !== undefined &&
-        count >= (condition.min ?? 0) &&
-        (condition.max === null || count <= condition.max)
-      )
-    }
-    default:
-      return isHolderStateKind(condition.kind)
-        ? holderState[HOLDER_STATE_FLAG[condition.kind]]
-        : undefined
-  }
-}
-
-/**
- * Whether a modifier's holder restrictions hold: some group has only holder conditions and every
- * one is met. Any other condition, or one reading holder state not given, cannot be decided here
- * and fails closed, so the group does not hold.
- */
-export function holderStateRestrictionsHold(
-  restrictions: ModifierRestrictions,
-  holderState: Partial<EncounterHolderState>
-): boolean {
-  return (
-    restrictions.length === 0 ||
-    restrictions.some((group) =>
-      group.conditions.every((condition) => {
-        const matches = holderConditionMatches(condition, holderState)
-        return matches !== undefined && matches === (condition.constraint === 'INCLUDE')
-      })
-    )
-  )
-}
-
-type SourceCondition = Pick<
-  ModifierRestrictions[number]['conditions'][number],
-  'kind' | 'constraint' | 'mode' | 'requiredIds'
->
-
-/** The source of a grant: its creature's types and the traits of the attack that carries it. */
-export type GrantSource = {
-  readonly creatureTypeIds: readonly string[]
-  readonly traits?: readonly string[]
-}
-
-const SOURCE_CONDITION_KINDS: ReadonlySet<string> = new Set([
-  'SOURCE_CREATURE_TYPE',
-  'SOURCE_TRAIT'
-])
-
-const isSourceCondition = ({ kind }: { readonly kind: string }): boolean =>
-  SOURCE_CONDITION_KINDS.has(kind)
-
-/**
- * What a grant requires of its source once the holder's own restrictions hold: alternative groups
- * of `SOURCE_CREATURE_TYPE` and `SOURCE_TRAIT` conditions, any one of which admits a source. Empty
- * admits every source.
- */
-export type SourceCreatureQualifier = readonly (readonly SourceCondition[])[]
-
-/**
- * The source qualifier of a modifier whose holder restrictions hold now, or `null` when none
- * does. The source (the attacker, the effect's origin) is unknown when the holder is prepared, so
- * its conditions travel with the grant to where it is (`sourceQualifierAdmits`).
- */
-export function holderStateSourceQualifier(
-  restrictions: ModifierRestrictions,
-  holderState: EncounterHolderState
-): SourceCreatureQualifier | null {
-  if (restrictions.length === 0) return []
-  const qualifier: SourceCondition[][] = []
-  for (const group of restrictions) {
-    const holderConditions = group.conditions.filter((condition) => !isSourceCondition(condition))
-    if (!holderStateRestrictionsHold([{ conditions: holderConditions }], holderState)) continue
-    if (holderConditions.length === group.conditions.length) return []
-    qualifier.push(group.conditions.filter(isSourceCondition))
-  }
-  return qualifier.length > 0 ? qualifier : null
-}
-
-/** Whether the source meets the qualifier; a source with no type or trait meets only an exclusion. */
-export function sourceQualifierAdmits(
-  qualifier: SourceCreatureQualifier,
-  source: GrantSource
-): boolean {
-  return (
-    qualifier.length === 0 ||
-    qualifier.some((group) =>
-      group.every(
-        (condition) =>
-          (condition.kind === 'SOURCE_TRAIT'
-            ? condition.mode === 'ALL' ||
-              condition.requiredIds.some((id) => source.traits?.includes(id))
-            : creatureTypeConditionMatches(condition, source.creatureTypeIds)) ===
-          (condition.constraint === 'INCLUDE')
-      )
-    )
-  )
-}
-
-function hasSourceRestriction(restrictions: ModifierRestrictions): boolean {
-  return restrictions.some((group) => group.conditions.some(isSourceCondition))
-}
-
-function hasHolderStateRestriction(restrictions: ModifierRestrictions): boolean {
-  return restrictions.some((group) =>
-    group.conditions.some(
-      (condition) =>
-        isHolderStateKind(condition.kind) ||
-        condition.kind === 'TURN_MOVEMENT' ||
-        condition.kind === 'HOLDER_ACTIVE_EFFECT' ||
-        condition.kind === 'HOLDER_CONCENTRATION_COUNT'
-    )
-  )
-}
+const readsSourceWithHolderState = (
+  modifier: Pick<CharacterGrantFoldModifier, 'valueDomainCode'>,
+  restrictions: ModifierRestrictions
+): boolean => !isDamageDefenseDomain(modifier.valueDomainCode) && hasSourceRestriction(restrictions)
 
 /** Whether the holder carries an `ATTACKS_AGAINST` grant or a holder-state-restricted one. */
 export function hasEncounterDefensiveGrants(
@@ -456,7 +276,7 @@ export function hasEncounterDefensiveGrants(
       (modifier) =>
         modifier.valueDomainCode === 'ATTACKS_AGAINST' ||
         hasHolderStateRestriction(modifier.restrictions) ||
-        hasSourceRestriction(modifier.restrictions)
+        readsSourceWithHolderState(modifier, modifier.restrictions)
     )
   )
 }
@@ -574,7 +394,7 @@ export type EncounterAttackAgainstContributor = {
   /** The attackers, and the turn, the grant's effect admits; a feature's grant admits every one. */
   eventScope: EffectEventScope
   /** The attacker types the grant admits (Protection from Evil and Good); empty: every attacker. */
-  sourceQualifier: SourceCreatureQualifier
+  sourceQualifier: GrantSourceQualifier
   /** The influence the grant gives, or null when it suppresses one instead (Elusive). */
   contributor: EncounterRelationshipD20Contributor | null
   /** The System roll-influence code the grant takes from the attack, whatever its source. */
@@ -733,7 +553,7 @@ export function encounterFeatureSkillCheckContributors(input: {
 /** A holder's restricted condition immunity: against the sources its qualifier admits (all when empty). */
 export type EncounterSourceConditionImmunity = {
   conditionTypeId: string
-  sourceQualifier: SourceCreatureQualifier
+  sourceQualifier: GrantSourceQualifier
 }
 
 /**
@@ -760,17 +580,17 @@ export function encounterSourceConditionImmunities(input: {
     )
   ]
   return grants.flatMap(({ modifier, restrictions }) => {
-    const { payload } = modifier
+    const conditionTypeIds = immuneConditionTypeIds(modifier)
     if (
-      modifier.valueDomainCode !== 'CONDITION_IMMUNITY' ||
+      conditionTypeIds.length === 0 ||
       modifier.modifierKind !== 'ADD_OPTION' ||
-      !(hasSourceRestriction(restrictions) || hasHolderStateRestriction(restrictions)) ||
-      payload === undefined ||
-      !('conditionTypeId' in payload)
+      !(hasSourceRestriction(restrictions) || hasHolderStateRestriction(restrictions))
     )
       return []
     const sourceQualifier = holderStateSourceQualifier(restrictions, input.holderState)
-    return sourceQualifier ? [{ conditionTypeId: payload.conditionTypeId, sourceQualifier }] : []
+    return sourceQualifier
+      ? conditionTypeIds.map((conditionTypeId) => ({ conditionTypeId, sourceQualifier }))
+      : []
   })
 }
 
@@ -823,7 +643,8 @@ export function hasEffectSourceRestrictedGrants(
 ): boolean {
   return listActiveEffectGrants(effects).some(({ modifiers }) =>
     modifiers.some(
-      (modifier) => modifier.scope === 'GLOBAL' && hasSourceRestriction(modifier.restrictions)
+      (modifier) =>
+        modifier.scope === 'GLOBAL' && readsSourceWithHolderState(modifier, modifier.restrictions)
     )
   )
 }
@@ -835,7 +656,7 @@ export function hasFeatureSourceRestrictedGrants(
   return (grantFold?.modifiers ?? []).some(
     (modifier) =>
       modifier.source.kind !== 'ACTIVE_EFFECT' &&
-      hasSourceRestriction(modifier.deferredRequirements)
+      readsSourceWithHolderState(modifier, modifier.deferredRequirements)
   )
 }
 
@@ -849,60 +670,6 @@ export function hasFeatureHolderStateConditionImmunities(
       modifier.source.kind !== 'ACTIVE_EFFECT' &&
       hasHolderStateRestriction(modifier.deferredRequirements)
   )
-}
-
-type EncounterDefense = {
-  kind: 'RESISTANCE' | 'IMMUNITY' | 'VULNERABILITY'
-  damageTypeId: string
-  sourceEffectIds?: readonly string[]
-}
-
-/** A Character feature's damage defense, when its modifier is one that holder state decides. */
-function featureHolderStateDefenseModifiers(
-  grantFold: Pick<CharacterGrantFoldOutput, 'modifiers'> | null
-) {
-  return (grantFold?.modifiers ?? []).flatMap((modifier) => {
-    const kind = CREATURE_DEFENSE_KIND_BY_DOMAIN[modifier.valueDomainCode]
-    const { payload } = modifier
-    return kind &&
-      modifier.modifierKind === 'ADD_OPTION' &&
-      modifier.source.kind !== 'ACTIVE_EFFECT' &&
-      hasHolderStateRestriction(modifier.deferredRequirements) &&
-      payload !== undefined &&
-      'damageTypeId' in payload &&
-      !('bypassedBy' in payload && payload.bypassedBy?.length)
-      ? [{ kind, damageTypeId: payload.damageTypeId, restrictions: modifier.deferredRequirements }]
-      : []
-  })
-}
-
-/** Whether a Character's own features carry a damage defense its holder state decides (Ring of the Split Mind). */
-export function hasFeatureHolderStateDefenses(
-  grantFold: Pick<CharacterGrantFoldOutput, 'modifiers'> | null
-): boolean {
-  return featureHolderStateDefenseModifiers(grantFold).length > 0
-}
-
-/**
- * The holder's defenses with its features' holder-state defenses added while their restrictions
- * hold now. The Character fold leaves those out, so this is their only path; a damage type the
- * holder already has that defense kind for keeps its entry.
- */
-export function withHolderStateDefenses(
-  defenses: readonly EncounterDefense[],
-  grantFold: Pick<CharacterGrantFoldOutput, 'modifiers'> | null,
-  holderState: EncounterHolderState
-): EncounterDefense[] {
-  const held = new Set(defenses.map(({ kind, damageTypeId }) => `${kind}:${damageTypeId}`))
-  const added = featureHolderStateDefenseModifiers(grantFold).flatMap(
-    ({ kind, damageTypeId, restrictions }) => {
-      const key = `${kind}:${damageTypeId}`
-      if (held.has(key) || !holderStateRestrictionsHold(restrictions, holderState)) return []
-      held.add(key)
-      return [{ kind, damageTypeId }]
-    }
-  )
-  return added.length === 0 ? [...defenses] : [...defenses, ...added]
 }
 
 /** Whether a Character's own features carry an `ATTACKS_AGAINST` grant. */
@@ -1078,7 +845,7 @@ export function withSaveContributors(
  * effect's source.
  */
 export type EncounterSourceSave = EncounterSourceSightSave & {
-  sourceQualifier: SourceCreatureQualifier
+  sourceQualifier: GrantSourceQualifier
 }
 
 /**
@@ -1139,7 +906,7 @@ export function encounterSourceSaves(input: {
       modifier.valueDomainCode !== 'SAVING_THROW_MODIFIER' ||
       abilityDefinitionId === undefined ||
       modifier.domain.conditionTypeId !== undefined ||
-      modifier.domain.ruleDefinitionId !== undefined ||
+      hasConcentrationSaveRestriction(restrictions) ||
       scope.saveRequiresSourceSight(modifier) ||
       !hasSourceRestriction(restrictions)
     )
@@ -1196,127 +963,31 @@ export function mergedRollContributors(
   }
 }
 
-const defenseKey = (defense: {
-  kind: string
-  damageTypeId: string
-  sourceEffectIds?: readonly string[]
-}) => `${defense.kind}:${defense.damageTypeId}:${(defense.sourceEffectIds ?? []).join(',')}`
-
-const qualifiedDefenseKey = (defense: {
-  kind: string
-  damageTypeId: string
-  bypassedBy: readonly string[]
-}) => `${defense.kind}:${defense.damageTypeId}:${[...defense.bypassedBy].sort().join(',')}`
+/** The modifiers a holder's active effects grant, as held grants. */
+export function activeEffectGrants(
+  effects: readonly Pick<ActiveRuleEffectRecord, 'id' | 'definition'>[]
+): HeldGrant<CharacterGrantFoldModifier>[] {
+  return listActiveEffectGrants(effects).flatMap(({ modifiers }) =>
+    modifiers.map((modifier) => ({ modifier, restrictions: modifier.restrictions }))
+  )
+}
 
 /**
- * A Creature holder's damage defenses and condition immunities with its active grants' options
- * added or removed (Protection from Energy's resistance, Heroism's immunity to Frightened); defenses
- * keep the stat block's damage-type order. A Character folds the same grants through its own policy
- * instead.
+ * The damage defenses and the condition and spell school immunities of a holder that is not a
+ * Character, from its features and then its active effects (Protection from Energy's resistance,
+ * Heroism's immunity to Frightened). A Character folds the same grants through its own policy.
  */
-export function withCreatureActiveGrantProtection<
-  TProtection extends {
-    defenses: readonly {
-      kind: 'RESISTANCE' | 'IMMUNITY' | 'VULNERABILITY'
-      damageTypeId: string
-      sourceEffectIds?: readonly string[]
-    }[]
-    qualifiedDefenses: readonly {
-      kind: 'RESISTANCE' | 'IMMUNITY'
-      damageTypeId: string
-      bypassedBy: DamageDefenseBypassCode[]
-    }[]
-    conditionImmunityIds: readonly string[]
-    spellSchoolImmunityIds: readonly string[]
-  }
->(
-  protection: TProtection,
-  effects: readonly ActiveRuleEffectRecord[],
+export function creatureGrantProtection(input: {
+  effects: readonly Pick<ActiveRuleEffectRecord, 'id' | 'definition'>[]
   featureModifiers: CharacterGrantFoldOutput['modifiers']
-): TProtection {
-  const defenses = new Map(protection.defenses.map((defense) => [defenseKey(defense), defense]))
-  const qualifiedDefenses = new Map(
-    protection.qualifiedDefenses.map((defense) => [qualifiedDefenseKey(defense), defense])
-  )
-  const conditionImmunityIds = new Set(protection.conditionImmunityIds)
-  const spellSchoolImmunityIds = new Set(protection.spellSchoolImmunityIds)
-  const foldSpellSchoolImmunity = (modifier: {
-    modifierKind: string
-    valueDomainCode: string
-    payload?: object
-  }) => {
-    if (
-      modifier.valueDomainCode !== 'SPELL_SCHOOL_IMMUNITY' ||
-      !modifier.payload ||
-      !('magicSchoolId' in modifier.payload) ||
-      typeof modifier.payload.magicSchoolId !== 'string'
-    )
-      return
-    if (modifier.modifierKind === 'ADD_OPTION')
-      spellSchoolImmunityIds.add(modifier.payload.magicSchoolId)
-    else if (modifier.modifierKind === 'REMOVE_OPTION')
-      spellSchoolImmunityIds.delete(modifier.payload.magicSchoolId)
-  }
-  // A Creature's features grant spell school immunity through the folded feature modifiers.
-  featureModifiers.forEach(foldSpellSchoolImmunity)
-  for (const { modifiers } of listActiveEffectGrants(effects)) {
-    for (const modifier of modifiers) {
-      const { payload } = modifier
-      const adding = modifier.modifierKind === 'ADD_OPTION'
-      if (
-        (!adding && modifier.modifierKind !== 'REMOVE_OPTION') ||
-        modifier.scope !== 'GLOBAL' ||
-        hasSourceRestriction(modifier.restrictions) ||
-        payload === undefined
-      )
-        continue
-      foldSpellSchoolImmunity(modifier)
-      const kind = CREATURE_DEFENSE_KIND_BY_DOMAIN[modifier.valueDomainCode]
-      const option = kind
-        ? 'damageTypeId' in payload
-          ? payload.damageTypeId
-          : undefined
-        : modifier.valueDomainCode === 'CONDITION_IMMUNITY' && 'conditionTypeId' in payload
-          ? payload.conditionTypeId
-          : undefined
-      if (option === undefined) continue
-      const bypassedBy = 'bypassedBy' in payload ? payload.bypassedBy : undefined
-      if (kind && bypassedBy?.length) {
-        if (kind === 'VULNERABILITY') continue
-        const defense = { kind, damageTypeId: option, bypassedBy }
-        if (adding) qualifiedDefenses.set(qualifiedDefenseKey(defense), defense)
-        else qualifiedDefenses.delete(qualifiedDefenseKey(defense))
-      } else if (kind) {
-        const sourceEffectIds =
-          'sourceEffectIds' in payload ? [...(payload.sourceEffectIds ?? [])].sort() : []
-        const defense = {
-          kind,
-          damageTypeId: option,
-          ...(sourceEffectIds.length > 0 && { sourceEffectIds })
-        }
-        if (adding) defenses.set(defenseKey(defense), defense)
-        else defenses.delete(defenseKey(defense))
-      } else if (adding) conditionImmunityIds.add(option)
-      else conditionImmunityIds.delete(option)
-    }
-  }
-  return {
-    ...protection,
-    defenses: [...defenses.values()].sort(
-      (left, right) =>
-        left.damageTypeId.localeCompare(right.damageTypeId) ||
-        left.kind.localeCompare(right.kind) ||
-        defenseKey(left).localeCompare(defenseKey(right))
-    ),
-    qualifiedDefenses: [...qualifiedDefenses.values()].sort(
-      (left, right) =>
-        left.damageTypeId.localeCompare(right.damageTypeId) ||
-        left.kind.localeCompare(right.kind) ||
-        qualifiedDefenseKey(left).localeCompare(qualifiedDefenseKey(right))
-    ),
-    conditionImmunityIds: [...conditionImmunityIds],
-    spellSchoolImmunityIds: [...spellSchoolImmunityIds]
-  }
+  /** What the holder is, which needs no Encounter read. */
+  holder: Pick<EncounterHolderState, 'kind' | 'creatureTypeIds'>
+}) {
+  const grants: HeldGrant[] = [
+    ...input.featureModifiers.map(foldedGrant),
+    ...activeEffectGrants(input.effects)
+  ]
+  return foldGrantedDefenses({ grants, holderState: input.holder, describe: () => ({}) })
 }
 
 /** The condition types a Creature holder always has: its features' and active grants' innate conditions. */

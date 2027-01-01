@@ -21,10 +21,6 @@ export const gynosphinx: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 136,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['PSYCHIC'])
-  ],
   hitDice: {
     count: 16,
     die: 10,
@@ -36,7 +32,6 @@ export const gynosphinx: CreatureAuthored = {
     S.grantedSkillProficiency(3029, 1, 'PERCEPTION', 'RELIGION'),
     S.grantedLanguageProficiency(3029, 2, 'COMMON', 'SPHINX')
   ],
-  conditionImmunities: ['charmed', 'frightened'],
   senses: [S.truesight(120)],
   passivePerception: 18,
   challengeRatingId: S.CR.CR_11,
@@ -243,7 +238,6 @@ export const gynosphinx: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
@@ -253,10 +247,17 @@ export const gynosphinx: CreatureAuthored = {
         id: S.legendaryActionId(157, 208),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GYNOSPHINX, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['PSYCHIC'])
+      ],
+      conditionImmunities: ['CHARMED', 'FRIGHTENED']
+    })
   ]
 }

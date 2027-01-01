@@ -22,8 +22,6 @@ export const bandit: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 8,

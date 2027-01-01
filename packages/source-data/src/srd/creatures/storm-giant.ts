@@ -22,11 +22,6 @@ export const stormGiant: CreatureAuthored = {
   hitPoints: 230,
   details: [],
   senses: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD']),
-    S.damageDefense('IMMUNITY', ['LIGHTNING', 'THUNDER'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 20,
     die: 12,
@@ -241,9 +236,8 @@ export const stormGiant: CreatureAuthored = {
     },
     {
       id: S.featureId(266, 6),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(266, 6)),
+      charges: S.rechargeFeatureCharge(S.featureId(266, 6), 5),
       label: 'Lightning Strike (Recharge 5-6)',
       description:
         'The giant hurls a magical lightning bolt at a point it can see within 500 feet of it. Each creature within 10 feet of that point must make a DC 17 Dexterity saving throw, taking 54 (12d8) lightning damage on a failed save, or half as much damage on a successful one.',
@@ -253,7 +247,7 @@ export const stormGiant: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(266, 6)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(266, 6)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(266, 13),
@@ -337,6 +331,12 @@ export const stormGiant: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.STORM_GIANT, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD']),
+        S.damageDefense('IMMUNITY', ['LIGHTNING', 'THUNDER'])
+      ]
+    })
   ]
 }

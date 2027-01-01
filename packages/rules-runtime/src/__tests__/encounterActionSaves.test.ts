@@ -224,7 +224,9 @@ async function resolve(input: {
       features: [],
       ...(input.targetStatBlock ? { statBlock: input.targetStatBlock } : {}),
       ...(input.conditionIds ? { conditionIds: input.conditionIds } : {}),
-      ...(input.conditionImmunityIds ? { conditionImmunityIds: input.conditionImmunityIds } : {})
+      ...(input.conditionImmunityIds
+        ? { defenses: { conditionTypeIds: input.conditionImmunityIds } }
+        : {})
     }),
     featureId: input.feature.id,
     overridable: true

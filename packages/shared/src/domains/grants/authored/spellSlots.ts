@@ -1,4 +1,4 @@
-import type { ChargeResetKind } from '#core'
+import type { OffTurnChargeResetKind } from '#core'
 
 /**
  * A feature's table of spell slots by spell level. The feature's spell grants that carry no cast
@@ -7,6 +7,6 @@ import type { ChargeResetKind } from '#core'
  */
 export type SpellSlotTableAuthored = {
   id: string
-  resetKind: ChargeResetKind
+  resetKind: OffTurnChargeResetKind
   levels: { id: string; level: number; amount: number }[]
 }

@@ -148,8 +148,7 @@ describe('Character action rule contracts', () => {
           reactionTrigger: {
             kind: 'MOVEMENT' as const,
             stage: 'BEFORE_LEAVE_REACH' as const,
-            perceptionRequirement: 'SEE' as const,
-            eligibilityDefinitionId: 'AAAAAAAA-0000-4000-8000-000000000001'
+            perceptionRequirement: 'SEE' as const
           }
         }
       }
@@ -160,8 +159,7 @@ describe('Character action rule contracts', () => {
       kind: 'MOVEMENT',
       stage: 'BEFORE_LEAVE_REACH',
       perceptionRequirement: 'SEE',
-      movementInterruption: null,
-      eligibilityDefinitionId: 'aaaaaaaa-0000-4000-8000-000000000001'
+      movementInterruption: null
     })
   })
 

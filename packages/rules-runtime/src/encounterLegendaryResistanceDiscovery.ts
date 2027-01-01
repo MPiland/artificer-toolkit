@@ -75,8 +75,9 @@ function toPublishedGraph(current: ReusableDefinitionCurrentDto): ServerPublishe
 }
 
 /**
- * Resolves one exact, Feature-owned Legendary Resistance source for a target.
- * This is discovery only: it neither chooses, consumes, nor applies anything.
+ * Resolves the one Feature of a target that turns a failed save into a success: a Feature with uses
+ * that grants the `FAILED_SAVE_SUCCESS` modifier (D245), under the one lifecycle its System
+ * publishes. This is discovery only: it neither chooses, consumes, nor applies anything.
  */
 export async function discoverEncounterLegendaryResistanceCandidate(input: {
   encounter: Pick<EncounterRunState, 'gameSystemId'>
@@ -86,26 +87,31 @@ export async function discoverEncounterLegendaryResistanceCandidate(input: {
 }): Promise<EncounterLegendaryResistanceCandidate | null> {
   const features = requireCreatureTarget(input.targetActor, input.encounter)
   if (!features) return null
-  // A System without Legendary policy has no lifecycle definitions to match.
-  const lifecycleFamilyKey = legendaryActionEligibilityCapabilityRegistry.find(
-    input.encounter.gameSystemId
-  )?.lifecycleDefinitionFamilyKey
+  // A System without Legendary policy publishes no lifecycle for it.
+  const adapter = legendaryActionEligibilityCapabilityRegistry.find(input.encounter.gameSystemId)
+  if (!adapter) return null
+  const definitionId = adapter.failedSaveSuccessLifecycleDefinitionId
   const candidates: EncounterLegendaryResistanceCandidate[] = []
   for (const feature of features) {
-    for (const definitionId of feature.ruleDefinitionIds ?? []) {
+    if (
+      feature.grants?.modifiers?.some(
+        ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
+      )
+    ) {
       const lifecycleCurrent = await input.definitions.requireCurrent(definitionId)
-      if (lifecycleCurrent.definitionFamilyKey !== lifecycleFamilyKey) continue
       requireCurrentIntegrity(lifecycleCurrent)
-      if (
-        lifecycleCurrent.id !== definitionId ||
-        lifecycleCurrent.gameSystemId !== input.encounter.gameSystemId
-      ) {
-        throw new EncounterConflictError('Legendary Resistance lifecycle System identity is stale.')
-      }
       const lifecycle = dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema.safeParse(
         lifecycleCurrent.document
       )
-      if (!lifecycle.success || lifecycle.data.kind !== 'LEGENDARY_RESISTANCE') continue
+      if (
+        lifecycleCurrent.id !== definitionId ||
+        lifecycleCurrent.gameSystemId !== input.encounter.gameSystemId ||
+        lifecycleCurrent.definitionFamilyKey !== adapter.lifecycleDefinitionFamilyKey ||
+        !lifecycle.success ||
+        lifecycle.data.kind !== 'LEGENDARY_RESISTANCE'
+      ) {
+        throw new EncounterConflictError('Legendary Resistance lifecycle System identity is stale.')
+      }
       const graphCurrent = await input.definitions.requireCurrent(
         lifecycle.data.choiceGraph.definitionId
       )

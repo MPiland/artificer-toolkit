@@ -28,7 +28,7 @@ import {
   turnActionEconomyRefreshDtoSchema,
   turnLegendaryActionEvidenceDtoSchema,
   turnDeathSaveExecutionDtoSchema,
-  turnLegendaryActionRefreshDtoSchema,
+  turnStartChargeResetDtoSchema,
   turnRechargeExecutionDtoSchema
 } from './ruleExecutionTurnResources.js'
 import {
@@ -156,8 +156,8 @@ export const encounterTurnActiveEffectsBatchRuleExecutionResultDtoSchema = lazyS
       legendaryActions: z.optional(
         z.array(turnLegendaryActionEvidenceDtoSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS))
       ),
-      legendaryActionRefreshes: z.optional(
-        z.array(turnLegendaryActionRefreshDtoSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS))
+      turnStartChargeResets: z.optional(
+        z.array(turnStartChargeResetDtoSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS))
       ),
       actionEconomyRefreshes: z.optional(
         z.array(turnActionEconomyRefreshDtoSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS))

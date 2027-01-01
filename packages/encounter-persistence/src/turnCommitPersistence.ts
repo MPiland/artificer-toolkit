@@ -36,6 +36,7 @@ import {
   persistEncounterIdleTurnCheck,
   type EncounterIdleTurnCharacterRules
 } from './grantTickPersistence.js'
+import { persistEncounterCharacterTurnResets } from './characterTurnResetPersistence.js'
 import { persistEncounterInitiativeRollCards } from './initiativeRollCards.js'
 import {
   persistEncounterInitiativeRestores,
@@ -380,7 +381,19 @@ export async function persistEncounterTurnCommit(
       turnActorId: root.proposedTerminalTransition.currentActorId
     })
   }
-  // After every stage that plans against a Character's stream version: the raise advances it.
+  // After every stage that plans against a Character's stream version: each restore advances it.
+  await persistEncounterCharacterTurnResets(
+    ctx,
+    {
+      state,
+      campaign,
+      actors: durableActors,
+      root,
+      occurrenceId: input.occurrenceId,
+      occurredAt: input.occurredAt
+    },
+    callbacks
+  )
   if (root.initiative)
     await persistEncounterInitiativeRestores(
       ctx,
@@ -523,7 +536,7 @@ export async function persistEncounterTurnCommit(
     outgoingZones: outgoingZones?.phase,
     incomingZones: incomingZones?.phase,
     legendaryActions: root.completedLegendaryActions,
-    legendaryActionRefreshes: root.stagedLegendaryActionRefreshes,
+    turnStartChargeResets: root.stagedTurnStartChargeResets,
     actionEconomyRefreshes: root.stagedActionEconomyRefreshes,
     includeOccurrence:
       occurrenceVersion > 0 ||
@@ -534,7 +547,7 @@ export async function persistEncounterTurnCommit(
       !!outgoingZones ||
       !!incomingZones ||
       !!root.completedLegendaryActions?.length ||
-      !!root.stagedLegendaryActionRefreshes?.length ||
+      !!root.stagedTurnStartChargeResets?.length ||
       !!root.stagedActionEconomyRefreshes?.length,
     resolutionCommands: root.resolutionCommands,
     occurrenceVersion,

@@ -22,14 +22,12 @@ export const shrieker: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
   hitDice: {
     count: 3,
     die: 8,
     modifier: 0
   },
   speeds: [],
-  conditionImmunities: ['blinded', 'deafened', 'frightened'],
   senses: [S.blindsight(30, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_0,
@@ -48,6 +46,9 @@ export const shrieker: CreatureAuthored = {
       description:
         'Shriek. When bright light or a creature is within 30 feet of the shrieker, it emits a shriek audible within 300 feet of it. The shrieker continues to shriek until the disturbance moves out of range and for 1d4 of the shrieker’s turns afterward.',
       order: 2
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SHRIEKER, 3, {
+      conditionImmunities: ['BLINDED', 'DEAFENED', 'FRIGHTENED']
+    })
   ]
 }

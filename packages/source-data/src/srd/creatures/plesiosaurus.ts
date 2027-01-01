@@ -21,8 +21,6 @@ export const plesiosaurus: CreatureAuthored = {
   hitPoints: 68,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 8,
     die: 10,

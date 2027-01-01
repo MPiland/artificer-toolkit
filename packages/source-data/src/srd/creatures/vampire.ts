@@ -27,11 +27,6 @@ export const vampire: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 144,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['NECROTIC']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 17,
     die: 8,
@@ -69,7 +64,7 @@ export const vampire: CreatureAuthored = {
     },
     {
       id: S.featureId(277, 2),
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID],
+      grants: S.failedSaveSuccessGrants(277, 1001),
       label: 'Legendary Resistance (3/Day)',
       description:
         'Legendary Resistance (3/Day). If the vampire fails a saving throw, it can choose to succeed instead.',
@@ -600,7 +595,6 @@ export const vampire: CreatureAuthored = {
           actionReference: { featureId: S.featureId(277, 14), chargeCost: 2 }
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -610,10 +604,16 @@ export const vampire: CreatureAuthored = {
         id: S.legendaryActionId(277, 23),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 17
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.VAMPIRE, 18, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['NECROTIC']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ]
+    })
   ]
 }

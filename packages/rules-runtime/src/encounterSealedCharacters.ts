@@ -1,0 +1,214 @@
+import type { ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
+import type { StoredRuleExecutionResultDto } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
+import type { TurnCoordinatorRootDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
+import { movementPendingDamageSave } from '@artificer-toolkit/schema/shared/ruleExecutionSpatialPendingContexts'
+
+import type { MovementTarget } from './encounterMovementTargets.js'
+
+type PendingContext = ServerRuleExecutionPendingSnapshotDto['applicationContext']
+type DamageSaveContext = NonNullable<ReturnType<typeof movementPendingDamageSave>>['context']
+
+/** A Character as a waiting decision was sealed against it. */
+export interface SealedCharacter {
+  actorId: string
+  streamVersion: number
+  /** Null where only the version was kept. */
+  currentness: MovementTarget['characterCurrentness']
+}
+
+type SpatialContact = {
+  candidate: { targetActorId: string }
+  target:
+    | {
+        kind: 'CHARACTER'
+        streamVersion: number
+        projectionChecksum: string
+        mechanicalContextChecksum: string
+      }
+    | { kind: 'ENCOUNTER_ACTOR' }
+}
+
+const ofContact = ({ candidate, target }: SpatialContact): SealedCharacter[] =>
+  target.kind === 'CHARACTER' ? [sealed(candidate.targetActorId, target)] : []
+
+const ofTurnEffect = (entry: {
+  targetActorId: string
+  owner:
+    | {
+        kind: 'CHARACTER'
+        streamVersion: number
+        projectionChecksum: string
+        mechanicalContextChecksum: string
+      }
+    | { kind: 'ENCOUNTER_ACTOR' }
+}): SealedCharacter[] =>
+  entry.owner.kind === 'CHARACTER' ? [sealed(entry.targetActorId, entry.owner)] : []
+
+function sealed(
+  actorId: string,
+  pin: { streamVersion: number; projectionChecksum: string; mechanicalContextChecksum: string }
+): SealedCharacter {
+  const { streamVersion, projectionChecksum, mechanicalContextChecksum } = pin
+  return { actorId, streamVersion, currentness: { projectionChecksum, mechanicalContextChecksum } }
+}
+
+function ofDamageSave({ application, targetCharacter }: DamageSaveContext): SealedCharacter[] {
+  return targetCharacter
+    ? [
+        sealed(application.targetActorId, {
+          ...targetCharacter,
+          projectionChecksum: targetCharacter.baseProjectionChecksum
+        })
+      ]
+    : []
+}
+
+/** What the turn's settled phases were planned against, in the order the turn runs them. */
+function ofTurnRoot(
+  root: Pick<
+    TurnCoordinatorRootDto,
+    | 'outgoingTurn'
+    | 'outgoingZoneTurn'
+    | 'completedLegendaryActions'
+    | 'completedDeathSavePlan'
+    | 'incomingTurn'
+  >
+): SealedCharacter[] {
+  const ofPhase = (phase: TurnCoordinatorRootDto['outgoingTurn']) =>
+    phase?.kind === 'STAGED' ? phase.plan.executions.flatMap(ofTurnEffect) : []
+  return [
+    ...ofPhase(root.outgoingTurn),
+    ...(root.outgoingZoneTurn?.executions.flatMap(({ candidate }) => ofContact(candidate)) ?? []),
+    ...(root.completedLegendaryActions?.flatMap(({ resolution }) =>
+      resolution.kind === 'EXECUTED'
+        ? resolution.characterTransitions.map((transition) => ({
+            actorId: resolution.targetActorId,
+            streamVersion: transition.beforeStreamVersion,
+            currentness: null
+          }))
+        : []
+    ) ?? []),
+    ...(root.completedDeathSavePlan ? ofDeathSave(root.completedDeathSavePlan.candidate) : []),
+    ...ofPhase(root.incomingTurn)
+  ]
+}
+
+const ofDeathSave = (candidate: { actorId: string; streamVersion: number }): SealedCharacter[] => [
+  { actorId: candidate.actorId, streamVersion: candidate.streamVersion, currentness: null }
+]
+
+/** The contacts of a paused walk still to settle: those already applied are behind it. */
+function ofMovement(move: {
+  completedSpatialExecutions: readonly { candidate: SpatialContact }[]
+  appliedSpatialPrefix: StoredRuleExecutionResultDto | null
+  remainingSpatialCandidates: readonly SpatialContact[]
+}) {
+  const prefix = move.appliedSpatialPrefix
+  const applied =
+    prefix?.status === 'BATCH_COMPLETE' && prefix.batchKind === 'ENCOUNTER_SPATIAL_MOVEMENT'
+      ? prefix.executions.length
+      : 0
+  return {
+    completed: move.completedSpatialExecutions
+      .slice(applied)
+      .flatMap(({ candidate }) => ofContact(candidate)),
+    remaining: move.remainingSpatialCandidates.flatMap(ofContact)
+  }
+}
+
+function sealedInOrder(context: PendingContext): SealedCharacter[] {
+  switch (context.kind) {
+    case 'ENCOUNTER_TURN_ACTIVE_EFFECTS':
+      return [
+        ...ofTurnRoot(context.root),
+        ...[
+          ...context.completedExecutions,
+          context.currentCandidate,
+          ...context.remainingCandidates
+        ].flatMap(ofTurnEffect)
+      ]
+    case 'ENCOUNTER_TURN_ZONE_EFFECTS':
+      return [
+        ...ofTurnRoot(context.root),
+        ...[
+          ...context.completedExecutions.map(({ candidate }) => candidate),
+          context.currentCandidate,
+          ...context.remainingCandidates
+        ].flatMap(ofContact)
+      ]
+    case 'ENCOUNTER_TURN_DEATH_SAVE':
+      return [...ofTurnRoot(context.root), ...ofDeathSave(context.candidate)]
+    case 'ENCOUNTER_INITIATIVE':
+    case 'ENCOUNTER_INITIATIVE_DECLARATION':
+    case 'ENCOUNTER_TURN_RECHARGE':
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE':
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE':
+      return ofTurnRoot(context.root)
+    case 'ENCOUNTER_SPATIAL_MOVEMENT':
+      return [
+        ...context.completedExecutions.map(({ candidate }) => candidate),
+        context.currentCandidate,
+        ...context.remainingCandidates
+      ].flatMap(ofContact)
+    case 'ENCOUNTER_MOVEMENT_REACTION': {
+      const { phase } = context
+      // The room resumes a walk whose reaction was taken against the Run as the reaction left it.
+      if (phase.kind === 'CHOICE' && phase.reactionChildren?.length) return []
+      const damageSave = movementPendingDamageSave(phase)
+      const { completed, remaining } = ofMovement(context)
+      return [
+        ...completed,
+        ...(phase.kind === 'SPATIAL_EVIDENCE' ? ofContact(phase.currentCandidate) : []),
+        ...(damageSave ? ofDamageSave(damageSave.context) : []),
+        ...remaining
+      ]
+    }
+    case 'ENCOUNTER_MOVEMENT_PASSAGE_CHOICE': {
+      const { completed, remaining } = ofMovement(context.movement)
+      return [...completed, ...remaining]
+    }
+    case 'ENCOUNTER_CONTEST_CHECK': {
+      const move =
+        context.origin.kind === 'OPTIONAL_COMBAT' ? context.origin.movementContinuation : null
+      if (!move) return []
+      const { completed, remaining } = ofMovement(move)
+      return [...completed, ...remaining]
+    }
+    case 'ENCOUNTER_DAMAGE_SAVE_CHECK':
+      return ofDamageSave(context)
+    case 'ENCOUNTER_D20_WINDOW':
+      return context.source.kind === 'DAMAGE_SAVE_CHECK' ? ofDamageSave(context.source.context) : []
+    default:
+      return []
+  }
+}
+
+/**
+ * The Characters a waiting turn, move or damage save was sealed against, each as it was before the
+ * decision staged anything on it: a later phase keeps the Character an earlier one left.
+ */
+export function encounterSealedCharacters(
+  snapshot: Pick<ServerRuleExecutionPendingSnapshotDto, 'applicationContext'>
+): SealedCharacter[] {
+  const first = new Map<string, SealedCharacter>()
+  for (const character of sealedInOrder(snapshot.applicationContext))
+    if (!first.has(character.actorId)) first.set(character.actorId, character)
+  return [...first.values()]
+}
+
+/** Whether a Character is no longer the one a decision was sealed against. */
+export function sealedCharacterChanged(
+  character: SealedCharacter,
+  live: Pick<MovementTarget, 'characterFacts' | 'characterCurrentness'>
+): boolean {
+  const version = live.characterFacts?.active.play.streamVersion
+  if (version === undefined || !live.characterCurrentness) return false
+  // A higher sealed version is one the decision itself staged, so it says nothing of an edit.
+  return version === character.streamVersion
+    ? character.currentness !== null &&
+        (character.currentness.projectionChecksum !==
+          live.characterCurrentness.projectionChecksum ||
+          character.currentness.mechanicalContextChecksum !==
+            live.characterCurrentness.mechanicalContextChecksum)
+    : version > character.streamVersion
+}

@@ -21,7 +21,6 @@ export const spiritNaga: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 75,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 10,
     die: 10,
@@ -32,7 +31,6 @@ export const spiritNaga: CreatureAuthored = {
     S.grantedSaveProficiency(259, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(259, 2, 'ABYSSAL', 'COMMON')
   ],
-  conditionImmunities: ['charmed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_8,
@@ -221,6 +219,10 @@ export const spiritNaga: CreatureAuthored = {
         }
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SPIRIT_NAGA, 4, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
+      conditionImmunities: ['CHARMED', 'POISONED']
+    })
   ]
 }

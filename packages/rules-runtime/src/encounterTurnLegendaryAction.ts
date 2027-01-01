@@ -1,7 +1,11 @@
 import { decoyStrikeEffects, withDecoyStrikeApplied } from './encounterAttackDecoys.js'
 import { v5 as uuidv5 } from 'uuid'
 import { createLinkedRiders, riderEffectKey } from './encounterActionEffectPlans.js'
-import { stageEncounterLegendaryActionRefreshes } from './encounterLegendaryActionDiscovery.js'
+import { stageTurnStartChargeResets } from './encounterTurnStartChargeReset.js'
+import {
+  enteringCharacterPools,
+  type EncounterCharacterPoolReader
+} from './encounterCharacterTurnPools.js'
 import { stageEncounterActionEconomyRefreshes } from './encounterActionEconomy.js'
 import { buildEncounterActorRuleFacts } from './encounterActorRuleFacts.js'
 import { reconcileEncounterActorRuleOutput } from './encounterActorRuleOutput.js'
@@ -790,50 +794,51 @@ export async function prepareTurnLegendaryActions<
 }
 
 /**
- * Stages the incoming creature's Legendary Action and action-economy refreshes on the turn root,
+ * Stages the incoming actor's start-of-turn charge resets and action-economy refreshes on the turn root,
  * from the actors as the outgoing turn's windows left them. Read again from the same actors, it
- * stages the same refreshes; a different one is stale.
+ * stages the same refreshes; a different one is stale. A Character's staged resets are kept as staged.
  */
 export async function refreshIncomingTurnActors(input: {
   state: EncounterRunState
   root: TurnCoordinatorRootDto
   actors: readonly EncounterRunActorState[]
   definitions: CurrentReusableDefinitionSource
+  /** The pools of a Character entering its turn, as its Sheet holds them. */
+  readCharacterPools: EncounterCharacterPoolReader
 }) {
   const { state } = input
   let root = input.root
   let actors = [...input.actors]
   const currentActorId = root.proposedTerminalTransition.currentActorId
-  // A manual Run stages no refreshes, as it runs no Legendary Actions.
+  // A manual Run stages no refreshes: the table restores uses by hand.
   if (!currentActorId || state.automationMode === 'MANUAL') return { root, actors }
   const facts = buildEncounterActorRuleFacts({ actors })
-  const refresh = await stageEncounterLegendaryActionRefreshes({
-    actorId: currentActorId,
-    encounter: { ...state, actors },
-    actorRules: reconcileEncounterActorRuleOutput(
-      evaluateInstalledEncounterActors({ gameSystemId: state.gameSystemId, facts }),
-      facts
-    ),
-    definitions: {
-      requireCurrent: async (id) => {
-        const definition = await input.definitions.requireCurrent(id)
-        if (definition.gameSystemId !== state.gameSystemId)
-          throw new Error('Legendary Action refresh definition is unavailable.')
-        return definition
-      }
-    }
-  })
-  if (
-    root.stagedLegendaryActionRefreshes &&
-    !same(root.stagedLegendaryActionRefreshes, refresh.refreshes)
-  )
-    throw new Error('Legendary Action refresh is stale.')
-  if (refresh.refreshes.length)
-    root = { ...root, stagedLegendaryActionRefreshes: [...refresh.refreshes] }
-  if (refresh.refreshedActor)
-    actors = actors.map((actor) =>
-      actor.id === refresh.refreshedActor!.id ? refresh.refreshedActor! : actor
-    )
+  // A Character's uses are held on its Sheet, which may change while its turn waits on a roll. Its
+  // staged resets stand as they were staged, and the commit restores from each pool's current value.
+  const staged = root.stagedTurnStartChargeResets
+  const chargeResets =
+    staged && actors.find(({ id }) => id === currentActorId)?.kind === 'CHARACTER'
+      ? { resets: staged, resetActor: null }
+      : stageTurnStartChargeResets({
+          actorId: currentActorId,
+          actors,
+          actorRules: reconcileEncounterActorRuleOutput(
+            evaluateInstalledEncounterActors({ gameSystemId: state.gameSystemId, facts }),
+            facts
+          ),
+          characterPools: await enteringCharacterPools({
+            actorId: currentActorId,
+            actors,
+            gameSystemId: state.gameSystemId,
+            readCharacterPools: input.readCharacterPools
+          })
+        })
+  if (staged && !same(staged, chargeResets.resets))
+    throw new Error('Start-of-turn charge reset is stale.')
+  if (chargeResets.resets.length)
+    root = { ...root, stagedTurnStartChargeResets: [...chargeResets.resets] }
+  const resetActor = chargeResets.resetActor
+  if (resetActor) actors = actors.map((actor) => (actor.id === resetActor.id ? resetActor : actor))
   const entering = actors.find((actor) => actor.id === currentActorId)
   if (!entering) throw new Error('Incoming action-economy actor is unavailable.')
   const actionEconomy = await stageEncounterActionEconomyRefreshes({

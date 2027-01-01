@@ -32,11 +32,11 @@ import {
   type ActorRelationshipModuleAuthored,
   type AttackSlotCondition,
   type CreatureSenseAuthored,
-  type DamageDefenseAuthored,
   type DamageDefenseBypassCode,
   type DamageDefenseKind,
   type EffectAuthored,
   type FeatureAuthored,
+  type ConditionAuthored,
   type FollowUpSaveAuthored,
   type ManifestBehaviorAuthored,
   type ManualAdjudicationAuthored,
@@ -47,6 +47,10 @@ import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import { v5 as uuidv5 } from 'uuid'
 import { SRD_BASIC_ACTION_IDS } from '../basicActions.js'
 import { magicConditionImmunityGrant, magicSaveAdvantageGrants } from '../classes/mechanics.js'
+import {
+  defensesFeature as createDefensesFeature,
+  type PrintedDamageDefenseRow
+} from '../defenseGrants.js'
 import { CREATURE_IDS } from '../ids.js'
 import { SIZE_CODE, type SizeCode } from '../sizes.js'
 export { SPELL_IDS } from '../ids.js'
@@ -77,22 +81,20 @@ export { SRD_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import { manualAdjudicationEffect } from '../srd-effect-builders.js'
 export { manualAdjudicationEffect }
 
-export {
-  DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
-  DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID
-} from '@artificer-toolkit/schema/shared/encounterLifecycle'
-
 const SRD_RECHARGE_CHARGE_NAMESPACE = '2b7463a4-0980-4e55-8f3d-1b5704d06856'
 
-export function rechargeFeatureCharge(featureId: string) {
+export function rechargeChargeId(featureId: string) {
+  return uuidv5(`${featureId}:recharge-charge`, SRD_RECHARGE_CHARGE_NAMESPACE)
+}
+
+/** One use that a d6 roll of `rechargeMinimumRoll` or higher restores at the start of the turn. */
+export function rechargeFeatureCharge(featureId: string, rechargeMinimumRoll: number) {
   return {
-    id: uuidv5(`${featureId}:recharge-charge`, SRD_RECHARGE_CHARGE_NAMESPACE),
+    id: rechargeChargeId(featureId),
     limitKind: 'FIXED_AMOUNT' as const,
     scalingKind: SCALING.NONE,
-    resetKind: CHARGE_RESET_KIND.MANUAL,
+    resetKind: CHARGE_RESET_KIND.RECHARGE_ROLL,
+    rechargeMinimumRoll,
     amount: 1
   }
 }
@@ -452,6 +454,27 @@ export function flybyGrants(
         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
         id: grantId(creatureIndex, localIndex),
         valueDomainCode: VALUE_DOMAIN_CODE.OPPORTUNITY_ATTACK_IMMUNITY,
+        domain: {},
+        order: 0
+      }
+    ]
+  }
+}
+
+/** A limited-use feature whose uses turn the Creature's failed saves into successes. */
+export function failedSaveSuccessGrants(
+  creatureIndex: number,
+  localIndex: number
+): NonNullable<FeatureAuthored['grants']> {
+  return {
+    modifiers: [
+      {
+        grantKind: GRANT_KIND.MODIFIER_GRANT,
+        modifierKind: MODIFIER_KIND.ENABLE,
+        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        id: grantId(creatureIndex, localIndex),
+        valueDomainCode: VALUE_DOMAIN_CODE.FAILED_SAVE_SUCCESS,
         domain: {},
         order: 0
       }
@@ -1041,12 +1064,29 @@ export function damageDefense(
   kind: DamageDefenseKind,
   damageTypeCodes: readonly string[],
   bypassedBy?: DamageDefenseBypassCode[]
-): DamageDefenseAuthored {
+): PrintedDamageDefenseRow {
   return {
     kind,
     damageTypeIds: damageTypeCodes.map(damageTypeId),
     ...(bypassedBy ? { bypassedBy } : {})
   }
+}
+
+/** The feature holding the damage defenses and condition immunities a Creature's stat block prints. */
+export function defensesFeature(
+  creatureId: string,
+  order: number,
+  printed: {
+    damageDefenses?: readonly PrintedDamageDefenseRow[]
+    conditionImmunities?: readonly SrdConditionCode[]
+  }
+) {
+  return createDefensesFeature(creatureId, order, {
+    damageDefenses: printed.damageDefenses,
+    conditionTypeIds: printed.conditionImmunities?.map((code) =>
+      vocabularyId(SRD_CONDITION_TYPES, code)
+    )
+  })
 }
 
 /**
@@ -1084,6 +1124,81 @@ export function conditionSave(input: {
           id: input.conditionOutcomeId,
           effectKind: EFFECT_KIND.CONDITION,
           conditionId: input.conditionId
+        }
+      ]
+    }
+  }
+}
+
+/**
+ * A hit's poison that also puts its target to sleep when the save fails by 5 or more (Drow,
+ * Pseudodragon, Sprite, Homunculus). The sleep ends with the poison; `sleepEndsOn` is what else
+ * wakes the sleeper, who stays poisoned. `newId` names what the two rows add to the ids given.
+ */
+export function sleepPoisonSave(input: {
+  id: string
+  savingThrowId: string
+  dc: number
+  poisonedId: string
+  asleepRowId: string
+  asleepId: string
+  newId: (index: number) => string
+  poisoned: { durationKind: 'MINUTE' | 'HOUR'; amount: number }
+  asleep: { durationKind: 'MINUTE' | 'HOUR'; amount: number }
+  sleepEndsOn?: ConditionAuthored['endTriggers']
+}): FollowUpSaveAuthored {
+  const { newId } = input
+  const restatedPoisonId = newId(3)
+  return {
+    ...conditionSave({
+      id: input.id,
+      savingThrowId: input.savingThrowId,
+      ability: 'CONSTITUTION',
+      dc: input.dc,
+      conditionOutcomeId: input.poisonedId,
+      conditionId: vocabularyId(SRD_CONDITION_TYPES, 'POISONED'),
+      repeatsAtTurnEnd: false
+    }),
+    onFailure: {
+      kind: 'FAILED_BY_TIERS',
+      results: [
+        {
+          id: newId(1),
+          order: 1,
+          failedBy: 1,
+          endCurrent: false,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: input.poisonedId,
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'POISONED'),
+              duration: { id: newId(2), ...input.poisoned }
+            }
+          ]
+        },
+        {
+          id: input.asleepRowId,
+          order: 2,
+          failedBy: 5,
+          endCurrent: false,
+          resultKind: 'SEQUENCE',
+          outcomes: [
+            {
+              id: restatedPoisonId,
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'POISONED'),
+              duration: { id: newId(4), ...input.asleep }
+            },
+            {
+              id: input.asleepId,
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'UNCONSCIOUS'),
+              duration: { id: newId(5), ...input.asleep },
+              endsWithOutcomeId: restatedPoisonId,
+              ...(input.sleepEndsOn && { endTriggers: input.sleepEndsOn })
+            }
+          ]
         }
       ]
     }

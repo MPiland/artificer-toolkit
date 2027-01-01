@@ -20,8 +20,6 @@ export const giantCrab: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 13,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 3,
     die: 8,

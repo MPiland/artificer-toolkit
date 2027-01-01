@@ -1,6 +1,6 @@
 import type {
   ChargeLimitKind,
-  ChargeResetKind,
+  OffTurnChargeResetKind,
   DurationKind,
   RangeKind,
   ShapeKind,
@@ -31,6 +31,7 @@ export const VALUE_DOMAIN_CODE = {
   INCOMING_DAMAGE: 'INCOMING_DAMAGE',
   INCOMING_ATTACK_GATE: 'INCOMING_ATTACK_GATE',
   HEALING_RECEIVED: 'HEALING_RECEIVED',
+  FAILED_SAVE_SUCCESS: 'FAILED_SAVE_SUCCESS',
   HEALING_DEALT: 'HEALING_DEALT',
   DEFEAT_TEMPORARY_HIT_POINTS: 'DEFEAT_TEMPORARY_HIT_POINTS',
   ARMOR_CLASS: 'ARMOR_CLASS',
@@ -238,6 +239,12 @@ export const VALUE_DOMAIN_REGISTRY: Record<ValueDomainCode, ValueDomainOption> =
     code: VALUE_DOMAIN_CODE.HEALING_RECEIVED,
     label: 'Healing Received',
     description: 'Enabled, every die of healing the holder receives takes its maximum value.'
+  },
+
+  [VALUE_DOMAIN_CODE.FAILED_SAVE_SUCCESS]: {
+    code: VALUE_DOMAIN_CODE.FAILED_SAVE_SUCCESS,
+    label: 'Turn a failed save into a success',
+    description: 'When a save fails, spend one use to succeed instead.'
   },
 
   [VALUE_DOMAIN_CODE.HEALING_DEALT]: {
@@ -607,6 +614,9 @@ export type ValueDomainParamByCode = {
   // Healing the holder receives is maximized (Beacon of Hope).
   HEALING_RECEIVED: EmptyObject
 
+  // A failed save its holder may turn into a success by spending a use of the Feature that grants it.
+  FAILED_SAVE_SUCCESS: EmptyObject
+
   // Healing the holder’s spells restore; `addsSpellLevel` also adds the level the spell is cast at.
   HEALING_DEALT: { addsSpellLevel?: boolean }
 
@@ -622,7 +632,6 @@ export type ValueDomainParamByCode = {
   SAVING_THROW_MODIFIER: {
     ability: string
     conditionTypeId?: string
-    ruleDefinitionId?: string
     requiresHolderSeesSource?: boolean
   }
 
@@ -754,26 +763,17 @@ export type GrantedActionOption = {
 }
 
 export type ValueDomainOptionPayloadByDomain = {
-  /** A reaction's resistance may name the damage type that triggered it instead of a fixed one. */
-  DAMAGE_RESISTANCE:
-    | { damageTypeId: string; bypassedBy?: DamageDefenseBypassCode[] }
-    | { damageTypeSource: 'TRIGGER' }
-  /**
-   * `sourceEffectIds` limits the immunity to damage from actions owned by that authored content.
-   * `bypassedBy` limits a defense to attacks without any of those traits (nonmagical attacks).
-   */
-  DAMAGE_IMMUNITY: {
-    damageTypeId: string
-    sourceEffectIds?: string[]
-    bypassedBy?: DamageDefenseBypassCode[]
-  }
-  DAMAGE_VULNERABILITY: { damageTypeId: string }
+  /** A reaction's resistance may name the damage type that triggered it instead of fixed ones. */
+  DAMAGE_RESISTANCE: { damageTypeIds: string[] } | { damageTypeSource: 'TRIGGER' }
+  /** `sourceEffectIds` limits the immunity to damage from actions owned by that authored content. */
+  DAMAGE_IMMUNITY: { damageTypeIds: string[]; sourceEffectIds?: string[] }
+  DAMAGE_VULNERABILITY: { damageTypeIds: string[] }
 
   // An innate condition the holder always has.
   CONDITION: { conditionTypeId: string }
 
-  // Condition immunity: prevents a specific condition from being applied
-  CONDITION_IMMUNITY: { conditionTypeId: string }
+  // Condition immunity: prevents these conditions from being applied
+  CONDITION_IMMUNITY: { conditionTypeIds: string[] }
 
   // Spell school immunity: a spell of the school has no effect on the holder
   SPELL_SCHOOL_IMMUNITY: { magicSchoolId: string }
@@ -792,7 +792,7 @@ export type ValueDomainOptionPayloadByDomain = {
   GRANTED_ACTION_OPTION: GrantedActionOption
 
   // Replace option for charge reset should use the actual enum/kind, not a random id
-  CHARGE_RESET: { resetKind: ChargeResetKind }
+  CHARGE_RESET: { resetKind: OffTurnChargeResetKind }
   CHARGE_LIMIT: { chargeLimitKind: ChargeLimitKind }
 
   // Replace option for duration/shape/range should use the actual enum/kind.

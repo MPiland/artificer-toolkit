@@ -44,6 +44,7 @@ import {
   escapeActorKindsDtoSchema,
   heldEscapeDcDtoSchema
 } from '../effects/check.js'
+import { failedByDtoSchema } from '../effects/followUpSave.js'
 import { manualAdjudicationTextDtoSchema } from '../effects/manualAdjudication.js'
 import {
   manifestAttachmentKindSchema,
@@ -224,6 +225,8 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
     endsWithHeldEffectId: z.optional(serverUuidIdentityDtoSchema),
     /** Set on a plan of a hit-point-tiered action: it holds only for a target at most this many hit points. */
     hitPointTier: z.optional(z.strictObject({ atMost: z.number().check(z.int()).check(z.gte(1)) })),
+    /** Set on a plan of a failed save's row: it holds only when that row is the highest the save failed by. */
+    failedByTier: z.optional(z.strictObject({ failedBy: failedByDtoSchema })),
     /** Set on a plan of a roll-table row: it holds only when the table's roll lands in these faces. */
     rollTableRow: z.optional(
       z.strictObject({
@@ -333,18 +336,7 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
             .array(actorRelationshipModuleDtoSchema)
             .check(z.minLength(1))
             .check(z.maxLength(32)),
-          conditionIds: z.array(serverUuidIdentityDtoSchema).check(z.maxLength(32)),
-          capabilitySuppressions: z
-            .array(
-              z.strictObject({
-                contributionId: serverUuidIdentityDtoSchema,
-                capabilityDefinitionIds: z
-                  .array(serverUuidIdentityDtoSchema)
-                  .check(z.minLength(1))
-                  .check(z.maxLength(32))
-              })
-            )
-            .check(z.maxLength(32))
+          conditionIds: z.array(serverUuidIdentityDtoSchema).check(z.maxLength(32))
         })
       ),
       null
@@ -503,9 +495,8 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
     ),
     maintenance: z._default(compiledActionMaintenanceSchema, null),
     /**
-     * The effects beside the plan's own, in creation order: conditions a save failed by at least
-     * `failedBy` also applies, and a gated band's timed conditions after the first (no margin, their
-     * own `initialRemaining`), each held by an active effect with its own duration node. Empty for
+     * The effects beside the plan's own, in creation order: a failed follow-up save's timed
+     * conditions after the first, each held by an active effect with its own duration node. Empty for
      * none. Required: plans are recompiled, not read with a default.
      */
     marginRiders: z
@@ -513,11 +504,12 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
         z.strictObject({
           compiledEntryId: serverUuidIdentityDtoSchema,
           frozenGraphNodeId: z.string().check(z.regex(/^[a-z][a-z0-9_-]{0,79}$/)),
-          failedBy: z.nullable(z.number().check(z.int()).check(z.gte(1)).check(z.lte(30))),
-          /** Target turns this effect lasts; null shares the plan's. */
-          initialRemaining: z.nullable(
-            z.number().check(z.int()).check(z.gte(1)).check(z.lte(MAX_ACTIVE_EFFECT_TURNS))
-          ),
+          /** Target turns this effect lasts. */
+          initialRemaining: z
+            .number()
+            .check(z.int())
+            .check(z.gte(1))
+            .check(z.lte(MAX_ACTIVE_EFFECT_TURNS)),
           /**
            * The effect it lasts only while (D172): the plan's own effect (`'PRIMARY'`) or an earlier
            * rider, by index; null for its own lifetime.
@@ -598,8 +590,8 @@ const compiledActionActiveEffectPlanSchema: z.ZodMiniType<CompiledActionActiveEf
 
 /**
  * Every lasting effect an action can leave on a target, each ending on its own terms. A plan that
- * names a `hitPointTier` or a `rollTableRow` is made only for the tier the target's hit points
- * pick or a row the table's roll lands in, and one that names a `resultGate` only on its result
+ * names a `hitPointTier`, a `failedByTier` or a `rollTableRow` is made only for the tier the target's
+ * hit points or its failed save pick or a row the table's roll lands in, and one that names a `resultGate` only on its result
  * paths; a plan that names none is made for every target. The cap keeps a 20-row table whose rows
  * each hold three effects legal.
  */
@@ -1023,6 +1015,11 @@ const compiledActionHitPointTiersSchema = lazySchema(() =>
   )
 )
 
+/** The rows of an action whose failed save is read by its margin, kept as `hitPointTiers` are. */
+const compiledActionFailedByTiersSchema = lazySchema(() =>
+  z.optional(z.array(failedByDtoSchema).check(z.minLength(1)).check(z.maxLength(30)))
+)
+
 const compiledActionEntryPointSchema = lazySchema(() =>
   z.union([
     z.strictObject({
@@ -1057,6 +1054,7 @@ const compiledActionEntryPointSchema = lazySchema(() =>
         kind: z.literal('COMPILED'),
         activeEffectPlans: compiledActionActiveEffectPlansSchema,
         hitPointTiers: compiledActionHitPointTiersSchema,
+        failedByTiers: compiledActionFailedByTiersSchema,
         executionPlan: compiledActionExecutionPlanSchema
       })
     }),
@@ -1078,6 +1076,7 @@ const compiledActionEntryPointSchema = lazySchema(() =>
         resourceBinding: z.nullable(compiledActionResourceBindingSchema),
         activeEffectPlans: compiledActionActiveEffectPlansSchema,
         hitPointTiers: compiledActionHitPointTiersSchema,
+        failedByTiers: compiledActionFailedByTiersSchema,
         /**
          * Set for an action that places a zone; its `executionPlan` then runs only as the save each
          * creature in the zone's area makes as it appears (a TEST_OUTCOME, D154), else never.

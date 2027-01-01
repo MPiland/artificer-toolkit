@@ -1,3 +1,5 @@
+import { conditionTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { makeFunctionReference } from 'convex/server'
 import { describe, expect, it } from 'vitest'
 import { damageTypeId } from '@artificer-toolkit/source-data/srd/creatures/shared.js'
@@ -8,7 +10,6 @@ import { greatclub } from '@artificer-toolkit/source-data/srd/equipment/greatclu
 import { shieldWood } from '@artificer-toolkit/source-data/srd/equipment/shield-wood.js'
 import { shieldWoodPlus1 } from '@artificer-toolkit/source-data/srd/equipment/shield-wood-plus-1.js'
 import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
-import { SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/encounterLifecycle.js'
 import { SRD_SENSE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/senses.js'
 import { SRD_DARKVISION_SENSE_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { AUTHORED_LENGTH_AMOUNT_MAX } from '@artificer-toolkit/schema/shared/authoredLimits'
@@ -61,22 +62,6 @@ if (!acolyte || !archmage || !unicorn || !warhorse || selectedCreatures.length !
   throw new Error('Missing selected canonical Creature fixture.')
 const defaultCreatureId = warhorse.id
 const defaultSystemId = warhorse.systemId
-
-const ruleIds = new Set(
-  collectReferenceIds(selectedCreatures, 'ruleDefinitionId', 'ruleDefinitionIds')
-)
-const lifecycles = SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS.filter((definition) =>
-  ruleIds.has(definition.id)
-)
-const definitionIds = new Set([
-  ...ruleIds,
-  ...collectReferenceIds(lifecycles, 'definitionId', 'definitionIds')
-])
-const definitions = SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS.filter((definition) =>
-  definitionIds.has(definition.id)
-)
-if (definitions.length !== definitionIds.size)
-  throw new Error('Creature fixture references missing canonical lifecycle definitions.')
 
 const senseIds = new Set(
   collectReferenceIds(selectedCreatures, 'senseDefinitionId', 'senseDefinitionIds')
@@ -162,7 +147,7 @@ async function fixture() {
   )
   await setup.t.mutation(internal.content.import.importDefinitions, {
     contentSourceId: SRD_CONTENT_SOURCE.id,
-    definitions: [...definitions, ...senseDefinitions].map((definition) =>
+    definitions: senseDefinitions.map((definition) =>
       sourceImportDefinitionDtoSchema.parse(definition)
     )
   })
@@ -195,13 +180,19 @@ describe('native Creature publication', () => {
       label: 'Homebrew Warhorse',
       payload: {
         ...draft.payload,
-        damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: ['poison'] }]
+        features: [
+          defensesFeature(draft.subjectId, 1, {
+            damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: ['poison'] }]
+          })
+        ]
       }
     })
 
     await expect(
       first.caller.mutation(publish, creaturePublicationInput(saved))
-    ).rejects.toMatchObject(invalidAt(['damageDefenses', 0, 'damageTypeIds', 0]))
+    ).rejects.toMatchObject(
+      invalidAt(['features', 0, 'grants', 'modifiers', 0, 'payload', 'damageTypeIds', 0])
+    )
   })
 
   it('refuses to publish a Creature attack that does not define exactly one ATTACK roll', async () => {
@@ -739,15 +730,19 @@ describe('native Creature publication', () => {
     const { first } = await fixture()
     const draft = await copyDraft(first.caller)
     const copied = creatureAuthoredDtoSchema.parse(draft.payload)
-    const damageDefenses = [
-      { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('RADIANT')] },
-      {
-        kind: 'RESISTANCE',
-        damageTypeIds: [damageTypeId('PIERCING'), damageTypeId('SLASHING')],
-        bypassedBy: ['MAGICAL']
-      },
-      { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] }
-    ]
+    const defenses = defensesFeature(draft.subjectId, copied.features.length + 1, {
+      damageDefenses: [
+        { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('RADIANT')] },
+        {
+          kind: 'RESISTANCE',
+          damageTypeIds: [damageTypeId('PIERCING'), damageTypeId('SLASHING')],
+          bypassedBy: ['MAGICAL']
+        },
+        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] }
+      ],
+      conditionTypeIds: [conditionTypeId('CHARMED')]
+    })
+    const features = [...copied.features, defenses]
     const beast = await first.caller.mutation(api.content.drafts.save, {
       subjectKind: 'CREATURE',
       subjectId: draft.subjectId,
@@ -758,8 +753,7 @@ describe('native Creature publication', () => {
         category: 'BEAST',
         naturalArmorBonus: 2,
         hitPoints: 24,
-        damageDefenses,
-        conditionImmunities: ['charmed'],
+        features,
         carryingCapacity: { amount: 540, unit: 'POUNDS' },
         logisticsNotes: ['Stable-fed', { value: 'Pack trained' }],
         mountProfile: {
@@ -779,8 +773,7 @@ describe('native Creature publication', () => {
       category: 'BEAST',
       naturalArmorBonus: 2,
       hitPoints: 24,
-      damageDefenses,
-      conditionImmunities: ['charmed'],
+      features,
       carryingCapacity: { amount: 540, unit: 'POUNDS' },
       logisticsNotes: ['Stable-fed', 'Pack trained'],
       mountProfile: expect.objectContaining({

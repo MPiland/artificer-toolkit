@@ -26,8 +26,6 @@ export const orc: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 15,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 8,

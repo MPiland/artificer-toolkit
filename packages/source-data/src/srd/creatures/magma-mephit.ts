@@ -21,10 +21,6 @@ export const magmaMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['COLD']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 5,
     die: 6,
@@ -35,7 +31,6 @@ export const magmaMephit: CreatureAuthored = {
     S.grantedSkillProficiency(188, 1, 'STEALTH'),
     S.grantedLanguageProficiency(188, 2, 'IGNAN', 'TERRAN')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
@@ -160,9 +155,8 @@ export const magmaMephit: CreatureAuthored = {
     },
     {
       id: S.featureId(188, 5),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(188, 5)),
+      charges: S.rechargeFeatureCharge(S.featureId(188, 5), 6),
       label: 'Fire Breath (Recharge 6)',
       description:
         'Fire Breath (Recharge 6). The mephit exhales a 15-foot cone of fire. Each creature in that area must make a DC 11 Dexterity saving throw, taking 7 (2d6) fire damage on a failed save, or half as much damage on a successful one.',
@@ -172,7 +166,7 @@ export const magmaMephit: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(188, 5)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(188, 5)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(188, 6),
@@ -242,6 +236,13 @@ export const magmaMephit: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.MAGMA_MEPHIT, 6, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['COLD']),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

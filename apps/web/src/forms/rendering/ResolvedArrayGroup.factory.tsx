@@ -2,6 +2,7 @@ import { Fragment, useContext } from 'react'
 import { Button, Collapse, Group, Modal, Text } from '@mantine/core'
 import { ChevronDown, Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeArrayGroupNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
+import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import { withForm } from '../app-form/AppForm'
 import { toAuthoringFieldName, toTypedAuthoringArrayFieldName } from '../utils/pathUtils'
 import { AddRowButton } from './AddRowButton'
@@ -222,15 +223,20 @@ export function createResolvedArrayGroup<TValues extends object>(defaultValues: 
                     mb={hideHeading || usesCardRows || usesFlatRows || usesCompactRows ? 0 : 'xs'}
                   >
                     {collectionHeading === null ? null : (
-                      <Text
-                        fw={700}
-                        style={resolveAuthoringTextStyle(
-                          node.authoring.appearance?.heading,
-                          presentationContext
-                        )}
-                      >
-                        {collectionHeading}
-                      </Text>
+                      <Group gap={4}>
+                        <Text
+                          fw={700}
+                          style={resolveAuthoringTextStyle(
+                            node.authoring.appearance?.heading,
+                            presentationContext
+                          )}
+                        >
+                          {collectionHeading}
+                        </Text>
+                        {node.description ? (
+                          <HelpIcon label={node.label}>{node.description}</HelpIcon>
+                        ) : null}
+                      </Group>
                     )}
                     {canAdd && addAction && !shortRows ? (
                       <AuthoringActionControl

@@ -26,11 +26,6 @@ export const vrock: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 104,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 11,
     die: 10,
@@ -41,7 +36,6 @@ export const vrock: CreatureAuthored = {
     S.grantedSaveProficiency(281, 1, 'DEXTERITY', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(281, 2, 'ABYSSAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_6,
@@ -189,9 +183,8 @@ export const vrock: CreatureAuthored = {
     },
     {
       id: S.featureId(281, 6),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(281, 6)),
+      charges: S.rechargeFeatureCharge(S.featureId(281, 6), 6),
       label: 'Spores (Recharge 6)',
       description:
         'Spores (Recharge 6). A 15-foot-radius cloud of toxic spores extends out from the vrock. The spores spread around corners. Each creature in that area must succeed on a DC 14 Constitution saving throw or become poisoned. While poisoned in this way, a target takes 5 (1d10) poison damage at the start of each of its turns. A target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success. Emptying a vial of holy water on the target also ends the effect on it.',
@@ -201,7 +194,7 @@ export const vrock: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(281, 6)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(281, 6)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(281, 215),
@@ -343,6 +336,14 @@ export const vrock: CreatureAuthored = {
         }
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.VROCK, 8, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

@@ -21,8 +21,6 @@ export const jackal: CreatureAuthored = {
   hitPoints: 3,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 1,
     die: 6,

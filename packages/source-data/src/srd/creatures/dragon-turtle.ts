@@ -22,8 +22,6 @@ export const dragonTurtle: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 341,
   details: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 22,
     die: 20,
@@ -302,9 +300,8 @@ export const dragonTurtle: CreatureAuthored = {
     },
     {
       id: S.featureId(85, 6),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(85, 6)),
+      charges: S.rechargeFeatureCharge(S.featureId(85, 6), 5),
       label: 'Steam Breath (Recharge 5-6)',
       description:
         "The dragon turtle exhales scalding steam in a 60-foot cone. Each creature in that area must make a DC 18 Constitution saving throw, taking 52 (15d6) fire damage on a failed save, or half as much damage on a successful one. Being underwater doesn't grant resistance against this damage.",
@@ -314,7 +311,7 @@ export const dragonTurtle: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(85, 6)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(85, 6)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(85, 18),
@@ -384,6 +381,9 @@ export const dragonTurtle: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.DRAGON_TURTLE, 7, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['FIRE'])]
+    })
   ]
 }

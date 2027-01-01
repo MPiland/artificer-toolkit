@@ -2,10 +2,12 @@ import { describe, expect, it } from 'vitest'
 
 import {
   encounterAttackAgainstContributors,
-  encounterSourceConditionImmunities,
+  encounterSourceConditionImmunities
+} from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import {
   sourceQualifierAdmits,
   type EncounterHolderState
-} from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+} from '@artificer-toolkit/rules-runtime/grantRestrictions'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
 import {
   SRD,

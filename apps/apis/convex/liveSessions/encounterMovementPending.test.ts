@@ -60,7 +60,7 @@ async function readPauseContext(value: Fixture) {
 
 it('publishes an Assisted spatial evidence pause without settling retained no-input contact', async () => {
   const value = await setupAutomaticSceneMovement({
-    policies: ['CHOICE', 'CHOICE'],
+    reactions: ['SRD', 'SRD'],
     reactorPositions: [150, 150],
     path: [
       { x: 150, y: 50 },
@@ -110,7 +110,7 @@ it('publishes an Assisted spatial evidence pause without settling retained no-in
 
 it('commits a spatial prefix once before a choice pause', async () => {
   const value = await setupAutomaticSceneMovement({
-    policies: ['CHOICE', 'CHOICE'],
+    reactions: ['SRD', 'SRD'],
     reactorPositions: [150, 150],
     path: [
       { x: 150, y: 50 },

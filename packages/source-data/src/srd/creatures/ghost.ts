@@ -24,28 +24,12 @@ export const ghost: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['ACID', 'FIRE', 'LIGHTNING', 'THUNDER']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['COLD', 'NECROTIC', 'POISON'])
-  ],
   hitDice: {
     count: 10,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(0), ...S.fly(40)],
-  conditionImmunities: [
-    'charmed',
-    'exhaustion',
-    'frightened',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'poisoned',
-    'prone',
-    'restrained'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_4,
@@ -157,41 +141,84 @@ export const ghost: CreatureAuthored = {
               pathCode: S.PATH_CODE.ON_SAVE_FAIL,
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
-              selectionKind: 'FIXED',
+              selectionKind: 'FAILED_BY_TIERS',
+              // "Or the effect ends for it" (the 24-hour immunity) stays in the description.
               results: [
                 {
-                  id: S.actionId(111, 206),
+                  id: S.actionId(111, 2230),
                   order: 1,
-                  resultKind: 'SEQUENCE',
-                  duration: { id: S.actionId(111, 207), durationKind: 'MINUTE', amount: 1 },
-                  outcomes: [
+                  failedBy: 1,
+                  resultBlocks: [
                     {
-                      id: S.actionId(111, 208),
-                      effectKind: S.EFFECT_KIND.CONDITION,
-                      conditionId: conditionTypeId('FRIGHTENED'),
-                      recordsSource: true
-                    },
+                      id: S.actionId(111, 206),
+                      order: 1,
+                      resultKind: 'SEQUENCE',
+                      duration: { id: S.actionId(111, 207), durationKind: 'MINUTE', amount: 1 },
+                      outcomes: [
+                        {
+                          id: S.actionId(111, 208),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('FRIGHTENED'),
+                          recordsSource: true
+                        },
+                        {
+                          id: S.actionId(111, 2210),
+                          effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                          timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                          savingThrow: {
+                            id: S.actionId(111, 2211),
+                            dcMethod: 'FIXED_DC',
+                            abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                            baseDc: 13
+                          },
+                          attempts: { kind: 'ONCE', repeatOnFailure: true },
+                          onSuccess: { kind: 'END' },
+                          onFailure: { kind: 'CONTINUE' }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  id: S.actionId(111, 2231),
+                  order: 2,
+                  failedBy: 5,
+                  resultBlocks: [
                     {
-                      id: S.actionId(111, 2210),
-                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                      timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-                      savingThrow: {
-                        id: S.actionId(111, 2211),
-                        dcMethod: 'FIXED_DC',
-                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                        baseDc: 13
-                      },
-                      attempts: { kind: 'ONCE', repeatOnFailure: true },
-                      onSuccess: { kind: 'END' },
-                      onFailure: { kind: 'CONTINUE' }
-                    },
-                    {
-                      id: S.actionId(111, 209),
-                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                      label: 'Aging',
-                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                      instructions:
-                        "If the save failed by 5 or more, the target also ages 1d4 × 10 years. A greater restoration spell can reverse the aging, but only within 24 hours of it occurring. A target whose frightened condition ends is also immune to this ghost's Horrifying Visage for the next 24 hours."
+                      id: S.actionId(111, 2232),
+                      order: 1,
+                      resultKind: 'SEQUENCE',
+                      duration: { id: S.actionId(111, 2233), durationKind: 'MINUTE', amount: 1 },
+                      outcomes: [
+                        {
+                          id: S.actionId(111, 2234),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('FRIGHTENED'),
+                          recordsSource: true
+                        },
+                        {
+                          id: S.actionId(111, 2235),
+                          effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                          timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                          savingThrow: {
+                            id: S.actionId(111, 2236),
+                            dcMethod: 'FIXED_DC',
+                            abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                            baseDc: 13
+                          },
+                          attempts: { kind: 'ONCE', repeatOnFailure: true },
+                          onSuccess: { kind: 'END' },
+                          onFailure: { kind: 'CONTINUE' }
+                        },
+                        {
+                          id: S.actionId(111, 209),
+                          effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                          label: 'Aging',
+                          reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                          instructions:
+                            'The target ages 1d4 × 10 years. A greater restoration spell can reverse the aging, but only within 24 hours of it occurring.'
+                        }
+                      ]
                     }
                   ]
                 }
@@ -228,9 +255,8 @@ export const ghost: CreatureAuthored = {
     },
     {
       id: S.featureId(111, 6),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(111, 6)),
+      charges: S.rechargeFeatureCharge(S.featureId(111, 6), 6),
       label: 'Possession (Recharge 6)',
       description:
         "Possession (Recharge 6). One humanoid that the ghost can see within 5 feet of it must succeed on a DC 13 Charisma saving throw or be possessed by the ghost; the ghost then disappears, and the target is incapacitated and loses control of its body. The ghost now controls the body but doesn't deprive the target of awareness. The ghost can't be targeted by any attack, spell, or other effect, except ones that turn undead, and it retains its alignment, Intelligence, Wisdom, Charisma, and immunity to being charmed and frightened. It otherwise uses the possessed target's statistics, but doesn't gain access to the target's knowledge, class features, or proficiencies. The possession lasts until the body drops to 0 hit points, the ghost ends it as a bonus action, or the ghost is turned or forced out by an effect like the dispel evil and good spell. When the possession ends, the ghost reappears in an unoccupied space within 5 feet of the body. The target is immune to this ghost's Possession for 24 hours after succeeding on the saving throw or after the possession ends.",
@@ -240,7 +266,7 @@ export const ghost: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(111, 6)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(111, 6)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(111, 1211),
@@ -295,6 +321,24 @@ export const ghost: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GHOST, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['ACID', 'FIRE', 'LIGHTNING', 'THUNDER']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['COLD', 'NECROTIC', 'POISON'])
+      ],
+      conditionImmunities: [
+        'CHARMED',
+        'EXHAUSTION',
+        'FRIGHTENED',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED'
+      ]
+    })
   ]
 }

@@ -10,8 +10,6 @@ import {
 } from '#core'
 import {
   CREATURE_FEATURE_NODE_MAP,
-  DAMAGE_DEFENSE_NODE_MAP,
-  DAMAGE_DEFENSES_GROUP,
   PROFICIENCY_NODE_MAP,
   SENSE_RANGE_NODE_MAP,
   SPEED_NODE_MAP
@@ -37,7 +35,6 @@ import type {
 export const CREATURE_SECTIONS = {
   basics: { id: 'basics', label: 'Basic Info', order: 10 },
   stats: { id: 'stats', label: 'Stats', order: 20 },
-  defenses: { id: 'defenses', label: 'Defenses', order: 30 },
   details: { id: 'details', label: 'Details', order: 40 },
   features: { id: 'features', label: 'Features', order: 50 },
   equipment: { id: 'equipment', label: 'Equipment / Loadout', order: 60 },
@@ -312,7 +309,7 @@ export const CREATURE_HIT_DICE_NODE_MAP = diceExpressionNode.define(
 export const CREATURE_NODE_MAP = creatureNode.define(
   'creature',
   ({ map, nodes, cond, data, logic }) => {
-    const { text, richText, number, selectMulti, selectSingle, groupArray, groupObject } = nodes
+    const { text, richText, number, selectSingle, groupArray, groupObject } = nodes
     const { table } = data
     const local = cond.local()
     const { or } = logic
@@ -511,32 +508,6 @@ export const CREATURE_NODE_MAP = creatureNode.define(
           section: CREATURE_SECTIONS.stats,
           order: 90
         })
-      )
-
-      // Defense arrays also retain authored prose, not only vocabulary IDs.
-      .set(
-        'damageDefenses',
-        groupArray(['damageDefenses'], 'Damage Defenses', () => DAMAGE_DEFENSE_NODE_MAP, {
-          ...DAMAGE_DEFENSES_GROUP,
-          authoring: { ...DAMAGE_DEFENSES_GROUP.authoring, ownNode: true },
-          section: CREATURE_SECTIONS.defenses,
-          order: 10
-        })
-      )
-      .set(
-        'conditionImmunities',
-        selectMulti(
-          ['conditionImmunities'],
-          'Condition Immunities',
-          {
-            kind: 'DATA',
-            preserveUnknownOptions: true,
-            relationship: table('condition_types', {
-              selectColumns: ['id', 'label', 'description']
-            })
-          },
-          { section: CREATURE_SECTIONS.defenses, order: 40 }
-        )
       )
 
       // Social/rules

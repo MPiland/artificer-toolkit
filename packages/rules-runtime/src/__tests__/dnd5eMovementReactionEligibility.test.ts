@@ -3,8 +3,6 @@ import { describe, expect, it } from 'vitest'
 import { dnd5eMovementReactionEligibilityOperation } from '../systems/dnd5e/reactionEligibilityPolicy.js'
 
 const eligibleInputs = {
-  actualStage: 'BEFORE_LEAVE_REACH',
-  expectedStage: 'BEFORE_LEAVE_REACH',
   movementKind: 'VOLUNTARY',
   contactValid: true,
   perceptionSatisfied: true,

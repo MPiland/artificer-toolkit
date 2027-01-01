@@ -11,7 +11,7 @@ import {
 export const dnd5eDefinitionDocumentFamilies = [
   {
     familyKey: DND5E_ENCOUNTER_LIFECYCLE_DEFINITION_FAMILY_KEY,
-    documentKinds: ['LEGENDARY_ACTION', 'LEGENDARY_RESISTANCE', 'RECHARGE'],
+    documentKinds: ['LEGENDARY_ACTION', 'LEGENDARY_RESISTANCE'],
     documentSchema: dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema
   },
   {

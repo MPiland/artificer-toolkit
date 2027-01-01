@@ -1,4 +1,8 @@
 import type { AuthoredSourceRoots } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
+import {
+  isTurnBasicActionEffect,
+  type BasicActionTimingDto
+} from '@artificer-toolkit/schema/shared/basicActions'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import { SPELLCASTING_ABILITY_REFERENCE } from '@artificer-toolkit/shared/core'
 import type { NodeRuntimeQueryRow, NodeRuntimeSourceReader } from './nodeRuntimeSourceContract.js'
@@ -103,13 +107,13 @@ export function sortAuthoredSourceRows(rows: NodeRuntimeQueryRow[]): NodeRuntime
 }
 
 /**
- * The one resolver source reader: System vocabulary and reusable definitions come from the
+ * The one resolver source reader: System vocabulary and the System's basic actions come from the
  * System, every other table from the authored roots. Callers (the Convex reader, the web test
  * harness) supply only where those rows are stored.
  */
 export function createNodeRuntimeSourceReader({
   readAuthoredRows,
-  readReusableDefinitions,
+  readBasicActions,
   system,
   coreCodes
 }: {
@@ -122,21 +126,28 @@ export function createNodeRuntimeSourceReader({
     roots: AuthoredSourceRoots,
     columns: readonly string[]
   ) => readonly NodeRuntimeQueryRow[] | Promise<readonly NodeRuntimeQueryRow[]>
-  readReusableDefinitions: () => Promise<readonly { id: string; label: string }[]>
+  /** The published basic actions; an author may name those taken on a turn (Dash, Hide). */
+  readBasicActions: () => Promise<
+    readonly { id: string; label: string; document: BasicActionTimingDto }[]
+  >
   system: SystemAuthoredDto
   coreCodes: NodeRuntimePolicyVocabulary
 }): NodeRuntimeSourceReader {
   const systemId = system.id.toLowerCase()
   const vocabulary = systemCoreCodeRows(system, coreCodes)
   // Nested feature maps share this read for the life of one reader.
-  let definitions: Promise<NodeRuntimeQueryRow[]> | undefined
+  let basicActions: Promise<NodeRuntimeQueryRow[]> | undefined
 
   return async (table, columns, where, scopeSystemId) => {
     if (scopeSystemId?.toLowerCase() !== systemId) throw new Error('Authoring System mismatch.')
     const rows =
-      table === 'reusable_definitions'
-        ? await (definitions ??= readReusableDefinitions().then((rows) =>
-            sortAuthoredSourceRows(rows.map(({ id, label }) => ({ id, label })))
+      table === 'basic_actions'
+        ? await (basicActions ??= readBasicActions().then((rows) =>
+            sortAuthoredSourceRows(
+              rows
+                .filter(({ document }) => document.effects.some(isTurnBasicActionEffect))
+                .map(({ id, label }) => ({ id, label }))
+            )
           ))
         : (vocabulary[table] ??
           (await readAuthoredRows(table, authoredSourceRootsForRead(table, where), columns)))

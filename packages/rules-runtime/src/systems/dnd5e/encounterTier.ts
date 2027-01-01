@@ -9,7 +9,8 @@ export { evaluateDnd5e2014EncounterActors as evaluateEncounterActors } from './e
 export { dnd5eEncounterFeatureActionCapabilityAdapter as encounterFeatureAction } from './encounterFeatureActionCapabilityDiscovery.js'
 export {
   dnd5eD20TestDefinitionCapabilityAdapter as d20TestDefinition,
-  dnd5eLegendaryActionEligibilityAdapter as legendaryActionEligibility
+  dnd5eLegendaryActionEligibilityAdapter as legendaryActionEligibility,
+  dnd5eRechargeRollAdapter as rechargeRoll
 } from './encounterLifecyclePolicy.js'
 export { dnd5eExecutionOutcomeCapabilityAdapter as executionOutcome } from './executionOutcomes.js'
 export { dnd5eInitiativeFactAdapter as initiative } from './initiativeFactAdapter.js'

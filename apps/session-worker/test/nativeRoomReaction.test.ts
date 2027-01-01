@@ -932,8 +932,7 @@ describe('room reaction authored over an area', () => {
                   reactionTrigger: {
                     kind: 'MOVEMENT' as const,
                     stage: 'ENTER_REACH' as const,
-                    perceptionRequirement: null,
-                    eligibilityDefinitionId: testUuid(0x7d4)
+                    perceptionRequirement: null
                   }
                 }
               }))
@@ -1012,7 +1011,7 @@ describe('room reaction to damage taken (REACTION-4.2)', () => {
       expect.arrayContaining([
         expect.objectContaining({
           valueDomainCode: 'DAMAGE_RESISTANCE',
-          payload: { damageTypeId: srdDamageTypeId('FIRE') }
+          payload: { damageTypeIds: [srdDamageTypeId('FIRE')] }
         }),
         expect.objectContaining({
           valueDomainCode: 'DAMAGE',
@@ -1047,7 +1046,7 @@ describe('room reaction to damage taken (REACTION-4.2)', () => {
       )
     ).toEqual([
       expect.objectContaining({
-        payload: { damageTypeId: srdDamageTypeId('COLD') }
+        payload: { damageTypeIds: [srdDamageTypeId('COLD')] }
       })
     ])
   })

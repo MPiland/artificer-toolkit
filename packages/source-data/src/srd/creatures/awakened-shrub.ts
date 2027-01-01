@@ -22,11 +22,6 @@ export const awakenedShrub: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['FIRE']),
-    S.damageDefense('RESISTANCE', ['PIERCING'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 3,
     die: 6,
@@ -107,6 +102,12 @@ export const awakenedShrub: CreatureAuthored = {
         }
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.AWAKENED_SHRUB, 4, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['FIRE']),
+        S.damageDefense('RESISTANCE', ['PIERCING'])
+      ]
+    })
   ]
 }

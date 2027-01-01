@@ -21,7 +21,6 @@ export const unicorn: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 67,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 9,
     die: 10,
@@ -29,7 +28,6 @@ export const unicorn: CreatureAuthored = {
   },
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedLanguageProficiency(276, 1, 'CELESTIAL', 'ELVISH', 'SYLVAN')],
-  conditionImmunities: ['charmed', 'paralyzed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_5,
@@ -531,7 +529,6 @@ export const unicorn: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -541,10 +538,14 @@ export const unicorn: CreatureAuthored = {
         id: S.legendaryActionId(276, 1),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 11
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.UNICORN, 12, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
+      conditionImmunities: ['CHARMED', 'PARALYZED', 'POISONED']
+    })
   ]
 }

@@ -21,8 +21,6 @@ export const hobgoblin: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 11,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 8,

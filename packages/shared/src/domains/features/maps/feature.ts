@@ -121,10 +121,9 @@ export const FEATURE_BASICS_NODE_MAP = feature.define('featureBasics', ({ map, n
 
 /** The Feature editor; a Creature's also authors versatile grips and option action references. */
 function defineFeatureNodeMap(mapId: string, creature: boolean) {
-  return feature.define(mapId, ({ map, nodes, logic, cond, data }) => {
+  return feature.define(mapId, ({ map, nodes, logic, cond }) => {
     const { text, richText, selectMulti, selectSingle, groupArray, groupObject, number } = nodes
     const local = cond.local()
-    const { table } = data
 
     map
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
@@ -239,20 +238,6 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
             local.holds(['charges'])
           ])
         })
-      )
-      .set(
-        'ruleDefinitionIds',
-        selectMulti(
-          ['ruleDefinitionIds'],
-          'Rule Definitions',
-          {
-            kind: 'DATA',
-            relationship: table('reusable_definitions', {
-              selectColumns: ['id', 'label']
-            })
-          },
-          { section: FEATURE_SECTIONS.usage, order: 25 }
-        )
       )
       .set(
         'restrictions',

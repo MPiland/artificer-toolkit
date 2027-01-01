@@ -21,8 +21,6 @@ export const centaur: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 6,
     die: 10,

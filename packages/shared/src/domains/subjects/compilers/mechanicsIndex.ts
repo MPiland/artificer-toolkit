@@ -205,8 +205,6 @@ function rootDescriptor(
         field('hitPoints', value.hitPoints),
         field('hitDice', value.hitDice),
         field('passivePerception', value.passivePerception),
-        field('damageDefenses', value.damageDefenses),
-        field('conditionImmunities', value.conditionImmunities),
         field('challengeRatingId', value.challengeRatingId),
         field('xp', value.xp),
         field('cost', value.cost),
@@ -299,8 +297,7 @@ function nodeDescriptor(
         field('order', value.order),
         field('attributes', value.attributes),
         field('restrictions', value.restrictions),
-        field('rollDefinitions', value.rollDefinitions),
-        field('ruleDefinitionIds', value.ruleDefinitionIds)
+        field('rollDefinitions', value.rollDefinitions)
       )
     case 'MODIFIER_GRANT':
       return descriptor(

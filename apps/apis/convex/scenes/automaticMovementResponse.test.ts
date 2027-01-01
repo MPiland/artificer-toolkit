@@ -25,7 +25,7 @@ it.each(['DECLINE', 'OPTION'] as const)(
   'continues %s into a used automatic reaction at the next contact',
   async (selection) => {
     const value = await setupAutomaticSceneMovement({
-      policies: ['CHOICE', 'AUTOMATIC'],
+      reactions: ['SRD', 'AUTHORED'],
       reactorPositions: [50, 150],
       path: [
         { x: 150, y: 50 },
@@ -119,7 +119,7 @@ it.each(['DECLINE', 'OPTION'] as const)(
   'commits a crossed prefix once before %s and preserves it through the next choice',
   async (selection) => {
     const value = await setupAutomaticSceneMovement({
-      policies: ['CHOICE', 'CHOICE'],
+      reactions: ['SRD', 'SRD'],
       reactorPositions: [150, 150],
       path: [
         { x: 150, y: 50 },

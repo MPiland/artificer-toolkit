@@ -21,7 +21,6 @@ export const steamMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 21,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])],
   hitDice: {
     count: 6,
     die: 6,
@@ -29,7 +28,6 @@ export const steamMephit: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.fly(30)],
   proficiencies: [S.grantedLanguageProficiency(262, 1, 'AQUAN', 'IGNAN')],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,
@@ -146,9 +144,8 @@ export const steamMephit: CreatureAuthored = {
     },
     {
       id: S.featureId(262, 4),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(262, 4)),
+      charges: S.rechargeFeatureCharge(S.featureId(262, 4), 6),
       label: 'Steam Breath (Recharge 6)',
       description:
         'Steam Breath (Recharge 6). The mephit exhales a 15-foot cone of scalding steam. Each creature in that area must succeed on a DC 10 Dexterity saving throw, taking 4 (1d8) fire damage on a failed save, or half as much damage on a successful one.',
@@ -158,7 +155,7 @@ export const steamMephit: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(262, 4)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(262, 4)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(262, 6),
@@ -228,6 +225,10 @@ export const steamMephit: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.STEAM_MEPHIT, 5, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

@@ -11,7 +11,7 @@ import {
   sceneStoredInitialStateSchema,
   sceneStoredPresentationSchema
 } from '@artificer-toolkit/schema/projections/sceneDefinitionPersistence'
-import { setupCreatureReactionRun } from './movementReaction'
+import { setupCreatureReactionRun, type ReactorReaction } from './movementReaction'
 import {
   attachFixtureRoom,
   checkpointLiveRoom,
@@ -30,29 +30,26 @@ const bindActorToken = makeFunctionReference<
 /** Real native Scene/run setup for automatic movement tests and response tests. */
 export async function setupAutomaticSceneMovement(
   input: {
-    policies?: readonly ('AUTOMATIC' | 'CHOICE')[]
+    reactions?: readonly ReactorReaction[]
     path?: SceneDefinitionDto['tokens'][number]['position'][]
     reactorPositions?: readonly [number, number]
   } = {}
 ) {
-  const policies = input.policies ?? ['AUTOMATIC', 'AUTOMATIC']
+  const reactions = input.reactions ?? ['AUTHORED', 'AUTHORED']
   const base = await setupCreatureReactionRun(
     null,
     true,
-    policies.length > 1,
-    policies[0]!,
-    policies[1] ?? policies[0]!
+    reactions.length > 1,
+    reactions[0]!,
+    reactions[1] ?? reactions[0]!
   )
   if (!base.additionalReactorActor) throw new Error('Automatic fixture second reactor missing.')
-  return {
-    ...(await setupReactionMovementScene(
-      base,
-      [base.reactor, base.mover, base.additionalReactorActor],
-      input.reactorPositions ?? [50, 50],
-      input.path
-    )),
-    policies
-  }
+  return setupReactionMovementScene(
+    base,
+    [base.reactor, base.mover, base.additionalReactorActor],
+    input.reactorPositions ?? [50, 50],
+    input.path
+  )
 }
 
 export async function setupReactionMovementScene<

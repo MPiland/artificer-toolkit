@@ -30,11 +30,6 @@ export const balor: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 262,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'LIGHTNING']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 21,
     die: 12,
@@ -45,7 +40,6 @@ export const balor: CreatureAuthored = {
     S.grantedSaveProficiency(2128, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(2128, 3, 'ABYSSAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_19,
@@ -506,6 +500,14 @@ export const balor: CreatureAuthored = {
       description: "Magic Weapons. The balor's weapon attacks are magical.",
       grants: S.magicWeaponsGrants(36, 901),
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.BALOR, 10, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'LIGHTNING']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

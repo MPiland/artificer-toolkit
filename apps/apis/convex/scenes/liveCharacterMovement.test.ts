@@ -12,7 +12,7 @@ import { readCharacterRecord, readCharacterRow } from '../characters/stateDocume
 useLocalRoomWorker()
 
 it('moves a Character whose Sheet changed after Run creation and damages its current hit points', async () => {
-  const value = await setupAutomaticCharacterMovement(['AUTOMATIC'])
+  const value = await setupAutomaticCharacterMovement(1)
   const characterId = value.base.character.id
   // Convex holds the Run's Character state current only after the room checkpoints (D85).
   const readCharacter = async () => {

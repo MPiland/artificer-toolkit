@@ -27,6 +27,15 @@ type FollowUpOutcome = Extract<
 
 export type FollowUpSaveOutcome = Extract<FollowUpOutcome, { effectKind: 'FOLLOW_UP_SAVE' }>
 
+/** A follow-up save whose failure does what one of its Failed By rows says. */
+export function followUpSaveOnRow(
+  save: FollowUpSaveOutcome,
+  row: Extract<FollowUpSaveOutcome['onFailure'], { kind: 'FAILED_BY_TIERS' }>['results'][number]
+): FollowUpSaveOutcome {
+  const { id: _id, order: _order, failedBy: _failedBy, ...band } = row
+  return { ...save, onFailure: { kind: 'OUTCOMES', ...band } }
+}
+
 /**
  * The actor whose turns time an effect: its holder for an authored target anchor (or none), its
  * source for a source anchor.

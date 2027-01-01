@@ -21,8 +21,6 @@ export const chimera: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 114,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 10,
@@ -264,9 +262,8 @@ export const chimera: CreatureAuthored = {
     },
     {
       id: S.featureId(62, 6),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(62, 6)),
+      charges: S.rechargeFeatureCharge(S.featureId(62, 6), 5),
       label: 'Fire Breath (Recharge 5-6)',
       description:
         'The dragon head exhales fire in a 15-foot cone. Each creature in that area must make a DC 15 Dexterity saving throw, taking 31 (7d8) fire damage on a failed save, or half as much damage on a successful one.',
@@ -276,7 +273,7 @@ export const chimera: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(62, 6)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(62, 6)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(62, 17),

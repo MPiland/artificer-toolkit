@@ -15,10 +15,7 @@ import {
 } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import { attackKindSchema } from '@artificer-toolkit/schema/shared/enums'
 import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
-import {
-  compileConditionEffect,
-  type CompiledEffectGroup
-} from '@artificer-toolkit/shared/compilers'
+import { type CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import { resolveCreatureDamageExpression } from './creatureDamageExpression.js'
 import { bindsFact, healFacts, recurringHealAmountFacts } from './effectActionHealAmountFacts.js'
 import type { ActorRelationshipAuthored } from '@artificer-toolkit/shared/authored'
@@ -47,7 +44,8 @@ import {
   refuseUnboundGate,
   testPathGates
 } from './effectActionGates.js'
-import { hitPointTierCeilings, hitPointTierFloor, selectHitPointTier } from '../../hitPointTiers.js'
+import { hitPointTierFloor } from '../../hitPointTiers.js'
+import { resultTierOf, resultTiersOf, sameResultTier, selectResultTier } from '../../resultTiers.js'
 import { ZONE_SIGHT_REQUIREMENT_MET_FACT_KEY } from '../../encounterZonePlacement.js'
 import { authoredHealingDiceTerm, diceGraphDefinition } from './effectActionDiceGraph.js'
 import {
@@ -148,7 +146,6 @@ import {
   DND5E_EFFECT_ACTION_FAMILY_KEY,
   DND5E_HEAL_PROPOSAL_OPERATION_KEY,
   DND5E_TEMPORARY_HIT_POINTS_PROPOSAL_OPERATION_KEY,
-  DND5E_DAMAGE_PROPOSAL_OPERATION_KEY,
   DND5E_CONDITION_APPLY_PROPOSAL_OPERATION_KEY,
   DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
   DND5E_TARGET_ACTOR_FACT_KEY,
@@ -184,7 +181,6 @@ import {
   DND5E_ACTIVE_EFFECT_REPEAT_SAVE_PERCEPTION_REQUIREMENT_FACT_KEY,
   DND5E_ACTIVE_EFFECT_SAVE_SUCCESS_IMMUNITY_FACT_KEY,
   DND5E_ACTIVE_EFFECT_REPEAT_SAVE_ATTEMPT_GATE_FACT_KEY,
-  DND5E_TEST_DAMAGE_PROPOSAL_OPERATION_KEY,
   DND5E_TEST_CONDITION_PROPOSAL_OPERATION_KEY,
   UUID,
   Dnd5eEffectActionCompilerError,
@@ -199,11 +195,7 @@ import {
   multipliedDamageAmount
 } from './effectActionContracts.js'
 import { conditionImmunityFacts } from './effectActionEvidenceChecks.js'
-import {
-  canonicalEndTriggers,
-  marginRiderPlan,
-  timedBandConditions
-} from './effectActionBandConditions.js'
+import { canonicalEndTriggers, timedBandConditions } from './effectActionBandConditions.js'
 import {
   conditionDurationTurns,
   followUpCheckEscape,
@@ -286,7 +278,6 @@ import {
   primaryOutcomeRows,
   nestedSaveDc,
   immediateFollowUpSaveDuration,
-  exactFailureMarginRider,
   immediateFollowUpSaveGraphDefinition,
   directRepeatSaveEntries,
   repeatSaveFailureDamage
@@ -295,7 +286,7 @@ import {
   repeatingImmediateFollowUpSavePlan,
   repeatSaveEffectPlan
 } from './effectActionRepeatSavePlan.js'
-import { hitPointTierActions } from './effectActionNarrowing.js'
+import { resultTierActionOf, resultTierActions } from './effectActionNarrowing.js'
 import { DND5E_TRIGGERING_EVENT_OUTCOMES, offList } from './effectActionTriggeringEventOutcomes.js'
 import {
   admitRollTablePaths,
@@ -604,16 +595,6 @@ export function relationshipPlan(action: Dnd5eCompiledEffectActionSource):
       unsupported('D&D relationship condition is not in the pinned System vocabulary.')
     return condition.conditionId
   })
-  const capabilitySuppressions = modules.flatMap((module) =>
-    module.kind === 'TARGET_CAPABILITY_SUPPRESSION'
-      ? [
-          {
-            contributionId: module.id,
-            capabilityDefinitionIds: module.capabilityDefinitionIds
-          }
-        ]
-      : []
-  )
   if (new Set(conditionIds).size !== conditionIds.length)
     unsupported('D&D relationship conditions must be unique.')
   const recurrence = relationshipRecurrencePlan(relationship)
@@ -630,8 +611,7 @@ export function relationshipPlan(action: Dnd5eCompiledEffectActionSource):
       heldAtOnce: relationship.heldAtOnce,
       ...(relationship.appliesWhen ? { appliesWhen: relationship.appliesWhen } : {}),
       modules,
-      conditionIds,
-      capabilitySuppressions
+      conditionIds
     },
     ...(entry.pathCode !== 'ON_USE' && { resultGate: dnd5eResultGate(entry.pathCode) }),
     adapterFacts: relationshipAdapterFacts(recurrence, entry.pathCode),
@@ -675,8 +655,6 @@ function timedImmediateConditionPlan(
       ? failure.outcomes[0]
       : undefined
   const initialRemaining = band ? band.primary.turns : duration && conditionDurationTurns(duration)
-  const rider = save.failureMarginRider
-  if (band && rider) unsupported('D&D a timed band takes no failure-margin rider.')
   const knownConditionIds = action.conditionDefinitionIds ?? []
   // The duration times the failed save's one condition; any other failure has nothing to time.
   if (
@@ -688,8 +666,7 @@ function timedImmediateConditionPlan(
     !UUID.test(resolved.saveEntry.entryId) ||
     band?.riders.some(
       ({ conditionContributions: [c] }) => !knownConditionIds.includes(c!.conditionId)
-    ) ||
-    rider?.outcomes.some(({ conditionId }) => !knownConditionIds.includes(conditionId))
+    )
   )
     return null
   // "Until the end of your next turn" counts the source's turns (Stunning Strike).
@@ -716,7 +693,10 @@ function timedImmediateConditionPlan(
     adapterFacts: { [DND5E_ACTIVE_EFFECT_TIMED_CONDITION_FACT_KEY]: true },
     perceptionContributions: [],
     maintenance: maintenancePlan(action, resolved.saveEntry),
-    marginRiders: band ? band.riders : rider ? [marginRiderPlan(rider, condition.id)] : []
+    ...(condition.endTriggers && {
+      lifecycle: { endTriggers: canonicalEndTriggers(condition.endTriggers) }
+    }),
+    marginRiders: band?.riders ?? []
   }
 }
 
@@ -795,8 +775,7 @@ function timedConditionPlan(
         entry.pathCode !== lead.entry.pathCode ||
         entry.resultBlockId !== lead.entry.resultBlockId ||
         JSON.stringify(entry.duration) !== JSON.stringify(lead.entry.duration) ||
-        JSON.stringify(entry.lifecycle) !== JSON.stringify(lead.entry.lifecycle) ||
-        JSON.stringify(entry.failureMarginRider) !== JSON.stringify(lead.entry.failureMarginRider)
+        JSON.stringify(entry.lifecycle) !== JSON.stringify(lead.entry.lifecycle)
     ) ||
     new Set(conditionEntries.map(({ outcome }) => outcome.conditionId)).size !==
       conditionEntries.length
@@ -826,17 +805,6 @@ function timedConditionPlan(
     removal || (rolled && grantEntry !== undefined)
       ? entryResultGate(action, lead.entry.pathCode)
       : null
-  const { failureMarginRider: rider } = lead.entry
-  // The rider's conditions share the failure's path, so together they fit its immunity facts.
-  const riderUnsupported =
-    rider !== undefined &&
-    (!exactFailureMarginRider(rider) ||
-      indefinite ||
-      lead.entry.pathCode !== 'ON_SAVE_FAIL' ||
-      conditionEntries.length + rider.outcomes.length > MAX_CONDITIONS_PER_PATH ||
-      rider.outcomes.some(
-        ({ conditionId }) => !(action.conditionDefinitionIds ?? []).includes(conditionId)
-      ))
   // The grant joins the conditions' lifecycle, so it is planned without one of its own and counted
   // with them: by the turn-effect kernel on the holder's turns, by the grant ticks on the source's,
   // as the conditions alone are.
@@ -860,7 +828,6 @@ function timedConditionPlan(
     resultGate === undefined ||
     // A turn anchor counts a duration: on whose turns, at which boundary.
     (turnAnchor && indefinite) ||
-    riderUnsupported ||
     Object.values(otherLifecycle).some((value) => value !== undefined) ||
     conditionEntries.some(
       ({ entry, outcome }) =>
@@ -876,7 +843,7 @@ function timedConditionPlan(
       entryId: lead.entry.entryId,
       minimumRoll: turnEndGate.minimumRoll,
       keepsTurn: removal?.outcome.keepsTurn,
-      heldAlone: outcomeEntries.length === 1 && !turnAnchor && !rider && !maintenance,
+      heldAlone: outcomeEntries.length === 1 && !turnAnchor && !maintenance,
       initialRemaining,
       lifecycle
     })
@@ -908,7 +875,7 @@ function timedConditionPlan(
       conditionEntries.length > 0 ? { [DND5E_ACTIVE_EFFECT_TIMED_CONDITION_FACT_KEY]: true } : {},
     perceptionContributions: [],
     maintenance,
-    marginRiders: rider ? [marginRiderPlan(rider)] : []
+    marginRiders: []
   }
 }
 
@@ -925,17 +892,11 @@ function ownsTimedTestCondition(
   entry: CompiledEffectGroup['entries'][number]
 ): boolean {
   if (!('outcome' in entry)) return false
-  const tier = 'hitPointTier' in entry ? entry.hitPointTier : undefined
-  // A tier's conditions are planned from the action narrowed to that tier.
-  const planned = tier
-    ? hitPointTierActions(action)?.find(({ atMost }) => atMost === tier.atMost)?.tierAction
-    : testResultBlockOf(action, entry)
   const { invocation } = action.compiledEffect
   return (
     isDnd5eRolledTest(dnd5eTestKind(invocation)) &&
     dnd5eTestHoldPaths(invocation).some((path) => path === entry.pathCode) &&
-    planned !== undefined &&
-    timedConditionPlan(planned) !== null
+    timedConditionPlan(testResultBlockOf(action, entry)) !== null
   )
 }
 
@@ -947,7 +908,8 @@ function ownsTimedTestCondition(
 function testOutcomeLifetimeHeld(action: Dnd5eCompiledEffectActionSource) {
   return (entry: Dnd5eOutcomeEntry) => {
     if (ownsTimedTestCondition(action, entry)) return true
-    if (timedRulingPlan(action)?.compiledEntryId === entry.entryId) return true
+    if (timedRulingPlan(resultTierActionOf(action, entry))?.compiledEntryId === entry.entryId)
+      return true
     if (dnd5eTestKind(action.compiledEffect.invocation) !== 'SAVE') return false
     const lifetime = dnd5eLifetime(testResultBlockOf(action, entry), LIFETIME_CANDIDATES)
     return (
@@ -1107,11 +1069,14 @@ function testPathOutcome(
   action: Dnd5eCompiledEffectActionSource,
   facts?: Dnd5eEffectScalingFacts
 ): TestPhaseOutcome {
+  const held = resultTierActionOf(action, entry)
   if (
     'outcome' in entry &&
     entry.outcome.effectKind === 'APPLY_GRANT' &&
-    repeatingDirectFollowUpSavePlan(action) !== null &&
-    directRepeatSaveEntries(entriesBesideSourceImmunity(action)).leadEntries.includes(entry)
+    repeatingDirectFollowUpSavePlan(held) !== null &&
+    directRepeatSaveEntries(entriesBesideSourceImmunity(held)).leadEntries.some(
+      (lead) => lead.id === entry.id
+    )
   )
     return { kind: 'MODIFIER_GRANT' }
   return facts
@@ -1127,6 +1092,11 @@ function isExactImmediateFollowUpSaveAction(action: Dnd5eCompiledEffectActionSou
     dnd5eTestKind(action.compiledEffect.invocation) !== 'ATTACK'
   )
     return false
+  // A failure read by its margin does one row's outcomes, so each row is exact as a failure of its own.
+  if (save.onFailure.kind === 'FAILED_BY_TIERS')
+    return (resultTierActions(action) ?? []).every(({ tierAction }) =>
+      isExactImmediateFollowUpSaveAction(tierAction)
+    )
   // A repeating save runs only with its active-effect plan; without one the condition would
   // never be saved against again. A duration belongs to the repeating save's condition or to a
   // one-time save's condition (D62.2), which its own active effect times.
@@ -1608,8 +1578,8 @@ function supportedTestPhaseKind(action: Dnd5eCompiledEffectActionSource): TestKi
       if (!(action.conditionDefinitionIds ?? []).includes(outcome.conditionId))
         unsupported('D&D test action condition is not in the pinned System vocabulary.')
       // Each of a result path's conditions binds its own condition-immunity fact.
-      // Only one hit-point tier applies to a target, so a tier counts its own conditions.
-      const countKey = `${entry.pathCode}:${'hitPointTier' in entry ? entry.hitPointTier?.atMost : ''}`
+      // Only one tier applies to a target, so a tier counts its own conditions.
+      const countKey = `${entry.pathCode}:${JSON.stringify(resultTierOf(entry))}`
       const count = (conditionCounts.get(countKey) ?? 0) + 1
       if (count > MAX_CONDITIONS_PER_PATH)
         unsupported(
@@ -1811,34 +1781,6 @@ function assertKnownTestResultPath(
     throw new Dnd5eEffectActionCompilerError('D&D selected outcome path is not emitted by TEST.')
 }
 
-/**
- * The conditions a failed direct save also applies because it failed by the rider's margin ("fails
- * by 5 or more, also paralyzed"): each one follows the failure's own outcomes as a result group of
- * its own, so the OUTCOME holds them only when the completed save earned them.
- */
-function failureMarginRiderGroups(
-  lead: CompiledEffectGroup['entries'][number] | undefined,
-  input: { selectedPath: SpecializedPath; facts: Dnd5eEffectScalingFacts }
-): readonly (readonly CompiledEffectGroup['entries'][number][])[] {
-  const rider = lead && 'failureMarginRider' in lead ? lead.failureMarginRider : undefined
-  if (!lead || !rider || input.selectedPath !== 'ON_SAVE_FAIL') return []
-  if (input.facts.saveFailedBy === undefined)
-    unsupported('D&D failure margin riders need the completed saving throw’s total.')
-  if (input.facts.saveFailedBy < rider.failedBy) return []
-  return rider.outcomes.flatMap((authored) =>
-    compileConditionEffect(authored).map((outcome) => [
-      {
-        ...lead,
-        entryId: outcome.id,
-        outcome,
-        duration: undefined,
-        lifecycle: undefined,
-        failureMarginRider: undefined
-      }
-    ])
-  )
-}
-
 function specializeDnd5eEffectActionOutcomeBody(input: {
   action: Dnd5eCompiledEffectActionSource
   selectedPath: SpecializedPath
@@ -1916,26 +1858,23 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
     }
   }
   const authoredGroups = selectedOutcomeGroups(input.action, input.selectedPath)
-  // A tiered result owes only the tier whose band holds the target's hit points, if any does.
-  const tierCeilings = hitPointTierCeilings(authoredGroups.flat())
-  if (tierCeilings.length > 0 && input.facts.targetCurrentHitPoints === undefined)
-    unsupported('D&D hit-point tiers need the current hit points of the target.')
-  const selectedTier =
-    tierCeilings.length > 0
-      ? selectHitPointTier(tierCeilings, input.facts.targetCurrentHitPoints ?? 0)
-      : null
-  const ownedGroups = authoredGroups.filter((entries) =>
-    entries.every(
-      (entry) =>
+  // A tiered result owes only the tier the target's hit points or its failed save pick, if any.
+  const tiers = resultTiersOf(authoredGroups.flat())
+  const selectedTier = selectResultTier(tiers, {
+    currentHitPoints: input.facts.targetCurrentHitPoints,
+    saveFailedBy: input.facts.saveFailedBy
+  })
+  const groups = authoredGroups.filter((entries) =>
+    entries.every((entry) => {
+      const tier = resultTierOf(entry)
+      return (
         entryOwed(entry, input.action.compiledEffect.id, input.facts) &&
         challengeRatingGateOwed(entry, input.facts) &&
-        (!('hitPointTier' in entry) ||
-          !entry.hitPointTier ||
-          entry.hitPointTier.atMost === selectedTier)
-    )
+        (tier === null || sameResultTier(tier, selectedTier))
+      )
+    })
   )
-  if (ownedGroups.length === 0) return null
-  const groups = [...ownedGroups, ...failureMarginRiderGroups(ownedGroups[0]?.[0], input)]
+  if (groups.length === 0) return null
   const definitions = groups.map((entries, groupIndex): RuleGraphDefinition => {
     const entry = entries[0]
     if (!entry) unsupported('D&D selected outcome path is unavailable.')
@@ -2000,7 +1939,7 @@ function specializeDnd5eEffectActionOutcomeBody(input: {
             ...('hitPointTier' in entry && entry.hitPointTier
               ? {
                   hitPointBand: {
-                    above: hitPointTierFloor(tierCeilings, entry.hitPointTier.atMost),
+                    above: hitPointTierFloor(tiers.hitPointTiers ?? [], entry.hitPointTier.atMost),
                     atMost: entry.hitPointTier.atMost
                   }
                 }
@@ -2514,6 +2453,8 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
         holdsWholeGraph(block, dnd5eLifetime(block, LIFETIME_CANDIDATES))
       )
     ) {
+      if (resultTiersOf(source.compiledEffect.entries).failedByTiers)
+        unsupported('D&D failed-by rows need an outcome resolved after the saving throw.')
       return {
         kind: 'SINGLE_GRAPH',
         published: compileDnd5eEffectAction({ action })
@@ -2619,8 +2560,8 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
   activeEffectPlans: ({ action: authored, published }) => {
     const action = executableAction(authored)
     const rows = rollTableRowActions(action)
-    if (rows && hitPointTierActions(action))
-      unsupported('D&D roll table cannot share an action with hit-point tiers.')
+    const tiers = resultTierActions(action)
+    if (rows && tiers) unsupported('D&D roll table cannot share an action with tiered results.')
     if (rows)
       return rows.flatMap(({ rowId, row, rowAction }) =>
         dnd5eActiveEffectPlans(rowAction, published).map((plan) =>
@@ -2629,13 +2570,9 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
             : unsupported('D&D roll table row plan must hold its own row.')
         )
       )
-    const tiers = hitPointTierActions(action)
     if (tiers)
-      return tiers.flatMap(({ atMost, tierAction }) =>
-        dnd5eActiveEffectPlans(tierAction, published).map((plan) => ({
-          ...plan,
-          hitPointTier: { atMost }
-        }))
+      return tiers.flatMap(({ tier, tierAction }) =>
+        dnd5eActiveEffectPlans(tierAction, published).map((plan) => ({ ...plan, ...tier }))
       )
     return dnd5eActiveEffectPlans(action, published)
   },
@@ -2883,7 +2820,6 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
           candidate !== null &&
           (candidate as { abilityDefinitionId?: unknown }).abilityDefinitionId ===
             nestedSaveAbilityDefinitionId &&
-          (candidate as { ruleDefinitionId?: unknown }).ruleDefinitionId === undefined &&
           (candidate as { conditionTypeId?: unknown }).conditionTypeId === undefined
       )
       if (
@@ -3143,7 +3079,6 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
         candidate !== null &&
         (candidate as { abilityDefinitionId?: unknown }).abilityDefinitionId ===
           abilityDefinitionId &&
-        (candidate as { ruleDefinitionId?: unknown }).ruleDefinitionId === undefined &&
         (candidate as { conditionTypeId?: unknown }).conditionTypeId === undefined
     )
     if (
@@ -3283,22 +3218,6 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
         ...saveAudit(succeedsUnrolled ? null : conditionOutcomeRules, abilityDefinitionId),
         ...(addedDice.length > 0 ? { addedDice } : {})
       }
-    }
-  },
-  preflightActiveEffectTargetProtection: ({ definition, targetDerivedFacts }) => {
-    const protection = targetDerivedFacts.targetProtection as { status?: unknown } | undefined
-    if (protection?.status !== 'NOT_NORMALIZED') return
-    const protectionDependent = definition.frozenGraph.nodes.some(
-      (node) =>
-        node.operation.key === DND5E_DAMAGE_PROPOSAL_OPERATION_KEY ||
-        node.operation.key === DND5E_TEST_DAMAGE_PROPOSAL_OPERATION_KEY ||
-        node.operation.key === DND5E_CONDITION_APPLY_PROPOSAL_OPERATION_KEY ||
-        node.operation.key === DND5E_TEST_CONDITION_PROPOSAL_OPERATION_KEY
-    )
-    if (protectionDependent) {
-      throw new Dnd5eEffectActionCompilerError(
-        'D&D active-effect target protections are not normalized.'
-      )
     }
   },
   requiresConditionDefinitionValidation: ({ published }) =>

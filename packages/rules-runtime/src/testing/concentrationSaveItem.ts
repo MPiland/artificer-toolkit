@@ -1,3 +1,4 @@
+import type { FacetAuthored } from '@artificer-toolkit/shared/authored'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import {
   equipId,
@@ -5,12 +6,39 @@ import {
 } from '@artificer-toolkit/source-data/srd/equipment/shared.js'
 import { signetRing } from '@artificer-toolkit/source-data/srd/equipment/signet-ring.js'
 
-import { DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID } from '../systems/dnd5e/concentrationIdentity.js'
-
 /** What a Concentration save must meet, authored as the item's predicates. */
-export type ConcentrationSaveCondition =
+export type ConcentrationSaveCondition = { constraint?: 'INCLUDE' | 'EXCLUDE' } & (
   | { predicateCode: 'HOLDER_CONCENTRATION_COUNT'; min: number; max?: number }
   | { predicateCode: 'CONCENTRATION_DAMAGE_OVER'; over: number; perSpellLevel: number }
+)
+
+/** The restriction context "the saving throw is one made to keep Concentration", as it is authored. */
+function concentrationSaveContext(id: string, order: number) {
+  return {
+    id,
+    order,
+    subject: 'CHARACTER' as const,
+    conditions: [
+      {
+        id: `${id}:save`,
+        order: 0,
+        kind: 'PREDICATE' as const,
+        constraint: 'INCLUDE' as const,
+        predicateCode: 'CONCENTRATION_SAVE' as const
+      }
+    ]
+  }
+}
+
+/** The one restriction of a saving throw modifier that applies to Concentration saves alone. */
+export function concentrationSaveRestriction(id: string): FacetAuthored {
+  return {
+    id,
+    groups: [
+      { id: `${id}:group`, order: 0, contexts: [concentrationSaveContext(`${id}:context`, 0)] }
+    ]
+  }
+}
 
 /**
  * A worn item whose authored modifier gives the Constitution saves of Concentration `influence`
@@ -31,10 +59,7 @@ export function concentrationSaveItem(input: {
     modifiers: magicArmorModifiers(equipId(input.number), 1).map((modifier) => ({
       ...modifier,
       valueDomainCode: 'SAVING_THROW_MODIFIER' as const,
-      domain: {
-        ability: 'CONSTITUTION' as const,
-        ruleDefinitionId: DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
-      },
+      domain: { ability: 'CONSTITUTION' as const },
       modifierKind: 'ROLL_INFLUENCE' as const,
       payload: { influence: input.influence },
       // The save conditions join, not replace, the modifier's while-equipped requirement.
@@ -44,9 +69,10 @@ export function concentrationSaveItem(input: {
           ...group,
           contexts: [
             ...group.contexts,
+            concentrationSaveContext(id(1), 1),
             {
               id: id(3),
-              order: 1,
+              order: 2,
               subject: 'EQUIPMENT' as const,
               authoringModeKind: 'ALL' as const,
               conditions: input.conditions.map((condition, order) => ({

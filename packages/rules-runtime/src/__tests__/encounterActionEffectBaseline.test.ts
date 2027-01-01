@@ -60,7 +60,6 @@ const ids = {
 } as const
 
 const rugIds = {
-  breathing: '00000000-0000-4000-8000-000000009801',
   blinded: '00000000-0000-4000-8000-000000009802',
   grappled: '00000000-0000-4000-8000-000000009803',
   restrained: '00000000-0000-4000-8000-000000009804',
@@ -133,8 +132,7 @@ function rugSmotherCapability(heldAtOnce = 1, recurrence: RecurrenceOverrides = 
                   {
                     id: rugIds.moduleC,
                     order: 3,
-                    kind: 'TARGET_CAPABILITY_SUPPRESSION',
-                    capabilityDefinitionIds: [rugIds.breathing]
+                    kind: 'TARGET_DRAGGED'
                   }
                 ],
                 conditions: [
@@ -193,8 +191,6 @@ function rugSmotherCapability(heldAtOnce = 1, recurrence: RecurrenceOverrides = 
     ownerFeatureId: rugIds.feature,
     featureOptionId: null,
     actionFeatureId: null,
-    ownerRuleDefinitionIds: [],
-    optionRuleDefinitionIds: [],
     sourceRevision: 1,
     sourceVersionId: rugIds.sourceVersion,
     sourceChecksum: 'a'.repeat(64),

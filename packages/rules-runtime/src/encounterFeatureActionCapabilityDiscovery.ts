@@ -43,8 +43,6 @@ export interface EncounterFeatureActionCapabilityDescriptor extends EffectAction
    * Equipment make the action, and the owner Feature's pool pays the option's cost. Null otherwise.
    */
   actionFeatureId: string | null
-  ownerRuleDefinitionIds: readonly string[]
-  optionRuleDefinitionIds: readonly string[]
   sourceRevision: number
   sourceVersionId: string
   sourceChecksum: string
@@ -1086,8 +1084,6 @@ export function discoverUncompiledEncounterFeatureActions(input: {
           ownerFeatureId,
           featureOptionId,
           actionFeatureId: entry.actionFeature?.id ?? null,
-          ownerRuleDefinitionIds: entry.ownerFeature.ruleDefinitionIds ?? [],
-          optionRuleDefinitionIds: entry.featureOption?.ruleDefinitionIds ?? [],
           authoredEffectChecksum: checksumRuleDocument(effect),
           compiledEffectChecksum: checksumRuleDocument(compiledEffect),
           featureResourceUse: featureResourceUse(entry, compiledEffect),
@@ -1172,8 +1168,6 @@ export function discoverUncompiledEncounterFeatureActions(input: {
       ownerFeatureId: ownerFeature.id,
       featureOptionId: featureOption?.id ?? null,
       actionFeatureId: null,
-      ownerRuleDefinitionIds: ownerFeature.ruleDefinitionIds ?? [],
-      optionRuleDefinitionIds: featureOption?.ruleDefinitionIds ?? [],
       authoredEffectChecksum: checksumRuleDocument(compiledEffect),
       compiledEffectChecksum: checksumRuleDocument(compiledEffect),
       featureResourceUse: action.featureResourceUse,

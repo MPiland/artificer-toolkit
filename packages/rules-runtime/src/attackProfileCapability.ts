@@ -10,22 +10,8 @@ import type { CreatureArmorClassEquipment } from './armorClassCapability.js'
 
 type RollContributor = CharacterRulePolicyOutput['rollContributorEvidence']['initiative'][number]
 
-/** The traits an attack carries that a qualified damage defense is bypassed by. */
+/** The traits an attack carries, which its target's grants can ask about (`SOURCE_TRAIT`). */
 export type AttackTraits = Readonly<Record<'magical' | 'silvered' | 'adamantine', boolean>>
-
-export type AttackDamageDefense = {
-  kind: 'RESISTANCE' | 'IMMUNITY' | 'VULNERABILITY'
-  damageTypeId: string
-  /** Applies only to damage from actions owned by this authored content; absent or empty: any. */
-  sourceEffectIds?: readonly string[]
-}
-
-/** A defense such as "bludgeoning, piercing, and slashing from nonmagical attacks". */
-export type QualifiedDamageDefense = {
-  readonly kind: 'RESISTANCE' | 'IMMUNITY'
-  readonly damageTypeId: string
-  readonly bypassedBy: readonly DamageDefenseBypassCode[]
-}
 
 /**
  * Settles a compiled attack Effect's path restrictions against the item it is made with, so only
@@ -90,13 +76,6 @@ export interface AttackProfileCapabilityAdapter {
     attack: CharacterAttack,
     heldConditionTypeIds?: ReadonlySet<string>
   ): RollContributor[]
-  /** The defenses one damage roll meets; `traits` is null for damage that is not from an attack. */
-  attackDamageDefenses(
-    defenses: readonly AttackDamageDefense[],
-    qualified: readonly QualifiedDamageDefense[],
-    traits: AttackTraits | null,
-    sourceId: string | null
-  ): { kind: AttackDamageDefense['kind']; damageTypeId: string }[]
   /**
    * What a Creature's attack with one of its loadout weapons adds to its authored roll and damage:
    * the bonuses its folded loadout applies to that weapon, as for a Character's attack (ATTACK-6.3).

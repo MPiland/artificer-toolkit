@@ -7,7 +7,6 @@ import {
   authoredRichTextSchema,
   authoredShortTextSchema
 } from '../shared/authoredLimits.js'
-import { damageDefenseDtoSchema } from '../shared/damageDefense.js'
 import { detailDtoSchema } from '../shared/detail.js'
 import {
   EQUIPMENT_SLOT_CODES,
@@ -397,8 +396,6 @@ const creatureAuthoredDtoObject = lazySchema(() =>
     speeds: authoredNestedCollectionSchema(speedDtoSchema),
     senses: creatureSensesSchema,
     passivePerception: z.optional(z.number()),
-    damageDefenses: authoredNestedCollectionSchema(damageDefenseDtoSchema),
-    conditionImmunities: authoredReferenceCollectionSchema(authoredShortTextSchema),
     challengeRatingId: z.optional(authoredIdentifierSchema),
     xp: z.optional(z.number()),
     npcProfile: z.optional(creatureNpcProfileDtoSchema),

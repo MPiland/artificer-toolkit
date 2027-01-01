@@ -27,10 +27,6 @@ export const androsphinx: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 199,
   details: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['PSYCHIC']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
   hitDice: {
     count: 19,
     die: 10,
@@ -43,7 +39,6 @@ export const androsphinx: CreatureAuthored = {
     S.grantedSkillProficiency(24, 2, 'ARCANA', 'PERCEPTION'),
     S.grantedLanguageProficiency(24, 3, 'COMMON', 'SPHINX')
   ],
-  conditionImmunities: ['charmed', 'frightened'],
   senses: [S.truesight(120)],
   passivePerception: 20,
   challengeRatingId: S.CR.CR_17,
@@ -516,7 +511,6 @@ export const androsphinx: CreatureAuthored = {
             'The sphinx casts a spell from its list of prepared spells, using a spell slot as normal.'
         })
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
@@ -526,10 +520,17 @@ export const androsphinx: CreatureAuthored = {
         id: S.legendaryActionId(24, 99),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ANDROSPHINX, 8, {
+      damageDefenses: [
+        S.damageDefense('IMMUNITY', ['PSYCHIC']),
+        S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ],
+      conditionImmunities: ['CHARMED', 'FRIGHTENED']
+    })
   ]
 }

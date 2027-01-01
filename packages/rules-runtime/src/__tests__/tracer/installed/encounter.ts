@@ -23,4 +23,5 @@ export const installedLegendaryActionEligibilities = [dnd5e.legendaryActionEligi
 export const installedModifierScopes = [dnd5e.modifierScope, tracer.modifierScope]
 export const installedMovementReactionEligibilities = [dnd5e.movementReactionEligibility]
 export const installedOptionalCombatPolicies = [dnd5e.optionalCombatPolicy]
+export const installedRechargeRolls = [dnd5e.rechargeRoll]
 export const installedSceneGridPolicies = [dnd5e.sceneGridPolicy]

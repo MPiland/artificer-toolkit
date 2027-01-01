@@ -24,11 +24,6 @@ export const imp: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 10,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 3,
     die: 4,
@@ -39,7 +34,6 @@ export const imp: CreatureAuthored = {
     S.grantedSkillProficiency(173, 1, 'DECEPTION', 'INSIGHT', 'PERSUASION', 'STEALTH'),
     S.grantedLanguageProficiency(173, 2, 'INFERNAL', 'COMMON')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1,
@@ -204,6 +198,18 @@ export const imp: CreatureAuthored = {
         })
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.IMP, 6, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD']),
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        ),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

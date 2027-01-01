@@ -400,10 +400,6 @@ function prepare(input: TargetBoundActiveRuleEffectExecutionInput) {
       spellCastSystemId
     )
   })
-  adapter.preflightActiveEffectTargetProtection?.({
-    definition,
-    targetDerivedFacts: target.targetDerivedFacts
-  })
   const bound = bindActiveEffectFacts({
     activeEffectId,
     definition,

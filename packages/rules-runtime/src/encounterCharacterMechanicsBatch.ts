@@ -58,6 +58,7 @@ export type EncounterCharacterMechanicsEventPhase =
   | 'TURN_ZONE_EFFECT'
   | 'TURN_DEATH_SAVE'
   | 'INITIATIVE_RESTORE'
+  | 'TURN_RESET'
   | 'TURN_EFFECT'
   | 'DAMAGE_MIRROR'
   | 'DEFEAT_REWARD'

@@ -23,24 +23,12 @@ export const stoneGolem: CreatureAuthored = {
   hitPoints: 178,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
-  ],
   hitDice: {
     count: 17,
     die: 10,
     modifier: 85
   },
   speeds: [...S.walk(30)],
-  conditionImmunities: [
-    'charmed',
-    'exhaustion',
-    'frightened',
-    'paralyzed',
-    'petrified',
-    'poisoned'
-  ],
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_10,
@@ -82,9 +70,8 @@ export const stoneGolem: CreatureAuthored = {
     },
     {
       id: S.featureId(265, 4),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(265, 4)),
+      charges: S.rechargeFeatureCharge(S.featureId(265, 4), 5),
       label: 'Slow (Recharge 5-6)',
       description:
         "Slow (Recharge 5-6). The golem targets one or more creatures it can see within 10 feet of it. Each target must make a DC 17 Wisdom saving throw against this magic. On a failed save, a target can't use reactions, its speed is halved, and it can't make more than one attack on its turn. In addition, the target can take either an action or a bonus action on its turn, not both. These effects last for 1 minute. A target can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.",
@@ -94,7 +81,7 @@ export const stoneGolem: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(265, 4)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(265, 4)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(265, 207),
@@ -274,6 +261,24 @@ export const stoneGolem: CreatureAuthored = {
         ]
       },
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.STONE_GOLEM, 7, {
+      damageDefenses: [
+        S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC']),
+        S.damageDefense(
+          'IMMUNITY',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'ADAMANTINE']
+        )
+      ],
+      conditionImmunities: [
+        'CHARMED',
+        'EXHAUSTION',
+        'FRIGHTENED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED'
+      ]
+    })
   ]
 }

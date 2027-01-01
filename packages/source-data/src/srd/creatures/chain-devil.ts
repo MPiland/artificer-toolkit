@@ -9,6 +9,7 @@ import {
 import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import { conditionTypeId } from '../equipment/shared.js'
 
+import { defenseGrants } from '../defenseGrants.js'
 import * as S from './shared.js'
 
 /** The 30-foot sphere around the devil that its Unnerving Mask covers. */
@@ -39,11 +40,6 @@ export const chainDevil: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 85,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 10,
     die: 8,
@@ -54,7 +50,6 @@ export const chainDevil: CreatureAuthored = {
     S.grantedSaveProficiency(61, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(61, 2, 'INFERNAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_8,
@@ -224,10 +219,14 @@ export const chainDevil: CreatureAuthored = {
                         size: S.SIZE_CODE.MEDIUM,
                         armorClass: { kind: NUMERIC_EXPR_CODE.FIXED, value: 20 },
                         hitPoints: { kind: NUMERIC_EXPR_CODE.FIXED, value: 20 },
-                        damageDefenses: [
-                          S.damageDefense('RESISTANCE', ['PIERCING']),
-                          S.damageDefense('IMMUNITY', ['PSYCHIC', 'THUNDER'])
-                        ]
+                        grants: {
+                          modifiers: defenseGrants(S.actionId(61, 116), {
+                            damageDefenses: [
+                              S.damageDefense('RESISTANCE', ['PIERCING']),
+                              S.damageDefense('IMMUNITY', ['PSYCHIC', 'THUNDER'])
+                            ]
+                          })
+                        }
                       }
                     },
                     {
@@ -356,6 +355,18 @@ export const chainDevil: CreatureAuthored = {
         }
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.CHAIN_DEVIL, 8, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD']),
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        ),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

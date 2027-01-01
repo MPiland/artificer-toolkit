@@ -21,8 +21,6 @@ export const youngBlackDragon: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 127,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
-  conditionImmunities: [],
   hitDice: {
     count: 15,
     die: 10,
@@ -211,9 +209,8 @@ export const youngBlackDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(301, 5),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(301, 5)),
+      charges: S.rechargeFeatureCharge(S.featureId(301, 5), 5),
       label: 'Acid Breath (Recharge 5-6)',
       description:
         'The dragon exhales acid in a 30-foot line that is 5 feet wide. Each creature in that line must make a DC 14 Dexterity saving throw, taking 49 (11d8) acid damage on a failed save, or half as much damage on a successful one.',
@@ -223,7 +220,7 @@ export const youngBlackDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(301, 5)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(301, 5)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(301, 14),
@@ -293,6 +290,9 @@ export const youngBlackDragon: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.YOUNG_BLACK_DRAGON, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])]
+    })
   ]
 }

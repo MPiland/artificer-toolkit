@@ -535,22 +535,22 @@ describe('user-authored Absorb Elements reaction authoring parity (ADR 0038)', (
       ancestors: [...resistanceContext.ancestors],
       mapId: resistanceContext.model.mapId,
       parentValues: resistanceContext.parentValues,
-      values: { damageTypeId: srdDamageTypeId('FIRE') }
+      values: { damageTypeIds: [srdDamageTypeId('FIRE')] }
     })
 
-    expect(getDirectRenderableFieldNames(model)).toContain('damageTypeId')
+    expect(getDirectRenderableFieldNames(model)).toContain('damageTypeIds')
   })
 
   it('clears a fixed damage type chosen before the triggering damage was', async () => {
     const withBoth = structuredClone(absorbFormValues)
-    findRecord(withBoth, isTriggerPayload).damageTypeId = srdDamageTypeId('FIRE')
+    findRecord(withBoth, isTriggerPayload).damageTypeIds = [srdDamageTypeId('FIRE')]
 
     const normalized = await normalizeFixtureNodeRuntimeValues({ mapId: 'spell', values: withBoth })
     const kept = findRecord(normalized.values, isTriggerPayload)
 
     expect(normalized.clearedPaths.length).toBeGreaterThan(0)
     expect(kept.damageTypeSource).toBe('TRIGGER')
-    expect(kept.damageTypeId).toBeUndefined()
+    expect(kept.damageTypeIds).toBeUndefined()
   })
 
   for (const [index, { context }] of absorbCases.entries()) {

@@ -1,3 +1,8 @@
+import { SRD, srdByLabel } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdCharacter'
+import { creatureFeature } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import { conditionTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
 import { defineSchema, makeFunctionReference } from 'convex/server'
 import type { ValidatorJSON } from 'convex/values'
 import { describe, expect, it } from 'vitest'
@@ -29,7 +34,7 @@ import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.j
 import {
   convertedCounts,
   formerCastingTimeShape,
-  formerDamageDefenseShape,
+  formerDefenseShape,
   formerPathShape,
   pathResultsMigrationPage,
   publishedRootAndVersion,
@@ -386,7 +391,7 @@ describe('the path-results migration', () => {
           store: 0,
           cursor,
           write: true,
-          damageTypes: []
+          defenseTypes: []
         })
       ).cursor
     } while (cursor !== null)
@@ -731,7 +736,7 @@ describe('an activation a casting effect states (D243)', () => {
   })
 })
 
-describe('a creature stored with four damage defense lists (D245)', () => {
+describe('a creature stored with lists of defenses (D245)', () => {
   const damageTypeId = (code: string) =>
     srdSystemRecord.damageTypes.find((damageType) => damageType.code === code)!.id
 
@@ -749,13 +754,23 @@ describe('a creature stored with four damage defense lists (D245)', () => {
     const ashHound = {
       ...copy.payload,
       senses: [],
-      damageDefenses: [
-        { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('COLD')] },
-        {
-          kind: 'RESISTANCE',
-          damageTypeIds: [damageTypeId('SLASHING')],
-          bypassedBy: ['SILVERED']
-        }
+      features: [
+        ...plainWolf.features,
+        defensesFeature(
+          creatureAuthoredDtoSchema.parse(copy.payload).id,
+          Math.max(...plainWolf.features.map(({ order }) => order)) + 1,
+          {
+            damageDefenses: [
+              { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('COLD')] },
+              {
+                kind: 'RESISTANCE',
+                damageTypeIds: [damageTypeId('SLASHING')],
+                bypassedBy: ['SILVERED']
+              }
+            ],
+            conditionTypeIds: [conditionTypeId('CHARMED')]
+          }
+        )
       ]
     }
     const save = () =>
@@ -784,7 +799,7 @@ describe('a creature stored with four damage defense lists (D245)', () => {
       const basePublishedChecksum = await storeFormerPublished(
         ctx,
         copy.subjectId,
-        formerDamageDefenseShape
+        formerDefenseShape
       )
       await storeFormerDraft(
         ctx,
@@ -794,10 +809,11 @@ describe('a creature stored with four damage defense lists (D245)', () => {
           unfinish: (payload) => ({
             ...(payload as Record<string, JsonValue>),
             damageVulnerabilities: ['cold'],
-            damageImmunities: ['poison while in shadow']
+            damageImmunities: ['poison while in shadow'],
+            conditionImmunities: ['Charmed']
           })
         },
-        formerDamageDefenseShape
+        formerDefenseShape
       )
     })
 
@@ -826,5 +842,98 @@ describe('a creature stored with four damage defense lists (D245)', () => {
       }))
     ).toEqual(before)
     expect(convertedCounts(await t.action(runPathResultsMigration, { dryRun: false }))).toEqual({})
+  })
+})
+
+describe('a field that named an internal rule record (RULES-9.T8, D245)', () => {
+  const BREATHING = '00000000-0000-4000-8000-0000000000d6'
+
+  /** A hold as it was stored: its modules also stop its target from breathing. */
+  function formerHoldShape(value: JsonValue): JsonValue {
+    if (Array.isArray(value)) return value.map(formerHoldShape)
+    if (typeof value !== 'object' || value === null) return value
+    const record = Object.fromEntries(
+      Object.entries(value).map(([key, child]) => [key, formerHoldShape(child)])
+    )
+    if (!Array.isArray(record.modules)) return record
+    const stop = {
+      id: '00000000-0000-4000-8000-00000000e801',
+      order: 99,
+      kind: 'TARGET_CAPABILITY_SUPPRESSION',
+      capabilityDefinitionIds: [BREATHING]
+    }
+    return { ...record, modules: [...record.modules, stop] }
+  }
+
+  it('takes Breathing off a homebrew hold and its draft, and lists each removed entry', async () => {
+    const { t, first } = await publicationFixture(
+      import.meta.glob('/apps/apis/convex/**/*.*s'),
+      import.meta.glob('../betterAuth/**/*.*s'),
+      [[importedSubject({ ...plainWolf, subjectKind: 'CREATURE', document: plainWolf })]]
+    )
+    const { caller } = first
+    const copy = await caller.mutation(api.content.drafts.duplicate, {
+      subjectKind: 'CREATURE',
+      subjectId: plainWolf.id
+    })
+    const save = () =>
+      caller.mutation(api.content.drafts.save, {
+        subjectKind: 'CREATURE',
+        subjectId: copy.subjectId,
+        systemId: copy.systemId,
+        label: 'Smothering Wolf',
+        payload: {
+          ...copy.payload,
+          senses: [],
+          features: [
+            ...plainWolf.features,
+            creatureFeature(srdByLabel(SRD.creatures, 'Rug of Smothering'), 'Smother')
+          ]
+        }
+      })
+    const saved = await save()
+    await caller.mutation(
+      publish,
+      authoredPublishDraftInputSchema.parse({
+        subjectKind: 'CREATURE',
+        subjectId: copy.subjectId,
+        expectedDraftUpdatedAt: saved.updatedAt
+      })
+    )
+    await save()
+    const read = () =>
+      t.run(async (ctx) => ({
+        published: await readPublishedState(ctx, copy.subjectId),
+        draft: await readDraftState(ctx, copy.subjectId)
+      }))
+    const before = await read()
+    await t.run(async (ctx) => {
+      const basePublishedChecksum = await storeFormerPublished(ctx, copy.subjectId, formerHoldShape)
+      await storeFormerDraft(ctx, copy.subjectId, { basePublishedChecksum }, formerHoldShape)
+    })
+
+    const dryRun = await t.action(runPathResultsMigration, { dryRun: true })
+
+    expect(dryRun.refusals).toEqual([])
+    expect(convertedCounts(dryRun)).toEqual({ authoredDrafts: 1, authoredVersions: 1 })
+    expect(dryRun.removedRuleRecordCount).toBe(2)
+    expect(dryRun.removedRuleRecords).toEqual(
+      ['authoredDrafts', 'authoredVersions'].map((table) => ({
+        table,
+        id: expect.any(String),
+        label: 'Smother',
+        kind: 'HELD_CAPABILITY',
+        text: 'Breathing'
+      }))
+    )
+
+    expect(await t.action(runPathResultsMigration, { dryRun: false })).toEqual({
+      ...dryRun,
+      written: true
+    })
+    expect(await read()).toEqual(before)
+    const again = await t.action(runPathResultsMigration, { dryRun: false })
+    expect(convertedCounts(again)).toEqual({})
+    expect(again.removedRuleRecords).toEqual([])
   })
 })

@@ -1,3 +1,4 @@
+import { concentrationSaveRestriction } from '@artificer-toolkit/rules-runtime/testing/concentrationSaveItem'
 import { runInDurableObject, SELF } from 'cloudflare:test'
 import { vi } from 'vitest'
 import { createActiveRuleEffectStore } from '@artificer-toolkit/encounter-persistence/effectStore'
@@ -51,7 +52,6 @@ import { storedCompilationOf } from '@artificer-toolkit/rules-runtime/testing/st
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { SceneLength, ScenePoint } from '@artificer-toolkit/shared/vtt'
 import { SRD_REUSABLE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID } from '@artificer-toolkit/source-data/srd/concentration.js'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -105,10 +105,8 @@ export const concentrationAdvantageFeature: ClassFeature = {
         id: testUuid(0x5302),
         grantKind: 'MODIFIER_GRANT',
         valueDomainCode: 'SAVING_THROW_MODIFIER',
-        domain: {
-          ability: 'CONSTITUTION',
-          ruleDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
-        },
+        domain: { ability: 'CONSTITUTION' },
+        restrictions: concentrationSaveRestriction('focused-concentration'),
         modifierKind: 'ROLL_INFLUENCE',
         payload: { influence: 'ADVANTAGE' },
         scope: 'GLOBAL',

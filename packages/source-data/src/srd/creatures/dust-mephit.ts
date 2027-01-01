@@ -22,10 +22,6 @@ export const dustMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 17,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['FIRE']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 5,
     die: 6,
@@ -36,7 +32,6 @@ export const dustMephit: CreatureAuthored = {
     S.grantedSkillProficiency(92, 1, 'PERCEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(92, 2, 'AURAN', 'TERRAN')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_2,
@@ -138,9 +133,8 @@ export const dustMephit: CreatureAuthored = {
     },
     {
       id: S.featureId(92, 4),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(92, 4)),
+      charges: S.rechargeFeatureCharge(S.featureId(92, 4), 6),
       label: 'Blinding Breath (Recharge 6)',
       description:
         'Blinding Breath (Recharge 6). The mephit exhales a 15-foot cone of blinding dust. Each creature in that area must succeed on a DC 10 Dexterity saving throw or be blinded for 1 minute. A creature can repeat the saving throw at the end of each of its turns, ending the effect on itself on a success.',
@@ -150,7 +144,7 @@ export const dustMephit: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(92, 4)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(92, 4)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(92, 7),
@@ -210,6 +204,13 @@ export const dustMephit: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.DUST_MEPHIT, 5, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['FIRE']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

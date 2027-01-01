@@ -1,15 +1,10 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
-import { EFFECT_KIND } from '@artificer-toolkit/shared/core'
-import type { FailureMarginRiderAuthored } from '@artificer-toolkit/shared/authored'
 
 import { withLinkedDependents } from '../activeEffectLinks.js'
 import { discoverEncounterEventHooks } from '../events/encounterEventHooks.js'
-import {
-  marginRiderPlan,
-  timedBandConditions
-} from '../systems/dnd5e/effectActionBandConditions.js'
+import { timedBandConditions } from '../systems/dnd5e/effectActionBandConditions.js'
 import { ENCOUNTER_ID, srdCondition, testUuid } from '../testing/dnd5eSrdEncounter.js'
 import { activeEffect } from './encounterActiveEffectFixtures.js'
 
@@ -35,7 +30,7 @@ type Condition = Extract<
 const condition = (
   id: string,
   conditionId: string,
-  timing: Pick<Condition, 'duration' | 'endsWithOutcomeId'>
+  timing: Pick<Condition, 'duration' | 'endsWithOutcomeId' | 'endTriggers'>
 ): Condition => ({
   id,
   effectKind: 'CONDITION',
@@ -45,14 +40,15 @@ const condition = (
   ...timing
 })
 
+const branch = (outcomes: readonly Condition[]): Save['onSuccess'] => ({
+  kind: 'OUTCOMES',
+  endCurrent: false,
+  resultKind: 'SEQUENCE',
+  outcomes: [...outcomes]
+})
 const band = (outcomes: readonly Condition[]): Save => ({
   onSuccess: { kind: 'END' },
-  onFailure: {
-    kind: 'OUTCOMES',
-    endCurrent: false,
-    resultKind: 'SEQUENCE',
-    outcomes: [...outcomes]
-  }
+  onFailure: branch(outcomes)
 })
 
 describe('timedBandConditions (SPELLS-33 T4i3e)', () => {
@@ -181,31 +177,40 @@ describe('timedBandConditions (SPELLS-33 T4i3e)', () => {
     expect(() =>
       timedBandConditions({
         onFailure: { kind: 'END' },
-        onSuccess: band([condition(FIRST, POISONED, { duration: hour(testUuid(0x2710)) })])
-          .onFailure
+        onSuccess: branch([condition(FIRST, POISONED, { duration: hour(testUuid(0x2710)) })])
       })
     ).toThrow(/belong to the band of the save/)
   })
 })
 
-describe('marginRiderPlan (SPELLS-33 T4i3f)', () => {
-  const rider = (endsWithOutcomeId?: string): FailureMarginRiderAuthored => ({
-    id: SECOND,
-    failedBy: 5,
-    ...(endsWithOutcomeId ? { endsWithOutcomeId } : {}),
-    outcomes: [{ id: THIRD, effectKind: EFFECT_KIND.CONDITION, conditionId: PARALYZED }],
-    lifecycle: {}
+describe('a timed condition that ends on events of its own (RULES-9)', () => {
+  const wake = [{ event: 'DAMAGE_TAKEN' as const, by: 'ANYONE' as const }]
+
+  it('ends only the condition that names the events', () => {
+    const timed = timedBandConditions(
+      band([
+        condition(FIRST, POISONED, { duration: hour(testUuid(0x2710)) }),
+        condition(SECOND, PARALYZED, {
+          duration: hour(testUuid(0x2711)),
+          endsWithOutcomeId: FIRST,
+          endTriggers: wake
+        })
+      ])
+    )
+    expect(timed?.primary.condition.endTriggers).toBeUndefined()
+    expect(timed?.riders).toMatchObject([
+      {
+        compiledEntryId: SECOND,
+        endsWith: 'PRIMARY',
+        lifecycle: { endTriggers: [{ event: 'DAMAGE_TAKEN', by: 'ANYONE' }] }
+      }
+    ])
   })
 
-  it('links a rider to the one condition it names, and leaves any other rider unlinked', () => {
-    expect(marginRiderPlan(rider(FIRST), FIRST).endsWith).toBe('PRIMARY')
-    expect(marginRiderPlan(rider(), FIRST).endsWith).toBeNull()
-    expect(marginRiderPlan(rider()).endsWith).toBeNull()
-  })
-
-  it('refuses a link to anything but the save’s one condition, by name', () => {
-    expect(() => marginRiderPlan(rider(THIRD), FIRST)).toThrow(/ends with the one condition/)
-    expect(() => marginRiderPlan(rider(FIRST))).toThrow(/ends with the one condition/)
+  it('refuses events on a condition with no duration, by name', () => {
+    expect(() =>
+      timedBandConditions(band([condition(FIRST, POISONED, { endTriggers: wake })]))
+    ).toThrow(/needs its own duration/)
   })
 })
 

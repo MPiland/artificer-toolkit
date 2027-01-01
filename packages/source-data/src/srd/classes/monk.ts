@@ -1083,7 +1083,7 @@ export const monk: ClassAuthored = {
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { damageTypeId: damageTypeId('POISON') },
+            payload: { damageTypeIds: [damageTypeId('POISON')] },
             order: 0
           },
           {
@@ -1094,7 +1094,7 @@ export const monk: ClassAuthored = {
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { conditionTypeId: conditionTypeId('POISONED') },
+            payload: { conditionTypeIds: [conditionTypeId('POISONED')] },
             order: 1
           }
         ]
@@ -1247,19 +1247,23 @@ export const monk: ClassAuthored = {
                       id: classRowId(M, 0x84, 25),
                       effectKind: EFFECT_KIND.APPLY_GRANT,
                       grants: {
-                        modifiers: SRD_DAMAGE_TYPES.filter(({ code }) => code !== 'FORCE').map(
-                          (damageType, index) => ({
-                            id: classRowId(M, 0x85, index + 1),
+                        modifiers: [
+                          {
+                            id: classRowId(M, 0x85, 1),
                             grantKind: GRANT_KIND.MODIFIER_GRANT,
                             valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
                             domain: {},
                             modifierKind: MODIFIER_KIND.ADD_OPTION,
                             scope: MODIFIER_SCOPE_KIND.GLOBAL,
                             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                            payload: { damageTypeId: damageType.id },
-                            order: index
-                          })
-                        )
+                            payload: {
+                              damageTypeIds: SRD_DAMAGE_TYPES.filter(
+                                ({ code }) => code !== 'FORCE'
+                              ).map(({ id }) => id)
+                            },
+                            order: 0
+                          }
+                        ]
                       }
                     }
                   ]

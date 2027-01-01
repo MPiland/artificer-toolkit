@@ -107,8 +107,6 @@ export const duergar: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 26,
   details: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['POISON'])],
-  conditionImmunities: [],
   hitDice: {
     count: 4,
     die: 8,
@@ -365,6 +363,9 @@ export const duergar: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.DUERGAR, 7, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['POISON'])]
+    })
   ]
 }

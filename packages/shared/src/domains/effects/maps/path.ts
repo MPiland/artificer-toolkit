@@ -1,9 +1,7 @@
 import type {
   ApplyGrantAuthored,
   ConditionAuthored,
-  FailureMarginRiderAuthored,
   FollowUpSaveAuthored,
-  FollowUpSaveBranchAuthored,
   EffectPathAuthored,
   ManifestBehaviorAuthored,
   NonManifestOutcomeAuthored,
@@ -25,7 +23,6 @@ import {
   EFFECT_KIND,
   EFFECT_KIND_OPTIONS,
   FOLLOW_UP_SAVE_ATTEMPT_KIND_OPTIONS,
-  FOLLOW_UP_SAVE_BRANCH_KIND_OPTIONS,
   FOLLOW_UP_SAVE_TIMING_OPTIONS,
   FOLLOW_UP_CHECK_ACTOR_OPTIONS,
   MANIFEST_KIND,
@@ -56,9 +53,14 @@ import {
   MEASUREMENT_NODE_MAP
 } from '../../shared/maps/index.js'
 import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
+import {
+  FAILED_BY_ROW_LIST,
+  failedByTierRowNodeMap,
+  pathSelectionSource
+} from './failedByTierRow.js'
 import { inlineOptions } from './inlineOptions.js'
 import { PATH_FACET_GROUP, PATH_FACET_NODE_MAP } from './pathRestrictions.js'
-import { failsOwnSave, ridesWeaponHit } from './pathApplies.js'
+import { ridesWeaponHit } from './pathApplies.js'
 import { MANIFEST_DESTRUCTION_CRITERION_NODE_MAP } from './manifestDestructionCriterion.js'
 import { PathSections } from './outcomeFieldSections.js'
 import {
@@ -90,9 +92,12 @@ import { MANIFEST_LIGHT_NODE_MAP } from './manifestLight.js'
 
 import { registerCreatureFormOutcomeFields } from './creatureFormOutcomeFields.js'
 import { SUMMON_STAT_BLOCK_NODE_MAP } from './summonStatBlock.js'
-import { endsWithConditionSource } from './conditionOutcomeFields.js'
+import {
+  followUpSaveBranchNodeMap,
+  followUpSaveFailureNodeMap,
+  registerConditionEndTriggers
+} from './followUpSaveBranch.js'
 import { registerOutcomeKindFields } from './outcomeKindFields.js'
-import { FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP } from './lifecycleEndTrigger.js'
 import { RESULT_BLOCK_GATE_NODE_MAP } from './resultBlockGate.js'
 
 import { CHOICE_OPTION_REQUIRED_RULE_NODE_MAP } from './choiceOptionRequiredRule.js'
@@ -109,7 +114,6 @@ type OutcomeBreakpointNode = NonNullable<OutcomeNode['breakpoints']>[number]
 type OutcomeBreakpointValueNode = AllUnionFields<OutcomeBreakpointNode['value']>
 type ApplyGrantsNode = ApplyGrantAuthored['grants']
 type RollTableRerollValueNode = { id: string; order: number; value: number }
-type FollowUpSaveBranchNode = AllUnionFields<FollowUpSaveBranchAuthored>
 type FollowUpSaveAttemptsNode = AllUnionFields<FollowUpSaveAuthored['attempts']>
 type RollTableRepeatNode = NonNullable<AllUnionFields<PathRollTableRowAuthored>['repeat']>
 type NodeMapBuildApi<NLocal extends object> = Parameters<
@@ -147,7 +151,6 @@ const outcome = buildNodeMap<OutcomeNode>()
 const nonManifestOutcome = buildNodeMap<NonManifestOutcomeNode>()
 const outcomeBreakpoint = buildNodeMap<OutcomeBreakpointNode>()
 const outcomeBreakpointValue = buildNodeMap<OutcomeBreakpointValueNode>()
-const followUpSaveBranch = buildNodeMap<FollowUpSaveBranchNode>()
 const followUpSaveAttempts = buildNodeMap<FollowUpSaveAttemptsNode>()
 const resultBlock = buildNodeMap<ResultBlockAuthored>()
 const nonManifestResultBlock = buildNodeMap<ResultBlockAuthored<NonManifestOutcomeAuthored>>()
@@ -163,11 +166,6 @@ const rollTableRepeat = buildNodeMap<RollTableRepeatNode>()
 const effectPath = buildNodeMap<EffectPathAuthored>()
 const manifestNestedPath = buildNodeMap<EffectPathAuthored<Trigger, NonManifestOutcomeAuthored>>()
 const manifestBehavior = buildNodeMap<ManifestBehaviorAuthored>()
-/** The rider's conditions are edited as outcome rows; the schema admits only CONDITION outcomes. */
-type FollowUpSaveFailureMarginRiderNode = Omit<FailureMarginRiderAuthored, 'outcomes'> & {
-  outcomes: OutcomeNode[]
-}
-const followUpSaveFailureMarginRider = buildNodeMap<FollowUpSaveFailureMarginRiderNode>()
 
 const OUTCOME_BREAKPOINT_VALUE_NODE_MAP: NodeMap<OutcomeBreakpointValueNode> =
   outcomeBreakpointValue.define('outcomeBreakpointValue', ({ map, nodes, cond }) => {
@@ -237,46 +235,6 @@ const APPLY_GRANTS_NODE_MAP: NodeMap<ApplyGrantsNode> = applyGrants.define(
 
 const { component: MANIFEST_COMPONENT_NODE_MAP, proximityRule: MANIFEST_PROXIMITY_RULE_NODE_MAP } =
   manifestComponentMaps(() => MANIFEST_BEHAVIOR_NODE_MAP)
-
-const FAILURE_MARGIN_RIDER = {
-  presentation: 'inline',
-  description: 'Adds conditions when the save fails by a set amount or more.'
-} as const
-
-const FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP = followUpSaveFailureMarginRider.define(
-  'followUpSaveFailureMarginRider',
-  ({ map, nodes, data }) => {
-    const { number, selectSingle, groupArray, groupObject } = nodes
-    map
-      .set(
-        'failedBy',
-        number(['failedBy'], 'Fails By at Least', {
-          constraints: { minimum: 1, maximum: 30 },
-          requiredIf: true
-        })
-      )
-      .set(
-        'outcomes',
-        groupArray(['outcomes'], 'Conditions', () => OUTCOME_NODE_MAP, {
-          presentation: 'summary',
-          requiredIf: true
-        })
-      )
-      .set(
-        'endsWithOutcomeId',
-        selectSingle(['endsWithOutcomeId'], 'Ends With Condition', endsWithConditionSource(data))
-      )
-      .set(
-        'lifecycle',
-        groupObject(
-          ['lifecycle'],
-          'Ends early when',
-          () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_LIFECYCLE_NODE_MAP,
-          ENDS_EARLY
-        )
-      )
-  }
-)
 
 function registerOutcomeFields(
   map: OutcomeNodeMapApi['map'],
@@ -449,18 +407,6 @@ function registerOutcomeFields(
         {
           presentation: 'summary',
           requiredIf: local.field(['timing']).eq('ON_TRIGGERS_ONLY'),
-          showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
-        }
-      )
-    )
-    .set(
-      'followUpSaveFailureMarginRider',
-      groupObject(
-        ['failureMarginRider'],
-        'Failure Margin Rider',
-        () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-        {
-          ...FAILURE_MARGIN_RIDER,
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_SAVE)
         }
       )
@@ -950,7 +896,7 @@ function registerOutcomeFields(
     )
     .set(
       'onFailure',
-      groupObject(['onFailure'], 'On Failure', () => FOLLOW_UP_SAVE_BRANCH_NODE_MAP, {
+      groupObject(['onFailure'], 'On Failure', () => FOLLOW_UP_SAVE_FAILURE_NODE_MAP, {
         presentation: 'inline',
         requiredIf: true,
         showIf: or([
@@ -1519,50 +1465,9 @@ const FOLLOW_UP_SAVE_ATTEMPTS_NODE_MAP: NodeMap<FollowUpSaveAttemptsNode> =
       )
   })
 
-const FOLLOW_UP_SAVE_BRANCH_NODE_MAP: NodeMap<FollowUpSaveBranchNode> = followUpSaveBranch.define(
-  'followUpSaveBranch',
-  ({ map, nodes, cond }) => {
-    PathSections.followUpSaveBranch(map)
-    map.clearWhenHidden(PATH_CLEARED_NODES.followUpSaveBranch)
-    const { selectSingle, toggle, groupArray, groupObject } = nodes
-    const local = cond.local()
-
-    map
-      .set(
-        'kind',
-        selectSingle(['kind'], 'Result', inlineOptions(FOLLOW_UP_SAVE_BRANCH_KIND_OPTIONS), {
-          requiredIf: true
-        })
-      )
-      .set(
-        'endCurrent',
-        toggle(['endCurrent'], 'End Current Result', {
-          showIf: local.field(['kind']).eq('OUTCOMES')
-        })
-      )
-      .set(
-        'resultKind',
-        selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
-          requiredIf: true,
-          showIf: local.field(['kind']).eq('OUTCOMES')
-        })
-      )
-      .set(
-        'gate',
-        groupObject(['gate'], 'Gate', () => RESULT_BLOCK_GATE_NODE_MAP, {
-          presentation: 'inline',
-          showIf: local.field(['kind']).eq('OUTCOMES')
-        })
-      )
-      .set(
-        'outcomes',
-        groupArray(['outcomes'], 'Outcomes', () => OUTCOME_NODE_MAP, {
-          presentation: 'summary',
-          showIf: local.field(['kind']).eq('OUTCOMES')
-        })
-      )
-  },
-  { part: RESULT_BRANCH_PART }
+const FOLLOW_UP_SAVE_BRANCH_NODE_MAP = followUpSaveBranchNodeMap(() => OUTCOME_NODE_MAP)
+const FOLLOW_UP_SAVE_FAILURE_NODE_MAP = followUpSaveFailureNodeMap(
+  () => FAILED_SAVE_OUTCOME_NODE_MAP
 )
 
 const OUTCOME_NODE_MAP: NodeMap<OutcomeNode> = outcome.define(
@@ -1584,6 +1489,16 @@ const OUTCOME_NODE_MAP: NodeMap<OutcomeNode> = outcome.define(
     },
     part: OUTCOME_PART
   }
+)
+
+/** An outcome of a failed follow-up save, whose conditions may also end on their own events. */
+const FAILED_SAVE_OUTCOME_NODE_MAP: NodeMap<OutcomeNode> = outcome.define(
+  'failedSaveOutcome',
+  (api) => {
+    registerOutcomeFields(api.map, api.nodes, api.cond, api.logic, api.data, EFFECT_KIND_OPTIONS)
+    registerConditionEndTriggers(api)
+  },
+  { collection: { rowSummary: 'outcome' }, part: OUTCOME_PART }
 )
 
 const NON_MANIFEST_OUTCOME_NODE_MAP: NodeMap<NonManifestOutcomeNode> = nonManifestOutcome.define(
@@ -1608,7 +1523,7 @@ const NON_MANIFEST_OUTCOME_NODE_MAP: NodeMap<NonManifestOutcomeNode> = nonManife
 
 const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
   'resultBlock',
-  ({ map, nodes, data, cond, logic }) => {
+  ({ map, nodes, data }) => {
     PathSections.resultBlock(map)
     const { table } = data
     const { text, number, selectSingle, selectMulti, groupObject, groupArray } = nodes
@@ -1629,18 +1544,6 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
       .set(
         'lifecycle',
         groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
-      )
-      .set(
-        'failureMarginRider',
-        groupObject(
-          ['failureMarginRider'],
-          'Failure Margin Rider',
-          () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-          {
-            ...FAILURE_MARGIN_RIDER,
-            showIf: logic.or([failsOwnSave(cond, 1), cond.local().holds(['failureMarginRider'])])
-          }
-        )
       )
       .set(
         'gate',
@@ -1689,15 +1592,6 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
         .set(
           'lifecycle',
           groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
-        )
-        .set(
-          'failureMarginRider',
-          groupObject(
-            ['failureMarginRider'],
-            'Failure Margin Rider',
-            () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-            FAILURE_MARGIN_RIDER
-          )
         )
         .set(
           'gate',
@@ -1768,6 +1662,8 @@ const NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<
   { part: RESULT_BRANCH_PART }
 )
 
+const FAILED_BY_TIER_ROW_NODE_MAP = failedByTierRowNodeMap(() => RESULT_BLOCK_NODE_MAP)
+
 const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.define(
   'choiceOption',
   ({ map, nodes, data }) => {
@@ -1793,7 +1689,7 @@ const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.d
           ['requiresOptionalRule'],
           'Requires Optional Rule',
           () => CHOICE_OPTION_REQUIRED_RULE_NODE_MAP,
-          { presentation: 'inline' }
+          { presentation: 'inline', ...SYSTEM_FIELD_AUTHORING }
         )
       )
       .set(
@@ -1833,7 +1729,7 @@ const NON_MANIFEST_CHOICE_OPTION_NODE_MAP: NodeMap<
           ['requiresOptionalRule'],
           'Requires Optional Rule',
           () => CHOICE_OPTION_REQUIRED_RULE_NODE_MAP,
-          { presentation: 'inline' }
+          { presentation: 'inline', ...SYSTEM_FIELD_AUTHORING }
         )
       )
       .set(
@@ -2045,6 +1941,15 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
       )
       .merge(PATH_START_NODE_MAP.nodes)
       .set(
+        'selectionKind',
+        selectSingle(
+          ['selectionKind'],
+          'Selection Model',
+          pathSelectionSource(local.field(['pathCode']).eq('ON_SAVE_FAIL')),
+          { requiredIf: true }
+        )
+      )
+      .set(
         'restrictions',
         groupObject(['restrictions'], 'Restrictions', () => PATH_FACET_NODE_MAP, PATH_FACET_GROUP)
       )
@@ -2118,6 +2023,13 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
           presentation: 'table',
           requiredIf: true,
           showIf: local.field(['selectionKind']).eq('HIT_POINT_TIERS')
+        })
+      )
+      .set(
+        'failedByTierRows',
+        groupArray(['results'], FAILED_BY_ROW_LIST.label, () => FAILED_BY_TIER_ROW_NODE_MAP, {
+          ...FAILED_BY_ROW_LIST.meta,
+          showIf: local.field(['selectionKind']).eq('FAILED_BY_TIERS')
         })
       )
   },

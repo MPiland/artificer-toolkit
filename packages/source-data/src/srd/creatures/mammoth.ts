@@ -23,8 +23,6 @@ export const mammoth: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 11,
     die: 12,

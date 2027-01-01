@@ -113,7 +113,13 @@ function turnBatchResult(): TurnBatchResult {
         boundaryOrdinal: 0,
         stage: 'START_OF_TURN' as const,
         targetActorId: turnBatchIds.actor,
-        owner: { kind: 'CHARACTER', characterId: turnBatchIds.character },
+        owner: {
+          kind: 'CHARACTER',
+          characterId: turnBatchIds.character,
+          streamVersion: 1,
+          projectionChecksum: 'a'.repeat(64),
+          mechanicalContextChecksum: 'b'.repeat(64)
+        },
         activeEffectId: turnBatchIds.effect,
         createdOrdinal: 1,
         beforeVersion: 1,
@@ -380,16 +386,13 @@ function turnPendingContext() {
         round: 1,
         currentActorId: turnBatchIds.actor
       },
-      stagedLegendaryActionRefreshes: [
+      stagedTurnStartChargeResets: [
         {
           ordinal: 0,
           actorId: turnBatchIds.actor,
           actorCurrentnessChecksum: '2'.repeat(64),
           ownerFeatureId: turnBatchIds.source,
           chargeId: turnBatchIds.entry,
-          lifecycleDefinitionId: DEFINITION_ID,
-          lifecycleDefinitionVersion: 1,
-          lifecycleDefinitionChecksum: '3'.repeat(64),
           beforeUsed: 2,
           afterUsed: 0
         }
@@ -562,7 +565,7 @@ describe('rules runtime contracts', () => {
     expect(serverRuleExecutionPendingApplicationContextDtoSchema.parse(pending)).toMatchObject({
       kind: 'ENCOUNTER_TURN_ACTIVE_EFFECTS',
       root: {
-        stagedLegendaryActionRefreshes: [{ afterUsed: 0 }],
+        stagedTurnStartChargeResets: [{ afterUsed: 0 }],
         stagedActionEconomyRefreshes: [{ afterUsed: 0 }]
       }
     })

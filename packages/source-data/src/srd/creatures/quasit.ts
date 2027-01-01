@@ -25,11 +25,6 @@ export const quasit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 7,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 3,
     die: 4,
@@ -40,7 +35,6 @@ export const quasit: CreatureAuthored = {
     S.grantedSkillProficiency(2663, 1, 'STEALTH'),
     S.grantedLanguageProficiency(2663, 2, 'ABYSSAL', 'COMMON')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
@@ -297,6 +291,14 @@ export const quasit: CreatureAuthored = {
         })
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.QUASIT, 6, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

@@ -3,6 +3,7 @@ import { DND5E_MANUAL_ADJUDICATION_PROPOSAL_OPERATION_KEY } from '@artificer-too
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { RuleGraphDefinition } from '@artificer-toolkit/shared/rules'
+import { resultTierOf } from '../../resultTiers.js'
 import {
   DND5E_TARGET_ACTOR_FACT_KEY,
   DND5E_TARGET_STATE_CHECKSUM_FACT_KEY,
@@ -10,6 +11,7 @@ import {
   type Dnd5eCompiledEffectActionSource
 } from './effectActionContracts.js'
 import { conditionBlockGraphDefinition } from './effectActionFixedOutcomeGraph.js'
+import { resultTierActions } from './effectActionNarrowing.js'
 import { blockGrantEntry } from './effectActionModifierGrants.js'
 import { publishedGraph } from './effectActionPublishedGraph.js'
 import { authoredAlike, isRepeatCarrierEntry } from './effectActionRepeatCarrier.js'
@@ -28,7 +30,7 @@ export type CompiledOutcomeEntry = Extract<
 
 /**
  * A result an action applies on its use with the others it states, whether its block is a single
- * result or a sequence: no pick or hit-point tier selects it, and it names no reach of its own.
+ * result or a sequence: no pick or tier selects it, and it names no reach of its own.
  */
 function appliesOnUse(
   entry: CompiledEffectGroup['entries'][number]
@@ -38,7 +40,7 @@ function appliesOnUse(
     entry.resolutionKind === 'DIRECT' &&
     entry.groupKind !== 'CHOICE' &&
     entry.pathCode === 'ON_USE' &&
-    !entry.hitPointTier &&
+    resultTierOf(entry) === null &&
     !entry.rangeOverride &&
     !entry.targetingOverride
   )
@@ -278,8 +280,8 @@ export function directResultSequence(
  * each further block's action holds its own results alone. Every plan of a split action is gated
  * on its block's result path, so results on paths that exclude each other never both leave an
  * effect. An action with at most one such block is returned whole and ungated. So is a grant
- * authored alike on both results, which is one grant whatever the roll, and an action with
- * hit-point tiers or a roll table, which are narrowed to a tier or a row first.
+ * authored alike on both results, which is one grant whatever the roll, and an action with a roll
+ * table, which is narrowed to a row first. An action with tiered results has the blocks of each tier.
  */
 export function testResultBlocks(action: Dnd5eCompiledEffectActionSource): {
   block: Dnd5eCompiledEffectActionSource
@@ -290,11 +292,11 @@ export function testResultBlocks(action: Dnd5eCompiledEffectActionSource): {
   const whole = [{ block: action, resultGate: null }]
   if (
     !isDnd5eRolledTest(kind) ||
-    entries.some(
-      (entry) => !('outcome' in entry) || entry.hitPointTier || entry.resolutionKind !== 'DIRECT'
-    )
+    entries.some((entry) => !('outcome' in entry) || entry.resolutionKind !== 'DIRECT')
   )
     return whole
+  const tiers = resultTierActions(action)
+  if (tiers) return tiers.flatMap(({ tierAction }) => testResultBlocks(tierAction))
   const resultPaths: readonly string[] = DND5E_TEST_RESULT_PATHS[kind]
   const lasting = entries.flatMap((entry) =>
     'outcome' in entry &&

@@ -173,7 +173,7 @@ export const tiefling: RaceAuthored = {
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { damageTypeId: damageTypeId('FIRE') },
+            payload: { damageTypeIds: [damageTypeId('FIRE')] },
             order: 0
           }
         ]

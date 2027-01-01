@@ -15,6 +15,7 @@ import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import { equipmentAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/equipment'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
+import { SRD_BASIC_ACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/basicActions.js'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
@@ -53,7 +54,7 @@ const normalize = makeFunctionReference<
   NodeRuntimeNormalizeValuesResponseDto
 >('authoring/nodeRuntime:normalizeValues')
 const system = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdSystemRecord)))
-const definition = sourceImportDefinitionDtoSchema.parse(SRD_REUSABLE_DEFINITIONS[0])
+const definition = sourceImportDefinitionDtoSchema.parse(SRD_BASIC_ACTION_DEFINITIONS[0])
 const skillInput = {
   mapId: 'proficiencyGrant',
   systemId: srdSystemRecord.id,
@@ -925,20 +926,20 @@ describe('native Convex authoring resolver', () => {
     await expect(caller.query(resolve, skillInput)).rejects.toThrow('checksum mismatch')
   })
 
-  it('resolves public and owned definition choices and rejects corrupt definition evidence', async () => {
+  it('resolves public and owned basic action choices and rejects corrupt definition evidence', async () => {
     const { t, caller, userId } = await fixture()
     await t.mutation(internal.content.import.importDefinitions, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
       definitions: [definition]
     })
     const request = {
-      mapId: 'feature',
+      mapId: 'pathLifecycleGrantedAction',
       systemId: srdSystemRecord.id,
       values: {}
     }
     const result = expandNodeRuntimeResponse(await caller.query(resolve, request))
     const nodes = result.steps.flatMap((step) => step.sections.flatMap((section) => section.nodes))
-    expect(nodes.find((node) => node.id === 'ruleDefinitionIds')).toMatchObject({
+    expect(nodes.find((node) => node.id === 'actionDefinitionIds')).toMatchObject({
       options: [{ value: definition.id, label: definition.label }]
     })
     await t.run(async (ctx) => {
@@ -997,7 +998,7 @@ describe('native Convex authoring resolver', () => {
     expect(expandNodeRuntimeResponse(await caller.query(resolve, request))).toEqual(result)
     const foreignChoices = await t.run((ctx) =>
       createSystemSourceReader(ctx, srdSystemRecord.id, crypto.randomUUID()).then((reader) =>
-        reader('reusable_definitions', ['id', 'label'], undefined, srdSystemRecord.id)
+        reader('basic_actions', ['id', 'label'], undefined, srdSystemRecord.id)
       )
     )
     expect(foreignChoices).toEqual([])
@@ -1016,21 +1017,27 @@ describe('native Convex authoring resolver', () => {
     )
   })
 
-  it('lists definition choices from stored identities without decoding their documents', async () => {
+  it('lists the basic actions taken on a turn alone, without validating their documents', async () => {
     const { t, caller, userId } = await fixture()
     // One import batch holds at most 10 definitions.
-    const imported = SRD_REUSABLE_DEFINITIONS.slice(0, 10).map((entry) =>
-      sourceImportDefinitionDtoSchema.parse(entry)
-    )
+    const imported = [
+      ...SRD_BASIC_ACTION_DEFINITIONS.slice(0, 8),
+      SRD_BASIC_ACTION_DEFINITIONS.find(({ label }) => label === 'Opportunity Attack')!,
+      SRD_REUSABLE_DEFINITIONS[0]
+    ].map((entry) => sourceImportDefinitionDtoSchema.parse(entry))
     await t.mutation(internal.content.import.importDefinitions, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
       definitions: imported
     })
-    const request = { mapId: 'feature', systemId: srdSystemRecord.id, values: {} }
+    const request = {
+      mapId: 'pathLifecycleGrantedAction',
+      systemId: srdSystemRecord.id,
+      values: {}
+    }
     const choices = async () => {
       const node = expandNodeRuntimeResponse(await caller.query(resolve, request))
         .steps.flatMap((step) => step.sections.flatMap((section) => section.nodes))
-        .find((item) => item.id === 'ruleDefinitionIds')
+        .find((item) => item.id === 'actionDefinitionIds')
       if (!node || !('options' in node)) throw new Error('Expected definition options')
       return node.options
     }
@@ -1045,6 +1052,10 @@ describe('native Convex authoring resolver', () => {
     const listed = await choices()
     expect(listed.map(({ value, label }) => ({ value, label }))).toEqual(
       full
+        .filter(
+          ({ definitionFamilyKey, label }) =>
+            definitionFamilyKey === 'basic-action' && label !== 'Opportunity Attack'
+        )
         .map(({ id, label }) => ({ value: id, label }))
         .sort(
           (left, right) =>
@@ -1053,8 +1064,8 @@ describe('native Convex authoring resolver', () => {
     )
 
     // RELIABILITY-21.T24: decoding, parsing and checksumming every definition document cost ~200 ms
-    // of resolve's 1 s budget on CI. A choice reads only the stored identity; the document stays
-    // guarded wherever it is read.
+    // of resolve's 1 s budget on CI. A choice reads only the stored identity and when a basic
+    // action can be taken; the document stays guarded wherever it is read.
     await t.run(async (ctx) => {
       const stored = await ctx.db
         .query('reusableDefinitions')
@@ -1093,7 +1104,11 @@ describe('native Convex authoring resolver', () => {
     expect(stored).toMatchObject({ version: 1, contractVersion: 1, publishedBy: owner })
     expect(Number.isNaN(Date.parse(stored.publishedAt ?? ''))).toBe(false)
 
-    const request = { mapId: 'feature', systemId: srdSystemRecord.id, values: {} }
+    const request = {
+      mapId: 'pathLifecycleGrantedAction',
+      systemId: srdSystemRecord.id,
+      values: {}
+    }
     await caller.query(resolve, request)
     await t.run((ctx) =>
       ctx.db.patch(stored._id, {
@@ -1105,41 +1120,5 @@ describe('native Convex authoring resolver', () => {
     await expect(caller.query(resolve, request)).rejects.toThrow(
       'Stored authoring definition mismatch'
     )
-  })
-
-  it('resolves and preserves a reusable rule scope on saving throw modifiers', async () => {
-    const { t, caller } = await fixture()
-    const concentration = sourceImportDefinitionDtoSchema.parse(
-      SRD_REUSABLE_DEFINITIONS.find((entry) => entry.definitionFamilyKey === 'rule-maintenance')
-    )
-    await t.mutation(internal.content.import.importDefinitions, {
-      contentSourceId: SRD_CONTENT_SOURCE.id,
-      definitions: [concentration]
-    })
-    const request = {
-      mapId: 'modifierGrant',
-      systemId: srdSystemRecord.id,
-      values: {
-        valueDomainCode: 'SAVING_THROW_MODIFIER',
-        modifierKind: 'ROLL_INFLUENCE',
-        payload: { influence: 'ADVANTAGE' },
-        domain: { ability: 'CONSTITUTION', ruleDefinitionId: concentration.id }
-      }
-    }
-    const result = expandNodeRuntimeResponse(await caller.query(resolve, request))
-    const domain = result.scopes.find((scope) => scope.mapId === 'modifierGrantDomain')
-    const nodes = domain?.steps.flatMap((step) => step.sections.flatMap((section) => section.nodes))
-    expect(nodes?.find((node) => node.id === 'ruleDefinitionId')).toMatchObject({
-      visible: true,
-      options: [{ value: concentration.id, label: concentration.label }]
-    })
-    const normalized = await caller.query(normalize, request)
-    expect(normalized.values).toHaveProperty('domain.ruleDefinitionId', concentration.id)
-
-    const ordinary = await caller.query(normalize, {
-      ...request,
-      values: { ...request.values, domain: { ability: 'CONSTITUTION' } }
-    })
-    expect(ordinary.values).not.toHaveProperty('domain.ruleDefinitionId')
   })
 })

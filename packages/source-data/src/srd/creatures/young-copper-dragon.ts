@@ -22,8 +22,6 @@ export const youngCopperDragon: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 119,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
-  conditionImmunities: [],
   hitDice: {
     count: 14,
     die: 10,
@@ -43,9 +41,8 @@ export const youngCopperDragon: CreatureAuthored = {
   features: [
     {
       id: S.featureId(305, 2),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(305, 2)),
+      charges: S.rechargeFeatureCharge(S.featureId(305, 2), 5),
       label: 'Breath Weapons (Recharge 5-6)',
       description:
         "The dragon uses one of the following breath weapons. Acid Breath. The dragon exhales acid in an 40-foot line that is 5 feet wide. Each creature in that line must make a DC 14 Dexterity saving throw, taking 40 (9d8) acid damage on a failed save, or half as much damage on a successful one. Slowing Breath. The dragon exhales gas in a 30-foot cone. Each creature in that area must succeed on a DC 14 Constitution saving throw. On a failed save, the creature can't use reactions, its speed is halved, and it can't make more than one attack on its turn. In addition, the creature can use either an action or a bonus action on its turn, but not both. These effects last for 1 minute. The creature can repeat the saving throw at the end of each of its turns, ending the effect on itself with a successful save.",
@@ -55,7 +52,7 @@ export const youngCopperDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(305, 2)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(305, 2)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(305, 201),
@@ -125,7 +122,7 @@ export const youngCopperDragon: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(305, 2)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(305, 2)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(305, 231),
@@ -355,6 +352,9 @@ export const youngCopperDragon: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.YOUNG_COPPER_DRAGON, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])]
+    })
   ]
 }

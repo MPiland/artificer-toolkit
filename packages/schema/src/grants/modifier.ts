@@ -1,4 +1,5 @@
 import { z, lazySchema } from '../zod.js'
+import type { FacetDto } from '../shared/facet.js'
 
 import { staticGrantBaseDtoSchema } from './grant.js'
 import {
@@ -25,7 +26,7 @@ import { amountBonusDtoSchema } from '../effects/heal.js'
 import { installedModifierGrantKinds } from '../systems/installedSystemSchemas.js'
 import {
   chargeLimitKindSchema,
-  chargeResetKindSchema,
+  offTurnChargeResetKindSchema,
   damageDefenseBypassCodeSchema,
   durationKindSchema,
   attackDomainCodeSchema,
@@ -127,7 +128,6 @@ const savingThrowParamDtoSchema = lazySchema(() =>
   z.object({
     ability: systemCoreCodeSchema,
     conditionTypeId: z.optional(authoredIdentifierSchema),
-    ruleDefinitionId: z.optional(postgresUuidSchema),
     requiresHolderSeesSource: z.optional(z.boolean())
   })
 )
@@ -539,28 +539,29 @@ export const damageDiePayloadDtoSchema = lazySchema(() =>
   ])
 )
 
-/** A defense limited to attacks without any of these traits ("from nonmagical attacks"). */
-const bypassedByShape = () => ({
-  bypassedBy: z.optional(
-    z.array(damageDefenseBypassCodeSchema).check(z.minLength(1)).check(z.maxLength(3))
-  )
-})
-
-/** An immunity can be limited to damage from actions owned by the named authored content. */
-const damageImmunityPayloadDtoSchema = lazySchema(() =>
+/** The damage types one defense covers; an attack restriction on the modifier limits all of them. */
+const damageTypesPayloadDtoSchema = lazySchema(() =>
   z.strictObject({
-    damageTypeId: authoredIdentifierSchema,
-    sourceEffectIds: z.optional(z.array(authoredIdentifierSchema).check(z.maxLength(100))),
-    ...bypassedByShape()
+    damageTypeIds: authoredReferenceCollectionSchema(postgresUuidSchema).check(z.minLength(1))
   })
 )
 
-/** A resistance names its damage type, or takes the type of the damage that triggered it. */
+/** An immunity can be limited to damage from actions owned by the named authored content. */
+const damageImmunityPayloadDtoSchema = lazySchema(() =>
+  z.extend(damageTypesPayloadDtoSchema, {
+    sourceEffectIds: z.optional(z.array(authoredIdentifierSchema).check(z.maxLength(100)))
+  })
+)
+
+/** A resistance names its damage types, or takes the type of the damage that triggered it. */
 const damageResistancePayloadDtoSchema = lazySchema(() =>
-  z.union([
-    z.strictObject({ damageTypeId: authoredIdentifierSchema, ...bypassedByShape() }),
-    z.strictObject({ damageTypeSource: z.literal('TRIGGER') })
-  ])
+  z.union([damageTypesPayloadDtoSchema, z.strictObject({ damageTypeSource: z.literal('TRIGGER') })])
+)
+
+const conditionImmunityPayloadDtoSchema = lazySchema(() =>
+  z.strictObject({
+    conditionTypeIds: authoredReferenceCollectionSchema(postgresUuidSchema).check(z.minLength(1))
+  })
 )
 
 const conditionTypePayloadDtoSchema = lazySchema(() =>
@@ -654,7 +655,7 @@ const durationKindPayloadDtoSchema = lazySchema(() =>
 const shapeKindPayloadDtoSchema = lazySchema(() => z.strictObject({ shapeKind: shapeKindSchema }))
 
 const chargeResetKindPayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ resetKind: chargeResetKindSchema })
+  z.strictObject({ resetKind: offTurnChargeResetKindSchema })
 )
 
 /**
@@ -706,8 +707,10 @@ export const modifierPayloadDtoSchema = lazySchema(() =>
     rollInfluencePayloadDtoSchema,
     rolledDiePayloadDtoSchema,
     damageDiePayloadDtoSchema,
+    damageTypePayloadDtoSchema,
     damageResistancePayloadDtoSchema,
     damageImmunityPayloadDtoSchema,
+    conditionImmunityPayloadDtoSchema,
     conditionTypePayloadDtoSchema,
     magicSchoolPayloadDtoSchema,
     skillPayloadDtoSchema,
@@ -997,6 +1000,7 @@ const buildModifierGrantVariants = () =>
     buildModifierGrantVariant('OPPORTUNITY_ATTACK_IMMUNITY', 'ENABLE', emptyDomainDtoSchema),
     buildModifierGrantVariant('FREE_OPPORTUNITY_REACTION', 'ENABLE', emptyDomainDtoSchema),
     buildModifierGrantVariant('HEALING_RECEIVED', 'ENABLE', emptyDomainDtoSchema),
+    buildModifierGrantVariant('FAILED_SAVE_SUCCESS', 'ENABLE', emptyDomainDtoSchema),
     buildModifierGrantVariant(
       'HEALING_DEALT',
       'BONUS',
@@ -1171,13 +1175,13 @@ const buildModifierGrantVariants = () =>
       'DAMAGE_VULNERABILITY',
       'ADD_OPTION',
       emptyDomainDtoSchema,
-      damageTypePayloadDtoSchema
+      damageTypesPayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'DAMAGE_VULNERABILITY',
       'REMOVE_OPTION',
       emptyDomainDtoSchema,
-      damageTypePayloadDtoSchema
+      damageTypesPayloadDtoSchema
     ),
     buildModifierGrantVariant('SPEED', 'BONUS', speedParamDtoSchema, authoredLengthSchema),
     buildModifierGrantVariant('SPEED', 'PENALTY', speedParamDtoSchema, authoredLengthSchema),
@@ -1372,13 +1376,13 @@ const buildModifierGrantVariants = () =>
       'CONDITION_IMMUNITY',
       'ADD_OPTION',
       emptyDomainDtoSchema,
-      conditionTypePayloadDtoSchema
+      conditionImmunityPayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'CONDITION_IMMUNITY',
       'REMOVE_OPTION',
       emptyDomainDtoSchema,
-      conditionTypePayloadDtoSchema
+      conditionImmunityPayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'SPELL_SCHOOL_IMMUNITY',
@@ -1530,6 +1534,25 @@ function spellScopedOutsideSpellAttacks(value: {
 }
 
 /**
+ * The constraint of each "every save except one to keep Concentration". Such a grant belongs on the
+ * holder's ordinary save rows, which a Concentration save starts from and would have to take it out
+ * of again; nothing does, so it would never apply.
+ */
+function excludedConcentrationSavePaths(restrictions: FacetDto | undefined): PropertyKey[][] {
+  return (restrictions?.groups ?? []).flatMap((group, groupIndex) =>
+    group.contexts.flatMap((context, contextIndex) =>
+      (context.conditions ?? []).flatMap((condition, conditionIndex) =>
+        condition.kind === 'PREDICATE' &&
+        condition.predicateCode === 'CONCENTRATION_SAVE' &&
+        condition.constraint === 'EXCLUDE'
+          ? [['groups', groupIndex, 'contexts', contextIndex, 'conditions', conditionIndex]]
+          : []
+      )
+    )
+  )
+}
+
+/**
  * Modifier grants are one of the highest-risk authored payloads because the
  * valid domain and payload shape both depend on `valueDomainCode` and
  * `modifierKind`. We keep the schema explicit here so later API and seed data
@@ -1550,6 +1573,13 @@ export const modifierGrantDtoSchema = lazySchema(() => {
             message:
               'Spell-scoped modifiers are supported only for spell attack rolls, damage, ranges and Concentration capacity.',
             path: ['restrictions']
+          })
+        for (const path of excludedConcentrationSavePaths(value.restrictions))
+          ctx.addIssue({
+            code: 'custom',
+            message:
+              'Concentration Save supports only Must Match. A modifier for every save except one to keep Concentration is not supported yet.',
+            path: ['restrictions', ...path, 'constraint']
           })
         if (!value.modifierKind.includes('BONUS')) return
         const payload: unknown = value.payload

@@ -22,6 +22,7 @@ const SPELL_CONDITION_KINDS: ReadonlySet<ActionCondition['kind']> = new Set([
 ])
 
 const CONCENTRATION_SAVE_CONDITION_KINDS: ReadonlySet<ActionCondition['kind']> = new Set([
+  'CONCENTRATION_SAVE',
   'HOLDER_CONCENTRATION_COUNT',
   'CONCENTRATION_DAMAGE_OVER'
 ])
@@ -140,6 +141,8 @@ function concentrationSaveConditionMatches(
   save: Dnd5eConcentrationSave
 ): boolean {
   switch (condition.kind) {
+    case 'CONCENTRATION_SAVE':
+      return true
     case 'HOLDER_CONCENTRATION_COUNT':
       return (
         save.heldCount >= (condition.min ?? 0) &&

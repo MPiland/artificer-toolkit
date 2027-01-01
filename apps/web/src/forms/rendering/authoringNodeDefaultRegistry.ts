@@ -2,6 +2,7 @@ type AuthoringDefaultKind =
   | 'abilityScores'
   | 'activation'
   | 'applyGrants'
+  | 'summonGrants'
   | 'actorRelationshipModule'
   | 'actorRelationshipRecurrence'
   | 'actorRelationshipRecurrenceOutcome'
@@ -40,7 +41,6 @@ type AuthoringDefaultKind =
   | 'creatureMountProfile'
   | 'creatureNpcProfile'
   | 'creatureSense'
-  | 'damageDefense'
   | 'duration'
   | 'durationScalingBreakpoint'
   | 'durationValue'
@@ -66,8 +66,7 @@ type AuthoringDefaultKind =
   | 'featGrantProgression'
   | 'followUpSaveAttempts'
   | 'followUpSaveBranch'
-  | 'followUpSaveFailureMarginRider'
-  | 'followUpSaveFailureMarginRiderLifecycle'
+  | 'followUpSaveFailedByRow'
   | 'forcedMovement'
   | 'forcedMovementCollision'
   | 'followUpSaveRepeatAttemptGate'
@@ -130,6 +129,7 @@ type AuthoringDefaultKind =
   | 'pathLifecycleOnEnd'
   | 'pathLifecycleTurnAnchor'
   | 'pathLifecycleTurnEndGate'
+  | 'pathFailedByTierRow'
   | 'pathHitPointTierRow'
   | 'pathRollTableRow'
   | 'perTargetLockout'
@@ -193,6 +193,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   abilityScores: ['abilityScores', 'summonAbilityScores'],
   activation: ['activation', 'castingTime'],
   applyGrants: ['applyGrants'],
+  summonGrants: ['summonGrants'],
   actorRelationshipModule: ['actorRelationshipModule'],
   actorRelationshipRecurrence: ['actorRelationshipRecurrence'],
   actorRelationshipRecurrenceOutcome: ['actorRelationshipRecurrenceOutcome'],
@@ -238,7 +239,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   attackSlotFiller: ['attackSlotFiller'],
   attackSlotSet: ['attackSlotSet'],
   creatureSense: ['creatureSense'],
-  damageDefense: ['damageDefense'],
   duration: ['duration'],
   durationScalingBreakpoint: ['durationScalingBreakpoint', 'targetCountScalingBreakpoint'],
   hitPointPool: ['hitPointPool'],
@@ -265,9 +265,8 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   featGrantLevel: ['featGrantLevel'],
   featGrantProgression: ['featGrantProgression'],
   followUpSaveAttempts: ['followUpSaveAttempts'],
-  followUpSaveBranch: ['followUpSaveBranch'],
-  followUpSaveFailureMarginRider: ['followUpSaveFailureMarginRider'],
-  followUpSaveFailureMarginRiderLifecycle: ['followUpSaveFailureMarginRiderLifecycle'],
+  followUpSaveBranch: ['followUpSaveBranch', 'followUpSaveFailure'],
+  followUpSaveFailedByRow: ['followUpSaveFailedByRow'],
   forcedMovement: ['forcedMovement'],
   forcedMovementCollision: ['forcedMovementCollision'],
   followUpSaveRepeatAttemptGate: ['followUpSaveRepeatAttemptGate'],
@@ -315,7 +314,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   modifierGrantPayload: ['modifierGrantPayload'],
   numericExpr: ['numericAtom', 'numericExpr'],
   optionalOnHit: ['optionalOnHit'],
-  outcome: ['nonManifestOutcome', 'outcome'],
+  outcome: ['failedSaveOutcome', 'nonManifestOutcome', 'outcome'],
   outcomeBreakpoint: ['outcomeBreakpoint'],
   outcomeBreakpointValue: ['outcomeBreakpointValue'],
   outcomeBonus: ['outcomeBonus'],
@@ -332,6 +331,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   pathLifecycleOnEnd: ['pathLifecycleOnEnd'],
   pathLifecycleTurnAnchor: ['pathLifecycleTurnAnchor'],
   pathLifecycleTurnEndGate: ['pathLifecycleTurnEndGate'],
+  pathFailedByTierRow: ['failedByTierRow'],
   pathHitPointTierRow: ['hitPointTierRow', 'nonManifestHitPointTierRow'],
   pathRollTableRow: ['rollTableRow', 'nonManifestRollTableRow'],
   perTargetLockout: ['perTargetLockout'],

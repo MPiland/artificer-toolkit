@@ -24,14 +24,12 @@ export const gibberingMouther: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
   hitDice: {
     count: 9,
     die: 8,
     modifier: 27
   },
   speeds: [...S.walk(10), ...S.swim(10)],
-  conditionImmunities: ['prone'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
@@ -96,13 +94,13 @@ export const gibberingMouther: CreatureAuthored = {
     },
     {
       id: S.featureId(141, 5),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(141, 5)),
+      charges: S.rechargeFeatureCharge(S.featureId(141, 5), 5),
       label: 'Blinding Spittle (Recharge 5-6)',
       description:
         "Blinding Spittle (Recharge 5-6). The mouther spits a chemical glob at a point it can see within 15 feet of it. The glob explodes in a blinding flash of light on impact. Each creature within 5 feet of the flash must succeed on a DC 13 Dexterity saving throw or be blinded until the end of the mouther's next turn.",
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GIBBERING_MOUTHER, 6, { conditionImmunities: ['PRONE'] })
   ]
 }

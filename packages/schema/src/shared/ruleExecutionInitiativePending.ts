@@ -21,7 +21,7 @@ import {
   turnActionEconomyRefreshDtoSchema,
   turnDeathSaveExecutionDtoSchema,
   turnLegendaryActionEvidenceDtoSchema,
-  turnLegendaryActionRefreshDtoSchema
+  turnStartChargeResetDtoSchema
 } from './ruleExecutionTurnResources.js'
 import {
   ruleExecutionChecksumSchema as checksumSchema,
@@ -96,8 +96,8 @@ export const encounterInitiativePendingContextDtoSchema = lazySchema(() =>
             .array(z.lazy(() => turnLegendaryActionEvidenceDtoSchema))
             .check(z.maxLength(MAX_ENCOUNTER_ACTORS))
         ),
-        stagedLegendaryActionRefreshes: z.optional(
-          z.array(turnLegendaryActionRefreshDtoSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS))
+        stagedTurnStartChargeResets: z.optional(
+          z.array(turnStartChargeResetDtoSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS))
         ),
         stagedActionEconomyRefreshes: z.optional(
           z.array(turnActionEconomyRefreshDtoSchema).check(z.maxLength(MAX_ENCOUNTER_ACTORS))

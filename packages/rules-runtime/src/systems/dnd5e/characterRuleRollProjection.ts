@@ -1,5 +1,6 @@
 import type { CharacterRulePolicyOutput } from '@artificer-toolkit/schema/api/characterRules'
 import type { SystemVocabularySnapshot } from '@artificer-toolkit/schema/projections/systemVocabulary'
+import type { ReceiptD20ContributorDto } from '@artificer-toolkit/schema/shared/ruleExecutionEvidence'
 import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUuid'
 import { modifierRollInfluence } from '@artificer-toolkit/shared/core'
 import {
@@ -7,13 +8,14 @@ import {
   rollModeContributorSourceOfMechanicSource
 } from '@artificer-toolkit/shared/rules'
 
+import { hasConcentrationSaveRestriction } from '../../grantRestrictions.js'
 import {
   DND5E_CHARACTER_WIDE_TARGET,
   dnd5eAcceptedModifierApplicability,
   dnd5eFoldedModifierApplicability,
   dnd5eModifierApplies,
   dnd5eSaveRequiresSourceSight,
-  type Dnd5eModifierTarget
+  type Dnd5eConcentrationSave
 } from './modifierApplicability.js'
 import { resolveDnd5eRollMode } from './rollModePolicy.js'
 
@@ -22,18 +24,15 @@ type CharacterRollMode = CharacterRulePolicyOutput['rollModes']['initiative']
 type CharacterRollContributor =
   CharacterRulePolicyOutput['rollContributorEvidence']['initiative'][number]
 
-/** A save against one authored rule or one condition, which adds the grants scoped to it. */
+/** A save against one condition, which adds the grants scoped to it. */
 type ScopedSavingThrow = {
   abilityId: string
-  scope: { ruleDefinitionId: string } | { conditionTypeId: string }
+  conditionTypeId: string
   /** Each group's roll influence, or null for a bonus or penalty. */
   groups: Map<string, string | null>
 }
 
-function scopedSavingThrows(
-  output: CharacterRulePolicyOutput,
-  target: Dnd5eModifierTarget
-): ScopedSavingThrow[] {
+function scopedSavingThrows(output: CharacterRulePolicyOutput): ScopedSavingThrow[] {
   const scoped = new Map<string, ScopedSavingThrow>()
   for (const modifier of output.grantFold.modifiers) {
     const influence = modifierRollInfluence(modifier)
@@ -41,32 +40,33 @@ function scopedSavingThrows(
       (modifier.modifierKind !== 'BONUS' &&
         modifier.modifierKind !== 'PENALTY' &&
         influence === null) ||
-      !dnd5eModifierApplies(dnd5eAcceptedModifierApplicability(modifier), target)
+      !dnd5eModifierApplies(
+        dnd5eAcceptedModifierApplicability(modifier),
+        DND5E_CHARACTER_WIDE_TARGET
+      )
     )
       continue
     const { domain } = modifier
     const abilityId = domain.ability
     if (dnd5eSaveRequiresSourceSight(modifier)) continue
     if (modifier.valueDomainCode !== 'SAVING_THROW_MODIFIER' || abilityId === undefined) continue
-    const ruleDefinitionId = postgresUuidSchema.safeParse(domain.ruleDefinitionId)
     const conditionTypeId = postgresUuidSchema.safeParse(domain.conditionTypeId)
-    const scope = ruleDefinitionId.success
-      ? { ruleDefinitionId: ruleDefinitionId.data }
-      : conditionTypeId.success
-        ? { conditionTypeId: conditionTypeId.data }
-        : null
-    if (scope === null) continue
-    const key = `${abilityId}:${JSON.stringify(scope)}`
-    const entry = scoped.get(key) ?? { abilityId, scope, groups: new Map() }
+    if (!conditionTypeId.success) continue
+    const key = `${abilityId}:${conditionTypeId.data}`
+    const entry = scoped.get(key) ?? {
+      abilityId,
+      conditionTypeId: conditionTypeId.data,
+      groups: new Map()
+    }
     entry.groups.set(modifier.domainKey, influence)
     scoped.set(key, entry)
   }
   return [...scoped.values()]
 }
 
-function canonicalizeRollContributors(
-  contributors: readonly CharacterRollContributor[]
-): CharacterRollContributor[] {
+function canonicalizeRollContributors<Contributor extends ReceiptD20ContributorDto>(
+  contributors: readonly Contributor[]
+): Contributor[] {
   const ordered = [...contributors].sort(compareCanonicalD20Contributors)
   for (let index = 1; index < ordered.length; index += 1) {
     const prior = ordered[index - 1]!
@@ -89,12 +89,30 @@ function resolveRollMode(
   return resolveDnd5eRollMode(contributors).rollMode
 }
 
-/** The unscoped save plus the grants scoped to `scoped` that apply to `target`. */
+type ResolvedContribution =
+  CharacterRulePolicyOutput['modifierGroups'][number]['contributions'][number]
+
+/** The roll contributor a grant's `contribution` adds to a save. */
+function savingThrowContributor(
+  contribution: ResolvedContribution,
+  influence: string
+): CharacterRollContributor {
+  if (!contribution.source || !contribution.grantId || !contribution.domainKey)
+    throw new Error('Scoped character saving throws require contributor provenance.')
+  return {
+    sourceId: contribution.sourceId,
+    source: rollModeContributorSourceOfMechanicSource(contribution.source),
+    grantId: contribution.grantId,
+    domainKey: contribution.domainKey,
+    influence
+  }
+}
+
+/** The unscoped save plus the Character-wide grants scoped to `scoped`. */
 function scopedSavingThrowRow(
   output: CharacterRulePolicyOutput,
   base: CharacterRulePolicyOutput['savingThrowDefinitions'][number],
-  scoped: ScopedSavingThrow,
-  target: Dnd5eModifierTarget
+  scoped: ScopedSavingThrow
 ) {
   const resolvedModifierGroups = new Map(
     output.modifierGroups.map((group) => [group.domainKey, group])
@@ -105,7 +123,10 @@ function scopedSavingThrowRow(
     const group = resolvedModifierGroups.get(domainKey)
     if (!group) continue
     const contributions = group.contributions.filter((contribution) =>
-      dnd5eModifierApplies(dnd5eFoldedModifierApplicability(output.grantFold, contribution), target)
+      dnd5eModifierApplies(
+        dnd5eFoldedModifierApplicability(output.grantFold, contribution),
+        DND5E_CHARACTER_WIDE_TARGET
+      )
     )
     if (influence === null) {
       modifier += contributions
@@ -113,50 +134,46 @@ function scopedSavingThrowRow(
         .reduce((sum, contribution) => sum + contribution.value, 0)
       continue
     }
-    for (const contribution of contributions) {
-      if (!contribution.source || !contribution.grantId || !contribution.domainKey)
-        throw new Error('Scoped character saving throws require contributor provenance.')
-      scopedContributors.push({
-        sourceId: contribution.sourceId,
-        source: rollModeContributorSourceOfMechanicSource(contribution.source),
-        grantId: contribution.grantId,
-        domainKey: contribution.domainKey,
-        influence
-      })
-    }
+    for (const contribution of contributions)
+      scopedContributors.push(savingThrowContributor(contribution, influence))
   }
   const contributors = canonicalizeRollContributors([...base.contributors, ...scopedContributors])
   return { modifier, rollMode: resolveRollMode(contributors), contributors }
 }
 
 /**
- * The Character's save of an ability for one authored rule, evaluated for a roll's own facts
- * (a Concentration save's held count, spell level and damage). Null when no grant is scoped to
- * that rule, so the stored unscoped save stands.
+ * `base`, the save a Character rolls an ability with, plus the grants that hold only for a save to
+ * keep Concentration and whose every condition this one meets (`concentrationSave`). No
+ * Character-wide save holds them, so none is counted twice.
  */
-export function resolveCharacterRuleSavingThrow(
+export function withConcentrationSaveGrants(
   output: CharacterRulePolicyOutput,
-  input: { abilityCode: string; abilityDefinitionId: string; ruleDefinitionId: string },
-  target: Dnd5eModifierTarget
+  base: { modifier: number; contributors: readonly ReceiptD20ContributorDto[] },
+  input: { abilityCode: string; concentrationSave: Dnd5eConcentrationSave }
 ) {
-  const scoped = scopedSavingThrows(output, target).find(
-    (entry) =>
-      entry.abilityId === input.abilityCode &&
-      'ruleDefinitionId' in entry.scope &&
-      entry.scope.ruleDefinitionId === input.ruleDefinitionId
-  )
-  const base = output.savingThrowDefinitions.find(
-    (savingThrow) =>
-      savingThrow.abilityDefinitionId === input.abilityDefinitionId &&
-      savingThrow.ruleDefinitionId === undefined &&
-      savingThrow.conditionTypeId === undefined
-  )
-  if (!scoped || !base) return null
-  return {
-    abilityDefinitionId: base.abilityDefinitionId,
-    ruleDefinitionId: input.ruleDefinitionId,
-    ...scopedSavingThrowRow(output, base, scoped, target)
+  const target = {
+    ...DND5E_CHARACTER_WIDE_TARGET,
+    concentrationSave: input.concentrationSave
   }
+  let { modifier } = base
+  const contributors: ReceiptD20ContributorDto[] = []
+  for (const contribution of output.modifierGroups.flatMap((group) => group.contributions)) {
+    const grant = output.grantFold.modifiers[contribution.acceptedModifierIndex ?? -1]
+    if (
+      grant?.valueDomainCode !== 'SAVING_THROW_MODIFIER' ||
+      grant.domain.ability !== input.abilityCode ||
+      grant.domain.conditionTypeId !== undefined ||
+      dnd5eSaveRequiresSourceSight(grant) ||
+      !hasConcentrationSaveRestriction(grant.deferredRequirements) ||
+      !dnd5eModifierApplies(dnd5eAcceptedModifierApplicability(grant), target)
+    )
+      continue
+    const influence = modifierRollInfluence(grant)
+    if (influence !== null) contributors.push(savingThrowContributor(contribution, influence))
+    else if (contribution.state === 'APPLIED') modifier += contribution.value
+  }
+  const merged = canonicalizeRollContributors([...base.contributors, ...contributors])
+  return { modifier, rollMode: resolveDnd5eRollMode(merged).rollMode, contributors: merged }
 }
 
 function resolveRollModeRecord<T extends Record<string, readonly { influence: string }[]>>(
@@ -226,7 +243,7 @@ export function resolveCharacterRulePolicyRollModes(
         contributors: savingThrowEvidence
       }
     })
-  for (const scoped of scopedSavingThrows(output, DND5E_CHARACTER_WIDE_TARGET)) {
+  for (const scoped of scopedSavingThrows(output)) {
     const base = savingThrowDefinitions.find(
       (savingThrow) =>
         abilityDefinitions.find((ability) => ability.id === savingThrow.abilityDefinitionId)
@@ -235,12 +252,12 @@ export function resolveCharacterRulePolicyRollModes(
     if (!base) continue
     savingThrowDefinitions.push({
       abilityDefinitionId: base.abilityDefinitionId,
-      ...scoped.scope,
-      ...scopedSavingThrowRow(output, base, scoped, DND5E_CHARACTER_WIDE_TARGET)
+      conditionTypeId: scoped.conditionTypeId,
+      ...scopedSavingThrowRow(output, base, scoped)
     })
   }
   const scopeKey = (savingThrow: (typeof savingThrowDefinitions)[number]) =>
-    `${savingThrow.ruleDefinitionId ?? ''}:${savingThrow.conditionTypeId ?? ''}`
+    savingThrow.conditionTypeId ?? ''
   if (
     new Set(
       savingThrowDefinitions.map(
@@ -249,7 +266,7 @@ export function resolveCharacterRulePolicyRollModes(
     ).size !== savingThrowDefinitions.length
   ) {
     throw new Error(
-      'Character saving throws must map to unique System ability, rule and condition definitions.'
+      'Character saving throws must map to unique System ability and condition definitions.'
     )
   }
   return {

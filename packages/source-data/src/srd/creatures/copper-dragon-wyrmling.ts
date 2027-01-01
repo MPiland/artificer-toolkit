@@ -21,8 +21,6 @@ export const copperDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 22,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
-  conditionImmunities: [],
   hitDice: {
     count: 4,
     die: 8,
@@ -108,9 +106,8 @@ export const copperDragonWyrmling: CreatureAuthored = {
     },
     {
       id: S.featureId(70, 3),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(70, 3)),
+      charges: S.rechargeFeatureCharge(S.featureId(70, 3), 5),
       label: 'Breath Weapons (Recharge 5-6)',
       description:
         "The dragon uses one of the following breath weapons. Acid Breath. The dragon exhales acid in an 20-foot line that is 5 feet wide. Each creature in that line must make a DC 11 Dexterity saving throw, taking 18 (4d8) acid damage on a failed save, or half as much damage on a successful one. Slowing Breath. The dragon exhales gas in a 15-foot cone. Each creature in that area must succeed on a DC 11 Constitution saving throw. On a failed save, the creature can't use reactions, its speed is halved, and it can't make more than one attack on its turn. In addition, the creature can use either an action or a bonus action on its turn, but not both. These effects last for 1 minute. The creature can repeat the saving throw at the end of each of its turns, ending the effect on itself with a successful save.",
@@ -120,7 +117,7 @@ export const copperDragonWyrmling: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(70, 3)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(70, 3)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(7951, 6),
@@ -193,7 +190,7 @@ export const copperDragonWyrmling: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(70, 3)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(70, 3)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(7951, 11),
@@ -299,6 +296,9 @@ export const copperDragonWyrmling: CreatureAuthored = {
         }
       ],
       order: 2
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.COPPER_DRAGON_WYRMLING, 3, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])]
+    })
   ]
 }

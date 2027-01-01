@@ -1,8 +1,7 @@
 import { z, lazySchema, lazySchemaParts } from '../zod.js'
-import { IMPORT_MAX_ENTRY_BYTES } from './imports.js'
 import { authoredSubjectKindSchema, projectionChecksumSchema } from '../projections/identity.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
-import { unknownObjectSchema } from '../shared/authoredLimits.js'
+import { AUTHORED_LIMITS, unknownObjectSchema } from '../shared/authoredLimits.js'
 
 export const authoredDraftStateDtoSchema = lazySchema(() =>
   z.enum(['DRAFT_ONLY', 'ACTIVE_WITH_DRAFT'])
@@ -100,7 +99,7 @@ const authoredStoredDraftHeadSchema = lazySchema(() =>
 export const AUTHORED_CHUNKED_PAYLOAD_MARKER = '{"encoding":"AUTHORED_CHUNKED_UTF8_V1"}'
 export const AUTHORED_PAYLOAD_CHUNK_MAX_BYTES = 240 * 1024
 export const AUTHORED_PAYLOAD_MAX_CHUNKS = Math.ceil(
-  IMPORT_MAX_ENTRY_BYTES / AUTHORED_PAYLOAD_CHUNK_MAX_BYTES
+  AUTHORED_LIMITS.storedDocumentBytes / AUTHORED_PAYLOAD_CHUNK_MAX_BYTES
 )
 
 export const authoredStoredDraftSchema = lazySchema(() =>
@@ -126,7 +125,11 @@ export const authoredStoredDraftPayloadHeadSchema = lazySchema(() =>
       z.number().check(z.int()).check(z.positive()).check(z.lte(AUTHORED_PAYLOAD_MAX_CHUNKS))
     ),
     totalByteLength: z.optional(
-      z.number().check(z.int()).check(z.positive()).check(z.lte(IMPORT_MAX_ENTRY_BYTES))
+      z
+        .number()
+        .check(z.int())
+        .check(z.positive())
+        .check(z.lte(AUTHORED_LIMITS.storedDocumentBytes))
     )
   })
 )
@@ -150,7 +153,7 @@ export const authoredStoredDraftPayloadSchema = lazySchema(() =>
         .number()
         .check(z.int())
         .check(z.positive())
-        .check(z.lte(IMPORT_MAX_ENTRY_BYTES))
+        .check(z.lte(AUTHORED_LIMITS.storedDocumentBytes))
     })
   ])
 )

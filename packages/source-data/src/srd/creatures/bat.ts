@@ -21,8 +21,6 @@ export const bat: CreatureAuthored = {
   hitPoints: 1,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 1,
     die: 4,

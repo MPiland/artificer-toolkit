@@ -17,7 +17,8 @@ import {
 import { MAX_ACTIVE_RULE_EFFECTS_PER_OWNER } from './activeRuleEffects.js'
 import {
   spatialTurnExecutionDtoSchema,
-  turnEffectExecutionDtoSchema
+  turnEffectExecutionDtoSchema,
+  turnEffectOwnerDtoSchema
 } from './ruleExecutionEffectEvidence.js'
 import { resolvedD20StageDtoSchema, spatialTurnCandidateDtoSchema } from './ruleExecutionSpatial.js'
 import {
@@ -35,7 +36,7 @@ import {
   legendaryActionChoiceOptionDtoSchema,
   turnActionEconomyRefreshDtoSchema,
   turnLegendaryActionEvidenceDtoSchema,
-  turnLegendaryActionRefreshDtoSchema,
+  turnStartChargeResetDtoSchema,
   turnRechargeCandidateDtoSchema,
   turnDeathSaveCandidateDtoSchema,
   turnDeathSaveExecutionDtoSchema,
@@ -44,7 +45,7 @@ import {
   type TurnDeathSaveExecutionDto,
   type TurnActionEconomyRefreshDto,
   type TurnLegendaryActionEvidenceDto,
-  type TurnLegendaryActionRefreshDto
+  type TurnStartChargeResetDto
 } from './ruleExecutionTurnResources.js'
 import {
   ruleExecutionChecksumSchema as checksumSchema,
@@ -74,16 +75,7 @@ const turnEffectPendingCandidateDtoSchema = lazySchema(() =>
     boundaryOrdinal: integerSchema.check(z.gte(0)).check(z.lte(1)),
     stage: z.enum(['START_OF_TURN', 'END_OF_TURN']),
     targetActorId: uuidSchema,
-    owner: z.discriminatedUnion('kind', [
-      z.strictObject({
-        kind: z.literal('CHARACTER'),
-        characterId: uuidSchema,
-        streamVersion: integerSchema.check(z.gte(0)),
-        projectionChecksum: checksumSchema,
-        mechanicalContextChecksum: checksumSchema
-      }),
-      z.strictObject({ kind: z.literal('ENCOUNTER_ACTOR') })
-    ]),
+    owner: z.lazy(() => turnEffectOwnerDtoSchema),
     activeEffectId: uuidSchema,
     createdOrdinal: positiveIntegerSchema,
     effectVersion: positiveIntegerSchema,
@@ -135,7 +127,7 @@ export interface TurnCoordinatorRootDto {
   /** Completed owner decisions retained through later turn pauses and terminal receipt creation. */
   completedLegendaryActions?: TurnLegendaryActionEvidenceDto[]
   /** Owner-start pool recoveries staged with the occurrence and persisted only at terminal commit. */
-  stagedLegendaryActionRefreshes?: TurnLegendaryActionRefreshDto[]
+  stagedTurnStartChargeResets?: TurnStartChargeResetDto[]
   /** System-owned aggregate usage refreshes staged at the authoritative turn boundary. */
   stagedActionEconomyRefreshes?: TurnActionEconomyRefreshDto[]
   completedRechargePlan?: CompletedTurnRechargePlanDto | null
@@ -219,15 +211,15 @@ export const turnCoordinatorRootDtoSchema: z.ZodMiniType<TurnCoordinatorRootDto>
         .array(z.lazy(() => turnLegendaryActionEvidenceDtoSchema))
         .check(z.maxLength(MAX_ENCOUNTER_ACTORS))
     ),
-    stagedLegendaryActionRefreshes: z.optional(
+    stagedTurnStartChargeResets: z.optional(
       z
-        .array(turnLegendaryActionRefreshDtoSchema)
+        .array(turnStartChargeResetDtoSchema)
         .check(z.maxLength(MAX_ENCOUNTER_ACTORS))
         .check(
           z.superRefine((entries, context) => {
             const identities = new Set<string>()
             for (const [index, entry] of entries.entries()) {
-              const identity = `${entry.actorId}:${entry.ownerFeatureId}:${entry.chargeId}`
+              const identity = `${entry.actorId}:${'poolId' in entry ? entry.poolId : entry.ownerFeatureId}:${entry.chargeId}`
               if (entry.ordinal !== index || identities.has(identity)) {
                 context.addIssue({
                   code: 'custom',
@@ -455,12 +447,12 @@ export const turnRechargePendingContextDtoSchema = lazySchema(() =>
               message: 'Recharge candidates must belong to the entering current actor.'
             })
           }
-          const identity = `${candidate.actorId}:${candidate.featureId}`
+          const identity = `${candidate.actorId}:${'poolId' in candidate ? candidate.poolId : candidate.featureId}`
           if (identities.has(identity)) {
             context.addIssue({
               code: 'custom',
               path,
-              message: 'Recharge candidates must have unique actor and Feature identities.'
+              message: 'Recharge candidates must have unique actor and Feature or pool identities.'
             })
           }
           identities.add(identity)

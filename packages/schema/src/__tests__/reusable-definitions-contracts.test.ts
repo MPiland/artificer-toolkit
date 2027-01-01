@@ -316,8 +316,6 @@ describe('reusable definition contracts', () => {
       gameSystemId: systemId,
       eligibilityGraph: { ...graphPin, eligibleOutput: 'eligible' },
       windowStage: 'END_OF_OTHER_ACTOR_TURN' as const,
-      refreshStage: 'START_OF_TURN' as const,
-      resourceRecovery: 'FULL' as const,
       maximumActionsPerWindow: 1 as const
     }
     expect(reusableDefinitionDocumentDtoSchema.parse(legendaryAction)).toEqual(legendaryAction)
@@ -332,7 +330,8 @@ describe('reusable definition contracts', () => {
         replacement: 'SAVE_SUCCESS'
       })
     ).toMatchObject({ kind: 'LEGENDARY_RESISTANCE' })
-    expect(
+    // A recharge roll is a charge reset (D245), so no lifecycle document states one.
+    expect(() =>
       reusableDefinitionDocumentDtoSchema.parse({
         schemaVersion: 1,
         kind: 'RECHARGE',
@@ -342,7 +341,7 @@ describe('reusable definition contracts', () => {
         boundary: 'START_OF_TURN',
         recovery: 'FULL'
       })
-    ).toMatchObject({ kind: 'RECHARGE' })
+    ).toThrow()
     expect(() =>
       reusableDefinitionDocumentDtoSchema.parse({
         ...legendaryAction,
@@ -362,7 +361,7 @@ describe('reusable definition contracts', () => {
       reusableDefinitionDocumentDtoSchema.parse({ ...legendaryAction, chargeCost: 1 })
     ).toThrow()
     expect(() =>
-      reusableDefinitionDocumentDtoSchema.parse({ ...legendaryAction, resourceRecovery: 'PARTIAL' })
+      reusableDefinitionDocumentDtoSchema.parse({ ...legendaryAction, resourceRecovery: 'FULL' })
     ).toThrow()
   })
 

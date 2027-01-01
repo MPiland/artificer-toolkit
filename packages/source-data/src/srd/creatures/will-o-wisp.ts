@@ -25,26 +25,12 @@ export const willOWisp: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'NECROTIC', 'THUNDER']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['LIGHTNING', 'POISON'])
-  ],
   hitDice: {
     count: 9,
     die: 4,
     modifier: 0
   },
   speeds: [...S.walk(0), ...S.fly(50)],
-  conditionImmunities: [
-    'exhaustion',
-    'grappled',
-    'paralyzed',
-    'poisoned',
-    'prone',
-    'restrained',
-    'unconscious'
-  ],
   senses: [S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
@@ -229,6 +215,22 @@ export const willOWisp: CreatureAuthored = {
         })
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WILL_O_WISP, 8, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'NECROTIC', 'THUNDER']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['LIGHTNING', 'POISON'])
+      ],
+      conditionImmunities: [
+        'EXHAUSTION',
+        'GRAPPLED',
+        'PARALYZED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED',
+        'UNCONSCIOUS'
+      ]
+    })
   ]
 }

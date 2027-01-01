@@ -1,3 +1,4 @@
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { runInDurableObject } from 'cloudflare:test'
 import {
   characterActor,
@@ -599,13 +600,18 @@ describe('ending a caltrop slow (SPELLS-17)', () => {
       id: WALKER_ID,
       creature: {
         ...selfHealWolf,
-        damageDefenses: [
-          {
-            kind: 'RESISTANCE',
-            damageTypeIds: [
-              srdSystemRecord.damageTypes!.find(({ code }) => code === 'PIERCING')!.id
+        features: [
+          ...selfHealWolf.features,
+          defensesFeature(selfHealWolf.id, selfHealWolf.features.length + 1, {
+            damageDefenses: [
+              {
+                kind: 'RESISTANCE',
+                damageTypeIds: [
+                  srdSystemRecord.damageTypes!.find(({ code }) => code === 'PIERCING')!.id
+                ]
+              }
             ]
-          }
+          })
         ]
       }
     })

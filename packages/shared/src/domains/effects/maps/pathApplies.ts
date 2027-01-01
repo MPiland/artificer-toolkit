@@ -32,23 +32,3 @@ export function ridesWeaponHit<TLocal extends object>(
     expressions: [...onPath, invocation.field(['invocation', 'kind']).eq('PASSIVE')]
   }
 }
-
-/**
- * Whether the path `up` frames above is the failed save of a saving-throw action, the only result
- * with a margin of its own for a failure-margin rider to read (the effect contract's
- * `checkResolvedResults` refuses the rider anywhere else).
- */
-export function failsOwnSave<TLocal extends object>(
-  cond: ConditionIfBuilder<TLocal>,
-  up: number
-): ConditionIfExpr {
-  const { invocation, onPath } = fixedPathAbove(cond, up, 'ON_SAVE_FAIL')
-  return {
-    kind: 'AND',
-    expressions: [
-      ...onPath,
-      { kind: 'NOT', expression: invocation.field(['invocation', 'kind']).eq('PASSIVE') },
-      invocation.field(['invocation', 'triggerCode']).eq('SAVING_THROW')
-    ]
-  }
-}

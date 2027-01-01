@@ -21,6 +21,7 @@ import { facetDtoSchema } from '../shared/facet.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 import { spellSlotExchangeDtoSchema } from '../effects/spellSlotExchange.js'
 import { castModifierParameterDtoSchema } from '../effects/effect.js'
+import { failedByDtoSchema } from '../effects/followUpSave.js'
 import { castingTimeUnitDtoSchema } from '../subjects/castingTime.js'
 import { rolledDiePayloadDtoSchema } from '../grants/modifier.js'
 
@@ -174,6 +175,8 @@ const actionDamageFactSchema = lazySchema(() =>
     kind: z.literal('DAMAGE'),
     outcomeId: z.optional(identitySchema),
     pathCode: identitySchema,
+    /** The failed save's row the damage belongs to, when its margin picks the result. */
+    failedBy: z.optional(failedByDtoSchema),
     label: z.nullable(stringSchema.check(z.trim()).check(z.minLength(1)).check(z.maxLength(500))),
     damageTypeId: identitySchema,
     valueKind: z.enum(['DICE', 'FIXED', 'POOL']),

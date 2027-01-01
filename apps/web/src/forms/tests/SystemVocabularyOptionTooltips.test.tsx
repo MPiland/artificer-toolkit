@@ -43,8 +43,8 @@ describe('System vocabulary option tooltips in the authoring form', () => {
       <TestRouterProvider>
         <VocabularyHarness
           model={await resolveFixtureNodeRuntime({
-            mapId: 'damageDefense',
-            values: {}
+            mapId: 'pathLifecycleEndTrigger',
+            values: { event: 'DAMAGE_TAKEN' }
           })}
         />
       </TestRouterProvider>

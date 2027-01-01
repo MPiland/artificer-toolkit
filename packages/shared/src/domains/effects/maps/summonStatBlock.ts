@@ -1,13 +1,10 @@
 import type { SummonAttackAuthored, SummonStatBlockAuthored } from '#authored'
 import { SUMMON_DAMAGEABILITY_KIND, SUMMON_VISIBILITY_KIND } from '#authored'
 import { AUTHORED_LIMITS, buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
-import {
-  DAMAGE_DEFENSE_NODE_MAP,
-  DAMAGE_DEFENSES_GROUP,
-  NUMERIC_EXPR_NODE_MAP,
-  SPEED_NODE_MAP
-} from '../../shared/maps/index.js'
+import { MODIFIER_GRANT_NODE_MAP } from '../../grants/maps/modifier.js'
+import { NUMERIC_EXPR_NODE_MAP, SPEED_NODE_MAP } from '../../shared/maps/index.js'
 
+type SummonGrantsNode = NonNullable<SummonStatBlockAuthored['grants']>
 type SummonAbilityScoresNode = NonNullable<SummonStatBlockAuthored['abilityScores']>
 
 const SUMMON_DAMAGEABILITY_OPTIONS = [
@@ -22,9 +19,22 @@ const SUMMON_VISIBILITY_OPTIONS = [
   { code: SUMMON_VISIBILITY_KIND.SPECIAL, label: 'Special' }
 ] as const
 
+const summonGrants = buildNodeMap<SummonGrantsNode>()
 const summonAbilityScores = buildNodeMap<SummonAbilityScoresNode>()
 const summonStatBlock = buildNodeMap<SummonStatBlockAuthored>()
 const summonAttack = buildNodeMap<SummonAttackAuthored>()
+
+const SUMMON_GRANTS_NODE_MAP: NodeMap<SummonGrantsNode> = summonGrants.define(
+  'summonGrants',
+  ({ map, nodes }) => {
+    map.set(
+      'modifiers',
+      nodes.groupArray(['modifiers'], 'Modifier Grants', () => MODIFIER_GRANT_NODE_MAP, {
+        presentation: 'inline'
+      })
+    )
+  }
+)
 
 const SUMMON_ABILITY_SCORES_NODE_MAP: NodeMap<SummonAbilityScoresNode> =
   summonAbilityScores.defineKeyed('summonAbilityScores', {
@@ -145,22 +155,8 @@ export const SUMMON_STAT_BLOCK_NODE_MAP: NodeMap<SummonStatBlockAuthored> = summ
         })
       )
       .set(
-        'damageDefenses',
-        groupArray(
-          ['damageDefenses'],
-          'Damage Defenses',
-          () => DAMAGE_DEFENSE_NODE_MAP,
-          DAMAGE_DEFENSES_GROUP
-        )
-      )
-      .set(
-        'conditionImmunities',
-        selectMulti(['conditionImmunities'], 'Condition Immunities', {
-          kind: 'DATA',
-          relationship: table('condition_types', {
-            selectColumns: ['id', 'label', 'description']
-          })
-        })
+        'grants',
+        groupObject(['grants'], 'Grants', () => SUMMON_GRANTS_NODE_MAP, { presentation: 'inline' })
       )
       .set(
         'damageabilityKind',

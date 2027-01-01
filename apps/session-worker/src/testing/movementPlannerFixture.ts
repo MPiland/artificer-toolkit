@@ -1,10 +1,6 @@
 import type { EncounterMaintainedEffectDescriptorDto } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/concentrationIdentity'
 import {
-  DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID,
-  DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID
-} from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
-import {
   createSrdRulesRuntime,
   creatureFeature,
   srdDefinitions,
@@ -16,11 +12,9 @@ import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/author
 import type { SceneLength, ScenePoint } from '@artificer-toolkit/shared/vtt'
 import { srdCreatureRecords } from '@artificer-toolkit/source-data/srd/creatures/index.js'
 import { wolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
+import { conditionTypeId } from '@artificer-toolkit/source-data/srd/equipment/shared.js'
 import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/adult-black-dragon.js'
 import { SRD_ABILITY_DEFINITION_IDS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-
-/** The SRD rule definition the Legendary Resistance Feature names. */
-const LEGENDARY_RESISTANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e4'
 
 /** The SRD Wolf as the corpus seeds it, its Bite stopping at the damage: these fixtures use it as a plain attacker. */
 const srdWolf = (() => {
@@ -60,7 +54,6 @@ function opportunityWolf(stopOnHit: boolean): CreatureAuthored {
                 kind: 'MOVEMENT' as const,
                 stage: 'BEFORE_LEAVE_REACH' as const,
                 perceptionRequirement: null,
-                eligibilityDefinitionId: DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
                 movementInterruption: stopOnHit
                   ? { kind: 'STOP' as const, whenResultPath: 'ON_HIT' as const }
                   : null
@@ -130,8 +123,8 @@ export const saveStopWolf: CreatureAuthored = (() => {
 })()
 
 /**
- * The `reactionWolf` whose hit deals no damage but leaves a state effect that suppresses the
- * target's actor-action capability, as a non-condition source of "can't act" would.
+ * The `reactionWolf` whose hit deals no damage but takes hold of its target, which is Incapacitated
+ * while held.
  */
 export const incapacitatingReactionWolf: CreatureAuthored = (() => {
   const bite = creatureFeature(reactionWolf, 'Bite')
@@ -162,8 +155,14 @@ export const incapacitatingReactionWolf: CreatureAuthored = (() => {
                           {
                             id: testUuid(0x7102),
                             order: 1,
-                            kind: 'TARGET_CAPABILITY_SUPPRESSION' as const,
-                            capabilityDefinitionIds: [DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID]
+                            kind: 'SOURCE_FOLLOWS_TARGET' as const
+                          }
+                        ],
+                        conditions: [
+                          {
+                            id: testUuid(0x7103),
+                            effectKind: 'CONDITION' as const,
+                            conditionId: conditionTypeId('INCAPACITATED')
                           }
                         ]
                       }
@@ -225,7 +224,9 @@ export const pushingReactionWolf: CreatureAuthored = (() => {
 /** A Wolf that carries the Dragon's Legendary Resistance (its saves may be turned into successes). */
 export const legendaryWolf: CreatureAuthored = (() => {
   const resistance = adultBlackDragon.features?.find((feature) =>
-    feature.ruleDefinitionIds?.includes(LEGENDARY_RESISTANCE_DEFINITION_ID)
+    feature.grants?.modifiers?.some(
+      ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
+    )
   )
   if (!resistance) throw new Error('SRD Legendary Resistance is missing.')
   return {

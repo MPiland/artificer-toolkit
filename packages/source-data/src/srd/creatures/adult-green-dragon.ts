@@ -21,7 +21,6 @@ export const adultGreenDragon: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 207,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 18,
     die: 12,
@@ -34,7 +33,6 @@ export const adultGreenDragon: CreatureAuthored = {
     S.grantedSkillProficiency(9, 2, 'DECEPTION', 'INSIGHT', 'PERSUASION', 'STEALTH'),
     S.grantedLanguageProficiency(9, 3, 'COMMON', 'DRACONIC')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_15,
@@ -48,7 +46,7 @@ export const adultGreenDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(9, 2),
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID],
+      grants: S.failedSaveSuccessGrants(9, 1001),
       label: 'Legendary Resistance (3/Day)',
       description:
         'Legendary Resistance (3/Day). If the dragon fails a saving throw, it can choose to succeed instead.',
@@ -305,9 +303,8 @@ export const adultGreenDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(9, 8),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(9, 8)),
+      charges: S.rechargeFeatureCharge(S.featureId(9, 8), 5),
       label: 'Poison Breath (Recharge 5-6)',
       description:
         'The dragon exhales poisonous gas in a 60-foot cone. Each creature in that area must make a DC 18 Constitution saving throw, taking 56 (16d6) poison damage on a failed save, or half as much damage on a successful one.',
@@ -317,7 +314,7 @@ export const adultGreenDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(9, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(9, 8)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(9, 30),
@@ -468,7 +465,6 @@ export const adultGreenDragon: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -478,10 +474,14 @@ export const adultGreenDragon: CreatureAuthored = {
         id: S.legendaryActionId(9, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ADULT_GREEN_DRAGON, 10, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

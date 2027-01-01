@@ -1,7 +1,6 @@
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import { SRD_ACROBATICS_SKILL_ID, SRD_ATHLETICS_SKILL_ID } from '../vocabulary.js'
 import { conditionTypeId } from '../equipment/shared.js'
-import { SRD_BREATHING_CAPABILITY_DEFINITION_ID } from '../ruleState.js'
 import * as S from './shared.js'
 export const rugOfSmothering: CreatureAuthored = {
   id: S.CREATURE_IDS.RUG_OF_SMOTHERING,
@@ -24,22 +23,12 @@ export const rugOfSmothering: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
   hitDice: {
     count: 6,
     die: 10,
     modifier: 0
   },
   speeds: [...S.walk(10)],
-  conditionImmunities: [
-    'blinded',
-    'charmed',
-    'deafened',
-    'frightened',
-    'paralyzed',
-    'petrified',
-    'poisoned'
-  ],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_2,
@@ -126,12 +115,6 @@ export const rugOfSmothering: CreatureAuthored = {
                           },
                           dc: { kind: 'FIXED', value: 13 },
                           actorKinds: ['TARGET']
-                        },
-                        {
-                          id: S.actionId(7705, 8),
-                          order: 5,
-                          kind: 'TARGET_CAPABILITY_SUPPRESSION',
-                          capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
                         }
                       ],
                       conditions: [
@@ -185,6 +168,18 @@ export const rugOfSmothering: CreatureAuthored = {
       description:
         'Damage Transfer. While it is grappling a creature, the rug takes only half the damage dealt to it, and the creature grappled by the rug takes the other half.',
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.RUG_OF_SMOTHERING, 5, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
+      conditionImmunities: [
+        'BLINDED',
+        'CHARMED',
+        'DEAFENED',
+        'FRIGHTENED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED'
+      ]
+    })
   ]
 }

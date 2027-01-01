@@ -122,13 +122,12 @@ adapter methods (zones, damage grants) are not covered.
 ### Authored path results (current, RULES-4a; ADR 0043)
 
 Every authored effect path holds its results in `results`, and `selectionKind` says what an entry is: a result
-block (`FIXED`: every block applies, sorted by `order`), a choice option, a roll-table row or a hit-point tier, each
-of which holds `resultBlocks`. `resolvePathResults` in `packages/shared/src/domains/effects/compilers/effect.ts` is
+block (`FIXED`: every block applies, sorted by `order`), a choice option, a roll-table row, a hit-point tier or a
+failed-by row, each of which holds `resultBlocks`. `resolvePathResults` in `packages/shared/src/domains/effects/compilers/effect.ts` is
 the only code that reads `results` by `selectionKind` to reach a block; every other reader takes its resolved lists.
 Authoring and display code may branch on the kind to show the choice. The compiled entry shape did not change: a
 later block of one list takes `entryOrder` after the blocks before it. A `REPEAT_SOURCE_PATH` offer embeds the
-authored Effect it repeats, so that copy has the same shape. Per resolved list, at most one block carries a
-`failureMarginRider`, and a `REDUCED_TO_ZERO_BY` gate names a damage outcome of a block of the same list
+authored Effect it repeats, so that copy has the same shape. A `REDUCED_TO_ZERO_BY` gate names a damage outcome of a block of the same list
 (`checkResolvedResults`, `packages/schema/src/effects/effect.ts`). A published path holds at least one entry in `results`, and every option, row and tier at
 least one block in `resultBlocks`; a draft may hold an empty list, and the form marks it as a required field.
 
@@ -377,8 +376,8 @@ shared by `dnd5eActiveEffectPlans` and the Concentration check.
 the save's one shared damage roll, then composes each band (`ON_SAVE_FAIL`, `ON_SAVE_SUCCESS`) from the outcome
 registry as path-gated proposals on `nested-save-test`'s result path, so any outcome the registry admits under a test
 works on either band ("half as much damage on a successful one" is the success band's `multiplier: 0.5`). Each
-band's conditions read their own path's immunity facts in authored order; a failure-margin rider's conditions follow
-the failed band's. Interpretation verifies each nested proposal against its path-gated operation
+band's conditions read their own path's immunity facts in authored order, one fact for each different condition.
+Interpretation verifies each nested proposal against its path-gated operation
 (`dnd5ePathGatedProposalOperations`) and settles it as its direct operation with the nested paths kept. A halved roll
 of 1 proposes 0 damage.
 
@@ -389,8 +388,8 @@ other save. `effectActionNestedSave.ts` owns the nested-save graph. A gated band
 `resultPath` only when `gatesAdmit` holds, otherwise `GATE_CLOSED`, which no authored path satisfies. The band's outcomes
 bind `resolvedPath` to that output, and `interpretDirect` re-executes the gate node and checks `gateEvidenceIsValid`.
 A `KILL` is admitted in a band only when the band is gated; `REDUCED_TO_ZERO_BY` names the band's first damage outcome,
-which is dealt ungated, and holds the outcomes after it. Forced movement, HP-maximum reduction and a failure-margin
-rider are unsupported on a gated band. The save is still rolled for targets outside an HP band, with no effect.
+which is dealt ungated, and holds the outcomes after it. Forced movement and HP-maximum reduction
+are unsupported on a gated band. The save is still rolled for targets outside an HP band, with no effect.
 
 **Revive (current, SPELLS-4.T2g1, D177).** `REVIVE { valueKind: 'FIXED', amount } | { valueKind: 'MAXIMUM' }` returns a dead target to a fixed number of hit points (never above its maximum) or to its maximum
 and clears its death saves (`deathSavesAfterRevive`, beside `deathSavesAfterHealing`, which cannot raise a dead Character). A target is
@@ -861,16 +860,20 @@ and conditions from them, never from the facts captured before the move, so an e
 a made repeat save already ended is not released twice. A move left PENDING at a save has already committed
 the ends and grants of the contacts before it.
 
-**Authored Concentration save predicates (current, SPELLS-12.T3b).** A save modifier scoped to Concentration
-(`domain.ruleDefinitionId`) is an ordinary roll-influence or bonus grant; two Equipment-context predicates
-gate it on the save being rolled. The existing `HOLDER_CONCENTRATION_COUNT` (`min`, `max?`) counts the
+**Authored Concentration save predicates (current, SPELLS-12.T3b, RULES-9.T8).** A save modifier meant only for
+keeping Concentration (War Caster) is an ordinary roll-influence or bonus grant restricted by the
+`CONCENTRATION_SAVE` predicate ("Concentration Save"); it names no rule record. Two more predicates narrow it by the save being
+rolled. `HOLDER_CONCENTRATION_COUNT` (`min`, `max?`) counts the
 Concentrations the holder keeps, the one saved for included; one predicate serves the holder-state grants and the save. `CONCENTRATION_DAMAGE_OVER` (`over`, `perSpellLevel`) holds when the
 damage exceeds `over + perSpellLevel x` the level of the spell saved for (`descriptor.spellLevel`; it fails
-closed when no spell cast the state), so "10 + the spell's level" is data, not code. Both fold to the
-action-condition kinds `HOLDER_CONCENTRATION_COUNT` and `CONCENTRATION_DAMAGE_OVER`, deferred like a spell
-condition: the Character-wide save leaves them out, and `saveFacts` re-evaluates the scoped save with
-`resolveCharacterRuleSavingThrow` for each roll (`Dnd5eModifierTarget.concentrationSave`). The facts reach it
-as `heldCount` on `createNativeConcentrationContext`, from both the non-movement and the movement chain.
+closed when no spell cast the state), so "10 + the spell's level" is data, not code. All three are deferred like a spell
+condition: the Character-wide save leaves such a grant out, and `saveFacts` adds the ones that apply to this roll
+(`withConcentrationSaveGrants`, `Dnd5eModifierTarget.concentrationSave`) to the Constitution save the holder rolls from, so what its
+conditions do to that save (Exhaustion) stays. The roll only adds to that save and never takes a grant out of
+it, so `CONCENTRATION_SAVE` with Must Not Match has nowhere to apply and `modifierGrantDtoSchema` refuses it; the
+other two accept both constraints. A Creature's save reads no such grant. The facts reach it
+as `heldCount` on `createNativeConcentrationContext`, from both the non-movement and the movement chain. A save
+against massive damage is not authorable: the System rolls the holder's ordinary save for it.
 
 ## Assisted soft enforcement and GM undo (current, ADR 0034 decision 2)
 
@@ -995,8 +998,23 @@ it holds no exception list. An option the GM runs from its book text (a dragon's
 Blinding Dust) is a free action whose one outcome is a GM ruling carrying that text, built by
 `legendaryRulingOption` (`packages/source-data/src/srd/creatures/shared.ts`), so the window offers it and taking
 it spends its cost. A Feature with charges and no action Effect and no options (Legendary Resistance, Relentless)
-is spent by its own mechanism or by the GM. What gives a use back is the charge's reset: a Recharge Feature keeps
-a `MANUAL` charge and names its Recharge lifecycle definition, so the turn-start roll restores it; a printed
+is spent by its own mechanism or by the GM. What gives a use back is the charge's reset (D245): a Recharge Feature's
+charge resets on `RECHARGE_ROLL` and states `rechargeMinimumRoll` (2 to 6), so the turn-start d6 restores it on
+that roll or higher; a pool that resets on `TURN_START` (a legendary action pool) is restored in full when its
+owner's turn starts. Both resets work the same way for a Character in an Encounter (RULES-9.T9): the candidate
+names a Character pool (`poolId`, `chargeId`) where a Creature's names its Feature, discovery and the roll run
+through the same code (`discoverEncounterRechargeCandidates`, `stageTurnStartChargeResets`), over every pool of
+the Character's rule evaluation (features, options, feats, items, companion features and spell uses), and the
+turn commit writes the restored uses to the Character's own usage (`persistEncounterCharacterTurnResets`, an
+`applyMechanics` batch of `characterResourceRestores`). The Character's player
+rolls under their own auto-roll setting and the GM may answer; the roll's card is named after the pool as the
+Sheet lists it (the candidate's `label`, read through the Worker's pool reader). A Character's uses are held on
+its Sheet, which can change while the turn start waits on a roll, so the turn never fails on that: a resumed turn
+keeps the rolls it offered and the resets it staged for a Character instead of discovering them again, and the
+commit restores each pool from its current value (a pool already full is left alone; one spent further is
+refilled). A pool that is gone, or whose charge, reset kind or roll no longer matches the plan, is not written,
+and the next turn plans against the pool as it then is. Outside an Encounter, and in a manual one, the
+uses are restored by hand on the Sheet; no rest restores them. A printed
 N/Day Feature charge resets on `LONG_REST` (SRD: a monster finishes a long rest to regain X/Day uses), so the GM's
 Creature long rest restores it; the GM restores anything else by hand. A Creature's X/day innate spell pool is a
 spell-grant charge authored `DAILY`. No Campaign clock reaches a Creature, so `planCreatureRest` gives every
@@ -1259,8 +1277,8 @@ follow-up saves on a hit is still refused, and a hit point maximum reduction in 
 save's own result block only.
 
 **What a Character's hit save binds (current, RULES-7).** The save of a hit is rolled against a fixed DC, a derived one
-(8 + bonuses) or the attacker's spell save DC (`SOURCE_SAVE_DC`); `isImmediateFollowUpSave` admits all three, and a
-failure-margin rider still needs the fixed DC. The attacker's DC is settled on the action (`action.save.dc`) and bound
+(8 + bonuses) or the attacker's spell save DC (`SOURCE_SAVE_DC`); `isImmediateFollowUpSave` admits all three, and
+failed-by rows read whichever it is. The attacker's DC is settled on the action (`action.save.dc`) and bound
 on `nested-save-test`: a spell cast binds the spell save DC of the source it is cast through, an item's or a class
 Feature's hit binds the Character's own spell save DC, and a Character with none is refused at binding ("D&D nested
 save needs the save DC of its source, which has none."); no DC is ever defaulted. The hit's primary damage may scale
@@ -1687,10 +1705,10 @@ and movement reactions and spatial effects run under `MOVE_SCENE_TOKEN`, which i
 
 **One list of plans (current, RULES-6.T1a).** A compiled `CHARACTER_ACTION` entry (version 5) and each option of
 its cast pick hold every lasting effect the action can leave in one list, `activeEffectPlans` (at most 60, so a
-20-row table whose rows each hold three effects is legal). A plan that names a `hitPointTier` or a `rollTableRow`
-is made only for that tier or row, a plan that names a `resultGate` only on its result paths, and a plan that
+20-row table whose rows each hold three effects is legal). A plan that names a `hitPointTier`, a `failedByTier` or a
+`rollTableRow` is made only for that tier or row, a plan that names a `resultGate` only on its result paths, and a plan that
 names none for every target. `encounterActiveEffectPlans` is the one selector, and it is one filter over the
-list: the plans of the tier the target's hit points pick (`selectHitPointTierPlans`) and of the rows the table's
+list: the plans of the tier the target's hit points or its failed save pick (`selectResultTierPlans`) and of the rows the table's
 roll landed in, plus every plan tied to neither. The entry version changed with the shape, and no stored row
 holds a compiled plan (Character entries are compiled on each load, Creature plans on each use), so nothing is
 migrated; an action paused across the deploy is refused by its currentness checksum, which is why the deploy
@@ -1712,7 +1730,7 @@ the target's state before the use, so the condition stays until the last of them
 (`turnEffectRetainedConditions`, `endedMaintenanceConditions`).
 
 **The lasting effects of one outcome (current, RULES-6.T1d).** One outcome leaves one target at most
-`MAX_ACTION_LASTING_EFFECTS` (4) lasting effects: each selected plan is one, and each failure-margin rider, source
+`MAX_ACTION_LASTING_EFFECTS` (4) lasting effects: each selected plan is one, and each further timed condition, source
 immunity or repeat carrier one more. A block's conditions and grants share its one effect, so the limit counts
 result blocks, not what they leave. The receipts (`activeEffectTransitions`), the Legendary evidence and
 `classifyCreatedEffects` in persistence read the same constants in `activeRuleEffectLifecycle.ts`
@@ -1749,7 +1767,8 @@ two plans.
 
 A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
 active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside
-`compilation.hitPointTiers` (every ceiling, including a tier that authors no plan). `hitPointTiers.ts` is the one
+`compilation.hitPointTiers` (every ceiling, including a tier that authors no plan; `resultTiers.ts` reads both kinds
+of tier, see the failed-by rows below). `hitPointTiers.ts` is the one
 place a ceiling is compared with current hit points (the lowest `atMost` the target satisfies wins, none means no
 tier); `encounterActiveEffectPlans` picks the target's plan with it and the hit-point-gated proposal operations
 decide with it. Tier plans author no maintenance or source immunity, and a cast pick cannot also tier.
@@ -2259,6 +2278,11 @@ where the Scene geometry reports it (`encounterZoneContacts.ts`).
 
 ### Legendary Resistance on single-target saves (current, D104)
 
+A Creature has the choice when one of its Features grants the `FAILED_SAVE_SUCCESS` `ENABLE` modifier and
+has a fixed number of uses (RULES-9.T3, D245). `discoverEncounterLegendaryResistanceCandidate` reads that
+grant from the Creature's snapshot and runs the choice under the lifecycle its System publishes
+(`failedSaveSuccessLifecycleDefinitionId` on the Legendary policy adapter). No Feature names a rule record.
+
 A failed Creature save on a single-target `RESOLVE_ACTION` TEST that ends `ON_SAVE_FAIL` holds the action
 before its OUTCOME runs. The `ENCOUNTER_ACTION` pending context keeps a sealed `LEGENDARY_RESISTANCE` pause
 with the creature as roller, and nothing is spent while it waits. The answer is the existing `DECLINE` or
@@ -2438,15 +2462,16 @@ MOVE-1.T1a charges every movement reaction child as one reaction (current). `eva
 replaces the source's own activation with `REACTION` 1 whenever the child carries an offered allowance, as the
 delegated-attack path does, so an Action attack answering a move spends the offered allowance and never opens
 or continues its holder's Attack action. Every movement source discovered today is already `REACTION`-activated,
-so the rule changes no current charge. The SRD publishes the leave-reach eligibility graph and the reaction
+so the rule changes no current charge. The SRD publishes one movement reaction eligibility graph and the reaction
 choice graph it names as `rules-runtime-graph` reusable definitions (`source-data/src/srd/movementReaction.ts`,
-in `SRD_REUSABLE_DEFINITIONS`), equal to `createDnd5eMovementReactionEligibilityDefinition` at
-`BEFORE_LEAVE_REACH` and `createReactionChoiceDefinition` under their fixed ids.
+in `SRD_REUSABLE_DEFINITIONS`), equal to `createDnd5eMovementReactionEligibilityDefinition` and
+`createReactionChoiceDefinition` under their fixed ids. The graph serves a creature leaving reach and one entering it: the
+contact already proves the stage the reaction names, and the System picks the graph (`DND5E_MOVEMENT_REACTION_ELIGIBILITY_DEFINITION_ID`), so no
+authored reaction names one (RULES-9.T8).
 
 MOVE-1.T1b binds them through one System basic reaction (D231, current). The SRD's Opportunity Attack basic
 action (`SRD_BASIC_ACTION_IDS.OPPORTUNITY_ATTACK`, `actionCost` `REACTION`) authors a `MELEE_WEAPON_ATTACK` and an
-`UNARMED_ATTACK` effect, each a `weaponAttack` pairing with the `MOVEMENT` `BEFORE_LEAVE_REACH` binding to the
-leave-reach graph. The System adapter names it (`basicReactionDefinitionIds`, the D&D policy's
+`UNARMED_ATTACK` effect, each a `weaponAttack` pairing with a `MOVEMENT` `BEFORE_LEAVE_REACH` binding. The System adapter names it (`basicReactionDefinitionIds`, the D&D policy's
 `DND5E_OPPORTUNITY_ATTACK_DEFINITION_ID`); `readEncounterMovementBasicReactions` reads it and the movement facts
 carry it as `basicReactions`. `discoverEncounterMovementReactionSources` pairs each such effect with every
 `ACTION`-activated attack of the same trigger code the reactor has and that carries no reaction trigger of its
@@ -2805,22 +2830,45 @@ sources of the held, sourced, fleeing owners. An Action other than Dash taken by
 read by `readTurnMovementView`) drives the tabletop's "Dash away from the source" prompt. Shown and
 softly enforced, never blocked. SRD Fear authors it.
 
-**Failure-margin rider (SPELLS-27.T11, D149).** An immediate `FOLLOW_UP_SAVE` whose failed outcomes are
-timed conditions may author `failureMarginRider { id, failedBy, outcomes, lifecycle { endTriggers } }`:
-one more condition applied when the save fails by `failedBy` or more. The compiler adds a
-`nested-save-margin` threshold node (`dc - failedBy + 1`) and a margin-gated condition proposal, and the
-plan carries `marginRiders` (required list, at most `MAX_ACTION_RIDERS` = 3), each with its own `rider-condition-duration` node (the first keeps that name, later ones `-2`, `-3`). The
-encounter planner then creates a second active effect, the rider's, with the parent's duration and the
-rider's own end triggers, so waking (`DAMAGE_TAKEN`, `ACTION_USED_ON_HOLDER`) ends it and leaves the
-parent condition. A receipt may therefore carry the recurring effect and up to `MAX_ACTION_RIDERS` rider transitions. A margin rider may name the parent condition it lasts only while with `endsWithOutcomeId` (SPELLS-33.T4i3f, D172, below);
-without it the rider is not linked. A follow-up save takes a rider, and so does the fixed `ON_SAVE_FAIL` result of a direct saving-throw action (SPELLS-33.T7b, D156): `failureMarginRider` on the result block ("fails by 5 or more, also paralyzed"). The TEST total is not in the OUTCOME graph, so the specializer derives `saveFailedBy` (DC minus total) from the TEST outputs (`testOutputs` on `specializeOutcomeTemplate`) and appends one result group per rider outcome only when the margin is met. `marginRiderPlan` builds the rider's second active effect for both the follow-up and the direct-save plans, and the rider applies only when one of its conditions lands. SRD Drow Hand Crossbow, Pseudodragon Sting and Sprite Shortbow author the follow-up form; the Mummy and Mummy Lord Dreadful Glare author the direct-save form with SOURCE_IMMUNITY. Limitation: that immunity is per source, so a save against one mummy does not make the target immune to other mummies (SRD text covers all mummies).
+**Failed-by rows of a direct save (current, RULES-9.5; ADR 0043).** The `ON_SAVE_FAIL` path of a saving throw may select
+its result with `FAILED_BY_TIERS` rows `{ failedBy, resultBlocks }`. Exactly one row applies, the highest the save
+reached. `resultTiers.ts` is the one place a tiered result is read, for hit-point tiers and failed-by rows alike:
+`resultTiersOf` lists an action's tiers, `selectResultTier` picks one from the facts and `selectResultTierPlans` keeps
+the active-effect plans it makes. `compileActionPlans` returns the margins as `compilation.failedByTiers`, and each plan
+of a row carries `failedByTier`. The TEST total is not in the OUTCOME graph, so the specializer derives `saveFailedBy`
+from the TEST outputs (`testOutputs` on `specializeOutcomeTemplate`) and the plan selector from the settled d20, both
+through `saveFailureMargin`: DC minus total, at least 1, and exactly 1 for an automatic failure, whose total did not
+fall short of anything. A failed save that another rule turned into a success runs the success path, so no row applies.
+Refused by name: rows beside hit-point tiers or a roll table on one action, and tiers of either kind on a save a placed
+zone makes. A grant that adds half damage on a success (`spellSaveSuccessDamage.ts`) carries only the lowest row's damage.
+In a point area every creature reads its own row from the area's one damage roll, so a row may roll
+more dice than the one below it but not dice of another size in the same place (the same limit as hit-point tiers).
+SRD Mummy and Mummy Lord Dreadful Glare, Ghost Horrifying Visage and Medusa Petrifying Gaze author rows; the gaze is a
+passive save, which the Encounter does not start yet. Limitation of the Mummies' `SOURCE_IMMUNITY`: that immunity is per source, so a save against one mummy does not make the target immune to other mummies (SRD text covers all mummies).
+
+**Failed-by rows of a follow-up save (current, RULES-9; ADR 0043).** The `onFailure` of a `FOLLOW_UP_SAVE` may hold the
+same rows: `{ kind: 'FAILED_BY_TIERS', results: [{ failedBy, endCurrent, resultKind, gate?, outcomes }] }`, each row
+what a plain failure holds. Only an immediate save made once reads its margin, so the schema refuses rows on any other
+and the form does not offer them. Rows are replace-only and need one at 1, by the same check as a direct save's.
+`resultTiersOf` lists them, `resultTierActions` narrows the action to each row (one lasting-effect plan set per row) and
+`encounterActiveEffectPlans` picks the row from the nested d20. The hit's graph is made before that d20 is rolled, so it
+holds every row: a `nested-save-row-failed-by-<n>` node (`dnd5e.nested-save-failed-by-row`, PURE) reads the save's path,
+total and DC and republishes the path only for the row `selectResultTier` picks. It opens no row for a made save, which
+is what a failure turned into a success settles as. A row's gate node reads the row node, and interpretation re-executes
+both. Rows share the save's one damage roll and, for a condition they restate, its immunity fact. Forced movement and a
+hit point maximum reduction are refused by name in a row, as in a gated band. SRD Drow Hand Crossbow, Pseudodragon
+Sting, Sprite Shortbow and Homunculus Bite author rows.
 
 **Timed conditions in a band (current, SPELLS-33.T4i3e, D172; supersedes D149's no-link note for this form).** A
 gated or plain failure band of an immediate `FOLLOW_UP_SAVE` may time its `CONDITION` outcomes: each carries
 its own `duration`, and one may carry `endsWithOutcomeId` naming a sibling condition of the same band that it
-lasts only while; a condition the band leaves untimed applies as always. `timedBandConditions` (`systems/dnd5e/effectActionBandConditions.ts`) validates the band and
+lasts only while; a condition the band leaves untimed applies as always. A timed condition may also carry
+`endTriggers` ("End On", RULES-9), events that end it and leave its siblings, such as waking (`DAMAGE_TAKEN`,
+`ACTION_USED_ON_HOLDER`) a creature that stays poisoned. `checkConditionEndTriggers` refuses them on any condition
+outside the failure of an immediate one-time save, and the form hides the field there. `timedBandConditions` (`systems/dnd5e/effectActionBandConditions.ts`) validates the band and
 the compiler plans the first timed condition that ends with no other as the recurring effect and every other
-timed condition as an entry of `marginRiders` with its own `initialRemaining`, ordered so each follows the one
+timed condition as an entry of `marginRiders` (at most `MAX_ACTION_RIDERS` = 3) with its own `initialRemaining`,
+end triggers and `rider-condition-duration` node (later ones `-2`, `-3`), ordered so each follows the one
 it ends with (SPELLS-33.T4i3g: any number up to the `MAX_CONDITIONS_PER_PATH` bound, as a chain, a fan-out or
 both). A rider's `endsWith` is `'PRIMARY'` or the index of an earlier rider. Compile refuses by name a timing
 outside the failure band, a link without a duration, a self-link, a link to anything but a timed sibling
@@ -2913,13 +2961,6 @@ a later Run's START (`planResumedCarriedEffects`) only expires it once the clock
 clock advance ends it, for every effect kind, through `expiredCampaignClockEffects` and the GM-only `END_ACTIVE_EFFECT`
 Sheet command in `campaigns/clockGrantExpiry.ts`.
 
-**Linked margin rider (current, SPELLS-33.T4i3f, D172).** `failureMarginRider.endsWithOutcomeId` names the one
-condition outcome of the rider's own failed immediate save; `marginRiderPlan(rider, primaryOutcomeId)` sets
-`endsWith: 'PRIMARY'` and refuses by name any other target, and any link where there is no such condition (the
-direct-save form). Roots create it through `createLinkedRiders` as above, so the same cascade ends the sleep with
-the poison. The SRD Drow, Pseudodragon and Sprite riders author the link; their effect-compile golden lines are
-the three entries that changed. The node map registers the field on the rider (`followUpSaveFailureMarginRider`).
-
 **Initiative restores (current, SPELLS-31.T5o).** A PASSIVE effect with `triggerCode: ROLL_INITIATIVE` (path code
 `PASSIVE`) and a `RESTORE_RESOURCE { chargeId, floor, whenAtOrBelow }` outcome raises a feature charge when its
 holder's initiative settles: Perfect Self (`kiCharge`, floor 4) and Superior Inspiration (`bardicInspirationCharge`,
@@ -2943,7 +2984,7 @@ keyed by the grant id, and is `INDEFINITE` (the source's long rest; a Run holds 
 The encounter planner creates the immunity as a second effect on the holder in the plan's `riderEffect` slot
 (`riderMaintained: false`, so it outlives the source's Concentration). It holds one `SOURCE_IMMUNITY` state
 contribution `{ immuneToId, sourceCharacterId, sourceLabel }`. The compiler refuses a save immunity under
-Concentration and a lockout beside a failure-margin rider. Admission (`encounterSourceImmunityLabel`) refuses a
+Concentration and a lockout beside a second timed condition. Admission (`encounterSourceImmunityLabel`) refuses a
 single-target use against an immune holder ("Immune to <label>"), and an area leaves that holder out: the pending
 area seals it as `unaffectedActorIds`, caught but not tested, so the persisted Scene check still matches. It matches
 by source actor, or for a Character by source Character, since a carried effect outlives the Encounter actor.
@@ -3438,9 +3479,9 @@ The facet predicate `SOURCE_CREATURE_TYPE` (selectable `creatureTypeIds`, System
 
 `SOURCE_TRAIT` (selectable `traits`: `MAGICAL`, `SILVERED`, `ADAMANTINE`; SPELLS-4.T2j2a) is the same deferred source restriction for the attack's traits: `prepareEncounterActionMechanics` passes a `GrantSource` (creature type ids plus the traits of the attack) to `sourceQualifierAdmits`. Holy Aura (attack disadvantage from any attacker on every attack domain, plus advantage on every saving throw, on chosen creatures) and Dispel Evil and Good (the same disadvantage from celestials, elementals, fey, fiends and undead) are authored from these grants; their `CLOSED_RULE` outcomes are removed. Break Enchantment and Dismissal ship as `MANUAL_ADJUDICATION` GM rulings (T2lb2b1, D187a), and Eyebite is a GM ruling the same way (its per-turn retarget is a GM ruling; see future-enhancements "Deferred rules pieces (D187a)"). Proofs: `encounterHolyAuraDispelEvilGrants.test.ts`, `sourceTraitAuthoringParity.test.ts`, and the room journey `apps/session-worker/test/nativeRoomHolyAuraDispelEvil.test.ts`.
 
-Saving throws against a source (current, SPELLS-33.T4j, SPELLS-32.T4j): a `SAVING_THROW_MODIFIER` grant with a source restriction and no `conditionTypeId` or `ruleDefinitionId` ("advantage on saves against magic") joins no save row when the holder is prepared; neither the Character fold nor `withCreatureActiveGrantSaves` applies it unconditionally. `encounterSourceSaves` collects such grants from the holder's active effects and own features (a Character's grant fold, a Creature's `featureModifiers`) into `MovementTarget.sourceSaves`, and `withSourceSaves` merges the ones the source admits into every save row of their ability, at the same two points as `sourceConditionImmunities`: action preparation (the attacker as source, a spell cast adding `spellCastSourceTraits`) and `executeTargetBoundActiveRuleEffect` (the effect's origin, magical when it is a spell). "Against poison" needs no source: it is the POISONED-scoped save row. Magic Resistance, Gnome Cunning, Duergar Resilience (POISONED, CHARMED and PARALYZED rows plus magic), Fey Ancestry (CHARMED rows plus a `MAGICAL` `CONDITION_IMMUNITY` to unconscious) and Dwarven Resilience are authored from these options with the data helpers `advantageGrants`/`magicResistanceGrants` (creatures) and `conditionSaveAdvantageGrants`/`magicSaveAdvantageGrants`/`magicConditionImmunityGrant` (`classes/mechanics.ts`); the angelic and hellish weapons are `magicWeaponsGrants`, and Turn Resistance is description-only. Their closed rule kinds are deleted. Proofs: `againstMagicSaveGrants.test.ts`, `againstMagicSaveAuthoringParity.test.ts`.
+Saving throws against a source (current, SPELLS-33.T4j, SPELLS-32.T4j): a `SAVING_THROW_MODIFIER` grant with a source restriction and no `conditionTypeId` ("advantage on saves against magic") joins no save row when the holder is prepared; neither the Character fold nor `withCreatureActiveGrantSaves` applies it unconditionally. `encounterSourceSaves` collects such grants from the holder's active effects and own features (a Character's grant fold, a Creature's `featureModifiers`) into `MovementTarget.sourceSaves`, and `withSourceSaves` merges the ones the source admits into every save row of their ability, at the same two points as `sourceConditionImmunities`: action preparation (the attacker as source, a spell cast adding `spellCastSourceTraits`) and `executeTargetBoundActiveRuleEffect` (the effect's origin, magical when it is a spell). "Against poison" needs no source: it is the POISONED-scoped save row. Magic Resistance, Gnome Cunning, Duergar Resilience (POISONED, CHARMED and PARALYZED rows plus magic), Fey Ancestry (CHARMED rows plus a `MAGICAL` `CONDITION_IMMUNITY` to unconscious) and Dwarven Resilience are authored from these options with the data helpers `advantageGrants`/`magicResistanceGrants` (creatures) and `conditionSaveAdvantageGrants`/`magicSaveAdvantageGrants`/`magicConditionImmunityGrant` (`classes/mechanics.ts`); the angelic and hellish weapons are `magicWeaponsGrants`, and Turn Resistance is description-only. Their closed rule kinds are deleted. Proofs: `againstMagicSaveGrants.test.ts`, `againstMagicSaveAuthoringParity.test.ts`.
 
-`DAMAGE_RESISTANCE` and `DAMAGE_IMMUNITY` payloads take an optional `bypassedBy` (`MAGICAL`, `SILVERED`, `ADAMANTINE`): a Character's fold yields `qualifiedDefenses` on the policy output, a Creature's active grants merge into its stat block's, and `dnd5eAttackDamageDefenses` applies them only to attacks without a bypassing trait. Protection from Evil and Good (and Purity of Spirit), Stoneskin and Wind Walk are authored from these options and their closed rule kinds are deleted.
+Damage defenses and condition immunities (current, RULES-9.T10, D245): every holder has them as modifiers, never as a list of its own. `DAMAGE_RESISTANCE`, `DAMAGE_IMMUNITY` and `DAMAGE_VULNERABILITY` name `damageTypeIds`, and `CONDITION_IMMUNITY` names `conditionTypeIds`. "From nonmagical attacks" is a `SOURCE_TRAIT` restriction on the modifier (`MAGICAL`, `SILVERED`, `ADAMANTINE`; `EXCLUDE` for attacks with none of them, `INCLUDE` for attacks with one), so a feature, item, feat or spell gives it the same way. `foldGrantedDefenses` (`grantedDefenses.ts`) is the one fold: a defense against every source joins `defenses`, and one its restriction limits joins `sourceDefenses` with that restriction as its `sourceQualifier`. A Character folds it in its policy, and any other holder in `creatureGrantProtection` from its feature modifiers and active effects. `damageDefensesAgainstSource` decides the limited ones where the source is known. On a damage defense the trait asks about attacks only, in both directions: damage that is not from an attack (Fireball) meets no defense limited this way. A creature conjured from a stat block has the modifiers of `statBlock.grants`: `summonGrantFeatures` makes them a feature of a form's Creature, and `buildEncounterSummon` keeps them folded in a `CUSTOM` actor's snapshot, which `summonedActorModifiers` reads. Protection from Evil and Good (and Purity of Spirit), Stoneskin and Wind Walk are authored from these options and their closed rule kinds are deleted.
 
 ### Ending held effects by authored selection: `END_EFFECTS` (current, SPELLS-4.T2f, D174)
 
@@ -3911,8 +3952,7 @@ fails closed. `systems/dnd5e/attackKind`
 classifies `MELEE | RANGED | UNARMED | MELEE_SPELL | RANGED_SPELL`; `dnd5eAttackRollContributors` adds an
 action's own contributors to the Character-wide `rollContributorEvidence`. Armor class uses one
 calculation (best of worn armor, unarmored, or an authored formula; a shield and flat bonuses add).
-A Creature `damageDefenses` entry with `bypassedBy` applies only to attacks lacking every trait it lists. Modifier kinds
-without a consumer are rejected at grant validation (see [authoring schema](authoring-schema.md)).
+Modifier kinds without a consumer are rejected at grant validation (see [authoring schema](authoring-schema.md)).
 
 **Creature loadout replacement and the printed attack.** A Creature Feature action binds to its loadout Equipment by attack kind (`triggerCode`) alone: the Feature's own print governs the bound attack's damage and damage type, so a Creature printed with a different damage type than its Equipment's default (the Ogre Zombie's bludgeoning Morningstar) still runs. `replaceActorEquipment` keeps that binding honest: the replacement must keep the attack kind the Feature acts through and, for an entry a Feature action is bound to, the damage types of the Equipment it replaces (`equipmentReplacementKeepsDamageTypes`), so a piercing weapon swaps for another piercing one and a bludgeoning weapon is refused.
 
@@ -4226,8 +4266,19 @@ path's damage proposal. The proposal carries the path that authorizes it (`autho
 for a nested save, the selected path for a direct one), and interpretation reduces the maximum by the
 damage the target took. SRD Succubus/Incubus Draining Kiss authors it on both save paths.
 
-**Legendary and Recharge.** Policy lives in `dnd5e-encounter-lifecycle` documents; usage state stays with
-Feature-owned charge identities. Recharge runs for the incoming actor in the shared turn occurrence.
+**Legendary and Recharge.** Legendary policy lives in `dnd5e-encounter-lifecycle` documents; usage state stays
+with Feature-owned charge identities. A Feature in the `LEGENDARY_ACTION` section is a legendary action pool:
+the section alone switches the window on, under the one lifecycle its System's eligibility adapter names
+(`legendaryActionLifecycleDefinitionId`), and the pool refills through its charge reset, not through the
+lifecycle. A recharge roll and a start-of-turn reset are charge reset kinds, not rule
+records (RULES-9, D245): no Feature names a rule to get them. Recharge runs for the incoming actor in the shared
+turn occurrence. `encounterRechargeLifecycle` offers a roll for each spent Feature charge of the entering
+Creature whose reset is `RECHARGE_ROLL`, and runs the System's one recharge graph
+(`rechargeRollCapabilityRegistry`; D&D: `createDnd5eRechargeDefinition`), which compares the d6 with the fact
+the charge's `rechargeMinimumRoll` supplies. A spent use stays spent until that roll restores it (D244).
+`encounterTurnStartChargeReset` stages a full restore of each spent charge whose reset is `TURN_START`, with no
+roll and no pinned definition. Both act on stat-block actors in an Encounter only: on a Character Sheet, and in
+a Manual Run, a use with either reset is restored by hand (the Sheet reads its recovery trigger as `MANUAL`).
 At each `END_OF_OTHER_ACTOR_TURN` boundary the occurrence freezes a UUID-sorted owner queue; each eligible
 owner gets at most one window, and the turn resumes after the queue is terminal
 (`encounterTurnLegendaryDiscovery`, `discoverTurnLegendaryWindows`). A Feature option may run another
@@ -4456,7 +4507,7 @@ active-effect plan (more than one hit grant, or a grant beside a relationship, i
 reaches that path (a critical hit reaches both). A TEST/OUTCOME action accepts grant plans only. A
 `REACTION_COUNT SET_VALUE 0` grant suppresses the reaction-allowance capability
 (`encounterActiveGrantCapabilitySuppressions`, read by `resolveEncounterRuleCapabilityStates` beside
-relationship suppressions), so its holder is offered no movement reaction while the grant lasts.
+what the holder's conditions suppress; a hold suppresses nothing itself, and its condition does), so its holder is offered no movement reaction while the grant lasts.
 
 **Granted extra Actions (ATTACK-9.3).** Action Surge is a core-authored free self action that spends its
 charge and applies a `TURN` / `END_OF_TURN` `ACTION_COUNT SET_VALUE {amount: 2}` grant. The System's ACTION

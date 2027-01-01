@@ -33,9 +33,7 @@ export function resolveLocalCollectionOptions(
     source.up === undefined
       ? (scope.ancestors?.at(-1) ?? scope.values)
       : scope.ancestors?.[source.up - 1]
-  const collection =
-    getValueAtPath(root, source.rootCollectionPath) ??
-    (source.fallbackCollectionPath && getValueAtPath(root, source.fallbackCollectionPath))
+  const collection = getValueAtPath(root, source.rootCollectionPath)
   if (!Array.isArray(collection)) return []
   const self = source.omitSelf ? getValueAtPath(scope.values, source.valuePath) : undefined
 

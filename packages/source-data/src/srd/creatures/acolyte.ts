@@ -21,8 +21,6 @@ export const acolyte: CreatureAuthored = {
   hitPoints: 9,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 8,

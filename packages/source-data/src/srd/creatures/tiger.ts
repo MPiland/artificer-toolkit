@@ -20,8 +20,6 @@ export const tiger: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 37,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 5,
     die: 10,

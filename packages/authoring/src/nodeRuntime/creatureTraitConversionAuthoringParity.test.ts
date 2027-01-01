@@ -1,3 +1,4 @@
+import { resolvePathResults } from '@artificer-toolkit/shared/compilers'
 import { describe, expect, it } from 'vitest'
 
 import type { CreatureAuthored, EffectAuthored } from '@artificer-toolkit/shared'
@@ -37,13 +38,13 @@ const effectOf = (creature: CreatureAuthored, label: string): EffectAuthored => 
 const outcomesOf = (effect: EffectAuthored) =>
   (effect.paths ?? [])
     .slice(0, 1)
-    .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results[0].outcomes : []))
+    .flatMap((path) => resolvePathResults(path)[0]?.resultBlocks[0]?.outcomes ?? [])
 
 describe('creature traits authored from generic options (D187a)', () => {
   it.each([
-    ['Ghost', ghost, 'Horrifying Visage', ['CONDITION', 'FOLLOW_UP_SAVE', 'MANUAL_ADJUDICATION']],
+    ['Ghost', ghost, 'Horrifying Visage', ['CONDITION', 'FOLLOW_UP_SAVE']],
     ['Vrock', vrock, 'Spores (Recharge 6)', ['CONDITION', 'FOLLOW_UP_SAVE', 'MANUAL_ADJUDICATION']],
-    ['Medusa', medusa, 'Petrifying Gaze', ['CONDITION', 'FOLLOW_UP_SAVE', 'MANUAL_ADJUDICATION']]
+    ['Medusa', medusa, 'Petrifying Gaze', ['CONDITION', 'FOLLOW_UP_SAVE']]
   ] as const)(
     '%s condition trait repeats its save and keeps no closed rule',
     (_n, creature, label, kinds) => {

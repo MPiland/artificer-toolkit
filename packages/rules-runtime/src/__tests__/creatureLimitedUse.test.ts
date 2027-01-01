@@ -66,7 +66,8 @@ describe('a Creature’s limited-use action spends its charge on use (D244)', ()
       actorId: SOURCE_ID,
       encounterActors: [spent],
       actorRules: srdActorRules([spent]),
-      definitions: srdDefinitions
+      definitions: srdDefinitions,
+      characterPools: null
     })
     expect(candidate).toMatchObject({ featureId: fireBreath.id, beforeUsed: 1, maximum: 1 })
     if (!candidate) throw new Error('The spent Fire Breath must be a Recharge candidate.')

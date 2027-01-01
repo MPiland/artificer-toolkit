@@ -22,8 +22,6 @@ export const cockatrice: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 6,
     die: 6,

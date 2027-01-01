@@ -10,7 +10,7 @@ import {
   encounterFacingArcs,
   type EncounterActionSceneContext
 } from './encounterActionTargetPolicy.js'
-import { activeEffectCapabilitySuppressions } from './encounterActionEconomy.js'
+import { encounterActiveGrantCapabilitySuppressions } from './encounterActiveGrants.js'
 import { heldConditionIds } from './encounterInnateConditions.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 import type { EncounterRelationshipD20Contributor } from './encounterRelationshipActionFacts.js'
@@ -123,7 +123,7 @@ export async function loadEncounterFlankingFacts(input: {
         gameSystemId: input.gameSystemId,
         activeConditionDefinitionIds: heldConditionIds(participant),
         capabilityDefinitionIds: [input.capabilityDefinitionId],
-        activeEffectSuppressions: activeEffectCapabilitySuppressions(
+        activeEffectSuppressions: encounterActiveGrantCapabilitySuppressions(
           input.gameSystemId,
           participant.activeEffects
         )

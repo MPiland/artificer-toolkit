@@ -34,10 +34,7 @@ export function CharacterSheetProficiencyPanels({
           <h3 className={inspectorShellStyles.sectionTitle}>Current defenses</h3>
           <div className={inspectorEditorStyles.entries}>
             {panel.defenses.map((defense) => (
-              <div
-                className={inspectorEditorStyles.entry}
-                key={`${defense.kind}:${defense.damageTypeId}`}
-              >
+              <div className={inspectorEditorStyles.entry} key={`${defense.kind}:${defense.label}`}>
                 <div>
                   <Text fw={720}>{defense.label}</Text>
                   <Text className={inspectorShellStyles.muted}>{defense.sourceLabel}</Text>

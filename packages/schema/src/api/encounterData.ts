@@ -10,9 +10,9 @@ import {
 import { manifestLightDtoSchema } from '../effects/manifest.js'
 import { featureReferenceDtoSchema } from '../features/reference.js'
 import { creatureSenseDtoSchema } from '../subjects/creature.js'
-import { damageDefenseDtoSchema } from '../shared/damageDefense.js'
+import { printedDamageDefenseDtoSchema } from '../shared/damageDefense.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
-import { equipmentGripSchema } from '../shared/enums.js'
+import { chargeResetKindSchema, equipmentGripSchema } from '../shared/enums.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import {
   MAX_TURN_TELEPORT_ALLOWANCES,
@@ -242,7 +242,7 @@ export const encounterFeatureResourceDtoSchema = lazySchema(() =>
     used: z.number().check(z.int()).check(z.nonnegative()),
     maximum: z.number().check(z.int()).check(z.nonnegative()),
     remaining: z.number().check(z.int()).check(z.nonnegative()),
-    resetKind: z.enum(['DAILY', 'DAWN', 'DUSK', 'LONG_REST', 'SHORT_REST', 'MANUAL'])
+    resetKind: chargeResetKindSchema
   })
 )
 
@@ -313,7 +313,7 @@ export const encounterGmActorDtoSchema = lazySchema(() =>
         abilityScores: z.nullable(z.record(z.string(), z.number())),
         speeds: z.array(speedDtoSchema),
         senses: z.array(creatureSenseDtoSchema),
-        damageDefenses: z.array(damageDefenseDtoSchema),
+        damageDefenses: z.array(printedDamageDefenseDtoSchema),
         conditionImmunities: z.array(z.string())
       })
     ),

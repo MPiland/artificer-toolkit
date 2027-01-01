@@ -30,6 +30,7 @@ import type { CharacterPresentationLookup } from './characterRuleContext.js'
 import { characterSourceActionIdPrefix } from './characterActionRuleFacts.js'
 import type { CharacterSheetRuleProjection } from './characterSheetRuleProjection.js'
 import { resolveCharacterSheetSkillKey } from './characterSheetVocabulary.js'
+import { sheetDefenses } from './sheetDefenses.js'
 import { characterSheetAdjustmentMatchesPanelTarget } from './sheetPanelTarget.js'
 import { formatAllProficiencyLabel } from './sheetProficiencyLabels.js'
 import { getProficiencyTargetKind, type CharacterSheetProficiencyKind } from './sheetProficiency.js'
@@ -691,22 +692,21 @@ function buildDefensePanel(
   target: Extract<CharacterSheetPanelTargetDto, { kind: 'DEFENSES' }>
 ): CharacterSheetPanelDto {
   const damageTypes = params.resolution.registry.system?.damageTypes ?? []
-  const defenses = ruleProjection.defenses.map((defense) => {
-    const adjustmentId = getDisplayAdjustmentId(defense.source, params.adjustments)
-    const source = defense.source
-      ? findSourceLabel({ ...params, source: defense.source })
-      : { label: 'Character build' }
+  const defenses = sheetDefenses(
+    ruleProjection,
+    (id) => damageTypes.find((damageType) => damageType.id === id)?.label ?? formatCode(id)
+  ).map(({ source, ...defense }) => {
+    const adjustmentId = getDisplayAdjustmentId(source, params.adjustments)
     return {
-      kind: defense.kind,
-      damageTypeId: defense.damageTypeId,
-      label:
-        damageTypes.find((damageType) => damageType.id === defense.damageTypeId)?.label ??
-        formatCode(defense.damageTypeId),
-      sourceLabel: source.label,
+      ...defense,
+      sourceLabel: source ? findSourceLabel({ ...params, source }).label : 'Character build',
       ...(adjustmentId ? { adjustmentId } : {})
     }
   })
-  const existing = new Set(defenses.map((defense) => `${defense.kind}:${defense.damageTypeId}`))
+  // A limited defense leaves room for one against every source.
+  const existing = new Set(
+    ruleProjection.defenses.map((defense) => `${defense.kind}:${defense.damageTypeId}`)
+  )
   return {
     kind: 'DEFENSES',
     panelId: 'defenses',

@@ -22,23 +22,12 @@ export const swarmOfBats: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 5,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(0), ...S.fly(30)],
-  conditionImmunities: [
-    'charmed',
-    'frightened',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'prone',
-    'restrained',
-    'stunned'
-  ],
   senses: [S.blindsight(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_4,
@@ -82,6 +71,19 @@ export const swarmOfBats: CreatureAuthored = {
         })
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SWARM_OF_BATS, 5, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
+      conditionImmunities: [
+        'CHARMED',
+        'FRIGHTENED',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'PRONE',
+        'RESTRAINED',
+        'STUNNED'
+      ]
+    })
   ]
 }

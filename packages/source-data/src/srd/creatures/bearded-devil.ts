@@ -22,11 +22,6 @@ export const beardedDevil: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 52,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 8,
     die: 8,
@@ -37,7 +32,6 @@ export const beardedDevil: CreatureAuthored = {
     S.grantedSaveProficiency(3602, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM'),
     S.grantedLanguageProficiency(3602, 2, 'INFERNAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_3,
@@ -239,6 +233,18 @@ export const beardedDevil: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.BEARDED_DEVIL, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD']),
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        ),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

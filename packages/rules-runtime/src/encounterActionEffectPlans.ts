@@ -217,7 +217,7 @@ export function prepareEncounterActionEffectPlans(input: {
   recurringEffect: EffectPlan | null
   /**
    * The effects the action adds beside the recurring effect, one per planned rider and in its
-   * order: a failure-margin rider's or a timed band condition's conditions, each created only when
+   * order: a timed band condition's conditions, each created only when
    * its conditions were applied (which the caller reads from them), or the one source immunity (a
    * successful save's, or a grant's lockout on every target). A rider not created is null, so
    * `endsWith` indices stay valid. Immunity and riders never meet.
@@ -247,7 +247,7 @@ export function prepareEncounterActionEffectPlans(input: {
                 compiledEntryId: rider.compiledEntryId,
                 frozenGraphNodeId: rider.frozenGraphNodeId,
                 conditionContributions: rider.conditionContributions,
-                initialRemaining: rider.initialRemaining ?? plan!.initialRemaining,
+                initialRemaining: rider.initialRemaining,
                 lifecycle: { endTriggers: rider.lifecycle.endTriggers },
                 marginRiders: []
               }
@@ -386,29 +386,25 @@ export function prepareEncounterConcealmentEffect(
 }
 
 /**
- * Resistance to "the triggering damage type" becomes one resistance per damage type that triggered the
+ * Resistance to "the triggering damage type" becomes resistance to the damage types that triggered the
  * reaction; any other modifier stays as authored.
  */
 function bindTriggerDamageTypes(
   modifier: CharacterGrantFoldModifier,
   damageTypeIds: readonly string[]
-): CharacterGrantFoldModifier[] {
+): CharacterGrantFoldModifier {
   const { payload } = modifier
   if (
     payload === undefined ||
     !('damageTypeSource' in payload) ||
     payload.damageTypeSource !== 'TRIGGER'
   )
-    return [modifier]
+    return modifier
   if (damageTypeIds.length === 0)
     throw new EncounterActionEffectPlanError(
       'A resistance to the triggering damage type needs the damage that triggered the reaction.'
     )
-  return damageTypeIds.map((damageTypeId) => ({
-    ...modifier,
-    grantId: `${modifier.grantId}:${damageTypeId}`,
-    payload: { damageTypeId }
-  }))
+  return { ...modifier, payload: { damageTypeIds: [...damageTypeIds] } }
 }
 
 /**
@@ -774,7 +770,7 @@ export function prepareRecurringActiveEffect(
             {
               kind: 'MODIFIER_GRANT' as const,
               applyGrantOutcomeId: grantContribution.applyGrantOutcomeId,
-              modifiers: grantContribution.modifiers.flatMap((modifier) =>
+              modifiers: grantContribution.modifiers.map((modifier) =>
                 bindTriggerDamageTypes(
                   bindFacesScaling(modifier, input.sourceClassLevels ?? {}),
                   input.trigger?.damageTypeIds ?? []
@@ -819,22 +815,7 @@ export function prepareRecurringActiveEffect(
               relationshipOutcomeId: relationshipContribution.relationshipOutcomeId,
               sealedReachFeet,
               modules: relationshipContribution.modules,
-              conditionIds: relationshipConditionIds,
-              capabilitySuppressions: [
-                ...relationshipContribution.capabilitySuppressions,
-                ...(input.d20?.rollMode === 'ADVANTAGE'
-                  ? relationshipContribution.modules.flatMap((module) =>
-                      module.kind === 'CONDITIONAL_TARGET_STATE'
-                        ? [
-                            {
-                              contributionId: module.id,
-                              capabilityDefinitionIds: module.capabilityDefinitionIds
-                            }
-                          ]
-                        : []
-                    )
-                  : [])
-              ]
+              conditionIds: relationshipConditionIds
             }
           ]
         : [])

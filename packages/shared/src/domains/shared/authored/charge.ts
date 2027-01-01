@@ -77,6 +77,8 @@ export type ChargeBonusAuthored =
 export type OwnedChargeAuthored = {
   id: string
   resetKind: ChargeResetKind
+  /** The lowest d6 roll that restores the uses; present only when `resetKind` is `RECHARGE_ROLL`. */
+  rechargeMinimumRoll?: number
   bonuses?: ChargeBonusAuthored[]
 } & ChargeLimitPayload
 

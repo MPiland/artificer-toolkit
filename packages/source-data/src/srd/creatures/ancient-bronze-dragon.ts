@@ -22,8 +22,6 @@ export const ancientBronzeDragon: CreatureAuthored = {
   naturalArmorBonus: 12,
   hitPoints: 444,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])],
-  conditionImmunities: [],
   hitDice: {
     count: 24,
     die: 20,
@@ -49,7 +47,7 @@ export const ancientBronzeDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(17, 2),
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID],
+      grants: S.failedSaveSuccessGrants(17, 1001),
       label: 'Legendary Resistance (3/Day)',
       description:
         'Legendary Resistance (3/Day). If the dragon fails a saving throw, it can choose to succeed instead.',
@@ -300,9 +298,8 @@ export const ancientBronzeDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(17, 8),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(17, 8)),
+      charges: S.rechargeFeatureCharge(S.featureId(17, 8), 5),
       label: 'Breath Weapons (Recharge 5-6)',
       description:
         'The dragon uses one of the following breath weapons. Lightning Breath. The dragon exhales lightning in a 120-foot line that is 10 feet wide. Each creature in that line must make a DC 23 Dexterity saving throw, taking 88 (16d10) lightning damage on a failed save, or half as much damage on a successful one. Repulsion Breath. The dragon exhales repulsion energy in a 30-foot cone. Each creature in that area must succeed on a DC 23 Strength saving throw. On a failed save, the creature is pushed 60 feet away from the dragon.',
@@ -312,7 +309,7 @@ export const ancientBronzeDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(17, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(17, 8)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(5407, 29),
@@ -385,7 +382,7 @@ export const ancientBronzeDragon: CreatureAuthored = {
           order: 2,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(17, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(17, 8)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(5407, 36),
@@ -563,7 +560,6 @@ export const ancientBronzeDragon: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -573,10 +569,13 @@ export const ancientBronzeDragon: CreatureAuthored = {
         id: S.legendaryActionId(5407, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 11
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ANCIENT_BRONZE_DRAGON, 12, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])]
+    })
   ]
 }

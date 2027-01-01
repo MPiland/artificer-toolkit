@@ -67,9 +67,7 @@ export function tracerCreatureActor(input: {
       systemId: TRACER_SYSTEM_ID,
       sourceRevision: 1,
       payload: {
-        size: 'PERSONAL',
-        damageDefenses: [],
-        conditionImmunities: []
+        size: 'PERSONAL'
       },
       ruleFacts: {
         gameSystemId: TRACER_SYSTEM_ID,

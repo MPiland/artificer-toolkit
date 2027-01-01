@@ -23,24 +23,12 @@ export const clayGolem: CreatureAuthored = {
   hitPoints: 133,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['ACID', 'POISON', 'PSYCHIC']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
-  ],
   hitDice: {
     count: 14,
     die: 10,
     modifier: 56
   },
   speeds: [...S.walk(20)],
-  conditionImmunities: [
-    'charmed',
-    'exhaustion',
-    'frightened',
-    'paralyzed',
-    'petrified',
-    'poisoned'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_9,
@@ -200,9 +188,8 @@ export const clayGolem: CreatureAuthored = {
     },
     {
       id: S.featureId(64, 8),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(64, 8)),
+      charges: S.rechargeFeatureCharge(S.featureId(64, 8), 5),
       label: 'Haste (Recharge 5-6)',
       description:
         'Haste (Recharge 5-6). Until the end of its next turn, the golem magically gains a +2 bonus to its AC, has advantage on Dexterity saving throws, and can use its slam attack as a bonus action.',
@@ -212,7 +199,7 @@ export const clayGolem: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(64, 8)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(64, 8)), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,
@@ -298,6 +285,24 @@ export const clayGolem: CreatureAuthored = {
       description:
         'Acid Absorption. Whenever the golem is subjected to acid damage, it takes no damage and instead regains a number of hit points equal to the acid damage dealt.',
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.CLAY_GOLEM, 10, {
+      damageDefenses: [
+        S.damageDefense('IMMUNITY', ['ACID', 'POISON', 'PSYCHIC']),
+        S.damageDefense(
+          'IMMUNITY',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'ADAMANTINE']
+        )
+      ],
+      conditionImmunities: [
+        'CHARMED',
+        'EXHAUSTION',
+        'FRIGHTENED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED'
+      ]
+    })
   ]
 }

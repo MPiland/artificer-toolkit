@@ -22,12 +22,6 @@ export const shadow: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 16,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['RADIANT']),
-    S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
-  ],
   hitDice: {
     count: 3,
     die: 8,
@@ -35,16 +29,6 @@ export const shadow: CreatureAuthored = {
   },
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(7360, 1, 'STEALTH')],
-  conditionImmunities: [
-    'exhaustion',
-    'frightened',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'poisoned',
-    'prone',
-    'restrained'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
@@ -156,6 +140,24 @@ export const shadow: CreatureAuthored = {
       description:
         'Sunlight Weakness. While in sunlight, the shadow has disadvantage on attack rolls, ability checks, and saving throws.',
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SHADOW, 5, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['RADIANT']),
+        S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+      ],
+      conditionImmunities: [
+        'EXHAUSTION',
+        'FRIGHTENED',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED'
+      ]
+    })
   ]
 }

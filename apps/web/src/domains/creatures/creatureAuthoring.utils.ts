@@ -49,8 +49,6 @@ export function createEmptyCreature({ systemId }: CreateEmptyCreatureInput): Cre
     abilityScores: {},
     speeds: [],
     senses: [],
-    damageDefenses: [],
-    conditionImmunities: [],
     details: [],
     features: [],
     equipmentLoadout: [],

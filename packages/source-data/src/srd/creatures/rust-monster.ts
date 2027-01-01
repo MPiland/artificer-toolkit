@@ -22,8 +22,6 @@ export const rustMonster: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 5,
     die: 8,

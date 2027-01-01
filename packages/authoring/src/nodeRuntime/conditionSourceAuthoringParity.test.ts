@@ -201,14 +201,15 @@ describe('a timed condition in a gated band (SPELLS-33 T4i3e, D172)', () => {
   })
 })
 
-describe('a failure-margin rider that ends with its save’s condition (SPELLS-33 T4i3f, D172)', () => {
+describe('a Failed By row whose condition ends with the one beside it (SPELLS-33 T4i3f, D172)', () => {
   it('keeps the Drow’s sleep naming the poison it ends with, as authored', async () => {
     const [save] = outcomesOf(drow, 'FOLLOW_UP_SAVE')
-    expect(save?.failureMarginRider).toMatchObject({ endsWithOutcomeId: expect.any(String) })
+    expect(outcomesOf(save, 'CONDITION').at(-1)).toMatchObject({
+      endsWithOutcomeId: expect.any(String),
+      endTriggers: [expect.anything(), expect.anything()]
+    })
     const result = await normalize('creature', drow)
     expect(result.clearedPaths).toEqual([])
-    expect(outcomesOf(result.values, 'FOLLOW_UP_SAVE')[0]?.failureMarginRider).toEqual(
-      save?.failureMarginRider
-    )
+    expect(outcomesOf(result.values, 'FOLLOW_UP_SAVE')[0]?.onFailure).toEqual(save?.onFailure)
   })
 })

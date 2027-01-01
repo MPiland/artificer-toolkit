@@ -6,13 +6,12 @@ import type {
 } from '#authored'
 import type {
   AttackDomainCode,
-  ChargeResetKind,
+  OffTurnChargeResetKind,
   DurationKind,
   RangeKind,
   ShapeKind,
   ValueDomainCode,
   CoreMeta,
-  DamageDefenseBypassCode,
   GrantedActionOption,
   LengthUnitCode,
   MovementPassageOption,
@@ -373,6 +372,8 @@ export const MODIFIER_KINDS_BY_DOMAIN = {
 
   HEALING_RECEIVED: [MODIFIER_KIND.ENABLE],
 
+  FAILED_SAVE_SUCCESS: [MODIFIER_KIND.ENABLE],
+
   HEALING_DEALT: [MODIFIER_KIND.BONUS],
 
   DEFEAT_TEMPORARY_HIT_POINTS: [MODIFIER_KIND.BONUS],
@@ -494,21 +495,14 @@ export type ModifierKindsByDomain<V extends ValueDomainCode> =
  */
 
 export type ModifierValueDomainOptionPayloadByDomain = {
-  DAMAGE_RESISTANCE: { damageTypeId: string; bypassedBy?: DamageDefenseBypassCode[] }
-  /**
-   * `sourceEffectIds` limits the immunity to damage from actions owned by that authored content.
-   * `bypassedBy` limits a defense to attacks without any of those traits (nonmagical attacks).
-   */
-  DAMAGE_IMMUNITY: {
-    damageTypeId: string
-    sourceEffectIds?: string[]
-    bypassedBy?: DamageDefenseBypassCode[]
-  }
-  DAMAGE_VULNERABILITY: { damageTypeId: string }
+  DAMAGE_RESISTANCE: { damageTypeIds: string[] }
+  /** `sourceEffectIds` limits the immunity to damage from actions owned by that authored content. */
+  DAMAGE_IMMUNITY: { damageTypeIds: string[]; sourceEffectIds?: string[] }
+  DAMAGE_VULNERABILITY: { damageTypeIds: string[] }
 
   CONDITION: { conditionTypeId: string }
 
-  CONDITION_IMMUNITY: { conditionTypeId: string }
+  CONDITION_IMMUNITY: { conditionTypeIds: string[] }
 
   SPELL_SCHOOL_IMMUNITY: { magicSchoolId: string }
 
@@ -889,7 +883,7 @@ export type ModifierPayloadFor<V extends ValueDomainCode, K extends ModifierKind
                         : K extends 'REPLACE_SHAPE_KIND'
                           ? { shapeKind: ShapeKind }
                           : K extends 'REPLACE_CHARGE_RESET_KIND'
-                            ? { resetKind: ChargeResetKind }
+                            ? { resetKind: OffTurnChargeResetKind }
                             : K extends 'ROLL_INFLUENCE' | 'SUPPRESS_ROLL_INFLUENCE'
                               ? { influence: string }
                               : K extends 'ENABLE'

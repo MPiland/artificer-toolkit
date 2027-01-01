@@ -21,10 +21,6 @@ export const iceDevil: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 180,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
-    S.damageDefense('IMMUNITY', ['COLD', 'FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 19,
     die: 10,
@@ -35,7 +31,6 @@ export const iceDevil: CreatureAuthored = {
     S.grantedSaveProficiency(8846, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(8846, 3, 'INFERNAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_14,
@@ -315,9 +310,8 @@ export const iceDevil: CreatureAuthored = {
     },
     {
       id: S.featureId(171, 9),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(171, 9)),
+      charges: S.rechargeFeatureCharge(S.featureId(171, 9), 6),
       label: 'Wall of Ice (Recharge 6)',
       description:
         "Wall of Ice (Recharge 6). The devil magically forms an opaque wall of ice on a solid surface it can see within 60 feet of it. The wall is 1 foot thick and up to 30 feet long and 10 feet high, or it's a hemispherical dome up to 20 feet in diameter. When the wall appears, each creature in its space is pushed out of it by the shortest route. The creature chooses which side of the wall to end up on, unless the creature is incapacitated. The creature then makes a DC 17 Dexterity saving throw, taking 35 (10d6) cold damage on a failed save, or half as much damage on a successful one. The wall lasts for 1 minute or until the devil is incapacitated or dies. The wall can be damaged and breached; each 10-foot section has AC 5, 30 hit points, vulnerability to fire damage, and immunity to acid, cold, necrotic, poison, and psychic damage. If a section is destroyed, it leaves behind a sheet of frigid air in the space the wall occupied. Whenever a creature finishes moving through the frigid air on a turn, willingly or otherwise, the creature must make a DC 17 Constitution saving throw, taking 17 (5d6) cold damage on a failed save, or half as much damage on a successful one. The frigid air dissipates when the rest of the wall vanishes.",
@@ -327,7 +321,7 @@ export const iceDevil: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION',
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(171, 9)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(171, 9)), cost: 1 },
             triggerCode: S.TRIGGER.ACTIVATED,
             activation: { code: S.ACTIVATION_CODE.ACTION, amount: 1 },
             range: {
@@ -374,6 +368,17 @@ export const iceDevil: CreatureAuthored = {
         }
       ],
       order: 8
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ICE_DEVIL, 9, {
+      damageDefenses: [
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        ),
+        S.damageDefense('IMMUNITY', ['COLD', 'FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

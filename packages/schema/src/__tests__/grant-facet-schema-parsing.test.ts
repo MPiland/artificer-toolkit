@@ -26,7 +26,10 @@ describe('grant and facet schema parsing', () => {
     expect(
       modifierGrantDtoSchema.safeParse({
         ...resistance,
-        payload: { damageTypeId: 'fire', damageTypeSource: 'TRIGGER' }
+        payload: {
+          damageTypeIds: ['00000000-0000-4000-8000-000000000001'],
+          damageTypeSource: 'TRIGGER'
+        }
       }).success
     ).toBe(false)
   })
@@ -45,16 +48,30 @@ describe('grant and facet schema parsing', () => {
     expect(
       modifierGrantDtoSchema.parse({
         ...immunity,
-        payload: { damageTypeId: 'force', sourceEffectIds: ['spell-1'] }
+        payload: {
+          damageTypeIds: ['00000000-0000-4000-8000-000000000002'],
+          sourceEffectIds: ['spell-1']
+        }
       })
-    ).toMatchObject({ payload: { damageTypeId: 'force', sourceEffectIds: ['spell-1'] } })
+    ).toMatchObject({
+      payload: {
+        damageTypeIds: ['00000000-0000-4000-8000-000000000002'],
+        sourceEffectIds: ['spell-1']
+      }
+    })
     expect(
-      modifierGrantDtoSchema.safeParse({ ...immunity, payload: { damageTypeId: 'force' } }).success
+      modifierGrantDtoSchema.safeParse({
+        ...immunity,
+        payload: { damageTypeIds: ['00000000-0000-4000-8000-000000000002'] }
+      }).success
     ).toBe(true)
     expect(
       modifierGrantDtoSchema.safeParse({
         ...immunity,
-        payload: { damageTypeId: 'force', sourceEffectIds: 'spell-1' }
+        payload: {
+          damageTypeIds: ['00000000-0000-4000-8000-000000000002'],
+          sourceEffectIds: 'spell-1'
+        }
       }).success
     ).toBe(false)
   })
@@ -73,12 +90,12 @@ describe('grant and facet schema parsing', () => {
         scopeReads += 1
         return 'GLOBAL'
       },
-      payload: { conditionTypeId: 'condition-1' }
+      payload: { conditionTypeIds: ['00000000-0000-4000-8000-000000000003'] }
     }
     expect(modifierGrantDtoSchema.parse(grant)).toMatchObject({
       valueDomainCode: 'CONDITION_IMMUNITY',
       modifierKind: 'REMOVE_OPTION',
-      payload: { conditionTypeId: 'condition-1' }
+      payload: { conditionTypeIds: ['00000000-0000-4000-8000-000000000003'] }
     })
     expect(scopeReads).toBeLessThanOrEqual(2)
     for (const invalid of [
@@ -715,34 +732,29 @@ describe('grant and facet schema parsing', () => {
     ).toEqual({ influence: 'DISADVANTAGE' })
   })
 
-  it('scopes saving throw modifiers to a reusable rule definition', () => {
-    const grant = {
-      grantKind: 'MODIFIER_GRANT',
-      id: 'concentration-save-advantage',
-      order: 1,
-      selectionKind: 'GRANTED',
-      valueDomainCode: 'SAVING_THROW_MODIFIER',
-      domain: {
-        ability: 'CONSTITUTION',
-        ruleDefinitionId: '00000000-0000-4000-8000-0000000000c3'
-      },
-      modifierKind: 'ROLL_INFLUENCE',
-      payload: { influence: 'ADVANTAGE' },
-      scope: 'GLOBAL'
-    } as const
-
-    expect(
-      modifierGrantDtoSchema.parse({
-        ...grant,
-        domain: { ...grant.domain, ruleDefinitionId: grant.domain.ruleDefinitionId.toUpperCase() }
-      }).domain
-    ).toEqual(grant.domain)
-    expect(
-      modifierGrantDtoSchema.safeParse({
-        ...grant,
-        domain: { ...grant.domain, ruleDefinitionId: 'concentration' }
-      }).success
-    ).toBe(false)
+  it('restricts a saving throw modifier to saves made to keep Concentration', () => {
+    const condition = {
+      id: 'save',
+      order: 0,
+      kind: 'PREDICATE',
+      constraint: 'INCLUDE',
+      predicateCode: 'CONCENTRATION_SAVE'
+    }
+    const restrictedTo = (subject: string) => ({
+      id: 'restriction',
+      groups: [
+        {
+          id: 'group',
+          order: 0,
+          contexts: [
+            { id: 'context', order: 0, subject, authoringModeKind: 'ALL', conditions: [condition] }
+          ]
+        }
+      ]
+    })
+    expect(facetDtoSchema.safeParse(restrictedTo('CHARACTER')).success).toBe(true)
+    // No Creature save reads it, so a Creature context does not offer it.
+    expect(facetDtoSchema.safeParse(restrictedTo('CREATURE')).success).toBe(false)
   })
 
   it('parses explicit ALL grant authoring mode', () => {

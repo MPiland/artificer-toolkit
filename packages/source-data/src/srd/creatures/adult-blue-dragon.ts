@@ -21,8 +21,6 @@ export const adultBlueDragon: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 225,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])],
-  conditionImmunities: [],
   hitDice: {
     count: 18,
     die: 12,
@@ -42,7 +40,7 @@ export const adultBlueDragon: CreatureAuthored = {
   features: [
     {
       id: S.featureId(4, 1),
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID],
+      grants: S.failedSaveSuccessGrants(4, 1001),
       label: 'Legendary Resistance (3/Day)',
       description:
         'Legendary Resistance (3/Day). If the dragon fails a saving throw, it can choose to succeed instead.',
@@ -299,9 +297,8 @@ export const adultBlueDragon: CreatureAuthored = {
     },
     {
       id: S.featureId(4, 7),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(4, 7)),
+      charges: S.rechargeFeatureCharge(S.featureId(4, 7), 5),
       label: 'Lightning Breath (Recharge 5-6)',
       description:
         'The dragon exhales lightning in a 90-foot line that is 5 feet wide. Each creature in that line must make a DC 19 Dexterity saving throw, taking 66 (12d10) lightning damage on a failed save, or half as much damage on a successful one.',
@@ -311,7 +308,7 @@ export const adultBlueDragon: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(4, 7)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(4, 7)), cost: 1 },
             triggerCode: S.TRIGGER.SAVING_THROW,
             savingThrow: {
               id: S.actionId(4, 27),
@@ -462,7 +459,6 @@ export const adultBlueDragon: CreatureAuthored = {
           ]
         }
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -472,10 +468,13 @@ export const adultBlueDragon: CreatureAuthored = {
         id: S.legendaryActionId(4, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 8
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ADULT_BLUE_DRAGON, 9, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['LIGHTNING'])]
+    })
   ]
 }

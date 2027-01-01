@@ -37,6 +37,7 @@ import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projectio
 import type { EncounterRunCharacterActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import type { PreparedLiveCharacterSheet } from './nativeCharacterRules.js'
+import { projectRoomCharacterSheet } from './roomCharacterSheetProjection.js'
 import {
   readNativeLiveAttackPerception,
   readNativeLivePointSight
@@ -95,6 +96,22 @@ export function createNativeLiveTurnStages(
       if (ruleEvaluation) rules.set(actor.sourceId, ruleEvaluation)
     }
     return rules
+  }
+  const readCharacterPools = async (actor: { id: string }) => {
+    const facts = (await loadTarget(actor.id))?.characterFacts
+    if (!facts) return null
+    // The Sheet is projected only when a pool needs its name.
+    let names: ReadonlyMap<string, string> | undefined
+    return {
+      resources: facts.ruleEvaluation.output.resources,
+      label: (poolId: string) =>
+        (names ??= new Map(
+          projectRoomCharacterSheet(
+            facts,
+            activeEffectsByActorId.get(actor.id) ?? []
+          ).resources.items.map((item) => [item.id, item.label])
+        )).get(poolId)
+    }
   }
   const stages: Parameters<typeof prepareEncounterTurn<CharacterFacts>>[1] = {
     effects: (stage) =>
@@ -249,7 +266,8 @@ export function createNativeLiveTurnStages(
         random
       })
     },
-    refreshIncoming: (stage) => refreshIncomingTurnActors({ ...stage, definitions }),
+    refreshIncoming: (stage) =>
+      refreshIncomingTurnActors({ ...stage, definitions, readCharacterPools }),
     legendary: (stage) =>
       prepareTurnLegendaryActions<CharacterFacts>({
         ...stage,
@@ -389,6 +407,7 @@ export function createNativeLiveTurnStages(
       prepareEncounterTurnRecharge({
         ...stage,
         definitions,
+        readCharacterPools,
         createRuntime,
         rollD6: () => random(6) + 1
       }),

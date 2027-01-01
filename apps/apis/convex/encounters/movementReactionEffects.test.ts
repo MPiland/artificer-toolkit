@@ -123,7 +123,7 @@ function diceResponse(encounterId: string, input: unknown, face: number): Encoun
 }
 
 it('publishes a real repeated-save condition from an Automatic Scene reaction', async () => {
-  const base = await setupCreatureReactionRun(null, true, false, 'AUTOMATIC')
+  const base = await setupCreatureReactionRun(null, true)
   const scene = await setupReactionMovementScene(base, [base.reactor, base.mover], [50])
   // Queued values are zero-based and not clamped to the die: 19 is a natural 20 for the reaction's
   // attack, then 0s keep every later die at 1 (minimal damage, and the target's save fails).
@@ -147,7 +147,7 @@ it('publishes a real repeated-save condition from an Automatic Scene reaction', 
 }, 30_000)
 
 it('offers an automatic reaction as Use/Decline and keeps it inert until entered dice, then replays one created effect', async () => {
-  const base = await setupCreatureReactionRun(null, true, false, 'AUTOMATIC')
+  const base = await setupCreatureReactionRun(null, true)
   const frightened = srdSystemRecord.conditionTypes.find(
     (condition) => condition.code === 'FRIGHTENED'
   )

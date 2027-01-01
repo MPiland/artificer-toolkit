@@ -21,11 +21,6 @@ export const earthElemental: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 126,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['THUNDER']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 12,
     die: 10,
@@ -33,7 +28,6 @@ export const earthElemental: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.burrow(30)],
   proficiencies: [S.grantedLanguageProficiency(94, 1, 'TERRAN')],
-  conditionImmunities: ['exhaustion', 'paralyzed', 'petrified', 'poisoned', 'unconscious'],
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
@@ -80,6 +74,14 @@ export const earthElemental: CreatureAuthored = {
         })
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.EARTH_ELEMENTAL, 5, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['THUNDER']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['EXHAUSTION', 'PARALYZED', 'PETRIFIED', 'POISONED', 'UNCONSCIOUS']
+    })
   ]
 }

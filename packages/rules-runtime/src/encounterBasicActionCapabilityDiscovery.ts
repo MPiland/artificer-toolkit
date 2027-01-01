@@ -1,3 +1,4 @@
+import { isTurnBasicActionEffect } from '@artificer-toolkit/schema/shared/basicActions'
 import { compileEffect } from '@artificer-toolkit/shared/compilers'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
@@ -114,8 +115,7 @@ export function discoverEncounterBasicActions(input: {
   const unavailable: EncounterBasicActionUnavailable[] = []
   for (const { definition, document } of input.entries) {
     for (const effect of document.effects) {
-      // A reaction-bound Effect is offered on its trigger, never taken from the turn (D231).
-      if (effect.invocation.kind !== 'ACTION' || effect.invocation.reactionTrigger) continue
+      if (!isTurnBasicActionEffect(effect)) continue
       const actionId = encounterBasicActionId(input.actorId, definition.id, effect.id)
       try {
         const compiledEffect = compileEffect(effect)

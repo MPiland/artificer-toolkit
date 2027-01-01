@@ -22,10 +22,6 @@ export const nightHag: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 112,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
-  ],
   hitDice: {
     count: 15,
     die: 8,
@@ -36,7 +32,6 @@ export const nightHag: CreatureAuthored = {
     S.grantedSkillProficiency(4849, 1, 'DECEPTION', 'INSIGHT', 'PERCEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(4849, 2, 'ABYSSAL', 'COMMON', 'INFERNAL', 'PRIMORDIAL')
   ],
-  conditionImmunities: ['charmed'],
   senses: [S.darkvision(120)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_5,
@@ -342,6 +337,17 @@ export const nightHag: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.NIGHT_HAG, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE']),
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        )
+      ],
+      conditionImmunities: ['CHARMED']
+    })
   ]
 }

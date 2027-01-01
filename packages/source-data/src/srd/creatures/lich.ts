@@ -21,11 +21,6 @@ export const lich: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 135,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'LIGHTNING', 'NECROTIC']),
-    S.damageDefense('IMMUNITY', ['POISON']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
   hitDice: {
     count: 18,
     die: 8,
@@ -37,7 +32,6 @@ export const lich: CreatureAuthored = {
     S.grantedSkillProficiency(2794, 2, 'ARCANA', 'HISTORY', 'INSIGHT', 'PERCEPTION'),
     S.grantedLanguageProficiency(2794, 3, 'COMMON')
   ],
-  conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_21,
@@ -45,7 +39,7 @@ export const lich: CreatureAuthored = {
   features: [
     {
       id: S.featureId(183, 1),
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID],
+      grants: S.failedSaveSuccessGrants(183, 1001),
       label: 'Legendary Resistance (3/Day)',
       description:
         'Legendary Resistance (3/Day). If the lich fails a saving throw, it can choose to succeed instead.',
@@ -305,7 +299,6 @@ export const lich: CreatureAuthored = {
             'Each non-undead creature within 20 feet of the lich must make a DC 18 Constitution saving throw against this magic, taking 21 (6d6) necrotic damage on a failed save, or half as much damage on a successful one.'
         })
       ],
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID],
       label: 'Legendary Actions',
       section: 'LEGENDARY_ACTION',
       description:
@@ -315,10 +308,18 @@ export const lich: CreatureAuthored = {
         id: S.legendaryActionId(2794, 21),
         limitKind: 'FIXED_AMOUNT',
         scalingKind: S.SCALING.NONE,
-        resetKind: S.CHARGE_RESET_KIND.MANUAL,
+        resetKind: S.CHARGE_RESET_KIND.TURN_START,
         amount: 3
       },
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.LICH, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'LIGHTNING', 'NECROTIC']),
+        S.damageDefense('IMMUNITY', ['POISON']),
+        S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ],
+      conditionImmunities: ['CHARMED', 'EXHAUSTION', 'FRIGHTENED', 'PARALYZED', 'POISONED']
+    })
   ]
 }

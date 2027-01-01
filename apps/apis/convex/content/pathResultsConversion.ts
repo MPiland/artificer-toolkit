@@ -1,13 +1,23 @@
-import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { normalizeCharacterGrantRestrictions } from '@artificer-toolkit/rules-runtime/character/characterGrantFoldRestrictionFacts'
+import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { damageDefenseBypassCodeSchema } from '@artificer-toolkit/schema/shared/enums'
+import { sourceTraitRestriction } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
+import { defenseGrants, defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
+import {
+  DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
+  DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID
+} from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUuid'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
-import type { CastingTimeAuthored } from '@artificer-toolkit/shared/authored'
+import type { CastingTimeAuthored, FacetAuthored } from '@artificer-toolkit/shared/authored'
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
 import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
+import { v5 as uuidv5 } from 'uuid'
+import * as z from 'zod/mini'
 
 /** The key each entry-list selection kind used before every kind kept its entries in `results`. */
 const FORMER_ENTRY_LIST: Record<string, string> = {
@@ -107,6 +117,200 @@ function mergeRepeatedPaths(value: JsonValue): JsonValue {
   return isRecord(result.invocation) && Array.isArray(result.paths) && result.paths.every(isRecord)
     ? { ...result, paths: mergedPaths(result.paths) }
     : result
+}
+
+const FAILED_BY_ROW_NAMESPACE = '5f0c6a7e-3b1d-5d52-9a53-0d6f0b7f2f41'
+
+/** `value` with every id it declares replaced, and every mention of one following it. */
+function withFreshIds<T extends JsonValue>(value: T, freshId: (id: string) => string): T {
+  const fresh = new Map<JsonValue, string>()
+  const declare = (child: JsonValue): void => {
+    if (Array.isArray(child)) child.forEach(declare)
+    else if (isRecord(child)) {
+      if (typeof child.id === 'string') fresh.set(child.id, freshId(child.id))
+      Object.values(child).forEach(declare)
+    }
+  }
+  const renamed = (child: JsonValue): JsonValue => {
+    if (Array.isArray(child)) return child.map(renamed)
+    if (!isRecord(child)) return fresh.get(child) ?? child
+    return Object.fromEntries(Object.entries(child).map(([key, entry]) => [key, renamed(entry)]))
+  }
+  declare(value)
+  return renamed(value) as T
+}
+
+/** The blocks of the row a failure margin rider becomes: what the failure did, and the rider's conditions. */
+function marginRowBlocks(
+  blocks: { [key: string]: JsonValue }[],
+  carrier: number,
+  rider: { [key: string]: JsonValue },
+  freshId: (id: string) => string
+): JsonValue[] {
+  const restated = withFreshIds(blocks, freshId)
+  const block = restated[carrier]!
+  const outcomes = listOf(rider.outcomes)
+  const endTriggers = isRecord(rider.lifecycle) ? listOf(rider.lifecycle.endTriggers) : []
+  const held = listOf(block.outcomes)
+  // Conditions that share the failure's duration and nothing else are one result with its own.
+  if (
+    endTriggers.length === 0 &&
+    held.every((outcome) => isRecord(outcome) && outcome.effectKind === 'CONDITION')
+  )
+    return restated.map((other) =>
+      other === block
+        ? { ...block, resultKind: 'SEQUENCE', outcomes: [...held, ...outcomes] }
+        : other
+    )
+  const duration = blocks[carrier]!.duration
+  const turnAnchor = isRecord(block.lifecycle) ? block.lifecycle.turnAnchor : undefined
+  return [
+    ...restated,
+    {
+      id: freshId('rider-block'),
+      order: Math.max(...restated.map((other) => Number(other.order) || 0)) + 1,
+      resultKind: outcomes.length > 1 ? 'SEQUENCE' : 'SINGLE',
+      ...(duration !== undefined && {
+        duration: withFreshIds(duration, (id) => freshId(`rider-duration:${id}`))
+      }),
+      ...((turnAnchor !== undefined || endTriggers.length > 0) && {
+        lifecycle: {
+          ...(turnAnchor !== undefined && { turnAnchor }),
+          ...(endTriggers.length > 0 && { endTriggers })
+        }
+      }),
+      outcomes
+    }
+  ]
+}
+
+/**
+ * A result (a block, a branch or a row) whose follow-up saves carried a failure margin rider, with
+ * each such failure picking its outcomes by Failed By. The rider's conditions were held for the
+ * result's duration and ended on events of their own, so every condition of the two rows now states
+ * that duration and each of the rider's its events, and the result states none. `TURN` becomes
+ * `ROUND`, which counts the same turns as the result's did: a condition's own `TURN` also counts the
+ * turn it is made in. With no duration nothing held the conditions, so their events and link were
+ * never read and go. So does a rider on a later save, which was never read either.
+ */
+function withFollowUpRows(result: { [key: string]: JsonValue }): { [key: string]: JsonValue } {
+  const outcomes = listOf(result.outcomes)
+  const carries = (outcome: JsonValue) =>
+    isRecord(outcome) &&
+    outcome.effectKind === 'FOLLOW_UP_SAVE' &&
+    isRecord(outcome.failureMarginRider)
+  if (!outcomes.some(carries)) return result
+  const { duration, ...untimed } = result
+  const held = isRecord(duration)
+    ? { ...duration, ...(duration.durationKind === 'TURN' && { durationKind: 'ROUND' }) }
+    : undefined
+  const readsMargin = (save: { [key: string]: JsonValue }) =>
+    save.timing === undefined || save.timing === 'IMMEDIATE'
+  const converted = outcomes.map((outcome) => {
+    if (!carries(outcome) || !isRecord(outcome)) return outcome
+    const { failureMarginRider: rider, ...save } = outcome
+    return isRecord(rider) && readsMargin(save)
+      ? { ...save, onFailure: followUpRows(save, rider, held) }
+      : save
+  })
+  const moved = outcomes.some(
+    (outcome) => carries(outcome) && isRecord(outcome) && readsMargin(outcome)
+  )
+  return { ...(moved ? untimed : result), outcomes: converted }
+}
+
+/** The failure of a save that carried `rider`, each condition of its rows lasting `duration`. */
+function followUpRows(
+  save: { [key: string]: JsonValue },
+  rider: { [key: string]: JsonValue },
+  duration: { [key: string]: JsonValue } | undefined
+): { [key: string]: JsonValue } {
+  const freshId = (id: string) =>
+    uuidv5(`${String(save.id)}:${String(rider.id)}:${id}`, FAILED_BY_ROW_NAMESPACE)
+  const timed = (condition: JsonValue, added: { [key: string]: JsonValue } = {}): JsonValue =>
+    isRecord(condition) && condition.effectKind === 'CONDITION' && duration && !condition.duration
+      ? {
+          ...condition,
+          duration: withFreshIds(duration, (id) => freshId(`${String(condition.id)}:${id}`)),
+          ...added
+        }
+      : condition
+  const { kind: _kind, ...failure } =
+    isRecord(save.onFailure) && save.onFailure.kind === 'OUTCOMES'
+      ? save.onFailure
+      : { kind: 'OUTCOMES', endCurrent: false, resultKind: 'SINGLE', outcomes: [] }
+  const band = { ...failure, outcomes: listOf(failure.outcomes).map((outcome) => timed(outcome)) }
+  // The restated failure has ids of its own, which a rider that ended with one of its conditions names.
+  const restated = withFreshIds(
+    { ...band, ...(rider.endsWithOutcomeId !== undefined && { link: rider.endsWithOutcomeId }) },
+    freshId
+  ) as { [key: string]: JsonValue }
+  const { link, ...base } = restated
+  const endTriggers = isRecord(rider.lifecycle) ? listOf(rider.lifecycle.endTriggers) : []
+  const added = listOf(rider.outcomes).map((condition) =>
+    timed(condition, {
+      ...(link !== undefined && { endsWithOutcomeId: link }),
+      ...(endTriggers.length > 0 && { endTriggers })
+    })
+  )
+  const outcomes = [...listOf(base.outcomes), ...added]
+  const marginRow = {
+    id: rider.id ?? freshId('margin-row'),
+    ...(rider.failedBy !== undefined && { failedBy: rider.failedBy }),
+    ...base,
+    resultKind: outcomes.length > 1 ? 'SEQUENCE' : 'SINGLE',
+    outcomes
+  }
+  return {
+    kind: 'FAILED_BY_TIERS',
+    results:
+      rider.failedBy === 1
+        ? [{ ...marginRow, order: 1 }]
+        : [
+            { id: freshId('base-row'), order: 1, failedBy: 1, ...band },
+            { ...marginRow, order: 2 }
+          ]
+  }
+}
+
+/**
+ * `value` with every failed save that carried a failure margin rider picking its result by Failed By
+ * (RULES-9.5): a row every failure reaches, holding what the failure did, and a row at the rider's
+ * margin that restates it with the rider's conditions. A follow-up save's failure does the same
+ * (`withFollowUpRows`).
+ */
+function withFailedByRows(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withFailedByRows)
+  if (!isRecord(value)) return value
+  const result = withFollowUpRows(
+    Object.fromEntries(Object.entries(value).map(([key, child]) => [key, withFailedByRows(child)]))
+  )
+  if (result.selectionKind !== 'FIXED' || !Array.isArray(result.results)) return result
+  const blocks = result.results.filter(isRecord)
+  const carrier = blocks.findIndex((block) => isRecord(block.failureMarginRider))
+  const rider = blocks[carrier]?.failureMarginRider
+  if (!isRecord(rider) || blocks.length !== result.results.length) return result
+  const base = blocks.map((block) =>
+    Object.fromEntries(Object.entries(block).filter(([key]) => key !== 'failureMarginRider'))
+  )
+  const freshId = (id: string) =>
+    uuidv5(`${String(result.id)}:${String(rider.id)}:${id}`, FAILED_BY_ROW_NAMESPACE)
+  const marginRow = {
+    id: rider.id ?? freshId('margin-row'),
+    ...(rider.failedBy !== undefined && { failedBy: rider.failedBy }),
+    resultBlocks: marginRowBlocks(base, carrier, rider, freshId)
+  }
+  return {
+    ...result,
+    selectionKind: 'FAILED_BY_TIERS',
+    results:
+      rider.failedBy === 1
+        ? [{ ...marginRow, order: 1 }]
+        : [
+            { id: freshId('base-row'), order: 1, failedBy: 1, resultBlocks: base },
+            { ...marginRow, order: 2 }
+          ]
+  }
 }
 
 /** The casting time a spell states for the activation its casting effect was stored with. */
@@ -274,11 +478,79 @@ export function keptCastingActivations(
   ]
 }
 
-/** A System's damage type, which a damage defense stored as text is matched to. */
-export type StoredDamageType = { systemId: string; id: string; code: string; label: string }
+/** The lowest restoring d6 roll each retired recharge rule record stood for (D245). */
+const RETIRED_RECHARGE_RULE_ROLLS: Record<string, number> = {
+  '00000000-0000-4000-8000-0000000000e6': 4,
+  '00000000-0000-4000-8000-0000000000e8': 5,
+  '00000000-0000-4000-8000-0000000000ea': 6
+}
 
-/** What reads damage defenses stored as text: every damage type, and the System of the value. */
-export type DamageTypeText = { damageTypes: readonly StoredDamageType[]; systemId?: string }
+/**
+ * `value` with no Feature naming a rule record (D245): what each record did is stated by the
+ * Feature itself. A recharge record becomes a Recharge roll reset and its roll on the Feature's
+ * uses; the legendary action record becomes the Start of turn reset it applied to the pool, whose
+ * section already says what it is; the record that turned a failed save into a success becomes that
+ * modifier, granted by the Feature. No other record was read from a Feature, so the rest are
+ * dropped. A recharge rule on a Feature with no uses of its own cannot be mapped and throws, so the
+ * migration reports it.
+ */
+function withStatedFeatureRules(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withStatedFeatureRules)
+  if (!isRecord(value)) return value
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withStatedFeatureRules(child)])
+  )
+  const { ruleDefinitionIds: ruleIds, ...rest } = result
+  if (!Array.isArray(ruleIds)) return result
+  const charges = isRecord(result.charges) ? result.charges : undefined
+  const rolls = ruleIds.flatMap((id) =>
+    typeof id === 'string' && id in RETIRED_RECHARGE_RULE_ROLLS
+      ? [RETIRED_RECHARGE_RULE_ROLLS[id]!]
+      : []
+  )
+  if (rolls.length > 1 || (rolls.length === 1 && typeof charges?.resetKind !== 'string'))
+    throw new Error('A recharge rule needs exactly one roll and uses of its own to restore.')
+  const reset: Record<string, JsonValue> =
+    rolls.length === 1
+      ? { charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: rolls[0]! } }
+      : ruleIds.includes(DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID) &&
+          charges?.resetKind === 'MANUAL'
+        ? { charges: { ...charges, resetKind: 'TURN_START' } }
+        : {}
+  if (!ruleIds.includes(DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID))
+    return { ...rest, ...reset }
+  // An authored Feature describes itself and holds its grants under `grants`; a compiled one lists them.
+  const authored = typeof rest.description === 'string'
+  const grants = isRecord(rest.grants) ? rest.grants : {}
+  const held = authored ? grants.modifiers : rest.modifiers
+  const modifiers = [
+    ...(Array.isArray(held) ? held : []),
+    {
+      // Derived from the Feature, so every store that holds it gets the same grant.
+      id: `${String(rest.id)}:failed-save-success`,
+      order: Array.isArray(held) ? held.length : 0,
+      grantKind: 'MODIFIER_GRANT',
+      selectionKind: 'GRANTED',
+      valueDomainCode: 'FAILED_SAVE_SUCCESS',
+      modifierKind: 'ENABLE',
+      scope: 'GLOBAL',
+      domain: {}
+    }
+  ]
+  return { ...rest, ...reset, ...(authored ? { grants: { ...grants, modifiers } } : { modifiers }) }
+}
+
+/** A damage or condition type of a System, which a defense stored as text is matched to. */
+export type StoredDefenseType = {
+  systemId: string
+  kind: 'DAMAGE_TYPE' | 'CONDITION_TYPE'
+  id: string
+  code: string
+  label: string
+}
+
+/** What reads defenses stored as text: the types of every System, and the System of the value. */
+export type DefenseText = { defenseTypes: readonly StoredDefenseType[]; systemId?: string }
 
 /** The kind each former plain list held. A stat block prints them in this order. */
 const FORMER_DAMAGE_DEFENSE_LISTS: readonly [string, DamageDefenseKind][] = [
@@ -287,103 +559,418 @@ const FORMER_DAMAGE_DEFENSE_LISTS: readonly [string, DamageDefenseKind][] = [
   ['damageImmunities', 'IMMUNITY']
 ]
 const FORMER_LIMITED_DAMAGE_DEFENSES = 'qualifiedDamageDefenses'
-const FORMER_DAMAGE_DEFENSE_KEYS = new Set([
+/** The one list the four above became before defenses were modifiers. */
+const FORMER_DAMAGE_DEFENSES = 'damageDefenses'
+const FORMER_CONDITION_IMMUNITIES = 'conditionImmunities'
+const FORMER_DEFENSE_KEYS = new Set([
   ...FORMER_DAMAGE_DEFENSE_LISTS.map(([key]) => key),
-  FORMER_LIMITED_DAMAGE_DEFENSES
+  FORMER_LIMITED_DAMAGE_DEFENSES,
+  FORMER_DAMAGE_DEFENSES,
+  FORMER_CONDITION_IMMUNITIES
 ])
 
 /** The text context of what `record` holds: a record with a System names it for its contents. */
-const textWithin = (record: { [key: string]: JsonValue }, text: DamageTypeText): DamageTypeText =>
+const textWithin = (record: { [key: string]: JsonValue }, text: DefenseText): DefenseText =>
   typeof record.systemId === 'string' ? { ...text, systemId: record.systemId } : text
 
-/** The damage type a stored entry names: its id, or the code or label of one its System has. */
-function damageTypeIdOf(entry: JsonValue, { damageTypes, systemId }: DamageTypeText) {
+/** The type a stored entry names: its id, or the code or label of one its System has. */
+function defenseTypeIdOf(
+  entry: JsonValue,
+  kind: StoredDefenseType['kind'],
+  { defenseTypes, systemId }: DefenseText
+) {
   if (typeof entry !== 'string') return undefined
   if (postgresUuidSchema.safeParse(entry).success) return entry
   const name = entry.trim().toLowerCase()
-  return damageTypes.find(
+  return defenseTypes.find(
     (type) =>
+      type.kind === kind &&
       type.systemId === systemId &&
       (type.code.toLowerCase() === name || type.label.toLowerCase() === name)
   )?.id
 }
 
+type UnmappedDefense = {
+  kind: DamageDefenseKind | 'CONDITION_IMMUNITY' | 'NOT_CHOSEN'
+  text: string
+}
+
+const bypassTraitsSchema = z.array(damageDefenseBypassCodeSchema)
+const listOf = (value: JsonValue | undefined) => (Array.isArray(value) ? value : [])
+const strings = (value: JsonValue | undefined) =>
+  listOf(value).filter((entry) => typeof entry === 'string')
+
 /**
- * The one damage defense list of a stat block stored with four (D245), and the entries that name no
- * damage type, or undefined for a record that holds none of the four.
+ * The defense lines of a stat block that lists its defenses itself (D245), and the entries that name
+ * no type of its System; undefined for a record with no such list. An unfinished draft can hold a
+ * defense whose kind is not chosen: no modifier can state it, so one that names a type is unmapped.
  */
-function listedDamageDefenses(record: { [key: string]: JsonValue }, text: DamageTypeText) {
-  if (!Object.keys(record).some((key) => FORMER_DAMAGE_DEFENSE_KEYS.has(key))) return undefined
-  const stored = record[FORMER_LIMITED_DAMAGE_DEFENSES]
-  const limited = Array.isArray(stored) ? stored : []
-  const isKind = (entry: JsonValue, kind: DamageDefenseKind) =>
-    isRecord(entry) && entry.kind === kind
-  const defenses: JsonValue[] = []
-  const unmapped: { kind: DamageDefenseKind; text: string }[] = []
-  for (const [key, kind] of FORMER_DAMAGE_DEFENSE_LISTS) {
-    const plain = record[key]
-    const damageTypeIds = new Set<string>()
-    for (const entry of Array.isArray(plain) ? plain : []) {
-      const id = damageTypeIdOf(entry, text)
-      if (id) damageTypeIds.add(id)
+function formerDefenseRows(record: { [key: string]: JsonValue }, text: DefenseText) {
+  if (!Object.keys(record).some((key) => FORMER_DEFENSE_KEYS.has(key))) return undefined
+  const unmapped: UnmappedDefense[] = []
+  const typeIds = (
+    entries: readonly JsonValue[],
+    type: StoredDefenseType['kind'],
+    kind: UnmappedDefense['kind']
+  ) => {
+    const ids = new Set<string>()
+    for (const entry of entries) {
+      const id = defenseTypeIdOf(entry, type, text)
+      if (id) ids.add(id)
       else unmapped.push({ kind, text: typeof entry === 'string' ? entry : JSON.stringify(entry) })
     }
-    if (damageTypeIds.size > 0) defenses.push({ kind, damageTypeIds: [...damageTypeIds] })
-    defenses.push(...limited.filter((entry) => isKind(entry, kind)))
+    return [...ids]
   }
-  // An unfinished draft can hold a limited defense whose kind is not chosen yet.
-  defenses.push(
-    ...limited.filter(
-      (entry) => !FORMER_DAMAGE_DEFENSE_LISTS.some(([, kind]) => isKind(entry, kind))
-    )
-  )
-  return { defenses, unmapped }
+  const limited = listOf(record[FORMER_LIMITED_DAMAGE_DEFENSES])
+  const entries: JsonValue[] = [
+    ...FORMER_DAMAGE_DEFENSE_LISTS.flatMap(([key, kind]) => {
+      const damageTypeIds = typeIds(listOf(record[key]), 'DAMAGE_TYPE', kind)
+      return [
+        ...(damageTypeIds.length > 0 ? [{ kind, damageTypeIds }] : []),
+        ...limited.filter((entry) => isRecord(entry) && entry.kind === kind)
+      ]
+    }),
+    ...limited.filter((entry) => isRecord(entry) && entry.kind === undefined),
+    ...listOf(record[FORMER_DAMAGE_DEFENSES])
+  ]
+  const damageDefenses = entries.flatMap((entry) => {
+    if (!isRecord(entry)) return []
+    const kind = FORMER_DAMAGE_DEFENSE_LISTS.find(([, listed]) => listed === entry.kind)?.[1]
+    const damageTypeIds = strings(entry.damageTypeIds)
+    if (kind) {
+      const bypassedBy = bypassTraitsSchema.parse(entry.bypassedBy ?? [])
+      return [{ kind, damageTypeIds, ...(bypassedBy.length > 0 && { bypassedBy }) }]
+    }
+    if (damageTypeIds.length > 0)
+      unmapped.push({ kind: 'NOT_CHOSEN', text: damageTypeIds.join(', ') })
+    return []
+  })
+  return {
+    damageDefenses,
+    conditionTypeIds: typeIds(
+      listOf(record[FORMER_CONDITION_IMMUNITIES]),
+      'CONDITION_TYPE',
+      'CONDITION_IMMUNITY'
+    ),
+    unmapped
+  }
 }
 
-/** `value` with every stat block's damage defenses in its one list. */
-function withOneDamageDefenseList(value: JsonValue, text: DamageTypeText): JsonValue {
-  if (Array.isArray(value)) return value.map((item) => withOneDamageDefenseList(item, text))
-  if (!isRecord(value)) return value
-  const within = textWithin(value, text)
-  const listed = listedDamageDefenses(value, within)
-  return {
-    ...Object.fromEntries(
-      Object.entries(value)
-        .filter(([key]) => !FORMER_DAMAGE_DEFENSE_KEYS.has(key))
-        .map(([key, child]) => [key, withOneDamageDefenseList(child, within)])
-    ),
-    ...(listed ? { damageDefenses: listed.defenses } : {})
+/** The list each defense modifier holds its types in, and the one type it held before. */
+const DEFENSE_TYPE_LISTS: Record<
+  string,
+  { type: StoredDefenseType['kind']; former: string; list: string }
+> = {
+  DAMAGE_VULNERABILITY: { type: 'DAMAGE_TYPE', former: 'damageTypeId', list: 'damageTypeIds' },
+  DAMAGE_RESISTANCE: { type: 'DAMAGE_TYPE', former: 'damageTypeId', list: 'damageTypeIds' },
+  DAMAGE_IMMUNITY: { type: 'DAMAGE_TYPE', former: 'damageTypeId', list: 'damageTypeIds' },
+  CONDITION_IMMUNITY: {
+    type: 'CONDITION_TYPE',
+    former: 'conditionTypeId',
+    list: 'conditionTypeIds'
   }
 }
 
 /**
- * Every damage defense in the stored `value` whose text names no damage type of its System, for the
- * migration's report. The conversion leaves it out: the runtime applied none of its stat block's
- * defenses while it held text, and only its author can say what it meant.
+ * `modifier` with the one context of `added` in its restriction: every group it already had also
+ * asks for it. An Active Effect holds a restriction as the grant fold reads it, and any other store
+ * as authored.
  */
-export function unmappedDamageDefenses(
-  value: JsonValue,
-  text: DamageTypeText,
-  label = ''
-): { label: string; kind: DamageDefenseKind; text: string }[] {
+function withAddedRestriction(
+  modifier: { [key: string]: JsonValue },
+  added: FacetAuthored
+): { [key: string]: JsonValue } {
+  const held = modifier.restrictions
+  if (Array.isArray(held)) {
+    const [group] = normalizeCharacterGrantRestrictions(added)
+    return {
+      ...modifier,
+      restrictions:
+        held.length === 0
+          ? [group!]
+          : held.map((other) =>
+              isRecord(other)
+                ? { ...other, conditions: [...listOf(other.conditions), ...group!.conditions] }
+                : other
+            )
+    }
+  }
+  const groups = isRecord(held) ? listOf(held.groups) : []
+  const restrictions = jsonValueSchema.parse(added)
+  if (!isRecord(held) || groups.length === 0) return { ...modifier, restrictions }
+  const [context] = added.groups[0]!.contexts
+  return {
+    ...modifier,
+    restrictions: {
+      ...held,
+      groups: groups.map((group, index) =>
+        isRecord(group)
+          ? {
+              ...group,
+              contexts: [
+                ...listOf(group.contexts),
+                jsonValueSchema.parse({
+                  ...context,
+                  id: `${context!.id}:${index}`,
+                  order: listOf(group.contexts).length
+                })
+              ]
+            }
+          : group
+      )
+    }
+  }
+}
+
+/** The rule records a saving throw modifier named for Concentration saves, and a movement reaction for its eligibility. */
+const CONCENTRATION_SAVE_RULE_ID = '00000000-0000-4000-8000-0000000000c3'
+const MOVEMENT_REACTION_RULE_ID = '00000000-0000-4000-8000-0000000000d1'
+
+/**
+ * A saving throw modifier that named the Concentration rule record restricted to saves made to keep
+ * Concentration instead (D245). No restriction says what any other record meant, and dropping it
+ * would widen the modifier to every save, so it throws and the migration reports the row.
+ */
+function withConcentrationSaveRestriction(modifier: { [key: string]: JsonValue }) {
+  if (
+    modifier.valueDomainCode !== 'SAVING_THROW_MODIFIER' ||
+    !isRecord(modifier.domain) ||
+    !('ruleDefinitionId' in modifier.domain)
+  )
+    return modifier
+  const { ruleDefinitionId, ...domain } = modifier.domain
+  const converted = { ...modifier, domain }
+  if (ruleDefinitionId === null || ruleDefinitionId === '') return converted
+  if (ruleDefinitionId !== CONCENTRATION_SAVE_RULE_ID)
+    throw new Error(
+      `A saving throw modifier names the rule record ${String(ruleDefinitionId)}, which no restriction states.`
+    )
+  const id = `${String(modifier.id)}:concentration-save`
+  return withAddedRestriction(converted, {
+    id,
+    groups: [
+      {
+        id: `${id}:group`,
+        order: 0,
+        contexts: [
+          {
+            id: `${id}:context`,
+            order: 0,
+            subject: 'CHARACTER',
+            conditions: [
+              {
+                id: `${id}:condition`,
+                order: 0,
+                kind: 'PREDICATE',
+                constraint: 'INCLUDE',
+                predicateCode: 'CONCENTRATION_SAVE'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  })
+}
+
+/** What the retired capability records were called, since the seed no longer writes them. */
+const RETIRED_CAPABILITY_LABELS: Record<string, string> = {
+  '00000000-0000-4000-8000-0000000000d6': 'Breathing'
+}
+const FORMER_CAPABILITY_MODULE = 'TARGET_CAPABILITY_SUPPRESSION'
+/** The keys a hold, its modules and its Active Effect listed stopped capabilities under. */
+const holdsCapabilities = (record: { [key: string]: JsonValue }) =>
+  record.kind === 'CONDITIONAL_TARGET_STATE' || record.kind === FORMER_CAPABILITY_MODULE
+    ? 'capabilityDefinitionIds'
+    : record.relationshipOutcomeId !== undefined
+      ? 'capabilitySuppressions'
+      : undefined
+
+/**
+ * `value` with no field naming an internal rule record (D245): a movement reaction names no
+ * eligibility rule, a hold stops no capability, and a saving throw modifier is restricted to
+ * Concentration saves (`withConcentrationSaveRestriction`). `removedRuleRecords` reports what this
+ * leaves out.
+ */
+function withoutRuleRecords(value: JsonValue): JsonValue {
   if (Array.isArray(value))
-    return value.flatMap((item) => unmappedDamageDefenses(item, text, label))
+    return value
+      .filter((item) => !isRecord(item) || item.kind !== FORMER_CAPABILITY_MODULE)
+      .map(withoutRuleRecords)
+  if (!isRecord(value)) return value
+  const capabilities = holdsCapabilities(value)
+  return withConcentrationSaveRestriction(
+    Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => key !== 'eligibilityDefinitionId' && key !== capabilities)
+        .map(([key, child]) => [key, withoutRuleRecords(child)])
+    )
+  )
+}
+
+/**
+ * Every rule record the conversion removes from the stored `value` with no field that states it,
+ * for the migration's report: each capability a hold stopped, and a movement reaction's rule when it
+ * was not the one the System uses.
+ */
+export function removedRuleRecords(
+  value: JsonValue,
+  label = ''
+): { label: string; kind: 'HELD_CAPABILITY' | 'MOVEMENT_REACTION_RULE'; text: string }[] {
+  if (Array.isArray(value)) return value.flatMap((item) => removedRuleRecords(item, label))
+  if (!isRecord(value)) return []
+  const holder = typeof value.label === 'string' ? value.label : label
+  const capabilities = holdsCapabilities(value)
+  const suppressed = listOf(capabilities === undefined ? undefined : value[capabilities])
+  const rule = value.eligibilityDefinitionId
+  return [
+    ...suppressed
+      .flatMap((entry) => (isRecord(entry) ? listOf(entry.capabilityDefinitionIds) : [entry]))
+      .map((id) => ({
+        label: holder,
+        kind: 'HELD_CAPABILITY' as const,
+        text: RETIRED_CAPABILITY_LABELS[String(id)] ?? String(id)
+      })),
+    ...(typeof rule === 'string' && rule !== '' && rule !== MOVEMENT_REACTION_RULE_ID
+      ? [{ label: holder, kind: 'MOVEMENT_REACTION_RULE' as const, text: rule }]
+      : []),
+    ...Object.values(value).flatMap((child) => removedRuleRecords(child, holder))
+  ]
+}
+
+/**
+ * A defense modifier that lists its types and states the attacks it leaves out as a restriction
+ * (D245). One it already had is kept beside it: every group of it also asks for the attack.
+ */
+function withDefenseRestriction(
+  modifier: { [key: string]: JsonValue },
+  text: DefenseText
+): { [key: string]: JsonValue } {
+  const keys =
+    typeof modifier.valueDomainCode === 'string'
+      ? DEFENSE_TYPE_LISTS[modifier.valueDomainCode]
+      : undefined
+  if (!keys || !isRecord(modifier.payload)) return modifier
+  const { [keys.former]: typeId, bypassedBy, ...payload } = modifier.payload
+  if (typeId === undefined && bypassedBy === undefined) return modifier
+  const converted = {
+    ...modifier,
+    payload: {
+      ...payload,
+      ...(typeId === undefined
+        ? {}
+        : { [keys.list]: [defenseTypeIdOf(typeId, keys.type, text) ?? typeId] })
+    }
+  }
+  const traits = bypassTraitsSchema.parse(bypassedBy ?? [])
+  if (traits.length === 0) return converted
+  return withAddedRestriction(
+    converted,
+    sourceTraitRestriction(
+      (entry) => `${String(modifier.id)}:source-trait:${entry}`,
+      'EXCLUDE',
+      traits
+    )
+  )
+}
+
+const requiredId = (record: { [key: string]: JsonValue }) => {
+  if (typeof record.id !== 'string') throw new Error('A stat block with defenses needs an id.')
+  return record.id
+}
+
+/**
+ * `value` with every stat block's defenses as modifiers (D245): a Creature's on one feature after
+ * its own, and a conjured creature's in its stat block's `grants`. The ids are those the seed
+ * derives, so a canonical Creature converts to the one the seed writes. `summoner` is the record a
+ * `statBlock` belongs to.
+ */
+function withDefenseModifiers(
+  value: JsonValue,
+  text: DefenseText,
+  summoner?: { [key: string]: JsonValue }
+): JsonValue {
+  if (Array.isArray(value)) return value.map((item) => withDefenseModifiers(item, text))
+  if (!isRecord(value)) return value
+  const within = textWithin(value, text)
+  const result = withDefenseRestriction(
+    Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => !FORMER_DEFENSE_KEYS.has(key))
+        .map(([key, child]) => [
+          key,
+          withDefenseModifiers(child, within, key === 'statBlock' ? value : undefined)
+        ])
+    ),
+    within
+  )
+  const rows = formerDefenseRows(value, within)
+  if (!rows || rows.damageDefenses.length + rows.conditionTypeIds.length === 0) return result
+  if (summoner) {
+    const modifiers = defenseGrants(requiredId(summoner), rows)
+    return { ...result, grants: { modifiers: jsonValueSchema.parse(modifiers) } }
+  }
+  const features = listOf(result.features)
+  const order = Math.max(
+    0,
+    ...features.map((feature) => (isRecord(feature) ? Number(feature.order ?? 0) : 0))
+  )
+  const feature = defensesFeature(requiredId(value), order + 1, rows)
+  return { ...result, features: [...features, jsonValueSchema.parse(feature)] }
+}
+
+/**
+ * Every defense in the stored `value` whose text names no damage or condition type of its System,
+ * for the migration's report. The conversion leaves it out: the runtime never applied it, and only
+ * its author can say what it meant.
+ */
+export function unmappedDefenses(
+  value: JsonValue,
+  text: DefenseText,
+  label = ''
+): ({ label: string } & UnmappedDefense)[] {
+  if (Array.isArray(value)) return value.flatMap((item) => unmappedDefenses(item, text, label))
   if (!isRecord(value)) return []
   const within = textWithin(value, text)
   const holder = typeof value.label === 'string' ? value.label : label
   return [
-    ...(listedDamageDefenses(value, within)?.unmapped ?? []).map((entry) => ({
+    ...(formerDefenseRows(value, within)?.unmapped ?? []).map((entry) => ({
       label: holder,
       ...entry
     })),
-    ...Object.values(value).flatMap((child) => unmappedDamageDefenses(child, within, holder))
+    ...Object.values(value).flatMap((child) => unmappedDefenses(child, within, holder))
   ]
 }
 
-/** The shape every store's paths, casting times and damage defenses take, authored or compiled. */
-function convertedShape(value: JsonValue, text: DamageTypeText): JsonValue {
-  return withOneDamageDefenseList(
-    withStatedCastingTimes(mergeRepeatedPaths(converted(value, false))),
+/** What a finished Encounter prints of a stat block, with its defense lines as they print now. */
+export function convertPrintedStatBlock(statBlock: JsonValue, text: DefenseText): JsonValue {
+  if (!isRecord(statBlock)) return statBlock
+  const rows = formerDefenseRows(statBlock, text)
+  if (!rows) return statBlock
+  const printed = listOf(statBlock[FORMER_DAMAGE_DEFENSES])
+  // One already printed this way holds its restriction, which no former row has.
+  if (printed.some((defense) => isRecord(defense) && defense.restriction !== undefined))
+    return statBlock
+  return {
+    ...Object.fromEntries(
+      Object.entries(statBlock).filter(([key]) => !FORMER_DEFENSE_KEYS.has(key))
+    ),
+    damageDefenses: rows.damageDefenses.map(({ bypassedBy, ...defense }) => ({
+      ...defense,
+      ...(bypassedBy && { restriction: { constraint: 'EXCLUDE', traits: bypassedBy } })
+    })),
+    conditionImmunities: rows.conditionTypeIds
+  }
+}
+
+/** The shape every store's paths, casting times, turn resets, rule records and defenses take. */
+function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
+  return withDefenseModifiers(
+    withoutRuleRecords(
+      withStatedFeatureRules(
+        withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+      )
+    ),
     text
   )
 }
@@ -399,15 +986,21 @@ function convertedShape(value: JsonValue, text: DamageTypeText): JsonValue {
  * offer that named a removed path names the kept one. A draft path with no id, selection kind or
  * results is not compared, so its effect is left as it is.
  *
+ * A failed save's failure margin rider then becomes Failed By rows (see `withFailedByRows`).
+ *
  * A casting time stored in rounds is stated as the book prints it (ADR 0044, see
  * `statedCastingTime`): the record that holds it, a spell document or its compiled projection, also
  * holds the Effects that decide it. In what an author wrote, a document or a draft, a casting effect
  * that restated the casting time is then left to inherit it (`withInheritedActivations`); a
  * compiled projection keeps the activation each Effect runs with.
  *
- * Last, a stat block's four damage defense lists become its one `damageDefenses` (D245). Text that
- * names a damage type of the record's System becomes that id; `unmappedDamageDefenses` reports the
- * rest. `text` holds the damage types, and the System of a value that does not name its own.
+ * A Feature then states what the rule records it named did (D245, see `withStatedFeatureRules`), and
+ * no other field names one (`withoutRuleRecords`).
+ *
+ * Last, a stat block's defenses become modifiers (D245, see `withDefenseModifiers`), and a defense
+ * modifier lists its types and states the attacks it leaves out as a restriction. Text that names a
+ * type of the record's System becomes that id; `unmappedDefenses` reports the rest. `text` holds the
+ * types, and the System of a value that does not name its own.
  *
  * It is the one conversion for every store. A path is recognised by its own keys wherever it sits,
  * so the value may be a document, a draft with unfinished paths, an Effect inside a repeat offer or
@@ -417,13 +1010,13 @@ function convertedShape(value: JsonValue, text: DamageTypeText): JsonValue {
  */
 export function convertPathResults(
   value: JsonValue,
-  text: DamageTypeText = { damageTypes: [] }
+  text: DefenseText = { defenseTypes: [] }
 ): JsonValue {
   return withInheritedActivations(convertedShape(value, text))
 }
 
 /** `value` with every stored compilation inside it holding its converted projection and checksum. */
-function withConvertedProjections(value: JsonValue, text: DamageTypeText): JsonValue {
+function withConvertedProjections(value: JsonValue, text: DefenseText): JsonValue {
   if (Array.isArray(value)) return value.map((item) => withConvertedProjections(item, text))
   if (!isRecord(value)) return value
   const within = textWithin(value, text)
@@ -433,7 +1026,13 @@ function withConvertedProjections(value: JsonValue, text: DamageTypeText): JsonV
   if (typeof result.projectionJson !== 'string' || typeof result.projectionChecksum !== 'string')
     return result
   const stored: JsonValue = JSON.parse(result.projectionJson)
-  const projection = convertedShape(stored, within)
+  // A compiled Creature keeps no features, so it holds no defenses either.
+  const projection = convertedShape(
+    isRecord(stored)
+      ? Object.fromEntries(Object.entries(stored).filter(([key]) => !FORMER_DEFENSE_KEYS.has(key)))
+      : stored,
+    within
+  )
   if (JSON.stringify(projection) === JSON.stringify(stored)) return result
   const projectionJson = canonicalizeRuleDocument(projection)
   return {
@@ -450,7 +1049,7 @@ function withConvertedProjections(value: JsonValue, text: DamageTypeText): JsonV
  */
 export function convertStoredPathResults(
   value: JsonValue,
-  text: DamageTypeText = { damageTypes: [] }
+  text: DefenseText = { defenseTypes: [] }
 ): JsonValue {
   return convertedShape(withConvertedProjections(value, text), text)
 }

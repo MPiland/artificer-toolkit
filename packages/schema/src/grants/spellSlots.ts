@@ -4,7 +4,7 @@ import {
   authoredIdentifierSchema,
   authoredNestedCollectionSchema
 } from '../shared/authoredLimits.js'
-import { chargeResetKindSchema } from '../shared/enums.js'
+import { offTurnChargeResetKindSchema } from '../shared/enums.js'
 
 const spellSlotLevelDtoSchema = lazySchema(() =>
   z.object({
@@ -18,7 +18,7 @@ const spellSlotLevelDtoSchema = lazySchema(() =>
 export const spellSlotTableDtoSchema = lazySchema(() =>
   z.object({
     id: authoredIdentifierSchema,
-    resetKind: chargeResetKindSchema,
+    resetKind: offTurnChargeResetKindSchema,
     levels: authoredNestedCollectionSchema(spellSlotLevelDtoSchema)
   })
 )

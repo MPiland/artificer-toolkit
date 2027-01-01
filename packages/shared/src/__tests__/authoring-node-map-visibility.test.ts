@@ -256,28 +256,6 @@ describe('authoring node map visibility', () => {
     expect(isRequired(damageTypeNode, weaponType)).toBe(false)
   })
 
-  it('offers a failure margin rider only on the failed save of a saving-throw action', () => {
-    const rider = groupMap(PATH_NODE_MAP.nodes.results)('failureMarginRider')
-    const failed = { selectionKind: 'FIXED', pathCode: 'ON_SAVE_FAIL' }
-    const save = { invocation: { kind: 'ACTION', triggerCode: 'SAVING_THROW' } }
-
-    expect(isVisible(rider, {}, [failed, save])).toBe(true)
-    expect(isVisible(rider, {}, [{ ...failed, pathCode: 'ON_SAVE_SUCCESS' }, save])).toBe(false)
-    expect(isVisible(rider, {}, [{ ...failed, pathCode: 'ON_HIT' }, save])).toBe(false)
-    expect(isVisible(rider, {}, [{ ...failed, selectionKind: 'CHOICE' }, save])).toBe(false)
-    expect(
-      isVisible(rider, {}, [failed, { invocation: { ...save.invocation, kind: 'PASSIVE' } }])
-    ).toBe(false)
-    expect(
-      isVisible(rider, {}, [
-        failed,
-        { invocation: { kind: 'ACTION', triggerCode: 'MELEE_WEAPON_ATTACK' } }
-      ])
-    ).toBe(false)
-    // A stored rider stays in view wherever it is.
-    expect(isVisible(rider, { failureMarginRider: { dc: 5 } }, [{}, save])).toBe(true)
-  })
-
   it('offers a reaction trigger only to a reaction that does not start from a check', () => {
     const trigger = INVOCATION_NODE_MAP.nodes.reactionTrigger
     const reaction = { kind: 'ACTION', triggerCode: 'ACTIVATED', activation: { code: 'REACTION' } }

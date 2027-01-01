@@ -1,3 +1,4 @@
+import type { PrintedDamageDefenseRow } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { makeFunctionReference } from 'convex/server'
 import { readTestActor } from '../../tests/fixtures/storedActors'
 import { readStoredRunActor } from '@artificer-toolkit/encounter-persistence/actorProjectionFacts'
@@ -8,7 +9,6 @@ import type {
   ResolveRuleOccurrenceInputDto
 } from '@artificer-toolkit/schema/api/encounters'
 import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projections/encounterRunState'
-import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type {
   EncounterActionChoicesResponseDto,
   GetEncounterActionChoicesInputDto
@@ -46,8 +46,8 @@ const pendingRuleOccurrence = makeFunctionReference<
  * An Assisted Run on the mover's turn: a Creature next to a reactor with an opportunity attack,
  * with the move's Scene bound. With `withHelper`, the reactor's ally (off the Scene) acts first.
  */
-async function moverTurn(withHelper = false, damageDefenses?: CreatureAuthored['damageDefenses']) {
-  const base = await setupCreatureReactionRun(null, true, withHelper, 'CHOICE', 'CHOICE', false, {
+async function moverTurn(withHelper = false, damageDefenses?: PrintedDamageDefenseRow[]) {
+  const base = await setupCreatureReactionRun(null, true, withHelper, 'SRD', 'SRD', false, {
     damageDefenses
   })
   const value = await setupReactionMovementScene(base, [base.reactor, base.mover], [50])
@@ -269,9 +269,7 @@ it("an ally's Help gives the reactor's opportunity attack advantage, used once (
 })
 
 /** The mover's Hit Points after the reactor's opportunity attack (natural 20, minimal damage dice). */
-async function moverHitPointsAfterOpportunityAttack(
-  damageDefenses?: CreatureAuthored['damageDefenses']
-) {
+async function moverHitPointsAfterOpportunityAttack(damageDefenses?: PrintedDamageDefenseRow[]) {
   const base = await moverTurn(false, damageDefenses)
   await queueRoomRolls(base.campaign.id, { rolls: [19], repeat: 0 })
   const choice = (await moveAwayFromReactor(base)).occurrence?.pending

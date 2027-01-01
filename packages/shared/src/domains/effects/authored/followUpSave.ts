@@ -1,7 +1,6 @@
 import type {
-  ConditionAuthored,
+  FailedByRowAuthored,
   OutcomeAuthored,
-  PathLifecycleAuthored,
   ResultBlockGateAuthored,
   SavingThrowAuthored
 } from '#authored'
@@ -12,23 +11,6 @@ import {
   type FollowUpSaveTiming
 } from '#core'
 import type { CombatPerceptionRequirement } from '../../vtt/combatPerception.js'
-
-/**
- * Conditions a save failed by at least `failedBy` also applies, for the save's duration ("if the
- * saving throw fails by 5 or more, the target falls unconscious"). They end on their own triggers,
- * independently of the failure's outcomes. A follow-up save carries it, and so does the failed
- * result block of a direct saving throw.
- */
-export type FailureMarginRiderAuthored = {
-  id: string
-  failedBy: number
-  outcomes: ConditionAuthored[]
-  /** The failure band's condition outcome whose ending ends these conditions too (D172). */
-  endsWithOutcomeId?: string
-  lifecycle: {
-    endTriggers?: PathLifecycleAuthored['endTriggers']
-  }
-}
 
 /** What the target perceives of its source, which a repeated save's policy reads each turn. */
 export type FollowUpSaveRepeatPerceptionAuthored = {
@@ -65,18 +47,26 @@ export type FollowUpSaveRepeatTriggerAuthored = {
   rollInfluence?: string
 }
 
+/** What a save's branch does when it resolves outcomes. */
+export type FollowUpSaveBandAuthored = {
+  endCurrent: boolean
+  resultKind: 'SINGLE' | 'SEQUENCE'
+  /** An immediate save's branch checks it on the target before its outcomes, as a result block's gate does. */
+  gate?: ResultBlockGateAuthored
+  outcomes: OutcomeAuthored[]
+}
+
 export type FollowUpSaveBranchAuthored =
-  | {
-      kind: Exclude<FollowUpSaveBranchKind, 'OUTCOMES'>
-    }
-  | {
-      kind: 'OUTCOMES'
-      endCurrent: boolean
-      resultKind: 'SINGLE' | 'SEQUENCE'
-      /** An immediate save's branch checks it on the target before its outcomes, as a result block's gate does. */
-      gate?: ResultBlockGateAuthored
-      outcomes: OutcomeAuthored[]
-    }
+  | { kind: Exclude<FollowUpSaveBranchKind, 'OUTCOMES' | 'FAILED_BY_TIERS'> }
+  | ({ kind: 'OUTCOMES' } & FollowUpSaveBandAuthored)
+
+/**
+ * What a failed save does. A one-time immediate save may pick one row by how much it failed by, as
+ * a direct save's `FAILED_BY_TIERS` path does: only the highest row reached applies.
+ */
+export type FollowUpSaveFailureAuthored =
+  | FollowUpSaveBranchAuthored
+  | { kind: 'FAILED_BY_TIERS'; results: (FailedByRowAuthored & FollowUpSaveBandAuthored)[] }
 
 export type FollowUpSaveAuthored = {
   id: string
@@ -102,7 +92,6 @@ export type FollowUpSaveAuthored = {
         consecutive: boolean
       }
   onSuccess: FollowUpSaveBranchAuthored
-  onFailure: FollowUpSaveBranchAuthored
+  onFailure: FollowUpSaveFailureAuthored
   onDurationComplete?: FollowUpSaveBranchAuthored
-  failureMarginRider?: FailureMarginRiderAuthored
 }

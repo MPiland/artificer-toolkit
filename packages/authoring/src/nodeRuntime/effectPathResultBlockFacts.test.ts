@@ -73,7 +73,7 @@ describe('source facts for a path with several result blocks', () => {
       coreCodes: dnd5eCoreCodeAdapter.lists,
       system: srdSystemRecord,
       readAuthoredRows: (table) => (rows as Record<string, never[]>)[table] ?? [],
-      readReusableDefinitions: async () => []
+      readBasicActions: async () => []
     })
 
     const resolved = await resolveNodeRuntime(reader, {
@@ -120,7 +120,7 @@ describe('source facts for a path with several result blocks', () => {
       coreCodes: dnd5eCoreCodeAdapter.lists,
       system: srdSystemRecord,
       readAuthoredRows: (table) => (rows as Record<string, never[]>)[table] ?? [],
-      readReusableDefinitions: async () => []
+      readBasicActions: async () => []
     })
 
     const resolved = await resolveNodeRuntime(reader, {

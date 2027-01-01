@@ -137,8 +137,6 @@ export function movementReactionActionSourceCurrentnessChecksum(
       creatureSourceId: source.capability.creatureSourceId,
       ownerFeatureId: source.capability.ownerFeatureId,
       featureOptionId: source.capability.featureOptionId,
-      ownerRuleDefinitionIds: source.capability.ownerRuleDefinitionIds,
-      optionRuleDefinitionIds: source.capability.optionRuleDefinitionIds,
       effectId: source.capability.effectId,
       sourceRevision: source.capability.sourceRevision,
       sourceVersionId: source.capability.sourceVersionId,

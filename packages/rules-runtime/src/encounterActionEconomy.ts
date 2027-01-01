@@ -6,7 +6,6 @@ import type {
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { TurnActionEconomyRefreshDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnResources'
 import { ruleCapabilityReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/ruleState'
-import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { actionEconomyCapabilityRegistry } from './platformPolicyModules.js'
 import { activeSetValueGrantMaximum } from './character/activeEffectGrantTotals.js'
@@ -33,26 +32,6 @@ type ActionEconomyTarget = Pick<
   'actor' | 'innateConditionIds' | 'activeEffects' | 'effectiveRulePolicyOutput'
 > & { state: Pick<MovementTarget['state'], 'conditions'> }
 
-/** The capabilities an actor's active relationship effects and grants (D99) suppress. */
-export function activeEffectCapabilitySuppressions(
-  gameSystemId: string,
-  effects: readonly Pick<ActiveRuleEffectRecord, 'id' | 'definition'>[]
-) {
-  return [
-    ...effects.flatMap((effect) =>
-      effect.definition.stateContributions.flatMap((contribution) =>
-        contribution.kind === 'ACTOR_RELATIONSHIP'
-          ? contribution.capabilitySuppressions.map((suppression) => ({
-              activeEffectId: effect.id,
-              contributionId: suppression.contributionId,
-              capabilityDefinitionIds: suppression.capabilityDefinitionIds
-            }))
-          : []
-      )
-    ),
-    ...encounterActiveGrantCapabilitySuppressions(gameSystemId, effects)
-  ]
-}
 export async function stageEncounterActionEconomyRefreshes(input: {
   actor: EncounterRunActorState
   state: EncounterRunState
@@ -152,7 +131,7 @@ async function resolveActionAllowance(input: ActionEconomyInput) {
     gameSystemId: input.state.gameSystemId,
     activeConditionDefinitionIds: heldConditionIds(target),
     capabilityDefinitionIds: [definitionId],
-    activeEffectSuppressions: activeEffectCapabilitySuppressions(
+    activeEffectSuppressions: encounterActiveGrantCapabilitySuppressions(
       input.state.gameSystemId,
       target.activeEffects
     )

@@ -359,6 +359,7 @@ export function normalizeCharacterActionMechanicFacts(
         kind: 'DAMAGE',
         outcomeId: outcome.id,
         pathCode: entry.pathCode,
+        ...(entry.failedByTier && { failedBy: entry.failedByTier.failedBy }),
         label: nullableLabel(entry.label),
         damageTypeId: outcome.damageTypeId,
         valueKind: outcome.valueKind,
@@ -893,7 +894,13 @@ function targetingReadsSpellCastLevel(targeting: Targeting | undefined): boolean
 function branchReadsSpellCastLevel(
   branch: Extract<CompiledOutcome, { effectKind: 'FOLLOW_UP_SAVE' }>['onFailure'] | undefined
 ): boolean {
-  return branch?.kind === 'OUTCOMES' && branch.outcomes.some(outcomeReadsSpellCastLevel)
+  const bands =
+    branch?.kind === 'OUTCOMES'
+      ? [branch]
+      : branch?.kind === 'FAILED_BY_TIERS'
+        ? branch.results
+        : []
+  return bands.some(({ outcomes }) => outcomes.some(outcomeReadsSpellCastLevel))
 }
 
 function outcomeReadsSpellCastLevel(outcome: CompiledOutcome): boolean {

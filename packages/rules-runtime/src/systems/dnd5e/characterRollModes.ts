@@ -73,7 +73,6 @@ function dnd5eRollContributors(
           valueDomainCode: modifier.valueDomainCode,
           ability: domain.ability ?? null,
           conditionTypeId: domain.conditionTypeId,
-          ruleDefinitionId: domain.ruleDefinitionId,
           skillId: domain.skillId,
           attackDomain: domain.attackDomain,
           evidence: {
@@ -157,8 +156,7 @@ export function evaluateDnd5eCharacterRollModes(
         (entry) =>
           entry.valueDomainCode === 'SAVING_THROW_MODIFIER' &&
           entry.ability === ability &&
-          entry.conditionTypeId == null &&
-          entry.ruleDefinitionId == null
+          entry.conditionTypeId == null
       )
     ),
     skillChecks: keyedRecord(skills, (skillId) => {

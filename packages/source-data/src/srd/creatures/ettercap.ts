@@ -22,8 +22,6 @@ export const ettercap: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 44,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 8,
     die: 8,
@@ -213,9 +211,8 @@ export const ettercap: CreatureAuthored = {
     },
     {
       id: S.featureId(99, 7),
-      ruleDefinitionIds: [S.DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID],
       attributes: [S.FEATURE_ATTRIBUTE.LIMITED_USE],
-      charges: S.rechargeFeatureCharge(S.featureId(99, 7)),
+      charges: S.rechargeFeatureCharge(S.featureId(99, 7), 5),
       label: 'Web (Recharge 5-6)',
       description:
         'Web (Recharge 5-6). Ranged Weapon Attack: +4 to hit, range 30/60 ft., one Large or smaller creature. Hit: The creature is restrained by webbing. As an action, the restrained creature can make a DC 11 Strength check, escaping from the webbing on a success. The effect also ends if the webbing is destroyed. The webbing has AC 10, 5 hit points, vulnerability to fire damage, and immunity to bludgeoning, poison, and psychic damage.',
@@ -225,7 +222,7 @@ export const ettercap: CreatureAuthored = {
           order: 1,
           invocation: {
             kind: 'ACTION' as const,
-            resourceUse: { chargeId: S.rechargeFeatureCharge(S.featureId(99, 7)).id, cost: 1 },
+            resourceUse: { chargeId: S.rechargeChargeId(S.featureId(99, 7)), cost: 1 },
             triggerCode: S.TRIGGER.RANGED_WEAPON_ATTACK,
             activation: {
               code: S.ACTIVATION_CODE.ACTION,

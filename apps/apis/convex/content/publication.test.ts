@@ -2,10 +2,9 @@ import { makeFunctionReference } from 'convex/server'
 import { ConvexError } from 'convex/values'
 import { describe, expect, it, vi } from 'vitest'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
-import {
-  SRD_CONTENT_SOURCE,
-  SRD_REUSABLE_DEFINITIONS
-} from '@artificer-toolkit/source-data/srd/catalogue.js'
+import { SRD_BASIC_ACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/basicActions.js'
+import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
+import { standingGrantedActionsEffect } from '@artificer-toolkit/source-data/srd/srd-effect-builders.js'
 import { sourceImportDefinitionDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -119,12 +118,22 @@ describe('native Background publication', () => {
     'rejects invalid definition %s evidence during authored publication without consuming the draft',
     async (corruption) => {
       const { t, first } = await fixture()
-      const definition = sourceImportDefinitionDtoSchema.parse(SRD_REUSABLE_DEFINITIONS[0])
+      const definition = sourceImportDefinitionDtoSchema.parse(SRD_BASIC_ACTION_DEFINITIONS[0])
       await t.mutation(internal.content.import.importDefinitions, {
         contentSourceId: SRD_CONTENT_SOURCE.id,
         definitions: [definition]
       })
-      // Publication reads only the definitions a draft names, so the draft's feature names it.
+      // Publication reads only the definitions a draft names, so an offer of its feature names it.
+      const naming = standingGrantedActionsEffect({
+        id: crypto.randomUUID(),
+        invocation: {
+          kind: 'PASSIVE',
+          triggerCode: 'ACTIVATED',
+          range: { id: crypto.randomUUID(), rangeKind: 'SELF' },
+          targeting: { selectionKind: 'SELF' }
+        },
+        grantedActions: [{ activation: 'BONUS_ACTION', actionDefinitionIds: [definition.id] }]
+      })
       const copy = await copyDraft(first.caller)
       const { features = [] } = backgroundAuthoredDtoSchema.parse(copy.payload)
       const draft = await first.caller.mutation(api.content.drafts.save, {
@@ -135,13 +144,13 @@ describe('native Background publication', () => {
         payload: {
           ...copy.payload,
           features: features.map((feature, index) =>
-            index === 0 ? { ...feature, ruleDefinitionIds: [definition.id] } : feature
+            index === 0 ? { ...feature, effects: [naming] } : feature
           )
         }
       })
-      expect(
-        backgroundAuthoredDtoSchema.parse(draft.payload).features?.[0]?.ruleDefinitionIds
-      ).toEqual([definition.id])
+      expect(backgroundAuthoredDtoSchema.parse(draft.payload).features?.[0]?.effects).toEqual([
+        naming
+      ])
       await t.run(async (ctx) => {
         const stored = await ctx.db
           .query('reusableDefinitions')
@@ -230,6 +239,65 @@ describe('native Background publication', () => {
         issues: [{ path: ['features', 1, 'label'], message: 'Feature 2 needs a name.' }]
       }
     })
+  })
+
+  it('refuses to publish a feature that turns a failed save into a success but has no uses (RULES-9.T3)', async () => {
+    const { first } = await fixture()
+    const copy = await copyDraft(first.caller)
+    const { features = [] } = backgroundAuthoredDtoSchema.parse(copy.payload)
+    const [feature] = features
+    const spending = {
+      id: crypto.randomUUID(),
+      grantKind: 'MODIFIER_GRANT',
+      valueDomainCode: 'FAILED_SAVE_SUCCESS',
+      domain: {},
+      modifierKind: 'ENABLE',
+      scope: 'GLOBAL',
+      selectionKind: 'GRANTED',
+      order: 0
+    }
+    const withUses = {
+      id: crypto.randomUUID(),
+      limitKind: 'FIXED_AMOUNT',
+      scalingKind: 'NONE',
+      resetKind: 'LONG_REST',
+      amount: 3
+    }
+    const save = (charges?: typeof withUses) =>
+      first.caller.mutation(api.content.drafts.save, {
+        subjectKind: 'BACKGROUND',
+        subjectId: copy.subjectId,
+        systemId: copy.systemId,
+        label: copy.label,
+        payload: {
+          ...copy.payload,
+          features: [
+            feature,
+            {
+              ...feature,
+              id: crypto.randomUUID(),
+              grants: { modifiers: [spending] },
+              ...(charges ? { charges } : {})
+            }
+          ]
+        }
+      })
+
+    await expect(
+      first.caller.mutation(publish, publicationInput(await save()))
+    ).rejects.toMatchObject({
+      data: {
+        issues: [
+          {
+            path: ['features', 1, 'grants', 'modifiers', 0, 'valueDomainCode'],
+            message: 'Feature 2 needs uses: turning a failed save into a success spends one.'
+          }
+        ]
+      }
+    })
+    await expect(
+      first.caller.mutation(publish, publicationInput(await save(withUses)))
+    ).resolves.toBeDefined()
   })
 
   it('restricts CLI source cleanup to empty development fixture sources', async () => {

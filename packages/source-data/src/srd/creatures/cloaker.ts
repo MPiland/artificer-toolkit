@@ -2,7 +2,6 @@ import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from 
 import { DURATION_KIND, type CreatureAuthored } from '@artificer-toolkit/shared'
 import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import { conditionTypeId } from '../equipment/shared.js'
-import { SRD_BREATHING_CAPABILITY_DEFINITION_ID } from '../ruleState.js'
 import * as S from './shared.js'
 import * as R from './rollInfluenceGrants.js'
 export const cloaker: CreatureAuthored = {
@@ -25,8 +24,6 @@ export const cloaker: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 78,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 10,
@@ -323,8 +320,7 @@ export const cloaker: CreatureAuthored = {
                           order: 7,
                           kind: 'CONDITIONAL_TARGET_STATE',
                           whenResolvedAttackD20Mode: 'ADVANTAGE',
-                          conditionIds: [conditionTypeId('BLINDED')],
-                          capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
+                          conditionIds: [conditionTypeId('BLINDED')]
                         }
                       ]
                     }

@@ -23,8 +23,6 @@ export const triceratops: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 10,
     die: 12,

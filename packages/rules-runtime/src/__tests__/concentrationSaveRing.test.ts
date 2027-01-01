@@ -29,7 +29,32 @@ const disadvantageWhenTwoHeldAndHeavy = concentrationSaveItem({
     { predicateCode: 'CONCENTRATION_DAMAGE_OVER', over: 10, perSpellLevel: 1 }
   ] satisfies ConcentrationSaveCondition[]
 })
-const rings = [advantageWhenOneHeld, disadvantageOnHeavyDamage, disadvantageWhenTwoHeldAndHeavy]
+const advantageUnlessTwoHeld = concentrationSaveItem({
+  number: 923,
+  label: 'Undivided Focus Ring',
+  influence: 'ADVANTAGE',
+  conditions: [{ constraint: 'EXCLUDE', predicateCode: 'HOLDER_CONCENTRATION_COUNT', min: 2 }]
+})
+const advantageOnLightDamage = concentrationSaveItem({
+  number: 924,
+  label: 'Steady Focus Ring',
+  influence: 'ADVANTAGE',
+  conditions: [
+    {
+      constraint: 'EXCLUDE',
+      predicateCode: 'CONCENTRATION_DAMAGE_OVER',
+      over: 10,
+      perSpellLevel: 1
+    }
+  ]
+})
+const rings = [
+  advantageWhenOneHeld,
+  disadvantageOnHeavyDamage,
+  disadvantageWhenTwoHeldAndHeavy,
+  advantageUnlessTwoHeld,
+  advantageOnLightDamage
+]
 
 function saveFor(
   ring: (typeof rings)[number] | null,
@@ -74,6 +99,17 @@ describe('authored Concentration save predicates', () => {
     expect(save(11, 1)).toBe('NORMAL')
     expect(save(12, 3)).toBe('NORMAL')
     expect(save(14, 3)).toBe('DISADVANTAGE')
+  })
+
+  it('apply when they must not match and the save does not match them', () => {
+    const held = (heldCount: number) =>
+      saveFor(advantageUnlessTwoHeld, { appliedDamage: 5, heldCount, spellLevel: 1 }).rollMode
+    expect(held(1)).toBe('ADVANTAGE')
+    expect(held(2)).toBe('NORMAL')
+    const damaged = (appliedDamage: number) =>
+      saveFor(advantageOnLightDamage, { appliedDamage, heldCount: 1, spellLevel: 1 }).rollMode
+    expect(damaged(11)).toBe('ADVANTAGE')
+    expect(damaged(12)).toBe('NORMAL')
   })
 
   it('fail closed when the save was not made for a spell', () => {

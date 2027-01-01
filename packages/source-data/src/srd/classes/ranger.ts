@@ -894,25 +894,25 @@ export const ranger: ClassAuthored = {
       order: 13
     },
     {
-      id: classRowId(RA, 3, 14),
-      label: 'Ability Score Improvement',
-      attributes: [FEATURE_ATTRIBUTE.HIDDEN_ON_SHEET],
-      description: abilityScoreImprovementDescription,
-      availableAtLevel: 12,
-      order: 14,
-      optionChoices: [{ level: 12, count: 1 }],
-      options: abilityScoreImprovementOptions(
-        (entry) => classRowId(RA, 7, entry),
-        abilityScoreImprovementDescription
-      )
-    },
-    {
       id: classRowId(RA, 3, 15),
       label: 'Ranger Archetype Feature',
       description:
         'At 3rd level, you choose an archetype that you strive to emulate, such as the Hunter. Your choice grants you features at 3rd level and again at 7th, 11th, and 15th level.',
       availableAtLevel: 11,
-      order: 15
+      order: 14
+    },
+    {
+      id: classRowId(RA, 3, 14),
+      label: 'Ability Score Improvement',
+      attributes: [FEATURE_ATTRIBUTE.HIDDEN_ON_SHEET],
+      description: abilityScoreImprovementDescription,
+      availableAtLevel: 12,
+      order: 15,
+      optionChoices: [{ level: 12, count: 1 }],
+      options: abilityScoreImprovementOptions(
+        (entry) => classRowId(RA, 7, entry),
+        abilityScoreImprovementDescription
+      )
     },
     {
       id: classRowId(RA, 3, 16),

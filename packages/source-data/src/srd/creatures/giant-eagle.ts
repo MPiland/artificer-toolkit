@@ -22,8 +22,6 @@ export const giantEagle: CreatureAuthored = {
   hitPoints: 26,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 4,
     die: 10,

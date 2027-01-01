@@ -1,6 +1,16 @@
+import { normalizeCharacterGrantRestrictions } from '@artificer-toolkit/rules-runtime/character/characterGrantFoldRestrictionFacts'
+import { sourceTraitRestriction } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
+import {
+  defenseGrants,
+  defensesFeature,
+  type StatBlockDefenseRows
+} from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { describe, expect, it } from 'vitest'
 
+import { effectDtoSchema } from '@artificer-toolkit/schema/effects/effect'
+import { featureDtoSchema } from '@artificer-toolkit/schema/features/feature'
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { facetDtoSchema } from '@artificer-toolkit/schema/shared/facet'
 import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
@@ -9,20 +19,26 @@ import {
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
-import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_CONDITION_TYPES,
+  srdSystemRecord
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import formerPathShapes from '../../tests/fixtures/formerPathShapes.json'
 import {
   formerCastingTimeShape,
-  formerDamageDefenseShape
+  formerDefenseShape
 } from '../../tests/fixtures/pathResultsMigration'
 import repeatedPathShapes from '../../tests/fixtures/repeatedPathShapes.json'
 import {
   convertPathResults,
   convertStoredPathResults,
   keptCastingActivations,
+  removedRuleRecords,
   restatedCastingTimes,
-  unmappedDamageDefenses
+  convertPrintedStatBlock,
+  unmappedDefenses,
+  type StoredDefenseType
 } from './pathResultsConversion'
 
 // Four SRD spells as they were stored before ADR 0043, one per selection kind plus the repeat
@@ -283,6 +299,306 @@ describe('the stored path conversion', () => {
   })
 })
 
+describe('failure margin riders as Failed By rows (RULES-9.5)', () => {
+  const uuid = (suffix: string) => `00000000-0000-4000-8000-0000000950${suffix}`
+  const mummy = srdBaselineContent.subjects.creatures.find(({ label }) => label === 'Mummy')!
+  const glare = mummy.features
+    .flatMap(({ effects = [] }) => effects)
+    .find((effect) =>
+      effect.paths.some(({ selectionKind }) => selectionKind === 'FAILED_BY_TIERS')
+    )!
+  const [failure] = glare.paths
+  if (failure?.selectionKind !== 'FAILED_BY_TIERS') throw new Error('Expected the glare’s rows.')
+  const [base, margin] = failure.results
+  const [frightens] = base!.resultBlocks
+  const paralyzed = margin!.resultBlocks[0].outcomes.at(-1)!
+  const FRIGHTENED_ID = SRD_CONDITION_TYPES.find(({ code }) => code === 'FRIGHTENED')?.id
+
+  /** The glare as it was stored with a rider: one block, and the margin's condition beside it. */
+  const riderPath = (rider: { [key: string]: unknown } = {}) =>
+    jsonValueSchema.parse(
+      JSON.parse(
+        JSON.stringify({
+          ...failure,
+          selectionKind: 'FIXED',
+          results: [
+            {
+              ...frightens,
+              failureMarginRider: {
+                id: margin!.id,
+                failedBy: 5,
+                outcomes: [paralyzed],
+                lifecycle: {},
+                ...rider
+              }
+            }
+          ]
+        })
+      )
+    )
+  const withPath = (path: JsonValue) => ({ ...glare, paths: [path, ...glare.paths.slice(1)] })
+  const rowsOf = (path: JsonValue) => {
+    const effect = convertPathResults(
+      jsonValueSchema.parse(withPath(path))
+    ) as unknown as EffectAuthored
+    const [converted] = effect.paths
+    if (converted?.selectionKind !== 'FAILED_BY_TIERS') throw new Error('Expected rows.')
+    return { effect, rows: converted.results }
+  }
+  /** A value without the ids a conversion derives and the SRD record chose. */
+  const withoutIds = (value: unknown): unknown =>
+    Array.isArray(value)
+      ? value.map(withoutIds)
+      : typeof value === 'object' && value !== null
+        ? Object.fromEntries(
+            Object.entries(value)
+              .filter(([key]) => key !== 'id')
+              .map(([key, child]) => [key, withoutIds(child)])
+          )
+        : value
+  const idsIn = (value: unknown): string[] =>
+    typeof value !== 'object' || value === null
+      ? []
+      : [
+          ...('id' in value && typeof value.id === 'string' ? [value.id] : []),
+          ...Object.values(value).flatMap(idsIn)
+        ]
+
+  it('gives the Mummy’s Dreadful Glare the rows its SRD record now has', () => {
+    const { effect, rows } = rowsOf(riderPath())
+    expect(withoutIds(rows)).toEqual(withoutIds(failure.results))
+    expect(effectDtoSchema.parse(effect)).toEqual(effect)
+    expect(new Set(idsIn(effect)).size).toBe(idsIn(effect).length)
+    const stored = jsonValueSchema.parse(effect)
+    expect(convertPathResults(stored)).toEqual(stored)
+  })
+
+  it('keeps conditions that end on their own triggers in their own block', () => {
+    const endTriggers = [{ kind: 'TARGET_TAKES_DAMAGE' }]
+    const { rows } = rowsOf(riderPath({ lifecycle: { endTriggers } }))
+    expect(rows[1]?.resultBlocks).toMatchObject([
+      { order: 1, outcomes: [{ conditionId: FRIGHTENED_ID }] },
+      {
+        order: 2,
+        duration: { durationKind: 'ROUND', amount: 1 },
+        lifecycle: { ...frightens.lifecycle, endTriggers },
+        outcomes: [{ id: paralyzed.id }]
+      }
+    ])
+  })
+
+  it('states a rider every failure reached as the one row', () => {
+    const { rows } = rowsOf(riderPath({ failedBy: 1 }))
+    expect(rows.map(({ failedBy }) => failedBy)).toEqual([1])
+    expect(rows[0]?.resultBlocks[0].outcomes).toHaveLength(2)
+  })
+
+  it('restates a mention of an id inside the block with the id it became', () => {
+    const path = {
+      id: uuid('01'),
+      selectionKind: 'FIXED',
+      results: [
+        {
+          id: uuid('02'),
+          order: 1,
+          gate: { kind: 'REDUCED_TO_ZERO_BY', damageOutcomeId: uuid('03') },
+          outcomes: [{ id: uuid('03'), effectKind: 'DAMAGE' }],
+          failureMarginRider: { id: uuid('04'), failedBy: 5, outcomes: [], lifecycle: {} }
+        }
+      ]
+    }
+    const converted = convertPathResults(path) as unknown as {
+      results: {
+        resultBlocks: { gate: { damageOutcomeId: string }; outcomes: { id: string }[] }[]
+      }[]
+    }
+    const [first, second] = converted.results.map(({ resultBlocks }) => resultBlocks[0]!)
+    expect(first?.gate.damageOutcomeId).toBe(uuid('03'))
+    expect(second?.outcomes[0]?.id).not.toBe(uuid('03'))
+    expect(second?.gate.damageOutcomeId).toBe(second?.outcomes[0]?.id)
+  })
+
+  it('converts an unfinished draft as far as it goes', () => {
+    expect(
+      convertPathResults({
+        selectionKind: 'FIXED',
+        results: [{ id: uuid('14'), order: 1, outcomes: [], failureMarginRider: {} }]
+      })
+    ).toMatchObject({
+      selectionKind: 'FAILED_BY_TIERS',
+      results: [{ failedBy: 1, order: 1 }, { order: 2 }]
+    })
+  })
+})
+
+describe('failure margin riders of a follow-up save as Failed By rows (RULES-9)', () => {
+  const uuid = (suffix: string) => `00000000-0000-4000-8000-0000000960${suffix}`
+  const conditionId = (wanted: string) =>
+    SRD_CONDITION_TYPES.find(({ code }) => code === wanted)!.id
+  const POISONED = conditionId('POISONED')
+  const UNCONSCIOUS = conditionId('UNCONSCIOUS')
+  const drow = srdBaselineContent.subjects.creatures.find(({ label }) => label === 'Drow')!
+  const crossbow = drow.features
+    .filter(({ label }) => label === 'Hand Crossbow')
+    .flatMap(({ effects = [] }) => effects)[0]!
+  const [path] = crossbow.paths
+  if (path?.selectionKind !== 'FIXED') throw new Error('Expected the crossbow’s one result.')
+  const [block] = path.results
+  const save = block.outcomes.find((outcome) => outcome.effectKind === 'FOLLOW_UP_SAVE')
+  if (save?.effectKind !== 'FOLLOW_UP_SAVE' || save.onFailure.kind !== 'FAILED_BY_TIERS')
+    throw new Error('Expected the crossbow’s save to hold rows.')
+  const [poisons, sleeps] = save.onFailure.results
+  const poisoned = poisons!.outcomes[0]!
+  const wakes = (sleeps!.outcomes[1] as { endTriggers: unknown[] }).endTriggers
+  const HOUR = { id: uuid('01'), durationKind: 'HOUR', amount: 1 }
+
+  /** The crossbow as it was stored: the block timed, the rider beside the failure. */
+  const stored = ({
+    duration = HOUR as { [key: string]: unknown } | null,
+    rider = {},
+    change = {}
+  }: {
+    duration?: { [key: string]: unknown } | null
+    rider?: { [key: string]: unknown }
+    change?: { [key: string]: unknown }
+  } = {}) => {
+    const { onFailure: _rows, ...rest } = save
+    const { duration: _duration, ...untimed } = poisoned as { duration?: unknown }
+    return jsonValueSchema.parse(
+      JSON.parse(
+        JSON.stringify({
+          ...crossbow,
+          paths: [
+            {
+              ...path,
+              results: [
+                {
+                  ...block,
+                  ...(duration && { duration }),
+                  outcomes: [
+                    block.outcomes[0],
+                    {
+                      ...rest,
+                      onFailure: {
+                        kind: 'OUTCOMES',
+                        endCurrent: false,
+                        resultKind: 'SINGLE',
+                        outcomes: [untimed]
+                      },
+                      failureMarginRider: {
+                        id: sleeps!.id,
+                        failedBy: 5,
+                        endsWithOutcomeId: poisoned.id,
+                        outcomes: [
+                          { id: uuid('02'), effectKind: 'CONDITION', conditionId: UNCONSCIOUS }
+                        ],
+                        lifecycle: { endTriggers: wakes },
+                        ...rider
+                      },
+                      ...change
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        })
+      )
+    )
+  }
+  type Converted = { kind: string; results: { failedBy: number; outcomes: ConditionRow[] }[] }
+  type ConditionRow = {
+    id: string
+    conditionId: string
+    duration?: { id: string; durationKind: string; amount: number }
+    endsWithOutcomeId?: string
+    endTriggers?: unknown[]
+  }
+  const converted = (value: JsonValue) => {
+    const effect = convertPathResults(value) as unknown as EffectAuthored
+    const [result] = effect.paths[0]!.selectionKind === 'FIXED' ? effect.paths[0]!.results : []
+    const held = result?.outcomes.at(-1) as unknown as { onFailure: Converted }
+    return { effect, result, held, rows: held.onFailure.results }
+  }
+  const played = (rows: Converted['results']) =>
+    rows.map(({ failedBy, outcomes }) => ({
+      failedBy,
+      outcomes: outcomes.map(({ conditionId: held, duration, endsWithOutcomeId, endTriggers }) => ({
+        held,
+        duration: duration && [duration.durationKind, duration.amount],
+        endsWith: endsWithOutcomeId && outcomes.findIndex(({ id }) => id === endsWithOutcomeId),
+        endTriggers
+      }))
+    }))
+
+  it('gives the Drow’s Hand Crossbow the rows its SRD record now has', () => {
+    const { effect, result, rows } = converted(stored())
+    expect(result).not.toHaveProperty('duration')
+    expect(played(rows)).toEqual(
+      played(
+        save.onFailure.kind === 'FAILED_BY_TIERS'
+          ? (save.onFailure.results as unknown as Converted['results'])
+          : []
+      )
+    )
+    expect(played(rows)).toEqual([
+      { failedBy: 1, outcomes: [{ held: POISONED, duration: ['HOUR', 1] }] },
+      {
+        failedBy: 5,
+        outcomes: [
+          { held: POISONED, duration: ['HOUR', 1] },
+          { held: UNCONSCIOUS, duration: ['HOUR', 1], endsWith: 0, endTriggers: wakes }
+        ]
+      }
+    ])
+    expect(effectDtoSchema.parse(effect)).toEqual(effect)
+    const ids = JSON.stringify(rows).match(/"id":"[^"]+"/g) ?? []
+    expect(new Set(ids).size).toBe(ids.length)
+    const again = jsonValueSchema.parse(effect)
+    expect(convertPathResults(again)).toEqual(again)
+  })
+
+  it('counts a result timed in turns in rounds, which are the same turns for a condition', () => {
+    const { rows } = converted(stored({ duration: { ...HOUR, durationKind: 'TURN', amount: 3 } }))
+    expect(
+      rows.flatMap(({ outcomes }) => outcomes.map(({ duration }) => duration?.durationKind))
+    ).toEqual(['ROUND', 'ROUND', 'ROUND'])
+  })
+
+  it('keeps conditions nothing timed untimed, without the events no effect ever read', () => {
+    const { effect, rows } = converted(stored({ duration: null }))
+    expect(played(rows)).toEqual([
+      { failedBy: 1, outcomes: [{ held: POISONED }] },
+      { failedBy: 5, outcomes: [{ held: POISONED }, { held: UNCONSCIOUS }] }
+    ])
+    expect(effectDtoSchema.parse(effect)).toEqual(effect)
+  })
+
+  it('states a rider every failure reached as the one row', () => {
+    const { rows } = converted(stored({ rider: { failedBy: 1 } }))
+    expect(rows.map(({ failedBy, outcomes }) => [failedBy, outcomes.length])).toEqual([[1, 2]])
+  })
+
+  it('drops a rider on a later save, which never read it, and keeps its result timed', () => {
+    const { result, held } = converted(stored({ change: { timing: 'TARGET_TURN_END' } }))
+    expect(result?.duration).toEqual(HOUR)
+    expect(held).not.toHaveProperty('failureMarginRider')
+    expect(held.onFailure.kind).toBe('OUTCOMES')
+  })
+
+  it('converts an unfinished draft as far as it goes', () => {
+    expect(
+      convertPathResults({
+        outcomes: [{ effectKind: 'FOLLOW_UP_SAVE', failureMarginRider: {} }]
+      })
+    ).toMatchObject({
+      outcomes: [
+        { onFailure: { kind: 'FAILED_BY_TIERS', results: [{ failedBy: 1 }, { outcomes: [] }] } }
+      ]
+    })
+  })
+})
+
 describe('casting times stored in rounds (RULES-8)', () => {
   const ONE_ROUND = { unit: 'ROUND', amount: 1 }
   const effect = (id: string, activation?: string): { [key: string]: JsonValue } => ({
@@ -472,15 +788,164 @@ describe('casting times stored in rounds (RULES-8)', () => {
   })
 })
 
-describe('one damage defense list (D245)', () => {
-  const damageTypes = srdSystemRecord.damageTypes.map(({ id, code, label }) => ({
-    systemId: srdSystemRecord.id,
-    id,
-    code,
-    label
+describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
+  const RECHARGE_5 = '00000000-0000-4000-8000-0000000000e8'
+  const LEGENDARY_ACTIONS = '00000000-0000-4000-8000-0000000000e2'
+  const charges = { id: 'c', limitKind: 'FIXED_AMOUNT', scalingKind: 'NONE', amount: 1 }
+  const creatures = jsonValueSchema.parse(
+    JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
+  ) as { features?: { charges?: { [key: string]: JsonValue } }[] }[]
+
+  /** The SRD creatures as they were stored while a rule record held each turn reset. */
+  const formerCreatures = creatures.map((creature) => ({
+    ...creature,
+    features: creature.features?.map((feature) => {
+      if (feature.charges?.resetKind === 'TURN_START')
+        return {
+          ...feature,
+          ruleDefinitionIds: [LEGENDARY_ACTIONS],
+          charges: { ...feature.charges, resetKind: 'MANUAL' }
+        }
+      if (feature.charges?.resetKind !== 'RECHARGE_ROLL') return feature
+      const { rechargeMinimumRoll, ...former } = feature.charges
+      return {
+        ...feature,
+        ruleDefinitionIds: [
+          {
+            4: '00000000-0000-4000-8000-0000000000e6',
+            5: RECHARGE_5,
+            6: '00000000-0000-4000-8000-0000000000ea'
+          }[Number(rechargeMinimumRoll)]!
+        ],
+        charges: { ...former, resetKind: 'MANUAL' }
+      }
+    })
   }))
-  const typeId = (code: string) => damageTypes.find((type) => type.code === code)!.id
-  const text = { damageTypes, systemId: srdSystemRecord.id }
+
+  it('states every stored SRD recharge and legendary pool as the SRD now authors it', () => {
+    const stored = jsonValueSchema.parse(formerCreatures)
+    expect(stored).not.toEqual(creatures)
+    const converted = convertPathResults(stored)
+    expect(converted).toEqual(creatures)
+    // A second run changes nothing.
+    expect(convertPathResults(converted)).toEqual(converted)
+    expect(convertStoredPathResults(stored)).toEqual(creatures)
+  })
+
+  it('drops the rule records no Feature was read for, since a Feature names none (RULES-9.T3)', () => {
+    expect(
+      convertPathResults({
+        ruleDefinitionIds: ['other', RECHARGE_5],
+        charges: { ...charges, resetKind: 'MANUAL' }
+      })
+    ).toEqual({ charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: 5 } })
+    expect(convertPathResults({ id: 'f', ruleDefinitionIds: ['other'] })).toEqual({ id: 'f' })
+  })
+
+  it('states the failed-save record a Feature named as the modifier it grants (RULES-9.T3)', () => {
+    const FAILED_SAVE = '00000000-0000-4000-8000-0000000000e4'
+    const lich = srdBaselineContent.subjects.creatures.find(({ label }) => label === 'Lich')
+    const current = lich?.features?.find(({ grants }) =>
+      grants?.modifiers?.some(({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS')
+    )
+    if (!current?.grants?.modifiers) throw new Error('The SRD Lich must turn failed saves.')
+    const { grants: _grants, ...withoutGrant } = jsonValueSchema.parse(
+      JSON.parse(JSON.stringify(current))
+    ) as { [key: string]: JsonValue }
+    const converted = convertPathResults({ ...withoutGrant, ruleDefinitionIds: [FAILED_SAVE] })
+    // The stored Feature becomes the one the SRD authors; only the grant's id is the Feature's own.
+    expect(featureDtoSchema.parse(converted)).toEqual({
+      ...current,
+      grants: {
+        modifiers: [{ ...current.grants.modifiers[0], id: `${current.id}:failed-save-success` }]
+      }
+    })
+    expect(convertPathResults(converted)).toEqual(converted)
+    // A Feature that already grants modifiers keeps them, and a compiled Feature lists the grant.
+    const other = { id: 'm', order: 0 }
+    expect(
+      convertPathResults({
+        id: 'f',
+        description: '',
+        grants: { senses: [], modifiers: [other] },
+        ruleDefinitionIds: [FAILED_SAVE]
+      })
+    ).toMatchObject({
+      grants: {
+        senses: [],
+        modifiers: [other, { id: 'f:failed-save-success', order: 1, modifierKind: 'ENABLE' }]
+      }
+    })
+    expect(convertPathResults({ id: 'f', ruleDefinitionIds: [FAILED_SAVE] })).toEqual({
+      id: 'f',
+      modifiers: [
+        {
+          id: 'f:failed-save-success',
+          order: 0,
+          grantKind: 'MODIFIER_GRANT',
+          selectionKind: 'GRANTED',
+          valueDomainCode: 'FAILED_SAVE_SUCCESS',
+          modifierKind: 'ENABLE',
+          scope: 'GLOBAL',
+          domain: {}
+        }
+      ]
+    })
+  })
+
+  it('converts the Feature a stored compilation holds, and moves that projection checksum', () => {
+    const formerJson = canonicalizeRuleDocument({
+      features: [{ ruleDefinitionIds: [RECHARGE_5], charges: { ...charges, resetKind: 'MANUAL' } }]
+    })
+    const currentJson = canonicalizeRuleDocument({
+      features: [{ charges: { ...charges, resetKind: 'RECHARGE_ROLL', rechargeMinimumRoll: 5 } }]
+    })
+    expect(
+      convertStoredPathResults({
+        projectionJson: formerJson,
+        projectionChecksum: checksumCanonicalRuleDocument(formerJson)
+      })
+    ).toEqual({
+      projectionJson: currentJson,
+      projectionChecksum: checksumCanonicalRuleDocument(currentJson)
+    })
+  })
+
+  it('refuses a recharge rule it cannot state on uses, so the migration reports it', () => {
+    expect(() => convertPathResults({ ruleDefinitionIds: [RECHARGE_5] })).toThrow(
+      'A recharge rule needs exactly one roll and uses of its own to restore.'
+    )
+    expect(() =>
+      convertPathResults({
+        ruleDefinitionIds: [RECHARGE_5, '00000000-0000-4000-8000-0000000000ea'],
+        charges: { ...charges, resetKind: 'MANUAL' }
+      })
+    ).toThrow('A recharge rule needs exactly one roll and uses of its own to restore.')
+  })
+
+  it('keeps the reset a legendary action pool states when it is not the one its rule applied', () => {
+    const pool = { section: 'LEGENDARY_ACTION', charges: { ...charges, resetKind: 'LONG_REST' } }
+    expect(convertPathResults({ ...pool, ruleDefinitionIds: [LEGENDARY_ACTIONS] })).toEqual(pool)
+    expect(convertPathResults(pool)).toEqual(pool)
+  })
+})
+
+describe('defenses as modifiers (D245)', () => {
+  const stored =
+    (kind: StoredDefenseType['kind']) =>
+    ({ id, code, label }: { id: string; code: string; label: string }): StoredDefenseType => ({
+      systemId: srdSystemRecord.id,
+      kind,
+      id,
+      code,
+      label
+    })
+  const defenseTypes = [
+    ...srdSystemRecord.damageTypes.map(stored('DAMAGE_TYPE')),
+    ...srdSystemRecord.conditionTypes.map(stored('CONDITION_TYPE'))
+  ]
+  const typeId = (code: string) => defenseTypes.find((type) => type.code === code)!.id
+  const text = { defenseTypes, systemId: srdSystemRecord.id }
   const unlabelled: Record<string, JsonValue> = {
     damageVulnerabilities: ['radiant while in shadow', 'COLD'],
     damageResistances: [typeId('FIRE'), 'Fire', ' acid '],
@@ -489,83 +954,344 @@ describe('one damage defense list (D245)', () => {
       { kind: 'IMMUNITY', damageTypeIds: [typeId('SLASHING')], bypassedBy: ['SILVERED'] },
       { damageTypeIds: [] },
       { kind: 'RESISTANCE', damageTypeIds: [typeId('PIERCING')], bypassedBy: ['MAGICAL'] }
-    ]
+    ],
+    conditionImmunities: ['charmed', typeId('PRONE'), 'being lonely']
   }
-  const homebrew = { label: 'Ash Hound', systemId: srdSystemRecord.id, ...unlabelled }
-  const listed = [
-    { kind: 'VULNERABILITY', damageTypeIds: [typeId('COLD')] },
-    { kind: 'RESISTANCE', damageTypeIds: [typeId('FIRE'), typeId('ACID')] },
-    { kind: 'RESISTANCE', damageTypeIds: [typeId('PIERCING')], bypassedBy: ['MAGICAL'] },
-    { kind: 'IMMUNITY', damageTypeIds: [typeId('POISON')] },
-    { kind: 'IMMUNITY', damageTypeIds: [typeId('SLASHING')], bypassedBy: ['SILVERED'] },
-    { damageTypeIds: [] }
-  ]
+  const bite = { id: 'bite', label: 'Bite', order: 4 }
+  const homebrew = {
+    id: 'ash-hound',
+    label: 'Ash Hound',
+    systemId: srdSystemRecord.id,
+    features: [bite],
+    ...unlabelled
+  }
+  const rows: StatBlockDefenseRows = {
+    damageDefenses: [
+      { kind: 'VULNERABILITY', damageTypeIds: [typeId('COLD')] },
+      { kind: 'RESISTANCE', damageTypeIds: [typeId('FIRE'), typeId('ACID')] },
+      { kind: 'RESISTANCE', damageTypeIds: [typeId('PIERCING')], bypassedBy: ['MAGICAL'] },
+      { kind: 'IMMUNITY', damageTypeIds: [typeId('POISON')] },
+      { kind: 'IMMUNITY', damageTypeIds: [typeId('SLASHING')], bypassedBy: ['SILVERED'] }
+    ],
+    conditionTypeIds: [typeId('CHARMED'), typeId('PRONE')]
+  }
+  const converted = {
+    id: 'ash-hound',
+    label: 'Ash Hound',
+    systemId: srdSystemRecord.id,
+    features: [bite, defensesFeature('ash-hound', 5, rows)]
+  }
 
-  it('gives every SRD creature stored with four lists the one its record has', () => {
-    const creatures = jsonValueSchema.parse(
-      JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
-    )
-    const former = formerDamageDefenseShape(creatures)
+  it.each(['ONE_LIST', 'FOUR_LISTS'] as const)(
+    'gives every SRD creature stored with %s the feature its record has',
+    (shape) => {
+      const creatures = jsonValueSchema.parse(
+        JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
+      )
+      const former = formerDefenseShape(creatures, shape)
 
-    expect(former).not.toEqual(creatures)
-    expect(convertPathResults(former)).toEqual(creatures)
-    expect(unmappedDamageDefenses(former, text)).toEqual([])
-  })
+      expect(former).not.toEqual(creatures)
+      expect(convertPathResults(former)).toEqual(creatures)
+      expect(unmappedDefenses(former, text)).toEqual([])
+    }
+  )
 
-  it('reads text that names a damage type of the System, and reports what it leaves out', () => {
-    const converted = convertPathResults(homebrew, { damageTypes })
-
-    expect(converted).toEqual({
-      label: 'Ash Hound',
-      systemId: srdSystemRecord.id,
-      damageDefenses: listed
-    })
-    expect(convertPathResults(converted, { damageTypes })).toEqual(converted)
-    expect(unmappedDamageDefenses(homebrew, { damageTypes })).toEqual([
+  it('reads text that names a type of the System, and reports what it leaves out', () => {
+    expect(convertPathResults(homebrew, { defenseTypes })).toEqual(converted)
+    const again = jsonValueSchema.parse(converted)
+    expect(convertPathResults(again, { defenseTypes })).toEqual(converted)
+    expect(unmappedDefenses(homebrew, { defenseTypes })).toEqual([
       { label: 'Ash Hound', kind: 'VULNERABILITY', text: 'radiant while in shadow' },
-      { label: 'Ash Hound', kind: 'IMMUNITY', text: 'nonmagical weapon damage' }
+      { label: 'Ash Hound', kind: 'IMMUNITY', text: 'nonmagical weapon damage' },
+      { label: 'Ash Hound', kind: 'CONDITION_IMMUNITY', text: 'being lonely' }
     ])
-    expect(unmappedDamageDefenses(converted, { damageTypes })).toEqual([])
+    expect(unmappedDefenses(again, { defenseTypes })).toEqual([])
   })
 
-  it('matches text only to the damage types of the System the record belongs to', () => {
+  it('reports a defense whose draft never chose its kind, which no modifier can state', () => {
+    const draft = { id: 'draft', damageDefenses: [{ damageTypeIds: [typeId('FIRE')] }] }
+
+    expect(convertPathResults(draft, text)).toEqual({ id: 'draft' })
+    expect(unmappedDefenses(draft, text)).toEqual([
+      { label: '', kind: 'NOT_CHOSEN', text: typeId('FIRE') }
+    ])
+  })
+
+  it('matches text only to the types of the System the record belongs to', () => {
     const elsewhere = { ...homebrew, systemId: '00000000-0000-4000-8000-0000000000aa' }
 
-    expect(unmappedDamageDefenses(elsewhere, text).map((entry) => entry.text)).toEqual([
+    expect(unmappedDefenses(elsewhere, text).map((entry) => entry.text)).toEqual([
       'radiant while in shadow',
       'COLD',
       'Fire',
       ' acid ',
       'poison',
-      'nonmagical weapon damage'
+      'nonmagical weapon damage',
+      'charmed',
+      'being lonely'
     ])
   })
 
   it('converts a summoned stat block, a snapshot and a compiled projection', () => {
-    const summon = { systemId: srdSystemRecord.id, effects: [{ statBlock: unlabelled }] }
-    const projectionJson = canonicalizeRuleDocument(homebrew)
-
-    expect(convertPathResults(summon, { damageTypes })).toEqual({
+    const summon = {
       systemId: srdSystemRecord.id,
-      effects: [{ statBlock: { damageDefenses: listed } }]
+      effects: [{ id: 'summon', statBlock: unlabelled }]
+    }
+    // A compiled Creature keeps no features, so its projection only loses the lists.
+    const projectionJson = canonicalizeRuleDocument({ label: 'Ash Hound', ...unlabelled })
+
+    expect(convertPathResults(summon, { defenseTypes })).toEqual({
+      systemId: srdSystemRecord.id,
+      effects: [
+        { id: 'summon', statBlock: { grants: { modifiers: defenseGrants('summon', rows) } } }
+      ]
     })
-    const stored = convertStoredPathResults(
-      {
-        payload: unlabelled,
-        compilation: {
-          projectionJson,
-          projectionChecksum: checksumCanonicalRuleDocument(projectionJson)
-        }
-      },
-      text
-    )
-    const convertedJson = canonicalizeRuleDocument(convertPathResults(homebrew, text))
-    expect(stored).toEqual({
-      payload: { damageDefenses: listed },
+    const convertedJson = canonicalizeRuleDocument({ label: 'Ash Hound' })
+    expect(
+      convertStoredPathResults(
+        {
+          payload: homebrew,
+          compilation: {
+            projectionJson,
+            projectionChecksum: checksumCanonicalRuleDocument(projectionJson)
+          }
+        },
+        text
+      )
+    ).toEqual({
+      payload: converted,
       compilation: {
         projectionJson: convertedJson,
         projectionChecksum: checksumCanonicalRuleDocument(convertedJson)
       }
+    })
+  })
+
+  it('prints a finished Encounter stat block with its defense lines, once', () => {
+    const printed = convertPrintedStatBlock({ armorClass: 13, ...unlabelled }, text)
+
+    expect(printed).toEqual({
+      armorClass: 13,
+      damageDefenses: rows.damageDefenses!.map(({ bypassedBy, ...defense }) => ({
+        ...defense,
+        ...(bypassedBy && { restriction: { constraint: 'EXCLUDE', traits: bypassedBy } })
+      })),
+      conditionImmunities: rows.conditionTypeIds
+    })
+    expect(convertPrintedStatBlock(printed, text)).toEqual(printed)
+  })
+
+  describe('a modifier that named one type and what bypasses it', () => {
+    const resistance = {
+      id: 'ward',
+      valueDomainCode: 'DAMAGE_RESISTANCE',
+      payload: { damageTypeId: typeId('FIRE'), bypassedBy: ['MAGICAL'] }
+    }
+    const restriction = sourceTraitRestriction((entry) => `ward:source-trait:${entry}`, 'EXCLUDE', [
+      'MAGICAL'
+    ])
+    const condition = restriction.groups[0]!.contexts[0]!.conditions![0]!
+
+    it('lists the type and restricts the attack', () => {
+      expect(convertPathResults(resistance)).toEqual({
+        ...resistance,
+        payload: { damageTypeIds: [typeId('FIRE')] },
+        restrictions: restriction
+      })
+      expect(
+        convertPathResults({
+          id: 'calm',
+          valueDomainCode: 'CONDITION_IMMUNITY',
+          payload: { conditionTypeId: typeId('CHARMED') }
+        })
+      ).toMatchObject({ payload: { conditionTypeIds: [typeId('CHARMED')] } })
+    })
+
+    it('keeps a restriction it already had: each group also asks for the attack', () => {
+      const raging = { id: 'raging', subject: 'CHARACTER', order: 0, conditions: [] }
+      expect(
+        convertPathResults({
+          ...resistance,
+          restrictions: { id: 'held', groups: [{ id: 'group', order: 0, contexts: [raging] }] }
+        })
+      ).toMatchObject({
+        restrictions: {
+          id: 'held',
+          groups: [{ id: 'group', contexts: [raging, { order: 1, conditions: [condition] }] }]
+        }
+      })
+    })
+
+    it('restricts an active effect in the form the grant fold reads', () => {
+      expect(convertPathResults({ ...resistance, restrictions: [] })).toMatchObject({
+        restrictions: normalizeCharacterGrantRestrictions(restriction)
+      })
+    })
+
+    it('leaves a modifier of another kind alone', () => {
+      const replacement = {
+        id: 'ember',
+        valueDomainCode: 'DAMAGE_TYPE',
+        payload: { damageTypeId: typeId('FIRE') }
+      }
+      expect(convertPathResults(replacement)).toEqual(replacement)
+    })
+  })
+})
+
+describe('fields that named an internal rule record (RULES-9.T8, D245)', () => {
+  const BREATHING = '00000000-0000-4000-8000-0000000000d6'
+  const OPPORTUNITY = '00000000-0000-4000-8000-0000000000d1'
+  const CONCENTRATION = '00000000-0000-4000-8000-0000000000c3'
+  const OTHER = '00000000-0000-4000-8000-0000000000ff'
+  const trigger = { kind: 'MOVEMENT', stage: 'BEFORE_LEAVE_REACH', perceptionRequirement: null }
+
+  it('leaves the rule of a movement reaction to the System, and reports one it did not use', () => {
+    const reaction = (eligibilityDefinitionId: string) => ({
+      label: 'Riposte',
+      invocation: { reactionTrigger: { ...trigger, eligibilityDefinitionId } }
+    })
+    const converted = { label: 'Riposte', invocation: { reactionTrigger: trigger } }
+
+    expect(convertPathResults(reaction(OPPORTUNITY))).toEqual(converted)
+    expect(removedRuleRecords(reaction(OPPORTUNITY))).toEqual([])
+    expect(convertPathResults(reaction(OTHER))).toEqual(converted)
+    expect(removedRuleRecords(reaction(OTHER))).toEqual([
+      { label: 'Riposte', kind: 'MOVEMENT_REACTION_RULE', text: OTHER }
+    ])
+    expect(convertPathResults(converted)).toEqual(converted)
+    expect(removedRuleRecords(converted)).toEqual([])
+  })
+
+  it('takes the capabilities a hold stopped out of every shape, and reports each', () => {
+    const state = {
+      id: 'state',
+      order: 1,
+      kind: 'CONDITIONAL_TARGET_STATE',
+      conditionIds: ['blind']
+    }
+    const follow = { id: 'follow', order: 2, kind: 'SOURCE_FOLLOWS_TARGET' }
+    const hold = { label: 'Crush', outcomes: [{ modules: [state, follow] }] }
+    const active = { kind: 'ACTOR_RELATIONSHIP', relationshipOutcomeId: 'hold', modules: [follow] }
+
+    const storedHold = {
+      label: 'Crush',
+      outcomes: [
+        {
+          modules: [
+            { ...state, capabilityDefinitionIds: [BREATHING] },
+            follow,
+            {
+              id: 'stop',
+              order: 3,
+              kind: 'TARGET_CAPABILITY_SUPPRESSION',
+              capabilityDefinitionIds: [BREATHING, OTHER]
+            }
+          ]
+        }
+      ]
+    }
+    expect(convertPathResults(storedHold)).toEqual(hold)
+    expect(removedRuleRecords(storedHold)).toEqual([
+      { label: 'Crush', kind: 'HELD_CAPABILITY', text: 'Breathing' },
+      { label: 'Crush', kind: 'HELD_CAPABILITY', text: 'Breathing' },
+      { label: 'Crush', kind: 'HELD_CAPABILITY', text: OTHER }
+    ])
+
+    const storedActive = {
+      ...active,
+      capabilitySuppressions: [
+        { id: 'stop', order: 0, kind: 'CAPABILITY_SUPPRESS', capabilityDefinitionIds: [BREATHING] }
+      ]
+    }
+    expect(convertStoredPathResults(storedActive)).toEqual(active)
+    expect(removedRuleRecords(storedActive)).toEqual([
+      { label: '', kind: 'HELD_CAPABILITY', text: 'Breathing' }
+    ])
+  })
+
+  it('keeps what a condition stops, since the runtime reads it', () => {
+    const condition = {
+      kind: 'CONDITION_RULE_STATE',
+      capabilitySuppressions: [
+        { id: 'stop', order: 0, kind: 'CAPABILITY_SUPPRESS', capabilityDefinitionIds: [OTHER] }
+      ]
+    }
+    expect(convertPathResults(condition)).toEqual(condition)
+    expect(removedRuleRecords(condition)).toEqual([])
+  })
+
+  describe('a saving throw modifier that named the Concentration rule', () => {
+    const modifier = (domain: Record<string, JsonValue>) => ({
+      id: 'focus',
+      valueDomainCode: 'SAVING_THROW_MODIFIER',
+      modifierKind: 'ROLL_INFLUENCE',
+      payload: { influence: 'ADVANTAGE' },
+      domain
+    })
+    const plain = modifier({ ability: 'CONSTITUTION' })
+    const named = modifier({ ability: 'CONSTITUTION', ruleDefinitionId: CONCENTRATION })
+
+    it('is restricted to saves made to keep Concentration, in a form the schema reads', () => {
+      const converted = convertPathResults(named)
+      expect(converted).toEqual({
+        ...plain,
+        restrictions: {
+          id: 'focus:concentration-save',
+          groups: [
+            expect.objectContaining({
+              contexts: [
+                expect.objectContaining({
+                  subject: 'CHARACTER',
+                  conditions: [expect.objectContaining({ predicateCode: 'CONCENTRATION_SAVE' })]
+                })
+              ]
+            })
+          ]
+        }
+      })
+      expect(
+        facetDtoSchema.safeParse((converted as { restrictions: unknown }).restrictions).success
+      ).toBe(true)
+      expect(convertPathResults(jsonValueSchema.parse(converted))).toEqual(converted)
+    })
+
+    it('keeps the restriction it had: each group also asks for the save', () => {
+      const raging = { id: 'raging', subject: 'CHARACTER', order: 0, conditions: [] }
+      expect(
+        convertPathResults({
+          ...named,
+          restrictions: { id: 'held', groups: [{ id: 'group', order: 0, contexts: [raging] }] }
+        })
+      ).toMatchObject({
+        restrictions: {
+          id: 'held',
+          groups: [
+            {
+              contexts: [
+                raging,
+                { order: 1, conditions: [{ predicateCode: 'CONCENTRATION_SAVE' }] }
+              ]
+            }
+          ]
+        }
+      })
+    })
+
+    it('restricts an active effect in the form the grant fold reads', () => {
+      expect(convertPathResults({ ...named, restrictions: [] })).toMatchObject({
+        domain: { ability: 'CONSTITUTION' },
+        restrictions: [{ conditions: [{ kind: 'HOLDER_KIND' }, { kind: 'CONCENTRATION_SAVE' }] }]
+      })
+    })
+
+    it('drops a rule never chosen, and refuses one no restriction states', () => {
+      expect(convertPathResults(modifier({ ability: 'WISDOM', ruleDefinitionId: '' }))).toEqual(
+        modifier({ ability: 'WISDOM' })
+      )
+      expect(() =>
+        convertPathResults(modifier({ ability: 'WISDOM', ruleDefinitionId: OTHER }))
+      ).toThrow('no restriction states')
     })
   })
 })

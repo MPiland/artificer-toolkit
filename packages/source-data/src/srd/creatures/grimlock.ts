@@ -21,7 +21,6 @@ export const grimlock: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 11,
   details: [],
-  damageDefenses: [],
   hitDice: {
     count: 2,
     die: 8,
@@ -33,7 +32,6 @@ export const grimlock: CreatureAuthored = {
     S.grantedSkillProficiency(154, 1, 'ATHLETICS', 'STEALTH'),
     S.grantedLanguageProficiency(154, 2, 'UNDERCOMMON')
   ],
-  conditionImmunities: ['blinded'],
   senses: [S.blindsight(30, 'or 10 ft. while deafened (blind beyond this radius)')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
@@ -132,6 +130,7 @@ export const grimlock: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GRIMLOCK, 5, { conditionImmunities: ['BLINDED'] })
   ]
 }

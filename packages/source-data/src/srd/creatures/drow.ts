@@ -1,6 +1,4 @@
-import { SRD_ABILITY_DEFINITION_IDS as SRD_EFFECT_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
-import { DURATION_KIND, type CreatureAuthored } from '@artificer-toolkit/shared'
-import { conditionTypeId } from '../equipment/shared.js'
+import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import * as S from './shared.js'
 import * as R from './rollInfluenceGrants.js'
 export const drow: CreatureAuthored = {
@@ -24,8 +22,6 @@ export const drow: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 13,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 3,
     die: 8,
@@ -203,12 +199,6 @@ export const drow: CreatureAuthored = {
                   id: S.actionId(88, 224),
                   order: 1,
                   resultKind: 'SEQUENCE' as const,
-                  // Poisoned for 1 hour (D62.2); a failure by 5 or more also knocks it unconscious.
-                  duration: {
-                    id: S.actionId(88, 223),
-                    durationKind: DURATION_KIND.HOUR,
-                    amount: 1
-                  },
                   outcomes: [
                     {
                       id: S.actionId(88, 6),
@@ -218,44 +208,18 @@ export const drow: CreatureAuthored = {
                       scalingKind: S.SCALING.NONE,
                       diceConfig: '1d6+2'
                     },
-                    {
+                    S.sleepPoisonSave({
                       id: S.actionId(88, 220),
-                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                      timing: S.FOLLOW_UP_SAVE_TIMING.IMMEDIATE,
-                      savingThrow: {
-                        id: S.actionId(88, 221),
-                        dcMethod: 'FIXED_DC',
-                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION,
-                        baseDc: 13
-                      },
-                      attempts: { kind: 'ONCE' },
-                      onSuccess: { kind: 'END' },
-                      onFailure: {
-                        kind: 'OUTCOMES',
-                        endCurrent: false,
-                        resultKind: 'SINGLE',
-                        outcomes: [
-                          {
-                            id: S.actionId(88, 222),
-                            effectKind: S.EFFECT_KIND.CONDITION,
-                            conditionId: conditionTypeId('POISONED')
-                          }
-                        ]
-                      },
-                      failureMarginRider: {
-                        id: S.actionId(88, 225),
-                        failedBy: 5,
-                        endsWithOutcomeId: S.actionId(88, 222),
-                        outcomes: [
-                          {
-                            id: S.actionId(88, 226),
-                            effectKind: S.EFFECT_KIND.CONDITION,
-                            conditionId: conditionTypeId('UNCONSCIOUS')
-                          }
-                        ],
-                        lifecycle: { endTriggers: S.WAKE_END_TRIGGERS }
-                      }
-                    }
+                      savingThrowId: S.actionId(88, 221),
+                      dc: 13,
+                      poisonedId: S.actionId(88, 222),
+                      asleepRowId: S.actionId(88, 225),
+                      asleepId: S.actionId(88, 226),
+                      newId: (index) => S.actionId(88, 230 + index),
+                      poisoned: { durationKind: 'HOUR', amount: 1 },
+                      asleep: { durationKind: 'HOUR', amount: 1 },
+                      sleepEndsOn: S.WAKE_END_TRIGGERS
+                    })
                   ]
                 }
               ]

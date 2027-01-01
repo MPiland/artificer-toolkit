@@ -11,7 +11,7 @@ import {
   encounterAttackActionState,
   snapshotCreatureTypeId
 } from '@artificer-toolkit/rules-runtime/encounterActorState'
-import { holderStateRestrictionsHold } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import { holderStateRestrictionsHold } from '@artificer-toolkit/rules-runtime/grantRestrictions'
 import { encounterBasicActionAdmission } from '@artificer-toolkit/rules-runtime/encounterBasicActionRestrictions'
 import { encounterHolderState } from '@artificer-toolkit/rules-runtime/encounterHolderDefense'
 import { lockedRelationshipActionFacts } from '@artificer-toolkit/rules-runtime/encounterRelationshipActionFacts'

@@ -1,5 +1,4 @@
-import { DURATION_KIND, type CreatureAuthored } from '@artificer-toolkit/shared'
-import { conditionTypeId } from '../equipment/shared.js'
+import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import * as S from './shared.js'
 
 export const homunculus: CreatureAuthored = {
@@ -23,14 +22,12 @@ export const homunculus: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 2,
     die: 4,
     modifier: 0
   },
   speeds: [...S.walk(20), ...S.fly(40)],
-  conditionImmunities: ['charmed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,
@@ -80,12 +77,7 @@ export const homunculus: CreatureAuthored = {
                   id: S.actionId(166, 9),
                   order: 1,
                   resultKind: 'SEQUENCE' as const,
-                  // Poisoned for 1 minute (D62.2); the "fails by 5" unconsciousness stays description-only.
-                  duration: {
-                    id: S.actionId(166, 8),
-                    durationKind: DURATION_KIND.MINUTE,
-                    amount: 1
-                  },
+                  // "5 (1d10) minutes" is its printed average: a duration holds a number, not dice.
                   outcomes: [
                     {
                       id: S.actionId(166, 4),
@@ -95,14 +87,16 @@ export const homunculus: CreatureAuthored = {
                       scalingKind: S.SCALING.NONE,
                       amount: 1
                     },
-                    S.conditionSave({
+                    S.sleepPoisonSave({
                       id: S.actionId(166, 5),
                       savingThrowId: S.actionId(166, 6),
-                      ability: 'CONSTITUTION',
                       dc: 10,
-                      conditionOutcomeId: S.actionId(166, 7),
-                      conditionId: conditionTypeId('POISONED'),
-                      repeatsAtTurnEnd: false
+                      poisonedId: S.actionId(166, 7),
+                      asleepRowId: S.actionId(166, 20),
+                      asleepId: S.actionId(166, 21),
+                      newId: (index) => S.actionId(166, 21 + index),
+                      poisoned: { durationKind: 'MINUTE', amount: 1 },
+                      asleep: { durationKind: 'MINUTE', amount: 5 }
                     })
                   ]
                 }
@@ -112,6 +106,10 @@ export const homunculus: CreatureAuthored = {
         }
       ],
       order: 2
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.HOMUNCULUS, 3, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
+      conditionImmunities: ['CHARMED', 'POISONED']
+    })
   ]
 }

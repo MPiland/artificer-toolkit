@@ -126,7 +126,6 @@ export function incomingGateOffer(input: {
     .filter(
       (row) =>
         row.abilityDefinitionId === savingThrow.abilityDefinitionId &&
-        row.ruleDefinitionId === undefined &&
         row.conditionTypeId === undefined
     )
   const [row] = rows

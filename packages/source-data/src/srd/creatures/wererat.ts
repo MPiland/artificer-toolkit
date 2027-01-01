@@ -23,10 +23,6 @@ export const wererat: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 33,
   details: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 6,
     die: 8,
@@ -286,6 +282,15 @@ export const wererat: CreatureAuthored = {
         }
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WERERAT, 8, {
+      damageDefenses: [
+        S.damageDefense(
+          'IMMUNITY',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        )
+      ]
+    })
   ]
 }

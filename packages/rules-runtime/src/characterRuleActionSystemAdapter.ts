@@ -104,6 +104,8 @@ export interface CharacterRuleActionActiveEffectPlan {
   endsWithHeldEffectId?: string
   /** Set on a plan of a hit-point-tiered action: it holds only for a target at most this many hit points. */
   hitPointTier?: { atMost: number }
+  /** Set on a plan of a failed save's row: it holds only when the save failed by this much or more. */
+  failedByTier?: { failedBy: number }
   /** Set on a plan of a roll-table row: it holds only when the table's roll lands in these faces. */
   rollTableRow?: { min: number; max: number }
   /**
@@ -282,10 +284,6 @@ export interface CharacterRuleActionActiveEffectPlan {
     modules: readonly ActorRelationshipModuleAuthored[]
     /** Concrete state selected at settlement; conditional state is omitted unless evidenced. */
     conditionIds: readonly string[]
-    capabilitySuppressions: readonly {
-      contributionId: string
-      capabilityDefinitionIds: readonly string[]
-    }[]
   }
   adapterFacts: Readonly<Record<string, RuleValue>>
   /**
@@ -324,17 +322,15 @@ export interface CharacterRuleActionActiveEffectPlan {
     emptyDependentPolicy: 'TERMINATE_WHEN_EMPTY' | 'RETAIN_UNTIL_TERMINAL'
   }
   /**
-   * The effects beside the plan's own, in creation order. A save failed by at least `failedBy` also
-   * applies conditions (unconscious beside poisoned): a rider holds them as a second active effect,
-   * bound to this plan's frozen graph node under its own entry. A gated band's timed conditions
-   * after the first each take one with no margin and their own duration; `endsWith` names the
-   * effect one lasts only while: the plan's own (`'PRIMARY'`) or an earlier rider, by index (D172).
+   * The effects beside the plan's own, in creation order: one for each timed condition of a failed
+   * follow-up save after the first (unconscious beside poisoned), bound to this plan's frozen graph
+   * node under its own entry, with its own duration and ending events. `endsWith` names the effect
+   * one lasts only while: the plan's own (`'PRIMARY'`) or an earlier rider, by index (D172).
    */
   marginRiders: readonly {
     compiledEntryId: string
     frozenGraphNodeId: string
-    failedBy: number | null
-    initialRemaining: number | null
+    initialRemaining: number
     endsWith: null | 'PRIMARY' | number
     conditionContributions: readonly {
       conditionId: string
@@ -1049,11 +1045,6 @@ export interface CharacterRuleActionSystemAdapter {
     facts: Readonly<Record<string, RuleValue>>
     evidencePolicy: ServerRuleExecutionD20PolicyDto | null
   }
-  /** Rejects protection-dependent fixed effects before kernel execution. */
-  preflightActiveEffectTargetProtection?(input: {
-    definition: ActiveRuleEffectDefinitionDto
-    targetDerivedFacts: Readonly<Record<string, unknown>>
-  }): void
   interpret(input: {
     execution: Extract<ServerRuleExecutionResultDto, { status: 'COMPLETE' }>
     occurrenceId: string

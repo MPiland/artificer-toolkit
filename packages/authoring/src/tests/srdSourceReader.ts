@@ -3,7 +3,7 @@ import { authoredDocumentVersionSchema } from '@artificer-toolkit/schema/project
 import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import { SRD_REUSABLE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/catalogue.js'
+import { SRD_BASIC_ACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/basicActions.js'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -89,6 +89,6 @@ export function createSrdNodeRuntimeReader(
     system,
     coreCodes,
     readAuthoredRows,
-    readReusableDefinitions: async () => SRD_REUSABLE_DEFINITIONS
+    readBasicActions: async () => SRD_BASIC_ACTION_DEFINITIONS
   })
 }

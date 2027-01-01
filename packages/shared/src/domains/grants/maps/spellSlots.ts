@@ -1,6 +1,6 @@
 import type { SpellSlotTableAuthored } from '#authored'
 import { buildNodeMap } from '#utils'
-import { CHARGE_RESET_OPTIONS } from '#core'
+import { OFF_TURN_CHARGE_RESET_OPTIONS } from '#core'
 
 const spellSlotLevel = buildNodeMap<SpellSlotTableAuthored['levels'][number]>()
 
@@ -25,7 +25,7 @@ export const SPELL_SLOT_TABLE_NODE_MAP = spellSlotTable.define(
         selectSingle(
           ['resetKind'],
           'Reset Kind',
-          { kind: 'INLINE_OPTIONS', options: CHARGE_RESET_OPTIONS },
+          { kind: 'INLINE_OPTIONS', options: OFF_TURN_CHARGE_RESET_OPTIONS },
           { order: 1, requiredIf: true }
         )
       )

@@ -115,6 +115,8 @@ export type PredicatePayloadByCode = {
   HOLDER_IN_BRIGHT_LIGHT: {
     requiresDaylight: boolean
   }
+  /** The saving throw being rolled is one made to keep Concentration. */
+  CONCENTRATION_SAVE: EmptyObject
   /**
    * The damage behind a Concentration save exceeds `over` plus `perSpellLevel` times the level of
    * the spell whose Concentration is saved for.
@@ -449,6 +451,13 @@ export const PREDICATE_REGISTRY = {
     subjects: ['EQUIPMENT']
   },
 
+  CONCENTRATION_SAVE: {
+    code: 'CONCENTRATION_SAVE',
+    label: 'Concentration Save',
+    description: 'Requires the saving throw to be one made to keep Concentration.',
+    subjects: ['EQUIPMENT', 'CHARACTER']
+  },
+
   CONCENTRATION_DAMAGE_OVER: {
     code: 'CONCENTRATION_DAMAGE_OVER',
     label: 'Concentration Damage Over',
@@ -714,7 +723,7 @@ export const PREDICATE_REGISTRY = {
     code: 'SOURCE_TRAIT',
     label: 'Source Trait',
     description:
-      'Narrows the grant to a source with an attack trait (magical): the attack against the holder, or the attack the effect or condition comes from.',
+      'Narrows the grant to a source with an attack trait (magical, silvered, adamantine), or without one: the attack against the holder, or the attack the effect or condition comes from. A damage resistance, immunity or vulnerability with it applies to attacks only, so damage from a saving throw such as Fireball never meets it.',
     subjects: ['CREATURE']
   },
 

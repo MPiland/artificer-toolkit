@@ -23,10 +23,6 @@ export const rakshasa: CreatureAuthored = {
   hitPoints: 110,
   details: [],
   // Its vulnerability to "piercing from magic weapons wielded by good creatures" has no model (D56).
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 13,
     die: 8,
@@ -207,6 +203,11 @@ export const rakshasa: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.RAKSHASA, 5, {
+      damageDefenses: [
+        S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ]
+    })
   ]
 }

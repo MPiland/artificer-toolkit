@@ -158,6 +158,7 @@ export const predicateCodeSchema = lazySchema(() =>
     'MOVED_TOWARD_TARGET',
     'HOLDER_IN_BRIGHT_LIGHT',
     'HOLDER_CONCENTRATION_COUNT',
+    'CONCENTRATION_SAVE',
     'CONCENTRATION_DAMAGE_OVER',
     'ARMOR_CLASS',
     'DAMAGE_TYPE',
@@ -251,8 +252,21 @@ export const scalingSourceSchema = lazySchema(() =>
 )
 export const scalingAmountKindSchema = lazySchema(() => z.enum(['FULL', 'HALF', 'DOUBLE']))
 
+const OFF_TURN_CHARGE_RESET_KINDS = [
+  'DAILY',
+  'DAWN',
+  'DUSK',
+  'LONG_REST',
+  'SHORT_REST',
+  'MANUAL'
+] as const
+/**
+ * The resets a rest, the Campaign clock or a hand applies. The other two are applied only by an
+ * Encounter, at the start of the owner's turn.
+ */
+export const offTurnChargeResetKindSchema = lazySchema(() => z.enum(OFF_TURN_CHARGE_RESET_KINDS))
 export const chargeResetKindSchema = lazySchema(() =>
-  z.enum(['DAILY', 'DAWN', 'DUSK', 'LONG_REST', 'SHORT_REST', 'MANUAL'])
+  z.enum([...OFF_TURN_CHARGE_RESET_KINDS, 'RECHARGE_ROLL', 'TURN_START'])
 )
 export const chargeLimitKindSchema = lazySchema(() =>
   z.enum([

@@ -14,7 +14,6 @@ import type {
   StartingEquipmentSetDto
 } from '@artificer-toolkit/schema/shared/startingEquipment'
 import type { ChargeBonusDto, ChargeDto } from '@artificer-toolkit/schema/shared/charge'
-import type { DamageDefenseDto } from '@artificer-toolkit/schema/shared/damageDefense'
 import type { DetailDto } from '@artificer-toolkit/schema/shared/detail'
 import type { DiceExpressionDto } from '@artificer-toolkit/schema/shared/dice'
 import type {
@@ -72,7 +71,8 @@ import type {
   FacetBodyGroupAuthored,
   FacetContextAuthored,
   FacetGroupAuthored,
-  FailureMarginRiderAuthored,
+  FailedByRowAuthored,
+  FollowUpSaveBandAuthored,
   FeatGrantAuthored,
   FeatureGrantedSpellCastAuthored,
   FeatureOptionActionReferenceAuthored,
@@ -108,6 +108,7 @@ import type {
   OptionalOnHitAuthored,
   PathChoiceOptionAuthored,
   PathChosenItemAuthored,
+  PathFailedByTierRowAuthored,
   PathHitPointTierRowAuthored,
   PathLifecycleAuthored,
   PathRollTableRowAuthored,
@@ -198,6 +199,8 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<CapacityDto>
     case 'activation':
       return {} satisfies Unfinished<CastingTimeAuthored>
+    case 'summonGrants':
+      return { modifiers: [] } satisfies SummonStatBlockAuthored['grants']
     case 'applyGrants':
       return {
         modifiers: [],
@@ -310,8 +313,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       } satisfies Unfinished<CreatureEquipmentLoadoutEntryDto>
     case 'creatureHitDice':
       return {} satisfies Unfinished<DiceExpressionDto>
-    case 'damageDefense':
-      return { damageTypeIds: [] } satisfies Unfinished<DamageDefenseDto>
     case 'creatureSense':
       return { senseDefinitionId: '' } satisfies Unfinished<Partial<CreatureSenseDto>>
     case 'creatureMountProfile':
@@ -563,14 +564,10 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<FollowUpSaveBranchAuthored>
     case 'followUpSaveAttempts':
       return {} satisfies Unfinished<FollowUpSaveAuthored['attempts']>
-    case 'followUpSaveFailureMarginRider':
-      return {
-        id: crypto.randomUUID(),
-        outcomes: [],
-        lifecycle: { endTriggers: [] }
-      } satisfies Unfinished<FailureMarginRiderAuthored>
-    case 'followUpSaveFailureMarginRiderLifecycle':
-      return { endTriggers: [] } satisfies FailureMarginRiderAuthored['lifecycle']
+    case 'followUpSaveFailedByRow':
+      return { id: crypto.randomUUID(), order, outcomes: [] } satisfies Unfinished<
+        FailedByRowAuthored & FollowUpSaveBandAuthored
+      >
     case 'followUpSaveRepeatRollInfluence':
       return {
         when: createFollowUpSaveRepeatPerception()
@@ -634,6 +631,12 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<NonNullable<PathLifecycleAuthored['turnAnchor']>>
     case 'pathLifecycleTurnEndGate':
       return {} satisfies Unfinished<NonNullable<PathLifecycleAuthored['turnEndGate']>>
+    case 'pathFailedByTierRow':
+      return {
+        id: crypto.randomUUID(),
+        order,
+        resultBlocks: [createEmptyResultBlock(1)]
+      } satisfies Unfinished<PathFailedByTierRowAuthored>
     case 'pathHitPointTierRow':
       return {
         id: crypto.randomUUID(),

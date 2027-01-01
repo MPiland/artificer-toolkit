@@ -2,10 +2,11 @@ import { ChargeBonusAuthored, type ChargeAuthored, type ChargeLimitPayload } fro
 import {
   CHARGE_BONUS_OPTIONS,
   CHARGE_LIMIT_OPTIONS,
+  CHARGE_RECHARGE_ROLL_RANGE,
+  CHARGE_RESET_KIND,
   CHARGE_RESET_OPTIONS,
   SCALING_OPTIONS,
   CHARGE_LIMIT_KIND,
-  CHARGE_RESET_KIND,
   SOURCE_CHARGE_LIMIT_OPTION
 } from '#core'
 import { buildNodeMap, type ConditionIfExpr } from '#utils'
@@ -157,6 +158,18 @@ export const CHARGE_NODE_MAP = charges.define(
             hiddenBehavior: 'CLEAR'
           }
         )
+      )
+      .set(
+        'rechargeMinimumRoll',
+        number(['rechargeMinimumRoll'], 'Recharges on', {
+          description:
+            'At the start of its turn, a d6 is rolled. This roll or higher brings the use back.',
+          order: 1,
+          requiredIf: true,
+          showIf: local.field(['resetKind']).eq(CHARGE_RESET_KIND.RECHARGE_ROLL),
+          hiddenBehavior: 'CLEAR',
+          constraints: CHARGE_RECHARGE_ROLL_RANGE
+        })
       )
       .set(
         'limitKind',

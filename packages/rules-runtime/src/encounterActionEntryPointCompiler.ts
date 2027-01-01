@@ -29,7 +29,7 @@ import {
   resolveChosenCreaturesTargeting
 } from './encounterAreaAction.js'
 import { castChoiceOptions } from './encounterCastChoice.js'
-import { hitPointTierCeilings } from './hitPointTiers.js'
+import { resultTierList, resultTierOf, resultTiersOf, sameResultTier } from './resultTiers.js'
 import { placedSpaceManifest, zoneAppearSave } from './encounterZonePlacement.js'
 import { shapeAtSpellCastLevel } from './shapeMeasurement.js'
 
@@ -249,7 +249,7 @@ const carriesRiders = (plan: CharacterRuleActionActiveEffectPlan) =>
  * The plans that run an action: its execution plan and its active-effect plans. An action holds any
  * number of plans (RULES-6.1): each makes its own effect, which ends on its own terms. The limits
  * are counted per outcome, over the plans one outcome can select together: plans of different
- * hit-point tiers, different roll-table rows or result paths that share none never meet.
+ * tiers, different roll-table rows or result paths that share none never meet.
  */
 function compileActionPlans(
   adapter: CharacterRuleActionSystemAdapter,
@@ -266,15 +266,21 @@ function compileActionPlans(
   const published =
     executionPlan.kind === 'SINGLE_GRAPH' ? executionPlan.published : executionPlan.test.published
   const activeEffectPlans = adapter.activeEffectPlans?.({ action: descriptor, published }) ?? []
-  const hitPointTiers = hitPointTierCeilings(descriptor.compiledEffect.entries)
-  const tiered = hitPointTiers.length > 0
+  const resultTiers = resultTiersOf(descriptor.compiledEffect.entries)
+  const tiers = resultTierList(resultTiers)
   if (
-    activeEffectPlans.some(
-      (plan) => plan.hitPointTier && !hitPointTiers.includes(plan.hitPointTier.atMost)
-    )
+    activeEffectPlans.some((plan) => {
+      const named = resultTierOf(plan)
+      return named && !tiers.some((tier) => sameResultTier(tier, named))
+    })
   ) {
     throw new CharacterRuleActionUnsupportedCompilationError(
-      'An active-effect plan names a hit-point tier its action does not have.'
+      'An active-effect plan names a tier its action does not have.'
+    )
+  }
+  if (resultTiers.hitPointTiers && resultTiers.failedByTiers) {
+    throw new CharacterRuleActionUnsupportedCompilationError(
+      'An action cannot tier its results on both hit points and the margin of a failed save.'
     )
   }
   // An outcome is one tier, one table row and one result path. Each axis the plans do not use has
@@ -285,15 +291,17 @@ function compileActionPlans(
   }
   const rows = outcomesOf((plan) => (plan.rollTableRow ? [plan.rollTableRow.min] : []))
   const paths = outcomesOf((plan) => plan.resultGate?.paths ?? [])
-  for (const tier of tiered ? hitPointTiers : [undefined]) {
+  for (const tier of tiers.length > 0 ? tiers : [null]) {
     for (const row of rows) {
       for (const path of paths) {
-        const outcome = activeEffectPlans.filter(
-          (plan) =>
-            (!plan.hitPointTier || plan.hitPointTier.atMost === tier) &&
+        const outcome = activeEffectPlans.filter((plan) => {
+          const named = resultTierOf(plan)
+          return (
+            (named === null || sameResultTier(named, tier)) &&
             (!plan.rollTableRow || plan.rollTableRow.min === row) &&
             (!plan.resultGate || plan.resultGate.paths.some((gated) => gated === path))
-        )
+          )
+        })
         if (outcome.filter(carriesRiders).length > 1) {
           throw new CharacterRuleActionUnsupportedCompilationError(
             'Only one lasting effect of an outcome can carry riders or a source immunity.'
@@ -337,7 +345,7 @@ function compileActionPlans(
       'TEST/OUTCOME actions combine only with grant, repeated-save, creature-form, GM ruling, removal-from-play or object active-effect plans.'
     )
   }
-  return { activeEffectPlans, ...(tiered && { hitPointTiers }), executionPlan }
+  return { activeEffectPlans, resultTiers, executionPlan }
 }
 
 /**
@@ -386,10 +394,13 @@ export function compileCastChoicePlans(
     )
   const compiled = castChoiceOptions(descriptor.compiledEffect)?.map((option) => {
     const optionDescriptor = { ...descriptor, compiledEffect: option.compiledEffect }
-    const { hitPointTiers, ...plans } = compileActionPlans(adapter, optionDescriptor)
-    if (hitPointTiers || plans.activeEffectPlans.some((plan) => plan.rollTableRow))
+    const { resultTiers, ...plans } = compileActionPlans(adapter, optionDescriptor)
+    if (
+      resultTierList(resultTiers).length > 0 ||
+      plans.activeEffectPlans.some((plan) => plan.rollTableRow)
+    )
       throw new CharacterRuleActionUnsupportedCompilationError(
-        'A cast pick cannot also tier on hit points or roll on a table.'
+        'A cast pick cannot also tier its results or roll on a table.'
       )
     return {
       option: {
@@ -421,7 +432,7 @@ export function compileCastChoicePlans(
   const plans = options?.[0] ?? compileActionPlans(adapter, descriptor)
   return {
     activeEffectPlans: plans.activeEffectPlans,
-    ...('hitPointTiers' in plans && { hitPointTiers: plans.hitPointTiers }),
+    resultTiers: 'resultTiers' in plans ? plans.resultTiers : {},
     executionPlan: plans.executionPlan,
     choice: options ? { options } : null
   }
@@ -527,7 +538,7 @@ export function compileCharacterActionEntryPoints(
               kind: 'COMPILED',
               resourceBinding: compiledResourceBinding(candidate),
               activeEffectPlans: held ? [] : castPlans,
-              ...(appear?.hitPointTiers && { hitPointTiers: appear.hitPointTiers }),
+              ...appear?.resultTiers,
               zonePlacement,
               choice: null,
               executionPlan: appear?.executionPlan ?? {
@@ -560,7 +571,7 @@ export function compileCharacterActionEntryPoints(
             }
           }
         }
-        const { activeEffectPlans, hitPointTiers, executionPlan, choice } = compileCastChoicePlans(
+        const { activeEffectPlans, resultTiers, executionPlan, choice } = compileCastChoicePlans(
           adapter,
           descriptor
         )
@@ -575,7 +586,7 @@ export function compileCharacterActionEntryPoints(
             kind: 'COMPILED',
             resourceBinding: compiledResourceBinding(candidate),
             activeEffectPlans,
-            ...(hitPointTiers && { hitPointTiers }),
+            ...resultTiers,
             zonePlacement: null,
             choice,
             executionPlan

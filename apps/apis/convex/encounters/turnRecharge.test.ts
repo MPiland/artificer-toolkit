@@ -22,16 +22,12 @@ import {
   type EncounterGmProjectionDto,
   type PendingEncounterRuleOccurrenceSummaryDto
 } from '@artificer-toolkit/schema/api/encounters'
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import {
   SRD_CONTENT_SOURCE,
   SRD_RULES_CATALOGUE
 } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-import {
-  createDnd5eRechargeDefinition,
-  createDnd5eRechargeLifecycleDefinition
-} from '@artificer-toolkit/rules-runtime/systems/dnd5e/encounterLifecyclePolicy'
+import { createDnd5eRechargeDefinition } from '@artificer-toolkit/rules-runtime/systems/dnd5e/encounterLifecyclePolicy'
 import { projectPlayerEncounterProjection } from '@artificer-toolkit/rules-runtime/encounterProjection'
 import { readPendingSnapshot } from '@artificer-toolkit/encounter-persistence/pendingSnapshots'
 import { writeRunActor } from '@artificer-toolkit/encounter-persistence/documents'
@@ -170,8 +166,7 @@ async function setup(rolls: FixtureRolls, creatures = 1, rechargeFeatures = 1) {
       })
     }
   })
-  const graph = createDnd5eRechargeDefinition(5)
-  const lifecycle = createDnd5eRechargeLifecycleDefinition(5)
+  const graph = createDnd5eRechargeDefinition()
   const originalFeature = automaticChargedCreature.features?.find(
     (feature) => feature.id === automaticChargedBiteFeatureId
   )
@@ -180,7 +175,14 @@ async function setup(rolls: FixtureRolls, creatures = 1, rechargeFeatures = 1) {
     rechargeFeatures === 2
       ? [automaticChargedBiteFeatureId, secondRechargeFeatureId]
       : [automaticChargedBiteFeatureId]
-  const rechargeFeature = { ...originalFeature, ruleDefinitionIds: [lifecycle.id] }
+  const rechargeFeature = {
+    ...originalFeature,
+    charges: {
+      ...originalFeature.charges,
+      resetKind: 'RECHARGE_ROLL' as const,
+      rechargeMinimumRoll: 5
+    }
+  }
   const initiative = createEncounterInitiativeDefinitions([
     { procedure: 'ACTOR_ROLL', cadence: 'ENCOUNTER_START' }
   ])
@@ -195,14 +197,6 @@ async function setup(rolls: FixtureRolls, creatures = 1, rechargeFeatures = 1) {
         description: 'Recharge d6 fixture',
         document: graph.definition,
         checksum: graph.checksum
-      },
-      {
-        id: lifecycle.id,
-        definitionFamilyKey: 'dnd5e-encounter-lifecycle',
-        label: 'Recharge lifecycle fixture',
-        description: 'Recharge lifecycle fixture',
-        document: lifecycle,
-        checksum: checksumRuleDocument(lifecycle)
       }
     ]
   })
@@ -297,7 +291,7 @@ async function setup(rolls: FixtureRolls, creatures = 1, rechargeFeatures = 1) {
   const current = await base.owner.caller.query(api.encounters.projectionReads.get, {
     encounterId: run.id
   })
-  return { ...base, campaign, run: current, graph, lifecycle, featureIds }
+  return { ...base, campaign, run: current, graph, featureIds }
 }
 
 describe('native Encounter turn Recharge', () => {

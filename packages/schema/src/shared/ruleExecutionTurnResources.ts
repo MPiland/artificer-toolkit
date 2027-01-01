@@ -5,8 +5,15 @@ import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules/contracts'
 
 import { characterDeathSavesDtoSchema } from '../subjects/characterState.js'
 import { MAX_ACTION_CREATED_EFFECTS } from './activeRuleEffectLifecycle.js'
-import { AUTHORED_LIMITS, MAX_ENCOUNTER_ACTORS, authoredShortTextSchema } from './authoredLimits.js'
+import {
+  AUTHORED_LIMITS,
+  MAX_ENCOUNTER_ACTORS,
+  authoredPlainTextSchema,
+  authoredShortTextSchema
+} from './authoredLimits.js'
 import { deathSavesAfterRoll, isCharacterDead } from './characterDeathSaves.js'
+import { characterResourcePoolIdentitySchema } from './characterResourceIdentity.js'
+import { chargeRechargeMinimumRollSchema } from './charge.js'
 import { aimedAreaTargetDtoSchema } from './shape.js'
 import { areaAimDtoSchema } from './spatialFacts.js'
 import {
@@ -35,18 +42,17 @@ export type CompletedTurnRechargePlanDto = z.infer<typeof completedTurnRechargeP
 export type TurnDeathSaveExecutionDto = z.infer<typeof turnDeathSaveExecutionDtoSchema>
 export type TurnLegendaryActionEvidenceDto = z.infer<typeof turnLegendaryActionEvidenceDtoSchema>
 
-export type TurnLegendaryActionRefreshDto = {
+/**
+ * A full restore of one charge that resets at the start of its owner's turn: a Feature's uses, held
+ * on its Encounter actor, or one of a Character's pools, held on the Character.
+ */
+export type TurnStartChargeResetDto = {
   ordinal: number
   actorId: string
-  actorCurrentnessChecksum: string
-  ownerFeatureId: string
   chargeId: string
-  lifecycleDefinitionId: string
-  lifecycleDefinitionVersion: number
-  lifecycleDefinitionChecksum: string
   beforeUsed: number
-  afterUsed: number
-}
+  afterUsed: 0
+} & ({ actorCurrentnessChecksum: string; ownerFeatureId: string } | { poolId: string })
 
 export type TurnActionEconomyRefreshDto = {
   ordinal: number
@@ -58,25 +64,33 @@ export type TurnActionEconomyRefreshDto = {
   afterUsed: 0
 }
 
-export const turnLegendaryActionRefreshDtoSchema: z.ZodMiniType<TurnLegendaryActionRefreshDto> =
-  lazySchema(() =>
-    z.strictObject({
-      ordinal: z
-        .number()
-        .check(z.int())
-        .check(z.gte(0))
-        .check(z.lte(MAX_ENCOUNTER_ACTORS - 1)),
-      actorId: uuidSchema,
-      actorCurrentnessChecksum: checksumSchema,
-      ownerFeatureId: uuidSchema,
-      chargeId: uuidSchema,
-      lifecycleDefinitionId: uuidSchema,
-      lifecycleDefinitionVersion: positiveIntegerSchema,
-      lifecycleDefinitionChecksum: checksumSchema,
-      beforeUsed: positiveIntegerSchema,
-      afterUsed: z.literal(0)
-    })
-  )
+const turnStartChargeResetCommonSchema = lazySchema(() =>
+  z.strictObject({
+    ordinal: z
+      .number()
+      .check(z.int())
+      .check(z.gte(0))
+      .check(z.lte(MAX_ENCOUNTER_ACTORS - 1)),
+    actorId: uuidSchema,
+    chargeId: uuidSchema,
+    beforeUsed: positiveIntegerSchema,
+    afterUsed: z.literal(0)
+  })
+)
+
+export const turnStartChargeResetDtoSchema: z.ZodMiniType<TurnStartChargeResetDto> = lazySchema(
+  () =>
+    z.union([
+      z.extend(turnStartChargeResetCommonSchema, {
+        actorCurrentnessChecksum: checksumSchema,
+        ownerFeatureId: uuidSchema
+      }),
+      z.extend(turnStartChargeResetCommonSchema, {
+        poolId: characterResourcePoolIdentitySchema,
+        chargeId: identifierSchema
+      })
+    ])
+)
 
 export const turnActionEconomyRefreshDtoSchema: z.ZodMiniType<TurnActionEconomyRefreshDto> =
   lazySchema(() =>
@@ -95,7 +109,7 @@ export const turnActionEconomyRefreshDtoSchema: z.ZodMiniType<TurnActionEconomyR
     })
   )
 
-export const turnRechargeCandidateDtoSchema = lazySchema(() =>
+const turnRechargeCandidateCommonSchema = lazySchema(() =>
   z.strictObject({
     ordinal: z
       .number()
@@ -103,21 +117,36 @@ export const turnRechargeCandidateDtoSchema = lazySchema(() =>
       .check(z.gte(0))
       .check(z.lte(MAX_ENCOUNTER_TURN_RECHARGE_CANDIDATES - 1)),
     actorId: uuidSchema,
-    featureId: uuidSchema,
-    featureVersionChecksum: checksumSchema,
     beforeUsed: integerSchema.check(z.gte(1)),
     maximum: positiveIntegerSchema,
     policy: z.strictObject({
       gameSystemId: uuidSchema,
-      definitionId: uuidSchema,
-      definitionVersion: positiveIntegerSchema,
-      definitionChecksum: checksumSchema,
       graphDefinitionId: uuidSchema,
       graphDefinitionVersion: positiveIntegerSchema,
       graphDefinitionChecksum: checksumSchema,
-      rechargedOutput: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(128))
+      rechargedOutput: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(128)),
+      minimumRoll: chargeRechargeMinimumRollSchema
     })
   })
+)
+
+/**
+ * The spent uses one recharge roll is made for: a Feature's, held on its Encounter actor, or one of
+ * a Character's pools, held on the Character.
+ */
+export const turnRechargeCandidateDtoSchema = lazySchema(() =>
+  z.union([
+    z.extend(turnRechargeCandidateCommonSchema, {
+      featureId: uuidSchema,
+      featureVersionChecksum: checksumSchema
+    }),
+    z.extend(turnRechargeCandidateCommonSchema, {
+      poolId: characterResourcePoolIdentitySchema,
+      chargeId: identifierSchema,
+      /** The pool's name on the Character's Sheet when the roll was offered, which its card shows. */
+      label: authoredPlainTextSchema
+    })
+  ])
 )
 
 export const turnRechargeExecutionDtoSchema = lazySchema(() =>
@@ -150,7 +179,7 @@ export const completedTurnRechargePlanDtoSchema = lazySchema(() =>
         const identities = new Set<string>()
         for (const [index, execution] of value.executions.entries()) {
           const candidate = execution.candidate
-          const identity = `${candidate.actorId}:${candidate.featureId}`
+          const identity = `${candidate.actorId}:${'poolId' in candidate ? candidate.poolId : candidate.featureId}`
           if (
             execution.ordinal !== index ||
             candidate.ordinal !== index ||
@@ -162,8 +191,7 @@ export const completedTurnRechargePlanDtoSchema = lazySchema(() =>
             context.addIssue({
               code: 'custom',
               path: ['executions', index],
-              message:
-                'Completed Recharge plans must retain canonical complete Feature execution evidence.'
+              message: 'Completed Recharge plans must retain canonical complete execution evidence.'
             })
           }
           identities.add(identity)

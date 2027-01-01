@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict'
+import { mock } from 'node:test'
+import { LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE } from '@artificer-toolkit/schema/api/liveSessionCommands'
 import { assertDomainRejection } from './developmentClient'
 import { openCommandRoom } from './developmentHttpClient'
 
@@ -10,7 +12,9 @@ const commandIds = [
   '00000000-0000-4000-8000-000000000005',
   '00000000-0000-4000-8000-000000000006',
   '00000000-0000-4000-8000-000000000007',
-  '00000000-0000-4000-8000-000000000008'
+  '00000000-0000-4000-8000-000000000008',
+  '00000000-0000-4000-8000-00000000000a',
+  '00000000-0000-4000-8000-00000000000b'
 ] as const
 const origin = 'http://localhost:3000'
 
@@ -67,6 +71,9 @@ const result = {
     automationMode: 'ASSISTED',
     initiativePolicy: null,
     optionalCombatRules: [],
+    facingStepDegrees: null,
+    facingArcs: null,
+    viewerAfk: false,
     version: 5,
     round: 2,
     currentActorId: null,
@@ -161,6 +168,48 @@ socket.receive({
   type: 'COMMAND_REJECTED'
 })
 await assert.rejects(domain, (error) => assertDomainRejection(error, 'VERSION_STALE'))
+
+// A room still loading its presented Scene is sent the same command again after a wait; one that never
+// loads it fails with the room's refusal.
+mock.timers.enable({ apis: ['setTimeout'] })
+const sceneUnavailable = (commandId: string) => ({
+  code: 'UNAVAILABLE',
+  commandId,
+  currentSequence: 5,
+  message: LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE,
+  reason: null,
+  warnings: null,
+  type: 'COMMAND_REJECTED'
+})
+const loading = room.executeEncounter(command(commandIds[5]))
+socket.receive(sceneUnavailable(commandIds[5]))
+assert.equal(socket.sent.length, 7)
+mock.timers.tick(250)
+assert.deepEqual(socket.sent.slice(6), [
+  commandMessage(commandIds[5], 5),
+  commandMessage(commandIds[5], 5)
+])
+socket.receive({
+  commandId: commandIds[5],
+  delta: { result, scope: 'ENCOUNTER' },
+  sequence: 5,
+  type: 'COMMAND_COMMITTED'
+})
+assert.deepEqual(await loading, result)
+
+const neverLoaded = room.executeEncounter(command(commandIds[6]))
+const refused = assert.rejects(
+  neverLoaded,
+  new RegExp(`^Error: UNAVAILABLE: ${LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE}`)
+)
+for (let attempt = 0; attempt < 6; attempt += 1) {
+  assert.equal(socket.sent.length, 9 + attempt)
+  socket.receive(sceneUnavailable(commandIds[6]))
+  mock.timers.tick(4_000)
+}
+await refused
+assert.equal(socket.sent.length, 14)
+mock.timers.reset()
 
 // A closed socket fails pending commands and releases the room for a fresh connection.
 const third = room.executeEncounter(command(commandIds[2]))

@@ -212,7 +212,7 @@ export async function readLiveEncounterTurnAdmission(
           ? root.startSystemId !== null && root.startSystemId !== state.gameSystemId
           : root.startSystemId !== null) ||
         root.legendaryActionQueue ||
-        root.stagedLegendaryActionRefreshes ||
+        root.stagedTurnStartChargeResets ||
         root.stagedActionEconomyRefreshes ||
         root.completedRechargePlan !== undefined ||
         root.completedDeathSavePlan !== undefined

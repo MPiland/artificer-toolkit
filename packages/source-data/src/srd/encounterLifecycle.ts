@@ -1,9 +1,6 @@
 import {
   DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
   DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID,
-  DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID,
   dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema
 } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { ruleGraphDefinitionDtoSchema } from '@artificer-toolkit/schema/api/rulesRuntime'
@@ -18,9 +15,7 @@ export const SRD_DND5E_LEGENDARY_ACTION_ELIGIBILITY_GRAPH_DEFINITION_ID =
   '00000000-0000-4000-8000-0000000000e1'
 const SRD_DND5E_LEGENDARY_RESISTANCE_CHOICE_GRAPH_DEFINITION_ID =
   '00000000-0000-4000-8000-0000000000e3'
-const SRD_DND5E_RECHARGE_4_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e5'
-export const SRD_DND5E_RECHARGE_5_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e7'
-const SRD_DND5E_RECHARGE_6_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e9'
+export const SRD_DND5E_RECHARGE_GRAPH_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e5'
 
 interface SrdEncounterLifecycleDefinitionSeed {
   id: string
@@ -82,34 +77,29 @@ const legendaryResistanceChoiceGraph = graph({
   outputs: { use: { kind: 'NODE_OUTPUT', nodeId: 'use', port: 'passed' } }
 })
 
-function rechargeGraph(threshold: 4 | 5 | 6, id: string) {
-  return graph({
-    schemaVersion: 1,
-    id,
-    gameSystemId: SRD_SYSTEM_ID,
-    definitionFamilyKey: GRAPH_FAMILY,
-    nodes: [
-      {
-        id: 'd6',
-        operation: { key: 'evidence.integer-range', contractVersion: 1 },
-        inputs: { min: { kind: 'LITERAL', value: 1 }, max: { kind: 'LITERAL', value: 6 } }
-      },
-      {
-        id: 'recharge',
-        operation: { key: 'number.compare-threshold', contractVersion: 1 },
-        inputs: {
-          value: { kind: 'NODE_OUTPUT', nodeId: 'd6', port: 'value' },
-          threshold: { kind: 'LITERAL', value: threshold }
-        }
+/** The one recharge roll: a d6 against the lowest restoring roll its Feature's charge states. */
+const rechargeGraph = graph({
+  schemaVersion: 1,
+  id: SRD_DND5E_RECHARGE_GRAPH_DEFINITION_ID,
+  gameSystemId: SRD_SYSTEM_ID,
+  definitionFamilyKey: GRAPH_FAMILY,
+  nodes: [
+    {
+      id: 'd6',
+      operation: { key: 'evidence.integer-range', contractVersion: 1 },
+      inputs: { min: { kind: 'LITERAL', value: 1 }, max: { kind: 'LITERAL', value: 6 } }
+    },
+    {
+      id: 'recharge',
+      operation: { key: 'number.compare-threshold', contractVersion: 1 },
+      inputs: {
+        value: { kind: 'NODE_OUTPUT', nodeId: 'd6', port: 'value' },
+        threshold: { kind: 'FACT', factKey: 'dnd5e.recharge.minimum-roll' }
       }
-    ],
-    outputs: { recharged: { kind: 'NODE_OUTPUT', nodeId: 'recharge', port: 'passed' } }
-  })
-}
-
-const recharge4Graph = rechargeGraph(4, SRD_DND5E_RECHARGE_4_GRAPH_DEFINITION_ID)
-const recharge5Graph = rechargeGraph(5, SRD_DND5E_RECHARGE_5_GRAPH_DEFINITION_ID)
-const recharge6Graph = rechargeGraph(6, SRD_DND5E_RECHARGE_6_GRAPH_DEFINITION_ID)
+    }
+  ],
+  outputs: { recharged: { kind: 'NODE_OUTPUT', nodeId: 'recharge', port: 'passed' } }
+})
 
 function pin(document: { id: string; checksum: string }) {
   return { definitionId: document.id, definitionVersion: 1, definitionChecksum: document.checksum }
@@ -128,8 +118,6 @@ const legendaryActionLifecycle = dnd5eEncounterLifecycleReusableDefinitionDocume
     eligibleOutput: 'eligible'
   },
   windowStage: 'END_OF_OTHER_ACTOR_TURN',
-  refreshStage: 'START_OF_TURN',
-  resourceRecovery: 'FULL',
   maximumActionsPerWindow: 1
 })
 
@@ -150,34 +138,6 @@ const legendaryResistanceLifecycle =
     replacement: 'SAVE_SUCCESS'
   })
 
-function rechargeLifecycle(input: { id: string; graph: typeof recharge4Graph }) {
-  return dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema.parse({
-    schemaVersion: 1,
-    kind: 'RECHARGE',
-    id: input.id,
-    gameSystemId: SRD_SYSTEM_ID,
-    rechargeGraph: {
-      ...pin({ id: input.graph.id, checksum: checksumRuleDocument(input.graph) }),
-      rechargedOutput: 'recharged'
-    },
-    boundary: 'START_OF_TURN',
-    recovery: 'FULL'
-  })
-}
-
-const recharge4Lifecycle = rechargeLifecycle({
-  id: DND5E_RECHARGE_4_LIFECYCLE_DEFINITION_ID,
-  graph: recharge4Graph
-})
-const recharge5Lifecycle = rechargeLifecycle({
-  id: DND5E_RECHARGE_5_LIFECYCLE_DEFINITION_ID,
-  graph: recharge5Graph
-})
-const recharge6Lifecycle = rechargeLifecycle({
-  id: DND5E_RECHARGE_6_LIFECYCLE_DEFINITION_ID,
-  graph: recharge6Graph
-})
-
 /** Exact immutable documents consumed by Creature Feature lifecycle bindings. */
 export const SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS: readonly SrdEncounterLifecycleDefinitionSeed[] = [
   define({
@@ -190,7 +150,7 @@ export const SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS: readonly SrdEncounterLifecycle
   define({
     id: legendaryActionLifecycle.id,
     definitionFamilyKey: FAMILY,
-    label: 'Legendary action',
+    label: 'Legendary action lifecycle',
     description: 'D&D legendary action refresh and opportunity lifecycle.',
     document: legendaryActionLifecycle
   }),
@@ -204,50 +164,15 @@ export const SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS: readonly SrdEncounterLifecycle
   define({
     id: legendaryResistanceLifecycle.id,
     definitionFamilyKey: FAMILY,
-    label: 'Legendary resistance',
+    label: 'Legendary resistance lifecycle',
     description: 'D&D legendary resistance lifecycle.',
     document: legendaryResistanceLifecycle
   }),
   define({
-    id: recharge4Graph.id,
+    id: rechargeGraph.id,
     definitionFamilyKey: GRAPH_FAMILY,
-    label: 'Recharge 4–6 graph',
-    description: 'D&D d6 recharge graph with a 4 threshold.',
-    document: recharge4Graph
-  }),
-  define({
-    id: recharge4Lifecycle.id,
-    definitionFamilyKey: FAMILY,
-    label: 'Recharge 4–6',
-    description: 'D&D 4–6 recharge lifecycle.',
-    document: recharge4Lifecycle
-  }),
-  define({
-    id: recharge5Graph.id,
-    definitionFamilyKey: GRAPH_FAMILY,
-    label: 'Recharge 5–6 graph',
-    description: 'D&D d6 recharge graph with a 5 threshold.',
-    document: recharge5Graph
-  }),
-  define({
-    id: recharge5Lifecycle.id,
-    definitionFamilyKey: FAMILY,
-    label: 'Recharge 5–6',
-    description: 'D&D 5–6 recharge lifecycle.',
-    document: recharge5Lifecycle
-  }),
-  define({
-    id: recharge6Graph.id,
-    definitionFamilyKey: GRAPH_FAMILY,
-    label: 'Recharge 6 graph',
-    description: 'D&D d6 recharge graph with a 6 threshold.',
-    document: recharge6Graph
-  }),
-  define({
-    id: recharge6Lifecycle.id,
-    definitionFamilyKey: FAMILY,
-    label: 'Recharge 6',
-    description: 'D&D 6 recharge lifecycle.',
-    document: recharge6Lifecycle
+    label: 'Recharge roll graph',
+    description: 'D&D d6 recharge roll against the roll a Feature states.',
+    document: rechargeGraph
   })
 ]

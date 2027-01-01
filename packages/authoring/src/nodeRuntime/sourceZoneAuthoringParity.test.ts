@@ -36,7 +36,7 @@ const reader = createNodeRuntimeSourceReader({
   coreCodes: dnd5eCoreCodeAdapter.lists,
   system: srdSystemRecord,
   readAuthoredRows: () => [],
-  readReusableDefinitions: async () => []
+  readBasicActions: async () => []
 })
 
 function carrying(effects: EquipmentAuthored['effects']): EquipmentAuthored {
