@@ -266,7 +266,6 @@ export function evaluateDnd5e2014CharacterGrantFold(
       case 'CREATURE_TYPE':
       case 'SOURCE_CREATURE_TYPE':
       case 'SOURCE_TRAIT':
-      case 'UNAVAILABLE':
       case 'UNSUPPORTED':
         return false
     }
@@ -278,7 +277,6 @@ export function evaluateDnd5e2014CharacterGrantFold(
     sourceState: SourceState | undefined
   ): boolean =>
     condition.kind !== 'UNSUPPORTED' &&
-    condition.kind !== 'UNAVAILABLE' &&
     !DEFERRED_CONDITION_KINDS.has(condition.kind) &&
     (condition.constraint === 'INCLUDE'
       ? conditionMatches(condition, sourceState)
