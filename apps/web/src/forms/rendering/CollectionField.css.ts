@@ -144,6 +144,17 @@ export const shortRowHeader = style({
   }
 })
 
+export const shortRowTitle = style({
+  '@layer': {
+    [app]: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: foundationVars.space[1],
+      minWidth: 0
+    }
+  }
+})
+
 export const shortRowRemove = style({
   '@layer': {
     [app]: { marginBlockStart: foundationVars.space[1] }

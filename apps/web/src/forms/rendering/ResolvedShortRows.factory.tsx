@@ -3,6 +3,7 @@ import { ActionIcon } from '@mantine/core'
 import { Trash2 } from 'lucide-react'
 import type { NodeRuntimeArrayGroupNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { useNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
+import { HelpIcon } from '#app/ui/primitives/HelpIcon'
 import { withForm } from '../app-form/AppForm'
 import {
   getAuthoringFieldValue,
@@ -15,6 +16,7 @@ import * as styles from './CollectionField.css'
 import { useAuthoringRendererScope } from './FormRenderer.context'
 import { createResolvedInputField } from './ResolvedInputField.factory'
 import { AddRowButton } from './AddRowButton'
+import { AuthoringResolutionAlert } from './AuthoringResolutionAlert'
 import { listNodes, shortRowColumns } from './shortRows'
 
 type ResolvedShortRowsProps = {
@@ -55,7 +57,19 @@ export function createResolvedShortRows<TValues extends object>(defaultValues: T
         parentValues: values,
         ancestors: [values, ...(childAncestors ?? [])]
       })
-      if (!blank.data) return null
+      // Until the columns are known the items keep their own layout: what is stored is never hidden.
+      if (!blank.data) {
+        if (!blank.isError) return rows.length ? fallback : null
+        return (
+          <>
+            <AuthoringResolutionAlert
+              isRetrying={blank.isFetching}
+              onRetry={() => void blank.refetch()}
+            />
+            {fallback}
+          </>
+        )
+      }
       const columns = shortRowColumns(blank.data)
       if (!columns) return fallback
 
@@ -75,11 +89,17 @@ export function createResolvedShortRows<TValues extends object>(defaultValues: T
 
       return (
         <div className={styles.shortRows}>
-          <div className={styles.shortRowHeader} style={template} aria-hidden='true'>
+          <div className={styles.shortRowHeader} style={template}>
             {columns.map((column) => (
-              <span key={column.path.join('.')}>
-                {(column === keyColumn && keyHeader) || column.node.label}
-                {column.node.required ? ' *' : null}
+              <span key={column.path.join('.')} className={styles.shortRowTitle}>
+                {/* Each control is named for its column; only the help is read here. */}
+                <span aria-hidden='true'>
+                  {(column === keyColumn && keyHeader) || column.node.label}
+                  {column.node.required ? ' *' : null}
+                </span>
+                {column.node.description ? (
+                  <HelpIcon label={column.node.label}>{column.node.description}</HelpIcon>
+                ) : null}
               </span>
             ))}
           </div>
