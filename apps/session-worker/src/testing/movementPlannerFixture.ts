@@ -19,8 +19,6 @@ import { wolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
 import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/adult-black-dragon.js'
 import { SRD_ABILITY_DEFINITION_IDS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
-/** The SRD rule definition the Legendary Resistance Feature names. */
-
 /** The SRD Wolf as the corpus seeds it, its Bite stopping at the damage: these fixtures use it as a plain attacker. */
 const srdWolf = (() => {
   const record = srdCreatureRecords.find((candidate) => candidate.id === wolf.id)

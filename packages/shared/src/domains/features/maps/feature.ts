@@ -222,7 +222,6 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           ])
         })
       )
-
       .set(
         'restrictions',
         groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
