@@ -85,7 +85,7 @@ export function selectResultTier(tiers: ResultTiers, facts: ResultTierFacts): Re
     const { saveFailedBy } = facts
     if (saveFailedBy === undefined)
       throw new Error('Failed-by rows need the total of the completed saving throw.')
-    const failedBy = failedByTiers.findLast((margin) => margin <= saveFailedBy)
+    const failedBy = failedByTiers.filter((margin) => margin <= saveFailedBy).at(-1)
     return failedBy === undefined ? null : { failedByTier: { failedBy } }
   }
   return null

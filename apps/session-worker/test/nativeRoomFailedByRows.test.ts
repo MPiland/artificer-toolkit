@@ -81,7 +81,7 @@ describe('an unmodified SRD Mummy’s Dreadful Glare', () => {
     expect(undone.type, JSON.stringify(undone)).toBe('COMMAND_COMMITTED')
     expect(await conditionIds()).toEqual([])
     const { activeEffects } = await readRoomHistory(room.room.base.stub)
-    expect(activeEffects.filter(({ status }) => status === 'ACTIVE')).toEqual([])
+    expect(activeEffects).toEqual([])
   })
 
   it('applies no row when the creature turns its failed save into a success', async () => {
