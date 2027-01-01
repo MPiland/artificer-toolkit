@@ -1,4 +1,4 @@
-import type { SpellGrantAuthored } from '#authored'
+import type { FacetAuthored, SpellGrantAuthored } from '#authored'
 import {
   AUTHORING_MODE_KIND_OPTIONS,
   AUTHORING_SELECTION_DUPLICATE_POLICY_OPTIONS,
@@ -10,7 +10,12 @@ import {
 } from '#core'
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
 import { FACET_PLACE_NODE_MAPS } from '../../shared/maps/facet.js'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
+import {
+  AUTHORING_ACTION_PRESENTATIONS,
+  buildNodeMap,
+  type NodeMap,
+  SYSTEM_FIELD_AUTHORING
+} from '#utils'
 
 type SpellGrantProgression = Extract<
   SpellGrantAuthored,
@@ -356,18 +361,23 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.SPELL_GRANT, {
-          presentation: 'inline',
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
+        groupObject(
+          ['restrictions'],
+          'Restrictions',
+          () => FACET_PLACE_NODE_MAPS.SPELL_GRANT as NodeMap<FacetAuthored>,
+          {
+            presentation: 'inline',
+            authoring: {
+              actions: [
+                {
+                  type: 'collection.add',
+                  label: 'Add',
+                  presentation: AUTHORING_ACTION_PRESENTATIONS.button
+                }
+              ]
+            }
           }
-        })
+        )
       )
       .set(
         'progression',

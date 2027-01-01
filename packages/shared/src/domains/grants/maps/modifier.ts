@@ -23,8 +23,10 @@ import {
   AUTHORED_LENGTH_AMOUNT_MAX,
   AUTHORING_ACTION_PRESENTATIONS,
   buildNodeMap,
+  type NodeMap,
   SYSTEM_FIELD_AUTHORING
 } from '#utils'
+import type { FacetAuthored } from '#authored'
 import {
   DAMAGE_DIE_CAST_LEVEL_SCALING_NODE_MAP,
   DAMAGE_INTERCEPTION_EXCLUDES_NODE_MAP,
@@ -1121,20 +1123,25 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.MODIFIER_GRANT, {
-          presentation: 'inline',
-          section: MODIFIER_GRANT_SECTIONS.modifier,
-          order: 40,
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
+        groupObject(
+          ['restrictions'],
+          'Restrictions',
+          () => FACET_PLACE_NODE_MAPS.MODIFIER_GRANT as NodeMap<FacetAuthored>,
+          {
+            presentation: 'inline',
+            section: MODIFIER_GRANT_SECTIONS.modifier,
+            order: 40,
+            authoring: {
+              actions: [
+                {
+                  type: 'collection.add',
+                  label: 'Add',
+                  presentation: AUTHORING_ACTION_PRESENTATIONS.button
+                }
+              ]
+            }
           }
-        })
+        )
       )
   },
   {
