@@ -36,7 +36,6 @@ export const werewolf: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(291, 1),

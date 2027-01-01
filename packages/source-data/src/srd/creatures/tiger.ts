@@ -33,7 +33,6 @@ export const tiger: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(270, 1),

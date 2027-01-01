@@ -1246,6 +1246,16 @@ movement reaction that named a graph other than the System's, by table, id, reco
 named the Concentration rule gets a `CONCENTRATION_SAVE` restriction; one that named any other rule is refused, because dropping it
 would widen the modifier to every save. A condition's own capability suppressions are kept: the runtime reads them.
 
+A creature states no XP its challenge rating decides (RULES-10, D246): the run takes `xp` off every stored creature, except an
+amount its rating leaves to the author (0 or 10 at challenge rating 0). The report's `removedValues` lists each amount
+that was not what the rating gives, by table, id, creature, kind and text. The same list holds each modifier the run
+removes because its value domain or kind left the format: publication always refused it and nothing applied it. A row with
+a restriction on a condition that left the format is refused, since dropping the condition would widen what it limits; its
+author removes the condition. Nothing evaluated these: charge limit or reset kind, creature category, mount, companion,
+vehicle category or size, condition type, armor class, range, duration, spellcasting, spellcasting ability, saving throw
+ability and saving throw DC. Two were read only for Builder options: skill score, which was never compared with a score, and
+saving throw bonus. A Feature option with a restriction on anything but the Character is refused by the option's name.
+
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;
 a missing or stale projection is rejected; there is no payload fallback. Spell selector facts live in

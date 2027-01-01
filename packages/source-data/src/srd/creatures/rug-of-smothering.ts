@@ -32,7 +32,6 @@ export const rugOfSmothering: CreatureAuthored = {
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(240, 1),

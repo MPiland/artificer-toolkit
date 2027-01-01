@@ -33,7 +33,6 @@ export const lion: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(184, 1),

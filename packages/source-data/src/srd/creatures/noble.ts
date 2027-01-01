@@ -33,7 +33,6 @@ export const noble: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(206, 1, 'DECEPTION', 'INSIGHT', 'PERSUASION')],
   passivePerception: 12,
   challengeRatingId: CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(206, 1),

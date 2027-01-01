@@ -1,5 +1,4 @@
 import type {
-  FacetAuthored,
   FeatureBaseAuthored,
   FeatureRollDefinitionAuthored,
   FeatureWeaponAttackAuthored,
@@ -32,7 +31,6 @@ export type CompiledFeatureBase = {
   id: string
   label: string
   attributes?: FeatureAttribute[]
-  restrictions?: FacetAuthored
   effects?: CompiledFeatureEffectGroup[]
   rollDefinitions?: FeatureRollDefinitionAuthored[]
   charges?: CompiledChargeUse
@@ -45,6 +43,7 @@ export type CompiledFeatureBase = {
   order: number
 }
 
+/** What a Feature and an option compile alike; each holds restrictions of its own kind. */
 export function compileFeatureBase(authored: FeatureBaseAuthored): CompiledFeatureBase {
   const charges = authored.charges ? compileChargeUse(authored.charges) : undefined
 
@@ -78,7 +77,6 @@ export function compileFeatureBase(authored: FeatureBaseAuthored): CompiledFeatu
     id: authored.id,
     label: authored.label,
     attributes: authored.attributes,
-    restrictions: authored.restrictions,
     effects,
     rollDefinitions: authored.rollDefinitions,
     charges,

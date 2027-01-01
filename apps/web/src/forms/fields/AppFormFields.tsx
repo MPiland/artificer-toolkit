@@ -1,5 +1,14 @@
-import { Group, NumberInput, Stack, Switch, TagsInput, TextInput, Textarea } from '@mantine/core'
-import type { ReactNode } from 'react'
+import {
+  Group,
+  Input,
+  NumberInput,
+  Stack,
+  Switch,
+  TagsInput,
+  TextInput,
+  Textarea
+} from '@mantine/core'
+import { useId, type ReactNode } from 'react'
 import RichTextEditor, { DeferredRichTextEditor } from '#ui/primitives/RichTextEditor'
 import { AppMultiSelect, AppSelect } from '#ui/primitives/Select'
 import * as inputStyles from '#ui/primitives/Select/Select.css'
@@ -28,6 +37,7 @@ type AppSelectFieldProps = AppFieldProps & {
 }
 
 type AppStructuralFieldProps<TValue> = {
+  /** A change is being checked. The control keeps its focus: losing it would validate the old value. */
   changePending?: boolean
   onChangeRequest?: (value: TValue, commit: () => void) => void
 }
@@ -169,7 +179,7 @@ export function ToggleField({
       name={field.name}
       checked={field.state.value ?? false}
       error={error ?? getFieldError(field)}
-      disabled={readOnly || changePending}
+      disabled={readOnly}
       onBlur={field.handleBlur}
       onChange={(event) => {
         if (readOnly || changePending) return
@@ -214,8 +224,8 @@ export function SelectField({
       value={field.state.value === blankMeans ? null : (field.state.value ?? null)}
       clearable={blankMeans !== undefined && !readOnly}
       error={error ?? getFieldError(field)}
-      readOnly={readOnly}
-      disabled={readOnly || changePending}
+      readOnly={readOnly || changePending}
+      disabled={readOnly}
       onBlur={field.handleBlur}
       onChange={(value) => {
         if (readOnly || changePending) return
@@ -228,6 +238,23 @@ export function SelectField({
         }
       }}
     />
+  )
+}
+
+/** A value the System decides from the other fields: shown where its input would be, never edited. */
+export function DerivedValue({ label, value }: { label: string; value: string }) {
+  const labelId = useId()
+  return (
+    <Input.Wrapper
+      label={label}
+      labelElement='div'
+      labelProps={{ id: labelId }}
+      classNames={{ root: inputStyles.root, label: inputStyles.label }}
+    >
+      <output aria-labelledby={labelId} className={inputStyles.derivedValue}>
+        {value}
+      </output>
+    </Input.Wrapper>
   )
 }
 
@@ -254,8 +281,8 @@ export function NumberSelectField({
       name={field.name}
       value={field.state.value === undefined ? null : String(field.state.value)}
       error={error ?? getFieldError(field)}
-      readOnly={readOnly}
-      disabled={readOnly || changePending}
+      readOnly={readOnly || changePending}
+      disabled={readOnly}
       onBlur={field.handleBlur}
       onChange={(value) => {
         if (readOnly || changePending) return
@@ -294,8 +321,8 @@ export function MultiSelectField({
       name={field.name}
       value={field.state.value ?? []}
       error={error ?? getFieldError(field)}
-      readOnly={readOnly}
-      disabled={readOnly || changePending}
+      readOnly={readOnly || changePending}
+      disabled={readOnly}
       onBlur={field.handleBlur}
       onChange={(value) => {
         if (readOnly || changePending) return

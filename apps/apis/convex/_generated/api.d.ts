@@ -288,6 +288,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -317,6 +318,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -346,6 +348,7 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
+                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -291451,7 +291454,7 @@ export declare const api: {
             rank: number;
             short?: string | null;
             value: number;
-            xp: number;
+            xpChoices: Array<number>;
           }>;
           conditionTypes: Array<{
             code: string;
@@ -308845,6 +308848,9 @@ export declare const internal: {
               basic_actions?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              challenge_rating_xp?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               challenge_ratings?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308861,14 +308867,8 @@ export declare const internal: {
               class_specializations?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              class_spellcasting?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               classes?: Array<Record<string, string | number | boolean | null>>;
               condition_types?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              conditions?: Array<
                 Record<string, string | number | boolean | null>
               >;
               creature_types?: Array<
@@ -308890,9 +308890,6 @@ export declare const internal: {
               effect_end_events?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              effect_invocations?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               effect_path_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308900,9 +308897,6 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               effect_result_block_outcomes?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              effect_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
               effects?: Array<Record<string, string | number | boolean | null>>;
@@ -308928,9 +308922,6 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               feats?: Array<Record<string, string | number | boolean | null>>;
-              feature_charges?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               feature_effects?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308950,9 +308941,6 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               magic_schools?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              option_charges?: Array<
                 Record<string, string | number | boolean | null>
               >;
               option_effects?: Array<
@@ -309041,16 +309029,15 @@ export declare const internal: {
               | "background_proficiency_grants"
               | "backgrounds"
               | "basic_actions"
+              | "challenge_rating_xp"
               | "challenge_ratings"
               | "charges"
               | "class_features"
               | "class_proficiency_grants"
               | "class_resources"
               | "class_specializations"
-              | "class_spellcasting"
               | "classes"
               | "condition_types"
-              | "conditions"
               | "creature_types"
               | "creatures"
               | "currencies"
@@ -309059,11 +309046,9 @@ export declare const internal: {
               | "effect_consume_events"
               | "effect_end_events"
               | "effects"
-              | "effect_invocations"
               | "effect_path_result_blocks"
               | "effect_paths"
               | "effect_result_block_outcomes"
-              | "effect_result_blocks"
               | "equipment"
               | "equipment_effects"
               | "equipment_features"
@@ -309072,7 +309057,6 @@ export declare const internal: {
               | "feat_features"
               | "feat_proficiency_grants"
               | "feats"
-              | "feature_charges"
               | "feature_effects"
               | "feature_options"
               | "feature_proficiency_grants"
@@ -309080,7 +309064,6 @@ export declare const internal: {
               | "heritages"
               | "languages"
               | "magic_schools"
-              | "option_charges"
               | "option_effects"
               | "option_proficiency_grants"
               | "options"
@@ -309819,6 +309802,13 @@ export declare const internal: {
             table: string;
             text: string;
           }>;
+          removedValues: Array<{
+            id: string;
+            kind: "TYPED_XP" | "RETIRED_MODIFIER";
+            label: string;
+            table: string;
+            text: string;
+          }>;
           unconverted: number;
           unmappedDefenses: Array<{
             id: string;
@@ -309867,6 +309857,14 @@ export declare const internal: {
           removedRuleRecords: Array<{
             id: string;
             kind: "HELD_CAPABILITY" | "MOVEMENT_REACTION_RULE";
+            label: string;
+            table: string;
+            text: string;
+          }>;
+          removedValueCount: number;
+          removedValues: Array<{
+            id: string;
+            kind: "TYPED_XP" | "RETIRED_MODIFIER";
             label: string;
             table: string;
             text: string;

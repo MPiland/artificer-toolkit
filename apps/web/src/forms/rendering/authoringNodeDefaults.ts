@@ -58,7 +58,6 @@ import type {
   CastingTimeAuthored,
   CheckAuthored,
   CheckChoiceAuthored,
-  ChargeLimitPayload,
   DamageBreakpointProgressionLevel,
   DamageBonusAuthored,
   DegradeEquipmentDestroyWhenAuthored,
@@ -428,10 +427,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
     case 'modifierAttackDecoyThreshold':
       return { id: crypto.randomUUID() } satisfies Unfinished<
         ModifierAttackDecoysAuthored['thresholds'][number]
-      >
-    case 'modifierChargeLimitLevel':
-      return { id: crypto.randomUUID() } satisfies Unfinished<
-        Extract<ChargeLimitPayload, { scalingKind: 'PER_LEVEL' }>['levels'][number]
       >
     case 'damageInterceptionExcludes':
       return {

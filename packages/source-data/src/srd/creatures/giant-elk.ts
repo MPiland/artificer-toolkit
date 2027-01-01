@@ -35,7 +35,6 @@ export const giantElk: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(122, 1),

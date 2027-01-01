@@ -29,7 +29,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       'grantedByEffectId',
       'conditionTypeId'
     ])
-    const { selectSingle, selectMulti, number, toggle } = nodes
+    const { selectSingle, selectMulti, toggle } = nodes
     const parent = cond.parent<ModifierGrantUnion>()
     const { and, or, not } = logic
     const { table } = data
@@ -100,12 +100,6 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
             requiredIf: not(parent.field(['modifierKind']).eq('MULTIPLY'))
           }
         )
-      )
-      .set(
-        'spellLevel',
-        number(['spellLevel'], 'Spell Level', {
-          showIf: parent.field(['valueDomainCode']).eq('SPELL_SLOT_COUNT')
-        })
       )
       .set(
         'attackDomain',

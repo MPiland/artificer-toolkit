@@ -62,10 +62,23 @@ type NormalizedValues = {
   refusedPaths: RuntimePath[]
 }
 
-/** Dice text a node map holds to `DICE`: an editor keeps it for the author, ingress refuses it. */
-type DiceError = { path: RuntimePath; message: string }
+/**
+ * A value an editor keeps for the author and ingress refuses: dice text the rules engine cannot
+ * roll, or a choice left blank where the System leaves several options.
+ */
+type IngressError = { path: RuntimePath; message: string; blankChoice?: true }
 
-type NormalizedDocument = NormalizedValues & { diceErrors: DiceError[] }
+/** Ingress refuses a document because the author has not chosen at `path`. */
+export class BlankChoiceError extends Error {
+  readonly path: RuntimePath
+
+  constructor({ path, message }: Pick<IngressError, 'path' | 'message'>) {
+    super(message)
+    this.path = path
+  }
+}
+
+type NormalizedDocument = NormalizedValues & { ingressErrors: IngressError[] }
 
 const coreCodeTables = new Set<string>(systemCoreCodeTables)
 
@@ -334,7 +347,8 @@ function removePathsOwnedByVisibleNodes(
   for (const step of steps) {
     for (const section of step.sections) {
       for (const node of section.nodes) {
-        if (node.visible) visiblePaths.add(JSON.stringify(node.path))
+        if (node.visible && !('derived' in node && node.derived))
+          visiblePaths.add(JSON.stringify(node.path))
       }
     }
   }
@@ -433,14 +447,14 @@ function holdsValue(value: unknown): boolean {
 /**
  * Normalizes an authored document at ingress (publication, import staging): it refuses a value that
  * names a System core code the System does not list, where an editor's normalization clears it,
- * and dice text the rules engine cannot roll.
+ * and every `IngressError`.
  * It reads only the options a document's values can be, so the result equals the editor's.
  */
 export async function normalizeIngressValues(
   db: NodeRuntimeReader,
   request: NodeRuntimeNormalizeValuesRequestDto
 ): Promise<NodeRuntimeNormalizeValuesResponseDto> {
-  const { diceErrors, ...normalized } = await normalizeParsedValues(
+  const { ingressErrors, ...normalized } = await normalizeParsedValues(
     db,
     nodeRuntimeNormalizeValuesRequestDtoSchema.parse(request),
     'CHECK'
@@ -452,8 +466,9 @@ export async function normalizeIngressValues(
       `The Game System does not define ${JSON.stringify(value)} at ${refused.join('.')}.`
     )
   }
-  const [diceError] = diceErrors
-  if (diceError) throw new Error(`${diceError.message} (at ${diceError.path.join('.')})`)
+  const [ingressError] = ingressErrors
+  if (ingressError?.blankChoice) throw new BlankChoiceError(ingressError)
+  if (ingressError) throw new Error(`${ingressError.message} (at ${ingressError.path.join('.')})`)
   return normalized
 }
 
@@ -502,9 +517,9 @@ async function normalizeParsedValues(
       ...optionNormalized.refusedPaths,
       ...nestedNormalized.refusedPaths
     ],
-    diceErrors: [
-      ...findDiceErrors(hiddenNormalized.values, resolved.steps),
-      ...nestedNormalized.diceErrors
+    ingressErrors: [
+      ...findIngressErrors(hiddenNormalized.values, resolved.steps),
+      ...nestedNormalized.ingressErrors
     ]
   }
 }
@@ -545,15 +560,21 @@ function isPopulatedRuntimeRecord(value: unknown): value is Record<string, unkno
   return isRuntimeRecord(value) && Object.keys(value).length > 0
 }
 
-function findDiceErrors(
+function findIngressErrors(
   values: Record<string, unknown>,
   steps: readonly NodeRuntimeStepDto[]
-): DiceError[] {
+): IngressError[] {
   return steps.flatMap((step) =>
     step.sections.flatMap((section) =>
       section.nodes.flatMap((node) => {
-        if (!node.visible || node.kind !== 'INPUT' || node.constraints?.format !== 'DICE') return []
+        if (!node.visible || node.kind !== 'INPUT') return []
         const value = getValueAtPath(values, node.path)
+        // No schema knows how many options the System leaves.
+        if ('derived' in node && node.derived === false)
+          return value == null
+            ? [{ path: node.path, message: `Choose ${node.label}.`, blankChoice: true as const }]
+            : []
+        if (node.constraints?.format !== 'DICE') return []
         // A blank value is the publish schema's business.
         const message =
           typeof value === 'string' && value.trim() ? diceConfigurationError(value) : undefined
@@ -659,7 +680,7 @@ async function normalizeVisibleGroups(
   let nextValues = values
   const clearedPaths: RuntimePath[] = []
   const refusedPaths: RuntimePath[] = []
-  const diceErrors: DiceError[] = []
+  const ingressErrors: IngressError[] = []
 
   for (const step of steps) {
     for (const section of step.sections) {
@@ -701,10 +722,10 @@ async function normalizeVisibleGroups(
           nextValues = setValueAtPath(nextValues, node.path, child.values)
           clearedPaths.push(...child.clearedPaths.map((path) => [...node.path, ...path]))
           refusedPaths.push(...child.refusedPaths.map((path) => [...node.path, ...path]))
-          diceErrors.push(
-            ...child.diceErrors.map(({ path, message }) => ({
-              path: [...node.path, ...path],
-              message
+          ingressErrors.push(
+            ...child.ingressErrors.map((error) => ({
+              ...error,
+              path: [...node.path, ...error.path]
             }))
           )
           continue
@@ -728,17 +749,17 @@ async function normalizeVisibleGroups(
                   optionResolution,
                   previousChild(Array.isArray(previousGroupValue) && previousGroupValue[index])
                 )
-              : { values: row, clearedPaths: [], refusedPaths: [], diceErrors: [] }
+              : { values: row, clearedPaths: [], refusedPaths: [], ingressErrors: [] }
           )
         )
         // Rows normalize concurrently; their paths join in row order so the first refusal is stable.
         for (const [index, child] of normalizedRows.entries()) {
           clearedPaths.push(...child.clearedPaths.map((path) => [...node.path, index, ...path]))
           refusedPaths.push(...child.refusedPaths.map((path) => [...node.path, index, ...path]))
-          diceErrors.push(
-            ...child.diceErrors.map(({ path, message }) => ({
-              path: [...node.path, index, ...path],
-              message
+          ingressErrors.push(
+            ...child.ingressErrors.map((error) => ({
+              ...error,
+              path: [...node.path, index, ...error.path]
             }))
           )
         }
@@ -752,7 +773,7 @@ async function normalizeVisibleGroups(
     }
   }
 
-  return { values: nextValues, clearedPaths, refusedPaths, diceErrors }
+  return { values: nextValues, clearedPaths, refusedPaths, ingressErrors }
 }
 
 async function resolveSectionNodes(
@@ -834,26 +855,33 @@ async function resolveNode(
   ) {
     const unknownOptions = unknownOptionsPolicy(node.source)
     const blankMeans = 'blankMeans' in node ? node.blankMeans : undefined
+    const derivesOnlyOption = 'derivesOnlyOption' in node && node.derivesOnlyOption
     const checked = [getValueAtPath(scope.values, node.path)]
       .flat()
       .filter((value) => value != null && value !== '')
     const source =
-      optionResolution === 'EDITOR'
+      // Whether one option is left takes all of them.
+      optionResolution === 'EDITOR' || derivesOnlyOption
         ? node.source
         : unknownOptions === 'PRESERVE' || checked.length === 0
           ? undefined
           : restrictSourceToOptionValues(node.source, checked)
+    const options =
+      visible && source
+        ? (await resolveOptions(db, source, scope)).filter((option) => option.value !== blankMeans)
+        : []
+    const isDecided = derivesOnlyOption && visible && options.length < 2
+    if (isDecided) clearPaths.push(node.path)
     return {
       ...baseNode,
+      ...(isDecided
+        ? { visible: options.length === 1, required: false, clearPaths: [node.path] }
+        : {}),
       kind: 'INPUT',
       type: node.type,
-      options:
-        visible && source
-          ? (await resolveOptions(db, source, scope)).filter(
-              (option) => option.value !== blankMeans
-            )
-          : [],
+      options,
       blankMeans,
+      derived: derivesOnlyOption ? options.length === 1 : undefined,
       unknownOptions,
       constraints: node.constraints,
       authoring: resolveInputAuthoringMeta(node.authoring)

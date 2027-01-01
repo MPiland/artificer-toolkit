@@ -35,6 +35,7 @@ import {
   convertStoredPathResults,
   keptCastingActivations,
   removedRuleRecords,
+  removedValues,
   restatedCastingTimes,
   convertPrintedStatBlock,
   unmappedDefenses,
@@ -1293,5 +1294,127 @@ describe('fields that named an internal rule record (RULES-9.T8, D245)', () => {
         convertPathResults(modifier({ ability: 'WISDOM', ruleDefinitionId: OTHER }))
       ).toThrow('no restriction states')
     })
+  })
+})
+
+describe('the XP a creature stated (RULES-10)', () => {
+  const ratingId = (code: string) =>
+    srdSystemRecord.challengeRatings.find((rating) => rating.code === code)!.id
+  const creature = (code: string | undefined, xp?: number): JsonValue => ({
+    label: 'Ash Hound',
+    abilityScores: { STRENGTH: 10 },
+    ...(code && { challengeRatingId: ratingId(code) }),
+    ...(xp !== undefined && { xp })
+  })
+  const reported = (text: string) => [{ label: 'Ash Hound', kind: 'TYPED_XP', text }]
+
+  it('goes without a word when it is what the challenge rating gives', () => {
+    expect(convertPathResults(creature('CR_5', 1800))).toEqual(creature('CR_5'))
+    expect(removedValues(creature('CR_5', 1800))).toEqual([])
+  })
+
+  it('goes and is reported when it is not', () => {
+    expect(convertPathResults(creature('CR_5', 2000))).toEqual(creature('CR_5'))
+    expect(removedValues(creature('CR_5', 2000))).toEqual(
+      reported('2000 XP; its challenge rating gives 1800')
+    )
+    expect(convertPathResults(creature('CR_0', 25))).toEqual(creature('CR_0'))
+    expect(removedValues(creature('CR_0', 25))).toEqual(
+      reported('25 XP; its challenge rating gives 0 or 10')
+    )
+    expect(convertPathResults(creature(undefined, 25))).toEqual(creature(undefined))
+    expect(removedValues(creature(undefined, 25))).toEqual(
+      reported('25 XP; its challenge rating gives none')
+    )
+  })
+
+  it.each([0, 10])('stays at %d, which challenge rating 0 leaves to the author', (xp) => {
+    expect(convertPathResults(creature('CR_0', xp))).toEqual(creature('CR_0', xp))
+    expect(removedValues(creature('CR_0', xp))).toEqual([])
+  })
+
+  it('is not read from a System challenge rating, which also held one', () => {
+    const rating = { id: ratingId('CR_5'), label: '5', xp: 1800 }
+    expect(convertPathResults([rating])).toEqual([rating])
+    expect(removedValues([rating])).toEqual([])
+  })
+})
+
+describe('modifiers and conditions nothing read (RULES-10)', () => {
+  const modifier = (valueDomainCode: string, modifierKind: string) => ({
+    id: `${valueDomainCode}-${modifierKind}`,
+    grantKind: 'MODIFIER_GRANT',
+    valueDomainCode,
+    modifierKind
+  })
+  const armor = modifier('ARMOR_CLASS', 'BONUS')
+  const feature = (...modifiers: JsonValue[]): JsonValue => ({
+    label: 'Arcane Reserve',
+    grants: { modifiers }
+  })
+
+  it('takes each such modifier off its feature, and reports it', () => {
+    const stored = feature(
+      modifier('SPELL_SLOT_COUNT', 'BONUS'),
+      armor,
+      modifier('DAMAGE', 'REPLACE_DAMAGE_TYPE'),
+      // A draft's modifier whose kind was never chosen.
+      { id: 'unfinished', grantKind: 'MODIFIER_GRANT', valueDomainCode: 'SHAPE' }
+    )
+    const converted = convertPathResults(stored)
+    expect(converted).toEqual(feature(armor))
+    expect(convertPathResults(converted)).toEqual(converted)
+    expect(removedValues(stored)).toEqual(
+      ['SPELL_SLOT_COUNT BONUS', 'DAMAGE REPLACE_DAMAGE_TYPE', 'SHAPE no kind'].map((text) => ({
+        label: 'Arcane Reserve',
+        kind: 'RETIRED_MODIFIER',
+        text
+      }))
+    )
+    expect(removedValues(converted)).toEqual([])
+  })
+
+  it('leaves the same words alone where another field holds them', () => {
+    const kept = feature(modifier('RANGE', 'BONUS'), {
+      ...armor,
+      payload: { valueKind: 'PROFICIENCY_BONUS' },
+      restrictions: { groups: [{ conditions: [{ predicateCode: 'DAMAGE_TYPE' }] }] }
+    })
+    expect(convertPathResults(kept)).toEqual(kept)
+    expect(removedValues(kept)).toEqual([])
+  })
+
+  it.each([
+    'ARMOR_CLASS',
+    'CONDITION_TYPE',
+    'CREATURE_IS_MOUNT',
+    'DURATION',
+    'RANGE',
+    'SAVING_THROW_ABILITY',
+    'SAVING_THROW_ABILITY_BONUS',
+    'SAVING_THROW_DC',
+    'SKILL_SCORE',
+    'SPELLCASTING',
+    'SPELLCASTING_ABILITY'
+  ])('refuses a %s condition it cannot drop without widening what it limits', (predicateCode) => {
+    expect(() =>
+      convertPathResults(
+        feature({
+          ...armor,
+          restrictions: { groups: [{ conditions: [{ predicateCode }] }] }
+        })
+      )
+    ).toThrow(`${predicateCode}, which is no longer a condition`)
+  })
+
+  it('refuses a Feature option restricted by what Builder never read', () => {
+    const restrictedTo = (subject: string): JsonValue => ({
+      label: 'Invocations',
+      options: [{ label: 'Armored Mind', restrictions: { groups: [{ contexts: [{ subject }] }] } }]
+    })
+    expect(() => convertPathResults(restrictedTo('EQUIPMENT'))).toThrow(
+      'The option "Armored Mind" has a EQUIPMENT restriction'
+    )
+    expect(convertPathResults(restrictedTo('CHARACTER'))).toEqual(restrictedTo('CHARACTER'))
   })
 })

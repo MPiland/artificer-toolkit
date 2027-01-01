@@ -80,6 +80,13 @@ export function systemCoreCodeRows(
     sizes: policyRows(coreCodes.size),
     ability_definitions: system.abilities,
     alignments: system.alignments,
+    challenge_rating_xp: system.challengeRatings.flatMap(({ id, xpChoices }) =>
+      xpChoices.map((xp) => ({
+        challenge_rating_id: id,
+        id: String(xp),
+        label: xp.toLocaleString('en-US')
+      }))
+    ),
     challenge_ratings: system.challengeRatings,
     condition_types: system.conditionTypes,
     creature_types: system.creatureTypes,

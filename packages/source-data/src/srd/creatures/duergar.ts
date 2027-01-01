@@ -117,7 +117,6 @@ export const duergar: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(91, 1),

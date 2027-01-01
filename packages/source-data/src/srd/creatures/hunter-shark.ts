@@ -30,7 +30,6 @@ export const hunterShark: CreatureAuthored = {
   senses: [S.blindsight(30)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(168, 1),

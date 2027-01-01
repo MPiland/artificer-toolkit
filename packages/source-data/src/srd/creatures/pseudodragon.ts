@@ -30,7 +30,6 @@ export const pseudodragon: CreatureAuthored = {
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(226, 1),

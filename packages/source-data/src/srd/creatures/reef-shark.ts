@@ -30,7 +30,6 @@ export const reefShark: CreatureAuthored = {
   senses: [S.blindsight(30)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(234, 1),

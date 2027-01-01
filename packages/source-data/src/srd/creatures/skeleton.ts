@@ -30,7 +30,6 @@ export const skeleton: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(255, 1),

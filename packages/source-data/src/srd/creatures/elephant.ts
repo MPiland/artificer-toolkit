@@ -31,7 +31,6 @@ export const elephant: CreatureAuthored = {
   speeds: [...S.walk(40)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(96, 1),

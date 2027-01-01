@@ -34,7 +34,6 @@ export const tarrasque: CreatureAuthored = {
   senses: [S.blindsight(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_30,
-  xp: 155000,
   features: [
     {
       id: S.featureId(268, 1),

@@ -32,7 +32,6 @@ export const ettercap: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(99, 1),

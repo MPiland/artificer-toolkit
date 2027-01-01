@@ -6,7 +6,6 @@ import { manifestDtoSchema } from '../effects/manifest.js'
 import { movementRuleDtoSchema } from '../effects/movementRule.js'
 import { plantPortalDtoSchema } from '../effects/plantPortal.js'
 import { AUTHORED_LENGTH_AMOUNT_MAX } from '../shared/authoredLimits.js'
-import { facetDtoSchema } from '../shared/facet.js'
 import { rangeDtoSchema } from '../shared/range.js'
 import { conditionMechanicAttackRangeDtoSchema } from '../shared/ruleState.js'
 import { shapeDtoSchema } from '../shared/shape.js'
@@ -78,38 +77,6 @@ const proximityBehavior = {
   ]
 }
 
-const rangeFacet = (fields: Record<string, unknown>) => ({
-  id: 'facet-1',
-  groups: [
-    {
-      id: 'group-1',
-      order: 1,
-      contexts: [
-        {
-          id: 'context-1',
-          order: 1,
-          subject: 'SPELL',
-          authoringModeKind: 'ALL',
-          conditions: [
-            {
-              id: 'condition-1',
-              order: 1,
-              kind: 'PREDICATE',
-              constraint: 'INCLUDE',
-              predicateCode: 'RANGE',
-              authoringModeKind: 'SELECTED',
-              rangeKind: ['DISTANCE'],
-              min: 0,
-              unit: 'MILES',
-              ...fields
-            }
-          ]
-        }
-      ]
-    }
-  ]
-})
-
 const relationshipModule = (fields: Record<string, unknown>) => ({
   id: '00000000-0000-4000-8000-0000000000a1',
   order: 0,
@@ -172,9 +139,6 @@ const parsers: Record<string, (amount: number) => boolean> = {
       manifestKind: 'SUMMON',
       statBlock: { speeds: [{ speedId: 'walk', ...measurement(amount) }] }
     }).success,
-  'facet range minimum': (amount) => facetDtoSchema.safeParse(rangeFacet({ min: amount })).success,
-  'facet range maximum': (amount) =>
-    facetDtoSchema.safeParse(rangeFacet({ min: 0, max: amount })).success,
   'condition mechanic attack range distance': (amount) =>
     conditionMechanicAttackRangeDtoSchema.safeParse({
       kind: 'WITHIN',

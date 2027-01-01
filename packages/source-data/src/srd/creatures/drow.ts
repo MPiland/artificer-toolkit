@@ -35,7 +35,6 @@ export const drow: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(88, 1),

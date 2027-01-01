@@ -71,7 +71,7 @@ const ofCharacter = { subject: 'CHARACTER' }
 const ofClass = { subject: 'CLASS', classIds: ['homebrew-class'] }
 
 describe('facet ability controls', () => {
-  it.each(['ABILITY_SCORE', 'SAVE_ABILITY_PROFICIENCY', 'SAVING_THROW_ABILITY_BONUS'])(
+  it.each(['ABILITY_SCORE', 'SAVE_ABILITY_PROFICIENCY'])(
     'offers a Character %s condition one of every System ability',
     async (predicateCode) => {
       expect(await abilityControls(ofCharacter, predicateCode)).toEqual([
@@ -83,18 +83,6 @@ describe('facet ability controls', () => {
   it('offers a Class save proficiency condition one of the saves the class grants', async () => {
     expect(await abilityControls(ofClass, 'SAVE_ABILITY_PROFICIENCY')).toEqual([
       { type: 'SELECT_SINGLE', offered: [ABILITY_CODE.WISDOM] }
-    ])
-  })
-
-  it('keeps a list control where the schema stores a list', async () => {
-    expect(await abilityControls(ofClass, 'SPELLCASTING_ABILITY')).toEqual([
-      { type: 'SELECT_MULTI', offered: [ABILITY_CODE.INTELLIGENCE] }
-    ])
-  })
-
-  it('offers a Character saving throw condition a list of every System ability', async () => {
-    expect(await abilityControls(ofCharacter, 'SAVING_THROW_ABILITY')).toEqual([
-      { type: 'SELECT_MULTI', offered: EVERY_ABILITY }
     ])
   })
 })

@@ -30,7 +30,6 @@ export const scout: CreatureAuthored = {
   proficiencies: [S.grantedSkillExpertise(247, 3, 'NATURE', 'PERCEPTION', 'STEALTH', 'SURVIVAL')],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(247, 1),

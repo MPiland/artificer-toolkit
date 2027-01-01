@@ -927,12 +927,12 @@ describe('subject schema parsing', () => {
                   ...equipment.restrictions.groups[0].contexts[0],
                   conditions: [
                     {
-                      id: 'invalid-range-condition',
+                      id: 'invalid-school-condition',
                       order: 1,
                       kind: 'PREDICATE',
                       constraint: 'INCLUDE',
-                      predicateCode: 'RANGE',
-                      rangeKind: ['DISTANCE']
+                      predicateCode: 'MAGIC_SCHOOL',
+                      authoringModeKind: 'ALL'
                     }
                   ]
                 }

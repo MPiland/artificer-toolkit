@@ -31,7 +31,6 @@ export const earthElemental: CreatureAuthored = {
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(94, 1),

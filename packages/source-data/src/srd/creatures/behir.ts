@@ -36,7 +36,6 @@ export const behir: CreatureAuthored = {
   senses: [S.darkvision(90)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(43, 1),

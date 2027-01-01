@@ -37,7 +37,6 @@ export const dryad: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(90, 1),

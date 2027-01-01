@@ -1,4 +1,4 @@
-import type { FeatureBaseAuthored, OptionAuthored } from '#authored'
+import type { FacetAuthored, FeatureBaseAuthored, OptionAuthored } from '#authored'
 import type { FeatureSection, NodeSubjectCode } from '#core'
 
 /** What fills an attack slot: one of the Creature's own action Features, or any Attack-action attack. */
@@ -35,4 +35,5 @@ export type FeatureAuthored<N extends NodeSubjectCode = NodeSubjectCode> =
     options?: OptionAuthored<N>[]
     availableAtLevel?: number
     attackSlots?: AttackSlotSet
+    restrictions?: FacetAuthored
   }

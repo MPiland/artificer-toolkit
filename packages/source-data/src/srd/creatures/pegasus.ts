@@ -111,6 +111,5 @@ export const pegasus: CreatureAuthored = {
       order: 2
     }
   ],
-  challengeRatingId: S.CR.CR_2,
-  xp: 450
+  challengeRatingId: S.CR.CR_2
 }

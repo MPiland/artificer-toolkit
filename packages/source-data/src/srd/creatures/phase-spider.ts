@@ -30,7 +30,6 @@ export const phaseSpider: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(218, 1),

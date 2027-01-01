@@ -1,17 +1,10 @@
 import type {
   ActivationCode,
-  ChargeLimitKind,
-  ChargeResetKind,
   CoreMeta,
-  CreatureCategoryCode,
   DamageDefenseBypassCode,
-  DurationKind,
   EquipmentCategoryCode,
   EquipmentPropertyCode,
-  LengthUnitCode,
-  RangeKind,
-  ScalingAmountKind,
-  VehicleCategoryCode
+  ScalingAmountKind
 } from '#core'
 import { valuesOf, type EmptyObject, type Selectable } from '#utils'
 import type { NodeSubjectCode } from './facetSubject.js'
@@ -25,26 +18,6 @@ export type OwnerKind = keyof typeof OWNER_KIND
 
 export type PredicatePayloadByCode = {
   SUBCLASS_SPECIALIZATION: Selectable<{ specializationIds: string[] }>
-  SPELLCASTING: EmptyObject
-  RANGE:
-    | Selectable<{ rangeKind: Exclude<RangeKind, 'DISTANCE'>[] }>
-    | Selectable<
-        { rangeKind: Extract<RangeKind, 'DISTANCE'>[] },
-        {
-          min: number
-          max?: number
-          unit: LengthUnitCode
-        }
-      >
-  DURATION:
-    | Selectable<{ durationKind: Extract<DurationKind, 'INSTANTANEOUS'>[] }>
-    | Selectable<
-        { durationKind: Exclude<DurationKind, 'INSTANTANEOUS'>[] },
-        {
-          min: number
-          max?: number
-        }
-      >
   CONCENTRATION: EmptyObject
   RITUAL: EmptyObject
   SIZE: Selectable<{ sizes: string[] }>
@@ -56,13 +29,7 @@ export type PredicatePayloadByCode = {
     optionIds: string[]
   }
   MAGIC_SCHOOL: Selectable<{ magicSchoolIds: string[] }>
-  SPELLCASTING_ABILITY: Selectable<{ abilities: string[] }>
   SPELL_LEVEL: {
-    min: number
-    max?: number
-  }
-  SAVING_THROW_ABILITY: Selectable<{ abilities: string[] }>
-  SAVING_THROW_DC: {
     min: number
     max?: number
   }
@@ -146,14 +113,7 @@ export type PredicatePayloadByCode = {
       properties?: EquipmentPropertyCode[]
     }
   >
-  ARMOR_CLASS: {
-    min: number
-    max?: number
-  }
   DAMAGE_TYPE: Selectable<{ damageTypeIds: string[] }>
-  CONDITION_TYPE: Selectable<{ conditionTypeIds: string[] }>
-  CHARGE_LIMIT_KIND: Selectable<{ chargeLimitKind: ChargeLimitKind[] }>
-  CHARGE_RESET_KIND: Selectable<{ chargeResetKind: ChargeResetKind[] }>
   CAN_CAST_SPELL: EmptyObject
   CAN_ACT: EmptyObject
   SPEED_ABOVE_ZERO: EmptyObject
@@ -205,21 +165,14 @@ export type PredicatePayloadByCode = {
     heritageIds: string[]
   }>
   SKILL_PROFICIENCY: Selectable<{ skillIds: string[] }, { level: ScalingAmountKind }>
-  SKILL_SCORE: Selectable<{ skillIds: string[] }>
   ABILITY_SCORE: Selectable<{ abilities: string }, { min: number; max?: number }>
-  SAVING_THROW_ABILITY_BONUS: Selectable<{ abilities: string }, { min: number; max?: number }>
   WHILE_SOURCE_CARRIED: EmptyObject
   WHILE_SOURCE_EQUIPPED: EmptyObject
   WHILE_SOURCE_ATTUNED: EmptyObject
-  CREATURE_CATEGORY: Selectable<{ categories: CreatureCategoryCode[] }>
   CREATURE_TYPE: Selectable<{ creatureTypeIds: string[] }>
   SOURCE_CREATURE_TYPE: Selectable<{ creatureTypeIds: string[] }>
   SOURCE_TRAIT: Selectable<{ traits: DamageDefenseBypassCode[] }>
   CREATURE_SIZE: Selectable<{ sizes: string[] }>
-  CREATURE_IS_MOUNT: EmptyObject
-  CREATURE_IS_COMPANION: EmptyObject
-  VEHICLE_CATEGORY: Selectable<{ categories: VehicleCategoryCode[] }>
-  VEHICLE_SIZE: Selectable<{ sizes: string[] }>
 }
 
 type SelectablePredicateCode = {
@@ -230,12 +183,8 @@ type SelectablePredicateCode = {
 
 export const SELECTABLE_PREDICATE_CODES = [
   'SUBCLASS_SPECIALIZATION',
-  'RANGE',
-  'DURATION',
   'SIZE',
   'MAGIC_SCHOOL',
-  'SPELLCASTING_ABILITY',
-  'SAVING_THROW_ABILITY',
   'EQUIPMENT_PROPERTY',
   'ATTACK_ACTION_OTHER_WEAPON',
   'EQUIPMENT_PROFICIENCY',
@@ -244,21 +193,13 @@ export const SELECTABLE_PREDICATE_CODES = [
   'LANGUAGE_PROFICIENCY',
   'EQUIPMENT_EQUIPPED',
   'DAMAGE_TYPE',
-  'CONDITION_TYPE',
-  'CHARGE_LIMIT_KIND',
-  'CHARGE_RESET_KIND',
   'HERITAGE',
   'SKILL_PROFICIENCY',
-  'SKILL_SCORE',
   'ABILITY_SCORE',
-  'SAVING_THROW_ABILITY_BONUS',
-  'CREATURE_CATEGORY',
   'CREATURE_TYPE',
   'SOURCE_CREATURE_TYPE',
   'SOURCE_TRAIT',
-  'CREATURE_SIZE',
-  'VEHICLE_CATEGORY',
-  'VEHICLE_SIZE'
+  'CREATURE_SIZE'
 ] as const satisfies readonly SelectablePredicateCode[]
 
 export type PredicateCode = keyof PredicatePayloadByCode
@@ -277,27 +218,6 @@ export const PREDICATE_REGISTRY = {
     label: 'Subclass Specialization',
     description: 'Narrows selection to subclass-defined specialization choice.',
     subjects: ['SUBCLASS']
-  },
-
-  SPELLCASTING: {
-    code: 'SPELLCASTING',
-    label: 'Spellcasting',
-    description: 'Narrows to spellcasting classes.',
-    subjects: ['CLASS', 'SUBCLASS']
-  },
-
-  RANGE: {
-    code: 'RANGE',
-    label: 'Range',
-    description: 'Narrows selection to range(s).',
-    subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
-  },
-
-  DURATION: {
-    code: 'DURATION',
-    label: 'Duration',
-    description: 'Narrows selection to duration(s).',
-    subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
   },
 
   CONCENTRATION: {
@@ -328,31 +248,10 @@ export const PREDICATE_REGISTRY = {
     subjects: ['SPELL']
   },
 
-  SPELLCASTING_ABILITY: {
-    code: 'SPELLCASTING_ABILITY',
-    label: 'Spellcasting ability',
-    description: 'Narrows selection to spellcastinga abilities.',
-    subjects: ['CLASS', 'SUBCLASS']
-  },
-
   SPELL_LEVEL: {
     code: 'SPELL_LEVEL',
     label: 'Spell Level',
     description: 'Narrows selection to spell level.',
-    subjects: ['SPELL']
-  },
-
-  SAVING_THROW_ABILITY: {
-    code: 'SAVING_THROW_ABILITY',
-    label: 'Saving Throw Ability',
-    description: 'Narrows selection to saving throw ability.',
-    subjects: ['CHARACTER']
-  },
-
-  SAVING_THROW_DC: {
-    code: 'SAVING_THROW_DC',
-    label: 'Saving Throw DC',
-    description: 'Narrows selection to saving throw DC.',
     subjects: ['SPELL']
   },
 
@@ -459,39 +358,11 @@ export const PREDICATE_REGISTRY = {
     subjects: ['EQUIPMENT']
   },
 
-  ARMOR_CLASS: {
-    code: 'ARMOR_CLASS',
-    label: 'Armor Class',
-    description: 'Narrows selection to armor class within a range.',
-    subjects: ['EQUIPMENT']
-  },
-
   DAMAGE_TYPE: {
     code: 'DAMAGE_TYPE',
     label: 'Damage Type',
     description: 'Narrows selection to damage type.',
     subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
-  },
-
-  CONDITION_TYPE: {
-    code: 'CONDITION_TYPE',
-    label: 'Condition',
-    description: 'Narrows selection to condition type.',
-    subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
-  },
-
-  CHARGE_LIMIT_KIND: {
-    code: 'CHARGE_LIMIT_KIND',
-    label: 'Charge Limit',
-    description: 'Narrows selection to charge limit kind.',
-    subjects: ['FEATURE', 'FEAT', 'EQUIPMENT', 'OPTION', 'RESOURCE']
-  },
-
-  CHARGE_RESET_KIND: {
-    code: 'CHARGE_RESET_KIND',
-    label: 'Charge Reset',
-    description: 'Narrows selection to charge reset type.',
-    subjects: ['FEATURE', 'FEAT', 'EQUIPMENT', 'OPTION', 'RESOURCE']
   },
 
   CAN_CAST_SPELL: {
@@ -645,24 +516,10 @@ export const PREDICATE_REGISTRY = {
     subjects: ['CHARACTER']
   },
 
-  SKILL_SCORE: {
-    code: 'SKILL_SCORE',
-    label: 'Skill Score',
-    description: 'Requires a minimum or maximum skill bonus.',
-    subjects: ['CHARACTER']
-  },
-
   ABILITY_SCORE: {
     code: 'ABILITY_SCORE',
     label: 'Ability Score',
     description: 'Requires a minimum or maximum ability score.',
-    subjects: ['CHARACTER']
-  },
-
-  SAVING_THROW_ABILITY_BONUS: {
-    code: 'SAVING_THROW_ABILITY_BONUS',
-    label: 'Saving Throw Ability Bonus',
-    description: 'Ability bonus score of the character.',
     subjects: ['CHARACTER']
   },
 
@@ -688,13 +545,6 @@ export const PREDICATE_REGISTRY = {
     description: 'Applies only while the item is attuned.',
     subjects: ['CHARACTER'],
     owners: ['EQUIPMENT']
-  },
-
-  CREATURE_CATEGORY: {
-    code: 'CREATURE_CATEGORY',
-    label: 'Creature Category',
-    description: 'Narrows selection to creature categories.',
-    subjects: ['CREATURE']
   },
 
   CREATURE_TYPE: {
@@ -725,34 +575,6 @@ export const PREDICATE_REGISTRY = {
     label: 'Creature Size',
     description: 'Narrows selection to creature sizes.',
     subjects: ['CREATURE']
-  },
-
-  CREATURE_IS_MOUNT: {
-    code: 'CREATURE_IS_MOUNT',
-    label: 'Is Mount',
-    description: 'Requires mount-capable creatures.',
-    subjects: ['CREATURE']
-  },
-
-  CREATURE_IS_COMPANION: {
-    code: 'CREATURE_IS_COMPANION',
-    label: 'Is Companion',
-    description: 'Requires companion-capable creatures.',
-    subjects: ['CREATURE']
-  },
-
-  VEHICLE_CATEGORY: {
-    code: 'VEHICLE_CATEGORY',
-    label: 'Vehicle Category',
-    description: 'Narrows selection to vehicle categories.',
-    subjects: ['VEHICLE']
-  },
-
-  VEHICLE_SIZE: {
-    code: 'VEHICLE_SIZE',
-    label: 'Vehicle Size',
-    description: 'Narrows selection to vehicle sizes.',
-    subjects: ['VEHICLE']
   }
 } as const satisfies Record<PredicateCode, PredicateOption>
 

@@ -347,6 +347,11 @@ const selectInputSchemas = lazySchemaParts(() =>
       unknownOptions: z.optional(z.enum(['PRESERVE', 'REFUSE'])),
       /** The value a blank control means; the control does not offer it. */
       blankMeans: z.optional(z.string()),
+      /**
+       * Set on a control whose lone option is its value: true shows that option, which no document
+       * stores; false means several are left and the author must choose.
+       */
+      derived: z.optional(z.boolean()),
       constraints: z.optional(nodeRuntimeInputConstraintsDtoSchema),
       authoring: nodeRuntimeInputAuthoringDtoSchema
     })

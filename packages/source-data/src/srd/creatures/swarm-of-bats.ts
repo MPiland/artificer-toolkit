@@ -31,7 +31,6 @@ export const swarmOfBats: CreatureAuthored = {
   senses: [S.blindsight(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(312, 1),

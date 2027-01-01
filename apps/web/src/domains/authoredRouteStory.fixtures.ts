@@ -88,7 +88,7 @@ export const authoredRouteStorySystem = {
       label: '1/4',
       short: 'CR 1/4',
       description: '50 XP',
-      xp: 50,
+      xpChoices: [50],
       proficiencyBonus: 2,
       rank: 2,
       value: 0.25
@@ -399,7 +399,6 @@ const seedAcolyteCreature = {
   proficiencies: [],
   passivePerception: 12,
   challengeRatingId: '00000000-0000-0000-000e-000300000000',
-  xp: 50,
   features: [
     {
       id: '00000000-0000-0000-0070-000200010000',

@@ -31,7 +31,6 @@ export const elk: CreatureAuthored = {
   speeds: [...S.walk(50)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(97, 1),

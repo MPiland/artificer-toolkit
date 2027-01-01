@@ -37,7 +37,6 @@ export const imp: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(173, 1),

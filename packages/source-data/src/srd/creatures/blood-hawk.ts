@@ -30,7 +30,6 @@ export const bloodHawk: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(49, 1, 'PERCEPTION')],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(49, 1),

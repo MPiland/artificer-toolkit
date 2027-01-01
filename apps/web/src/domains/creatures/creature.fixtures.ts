@@ -40,7 +40,6 @@ export const ownedMonsterFixture: CreatureAuthoredDto = {
   ],
   passivePerception: 13,
   challengeRatingId: 'cr-3',
-  xp: 700,
   details: [],
   features: [
     {

@@ -33,7 +33,6 @@ export const hillGiant: CreatureAuthored = {
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(163, 1),

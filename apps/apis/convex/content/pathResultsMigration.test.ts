@@ -937,3 +937,78 @@ describe('a field that named an internal rule record (RULES-9.T8, D245)', () => 
     expect(again.removedRuleRecords).toEqual([])
   })
 })
+
+describe('a creature stored with typed XP (RULES-10)', () => {
+  it('leaves it to the challenge rating, and lists an amount that differed', async () => {
+    const { t, first } = await publicationFixture(
+      import.meta.glob('/apps/apis/convex/**/*.*s'),
+      import.meta.glob('../betterAuth/**/*.*s'),
+      [[importedSubject({ ...plainWolf, subjectKind: 'CREATURE', document: plainWolf })]]
+    )
+    const { caller } = first
+    const copy = await caller.mutation(api.content.drafts.duplicate, {
+      subjectKind: 'CREATURE',
+      subjectId: plainWolf.id
+    })
+    const save = () =>
+      caller.mutation(api.content.drafts.save, {
+        subjectKind: 'CREATURE',
+        subjectId: copy.subjectId,
+        systemId: copy.systemId,
+        label: 'Ash Hound',
+        payload: { ...copy.payload, senses: [] }
+      })
+    const saved = await save()
+    await caller.mutation(
+      publish,
+      authoredPublishDraftInputSchema.parse({
+        subjectKind: 'CREATURE',
+        subjectId: copy.subjectId,
+        expectedDraftUpdatedAt: saved.updatedAt
+      })
+    )
+    await save()
+    const read = () =>
+      t.run(async (ctx) => ({
+        published: await readPublishedState(ctx, copy.subjectId),
+        draft: await readDraftState(ctx, copy.subjectId)
+      }))
+    const before = await read()
+    const withTypedXp = (value: JsonValue): JsonValue => {
+      if (Array.isArray(value)) return value.map(withTypedXp)
+      if (typeof value !== 'object' || value === null) return value
+      const record = Object.fromEntries(
+        Object.entries(value).map(([key, child]) => [key, withTypedXp(child)])
+      )
+      return record.abilityScores ? { ...record, xp: 75 } : record
+    }
+    await t.run(async (ctx) => {
+      const basePublishedChecksum = await storeFormerPublished(ctx, copy.subjectId, withTypedXp)
+      await storeFormerDraft(ctx, copy.subjectId, { basePublishedChecksum }, withTypedXp)
+    })
+
+    const dryRun = await t.action(runPathResultsMigration, { dryRun: true })
+
+    expect(dryRun.refusals).toEqual([])
+    expect(convertedCounts(dryRun)).toEqual({ authoredDrafts: 1, authoredVersions: 1 })
+    expect(dryRun.removedValueCount).toBe(2)
+    expect(dryRun.removedValues).toEqual(
+      ['authoredDrafts', 'authoredVersions'].map((table) => ({
+        table,
+        id: expect.any(String),
+        label: 'Ash Hound',
+        kind: 'TYPED_XP',
+        text: '75 XP; its challenge rating gives 50'
+      }))
+    )
+
+    expect(await t.action(runPathResultsMigration, { dryRun: false })).toEqual({
+      ...dryRun,
+      written: true
+    })
+    expect(await read()).toEqual(before)
+    const again = await t.action(runPathResultsMigration, { dryRun: false })
+    expect(convertedCounts(again)).toEqual({})
+    expect(again.removedValues).toEqual([])
+  })
+})

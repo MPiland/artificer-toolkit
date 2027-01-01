@@ -35,7 +35,6 @@ export const nightHag: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(204, 1),

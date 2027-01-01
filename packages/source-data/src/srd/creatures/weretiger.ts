@@ -38,7 +38,6 @@ export const weretiger: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(290, 1),

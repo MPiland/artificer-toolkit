@@ -30,7 +30,6 @@ export const cultFanatic: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(74, 1, 'DECEPTION', 'PERSUASION', 'RELIGION')],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(74, 1),

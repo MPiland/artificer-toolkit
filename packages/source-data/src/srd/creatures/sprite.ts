@@ -36,7 +36,6 @@ export const sprite: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(260, 1),

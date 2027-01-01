@@ -229,6 +229,7 @@ interface PathResultsPage {
   }[]
   unmappedDefenses: { table: string; id: string; label: string; kind: string; text: string }[]
   removedRuleRecords: { table: string; id: string; label: string; kind: string; text: string }[]
+  removedValues: { table: string; id: string; label: string; kind: string; text: string }[]
   cursor: string | null
 }
 
@@ -245,6 +246,8 @@ interface PathResultsReport {
   unmappedDefenses: PathResultsPage['unmappedDefenses']
   removedRuleRecordCount: number
   removedRuleRecords: PathResultsPage['removedRuleRecords']
+  removedValueCount: number
+  removedValues: PathResultsPage['removedValues']
 }
 
 export const runPathResultsMigration = makeFunctionReference<

@@ -1,12 +1,4 @@
-import type {
-  ChargeLimitKind,
-  OffTurnChargeResetKind,
-  DurationKind,
-  RangeKind,
-  ShapeKind,
-  CoreMeta,
-  DamageDefenseBypassCode
-} from '#core'
+import type { OffTurnChargeResetKind, RangeKind, CoreMeta, DamageDefenseBypassCode } from '#core'
 import { type EmptyObject, valuesOf } from '#utils'
 
 export const VALUE_DOMAIN_CODE = {
@@ -40,26 +32,16 @@ export const VALUE_DOMAIN_CODE = {
   DAMAGE: 'DAMAGE',
   CONDITION: 'CONDITION',
   HIT_POINTS_MAX: 'HIT_POINTS_MAX',
-  TEMPORARY_HIT_POINTS: 'TEMPORARY_HIT_POINTS',
   RANGE: 'RANGE',
-  DURATION: 'DURATION',
-  SHAPE: 'SHAPE',
-  CHARGE_LIMIT: 'CHARGE_LIMIT',
   CHARGE_RESET: 'CHARGE_RESET',
   INITIATIVE: 'INITIATIVE',
   ABILITY_CHECK: 'ABILITY_CHECK',
   ABILITY_SCORE: 'ABILITY_SCORE',
   ABILITY_SCORE_MAXIMUM: 'ABILITY_SCORE_MAXIMUM',
   SKILL_MODIFIER: 'SKILL_MODIFIER',
-  PROFICIENCY_BONUS: 'PROFICIENCY_BONUS',
-  MOVEMENT_MODE: 'MOVEMENT_MODE',
   MOVEMENT_PASSAGE: 'MOVEMENT_PASSAGE',
   GRANTED_ACTION_OPTION: 'GRANTED_ACTION_OPTION',
   SENSE_RANGE: 'SENSE_RANGE',
-  SPELL_SLOT_COUNT: 'SPELL_SLOT_COUNT',
-  SPELL_SLOT_LEVEL_MAX: 'SPELL_SLOT_LEVEL_MAX',
-  SPELLS_KNOWN: 'SPELLS_KNOWN',
-  SPELLS_PREPARED: 'SPELLS_PREPARED',
   ACTION_COUNT: 'ACTION_COUNT',
   BONUS_ACTION_COUNT: 'BONUS_ACTION_COUNT',
   REACTION_COUNT: 'REACTION_COUNT',
@@ -70,8 +52,7 @@ export const VALUE_DOMAIN_CODE = {
   DAMAGE_VULNERABILITY: 'DAMAGE_VULNERABILITY',
   CONDITION_IMMUNITY: 'CONDITION_IMMUNITY',
   SPELL_SCHOOL_IMMUNITY: 'SPELL_SCHOOL_IMMUNITY',
-  CHECKS_AGAINST_HOLDER: 'CHECKS_AGAINST_HOLDER',
-  ATTRIBUTE: 'ATTRIBUTE'
+  CHECKS_AGAINST_HOLDER: 'CHECKS_AGAINST_HOLDER'
 } as const
 
 export type ValueDomainCode = keyof typeof VALUE_DOMAIN_CODE
@@ -83,12 +64,6 @@ export const VALUE_DOMAIN_REGISTRY: Record<ValueDomainCode, ValueDomainOption> =
     code: VALUE_DOMAIN_CODE.HIT_POINTS_MAX,
     label: 'Maximum Hit Points',
     description: "The character's maximum health."
-  },
-
-  [VALUE_DOMAIN_CODE.TEMPORARY_HIT_POINTS]: {
-    code: VALUE_DOMAIN_CODE.TEMPORARY_HIT_POINTS,
-    label: 'Temporary Hit Points',
-    description: 'Temporary hit points granted by spells, features, or equipment.'
   },
 
   [VALUE_DOMAIN_CODE.ARMOR_CLASS]: {
@@ -279,12 +254,6 @@ export const VALUE_DOMAIN_REGISTRY: Record<ValueDomainCode, ValueDomainOption> =
     description: 'Bonuses or penalties applied to skill checks.'
   },
 
-  [VALUE_DOMAIN_CODE.PROFICIENCY_BONUS]: {
-    code: VALUE_DOMAIN_CODE.PROFICIENCY_BONUS,
-    label: 'Proficiency Bonus',
-    description: "The character's proficiency bonus."
-  },
-
   [VALUE_DOMAIN_CODE.ABILITY_SCORE]: {
     code: VALUE_DOMAIN_CODE.ABILITY_SCORE,
     label: 'Ability Score',
@@ -302,12 +271,6 @@ export const VALUE_DOMAIN_REGISTRY: Record<ValueDomainCode, ValueDomainOption> =
     code: VALUE_DOMAIN_CODE.SPEED,
     label: 'Speed',
     description: 'How fast the character can move.'
-  },
-
-  [VALUE_DOMAIN_CODE.MOVEMENT_MODE]: {
-    code: VALUE_DOMAIN_CODE.MOVEMENT_MODE,
-    label: 'Movement Mode',
-    description: 'A type of movement.'
   },
 
   [VALUE_DOMAIN_CODE.MOVEMENT_PASSAGE]: {
@@ -376,48 +339,6 @@ export const VALUE_DOMAIN_REGISTRY: Record<ValueDomainCode, ValueDomainOption> =
     description: 'How far an action, attack, or spell can reach.'
   },
 
-  [VALUE_DOMAIN_CODE.DURATION]: {
-    code: VALUE_DOMAIN_CODE.DURATION,
-    label: 'Duration',
-    description: 'How long an effect or spell lasts.'
-  },
-
-  [VALUE_DOMAIN_CODE.SHAPE]: {
-    code: VALUE_DOMAIN_CODE.SHAPE,
-    label: 'Shape',
-    description: 'The area or geometry affected by an effect.'
-  },
-
-  [VALUE_DOMAIN_CODE.SPELL_SLOT_COUNT]: {
-    code: VALUE_DOMAIN_CODE.SPELL_SLOT_COUNT,
-    label: 'Spell Slot Count',
-    description: 'Number of available spell slots.'
-  },
-
-  [VALUE_DOMAIN_CODE.SPELL_SLOT_LEVEL_MAX]: {
-    code: VALUE_DOMAIN_CODE.SPELL_SLOT_LEVEL_MAX,
-    label: 'Maximum Spell Slot Level',
-    description: 'Highest spell slot level available.'
-  },
-
-  [VALUE_DOMAIN_CODE.SPELLS_KNOWN]: {
-    code: VALUE_DOMAIN_CODE.SPELLS_KNOWN,
-    label: 'Spells Known',
-    description: 'Number of spells the character knows.'
-  },
-
-  [VALUE_DOMAIN_CODE.SPELLS_PREPARED]: {
-    code: VALUE_DOMAIN_CODE.SPELLS_PREPARED,
-    label: 'Spells Prepared',
-    description: 'Number of spells the character can prepare.'
-  },
-
-  [VALUE_DOMAIN_CODE.CHARGE_LIMIT]: {
-    code: VALUE_DOMAIN_CODE.CHARGE_LIMIT,
-    label: 'Charge Limit',
-    description: 'Maximum number of uses.'
-  },
-
   [VALUE_DOMAIN_CODE.CHARGE_RESET]: {
     code: VALUE_DOMAIN_CODE.CHARGE_RESET,
     label: 'Charge Reset',
@@ -459,12 +380,6 @@ export const VALUE_DOMAIN_REGISTRY: Record<ValueDomainCode, ValueDomainOption> =
     label: 'Condition',
     description:
       'A condition the holder always has (a feature adds it): held beside the conditions applied to it and never removable.'
-  },
-
-  [VALUE_DOMAIN_CODE.ATTRIBUTE]: {
-    code: VALUE_DOMAIN_CODE.ATTRIBUTE,
-    label: 'Attribute',
-    description: 'A attribute such as ritual, concentration, etc.'
   }
 } as const
 
@@ -534,7 +449,6 @@ export type ValueDomainParamByCode = {
   HIT_POINTS_MAX: EmptyObject
   ARMOR_CLASS: EmptyObject
   INITIATIVE: EmptyObject
-  PROFICIENCY_BONUS: EmptyObject
 
   /* ──────────────────────────────────────────────
    * ROLL SURFACES (parameterized)
@@ -659,9 +573,6 @@ export type ValueDomainParamByCode = {
   // (MULTIPLY) may omit it to cover every speed.
   SPEED: { speedId?: string }
 
-  // Set-like: movement modes (fly, swim...). Treat as per-mode set, no param needed.
-  MOVEMENT_MODE: EmptyObject
-
   // Passage through creatures and objects: one domain, the payload says what may be passed.
   MOVEMENT_PASSAGE: EmptyObject
 
@@ -687,17 +598,6 @@ export type ValueDomainParamByCode = {
    * ────────────────────────────────────────────── */
 
   RANGE: EmptyObject
-  DURATION: EmptyObject
-  SHAPE: EmptyObject
-
-  /* ──────────────────────────────────────────────
-   * SPELLCASTING LIMITS (parameterized by spell slot level)
-   * ────────────────────────────────────────────── */
-
-  SPELL_SLOT_COUNT: { spellLevel: number } // 1..9
-  SPELL_SLOT_LEVEL_MAX: EmptyObject
-  SPELLS_KNOWN: EmptyObject
-  SPELLS_PREPARED: EmptyObject
 
   /* ──────────────────────────────────────────────
    * ACTION ECONOMY
@@ -715,18 +615,16 @@ export type ValueDomainParamByCode = {
    * CHARGES / RESOURCES
    * ────────────────────────────────────────────── */
 
-  CHARGE_LIMIT: EmptyObject
   CHARGE_RESET: EmptyObject
 
   /* ──────────────────────────────────────────────
-   * CONDITIONS / ATTRIBUTES (set-like)
+   * CONDITIONS (set-like)
    * ────────────────────────────────────────────── */
 
   CONDITION: EmptyObject
   CONDITION_IMMUNITY: EmptyObject
   SPELL_SCHOOL_IMMUNITY: EmptyObject
   CHECKS_AGAINST_HOLDER: EmptyObject
-  ATTRIBUTE: EmptyObject
 }
 
 export type ValueDomainParam<V extends ValueDomainCode> = V extends keyof ValueDomainParamByCode
@@ -781,22 +679,13 @@ export type ValueDomainOptionPayloadByDomain = {
   // Checks against the holder: checks of the skill made to read the holder have disadvantage
   CHECKS_AGAINST_HOLDER: { skillId: string }
 
-  // Attribute is likely from a registry (ritual, concentration, etc.)
-  ATTRIBUTE: { attributeId: string }
-
-  // Movement mode is a registry
-  MOVEMENT_MODE: { movementModeId: string }
-
   MOVEMENT_PASSAGE: MovementPassageOption
 
   GRANTED_ACTION_OPTION: GrantedActionOption
 
   // Replace option for charge reset should use the actual enum/kind, not a random id
   CHARGE_RESET: { resetKind: OffTurnChargeResetKind }
-  CHARGE_LIMIT: { chargeLimitKind: ChargeLimitKind }
 
-  // Replace option for duration/shape/range should use the actual enum/kind.
+  // Replace option for range should use the actual enum/kind.
   RANGE: { rangeKind: RangeKind }
-  DURATION: { durationKind: DurationKind }
-  SHAPE: { shapeKind: ShapeKind }
 }

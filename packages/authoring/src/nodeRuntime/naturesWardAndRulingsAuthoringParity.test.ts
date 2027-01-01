@@ -51,7 +51,7 @@ function feature(record: ClassAuthored, label: string): FeatureAuthored {
   return srdByLabel(record.features ?? [], label)
 }
 
-function manualOutcome(authored: FeatureAuthored) {
+function manualOutcome(authored: Pick<FeatureAuthored, 'effects'>) {
   const path = authored.effects?.[0]?.paths[0]
   return path?.selectionKind === 'FIXED' ? path.results[0].outcomes[0] : undefined
 }

@@ -31,7 +31,6 @@ export const flyingSword: CreatureAuthored = {
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 7,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(105, 1),

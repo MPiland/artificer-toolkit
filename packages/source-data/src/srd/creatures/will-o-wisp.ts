@@ -34,7 +34,6 @@ export const willOWisp: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(294, 1),

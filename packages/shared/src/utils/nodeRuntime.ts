@@ -161,8 +161,6 @@ export function evaluateConditionIf(
           return containsAny(left, expr.value)
         case 'empty':
           return isEmptyValue(left)
-        case 'onlyValues':
-          return hasOnlyValues(left, expr.value)
         default:
           throw new Error(`Unknown condition predicate: ${JSON.stringify(expr)}`)
       }
@@ -231,11 +229,6 @@ function isEmptyValue(value: unknown): boolean {
     value === '' ||
     (Array.isArray(value) && value.length === 0)
   )
-}
-
-function hasOnlyValues(left: unknown, rightValues: readonly unknown[]): boolean {
-  if (!Array.isArray(left)) return false
-  return left.every((value) => rightValues.includes(value))
 }
 
 function clearValueAtPath(value: unknown, path: RuntimePath): { value: unknown; cleared: boolean } {

@@ -31,7 +31,6 @@ export const swarmOfRats: CreatureAuthored = {
   senses: [S.darkvision(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(316, 1),

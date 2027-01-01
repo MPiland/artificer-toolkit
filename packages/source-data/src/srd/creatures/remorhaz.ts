@@ -31,7 +31,6 @@ export const remorhaz: CreatureAuthored = {
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(235, 1),

@@ -39,6 +39,7 @@ const gazeOfTwoMinds = {
   ...invocation,
   id: invocation.id,
   label: invocation.label,
+  restrictions: undefined,
   availableAtLevel: 1
 }
 

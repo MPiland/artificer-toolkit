@@ -35,7 +35,6 @@ export const solar: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 24,
   challengeRatingId: S.CR.CR_21,
-  xp: 33000,
   features: [
     {
       id: S.featureId(256, 6),

@@ -31,7 +31,6 @@ export const grayOoze: CreatureAuthored = {
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(149, 1),

@@ -35,7 +35,6 @@ export const stormGiant: CreatureAuthored = {
   ],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_13,
-  xp: 10000,
   features: [
     {
       id: S.featureId(266, 1),

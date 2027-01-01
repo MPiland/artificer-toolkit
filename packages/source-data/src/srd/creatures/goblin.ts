@@ -39,7 +39,6 @@ export const goblin: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(146, 1),

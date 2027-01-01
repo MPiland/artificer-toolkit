@@ -32,7 +32,6 @@ export const giantToad: CreatureAuthored = {
   senses: [S.darkvision(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(136, 1),

@@ -31,7 +31,6 @@ export const giantCrocodile: CreatureAuthored = {
   proficiencies: [S.grantedSkillExpertise(10120, 1, 'STEALTH')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(120, 1),

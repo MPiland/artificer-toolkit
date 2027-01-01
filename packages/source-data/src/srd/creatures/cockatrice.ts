@@ -31,7 +31,6 @@ export const cockatrice: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(67, 1),

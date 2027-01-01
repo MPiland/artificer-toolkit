@@ -39,7 +39,6 @@ export const blackPudding: CreatureAuthored = {
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(47, 1),

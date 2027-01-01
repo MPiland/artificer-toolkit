@@ -11,24 +11,16 @@ import {
   activationCodeSchema,
   authoringConstraintCodeSchema,
   authoringModeKindSchema,
-  chargeLimitKindSchema,
-  chargeResetKindSchema,
-  creatureCategoryCodeSchema,
   damageDefenseBypassCodeSchema,
-  durationKindSchema,
   equipmentCategoryCodeSchema,
   equipmentPropertyCodeSchema,
-  lengthUnitCodeSchema,
   predicateCodeSchema,
   proficiencyKindSchema,
-  rangeKindSchema,
-  scalingAmountKindSchema,
-  vehicleCategoryCodeSchema
+  scalingAmountKindSchema
 } from './enums.js'
 import {
   AUTHORED_LIMITS,
   authoredIdentifierSchema,
-  authoredLengthAmountSchema,
   unknownObjectSchema,
   authoredNestedCollectionSchema,
   authoredReferenceCollectionSchema
@@ -76,63 +68,6 @@ function selectableSchema(selected: z.core.$ZodShape, extra: z.core.$ZodShape = 
     z.object({ authoringModeKind: z.literal(mode.SELECTED), ...selected, ...extra })
   ])
 }
-const rangePredicatePayloadSchema = lazySchema(() =>
-  z.union([
-    selectableSchema({
-      rangeKind: authoredReferenceCollectionSchema(
-        z.enum([
-          rangeKindSchema._zod.def.entries.SELF,
-          rangeKindSchema._zod.def.entries.TOUCH,
-          rangeKindSchema._zod.def.entries.SIGHT,
-          rangeKindSchema._zod.def.entries.UNLIMITED
-        ])
-      )
-    }),
-    selectableSchema(
-      {
-        rangeKind: authoredReferenceCollectionSchema(
-          z.literal(rangeKindSchema._zod.def.entries.DISTANCE)
-        )
-      },
-      {
-        min: authoredLengthAmountSchema,
-        max: z.optional(authoredLengthAmountSchema),
-        unit: lengthUnitCodeSchema
-      }
-    )
-  ])
-)
-
-const durationPredicatePayloadSchema = lazySchema(() =>
-  z.union([
-    selectableSchema({
-      durationKind: authoredReferenceCollectionSchema(
-        z.literal(durationKindSchema._zod.def.entries.INSTANTANEOUS)
-      )
-    }),
-    selectableSchema(
-      {
-        durationKind: authoredReferenceCollectionSchema(
-          z.enum([
-            durationKindSchema._zod.def.entries.TURN,
-            durationKindSchema._zod.def.entries.ROUND,
-            durationKindSchema._zod.def.entries.MINUTE,
-            durationKindSchema._zod.def.entries.HOUR,
-            durationKindSchema._zod.def.entries.DAY,
-            durationKindSchema._zod.def.entries.WEEK,
-            durationKindSchema._zod.def.entries.MONTH,
-            durationKindSchema._zod.def.entries.YEAR
-          ])
-        )
-      },
-      {
-        min: z.number(),
-        max: z.optional(z.number())
-      }
-    )
-  ])
-)
-
 const predicatePayloadSchemas = lazySchemaParts(
   () =>
     ({
@@ -146,21 +81,6 @@ const predicatePayloadSchemas = lazySchemaParts(
         selectableSchema({
           specializationIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
         })
-      ),
-      SPELLCASTING: z.object({
-        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.SPELLCASTING)
-      }),
-      RANGE: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.RANGE)
-        }),
-        rangePredicatePayloadSchema
-      ),
-      DURATION: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.DURATION)
-        }),
-        durationPredicatePayloadSchema
       ),
       CONCENTRATION: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CONCENTRATION)
@@ -193,29 +113,8 @@ const predicatePayloadSchemas = lazySchemaParts(
           magicSchoolIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
         })
       ),
-      SPELLCASTING_ABILITY: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.SPELLCASTING_ABILITY)
-        }),
-        selectableSchema({
-          abilities: authoredReferenceCollectionSchema(systemCoreCodeSchema)
-        })
-      ),
       SPELL_LEVEL: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.SPELL_LEVEL),
-        min: z.number(),
-        max: z.optional(z.number())
-      }),
-      SAVING_THROW_ABILITY: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.SAVING_THROW_ABILITY)
-        }),
-        selectableSchema({
-          abilities: authoredReferenceCollectionSchema(systemCoreCodeSchema)
-        })
-      ),
-      SAVING_THROW_DC: z.object({
-        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.SAVING_THROW_DC),
         min: z.number(),
         max: z.optional(z.number())
       }),
@@ -355,41 +254,12 @@ const predicatePayloadSchemas = lazySchemaParts(
           }
         )
       ),
-      ARMOR_CLASS: z.object({
-        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ARMOR_CLASS),
-        min: z.number(),
-        max: z.optional(z.number())
-      }),
       DAMAGE_TYPE: z.intersection(
         z.object({
           predicateCode: z.literal(predicateCodeSchema._zod.def.entries.DAMAGE_TYPE)
         }),
         selectableSchema({
           damageTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
-        })
-      ),
-      CONDITION_TYPE: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CONDITION_TYPE)
-        }),
-        selectableSchema({
-          conditionTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
-        })
-      ),
-      CHARGE_LIMIT_KIND: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CHARGE_LIMIT_KIND)
-        }),
-        selectableSchema({
-          chargeLimitKind: authoredReferenceCollectionSchema(chargeLimitKindSchema)
-        })
-      ),
-      CHARGE_RESET_KIND: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CHARGE_RESET_KIND)
-        }),
-        selectableSchema({
-          chargeResetKind: authoredReferenceCollectionSchema(chargeResetKindSchema)
         })
       ),
       CAN_CAST_SPELL: z.object({
@@ -466,31 +336,9 @@ const predicatePayloadSchemas = lazySchemaParts(
           }
         )
       ),
-      SKILL_SCORE: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.SKILL_SCORE)
-        }),
-        selectableSchema({
-          skillIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
-        })
-      ),
       ABILITY_SCORE: z.intersection(
         z.object({
           predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ABILITY_SCORE)
-        }),
-        selectableSchema(
-          {
-            abilities: systemCoreCodeSchema
-          },
-          {
-            min: z.number(),
-            max: z.optional(z.number())
-          }
-        )
-      ),
-      SAVING_THROW_ABILITY_BONUS: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.SAVING_THROW_ABILITY_BONUS)
         }),
         selectableSchema(
           {
@@ -508,14 +356,6 @@ const predicatePayloadSchemas = lazySchemaParts(
       WHILE_SOURCE_ATTUNED: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.WHILE_SOURCE_ATTUNED)
       }),
-      CREATURE_CATEGORY: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_CATEGORY)
-        }),
-        selectableSchema({
-          categories: authoredReferenceCollectionSchema(creatureCategoryCodeSchema)
-        })
-      ),
       CREATURE_TYPE: z.intersection(
         z.object({
           predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_TYPE)
@@ -543,28 +383,6 @@ const predicatePayloadSchemas = lazySchemaParts(
       CREATURE_SIZE: z.intersection(
         z.object({
           predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_SIZE)
-        }),
-        selectableSchema({
-          sizes: authoredReferenceCollectionSchema(systemCoreCodeSchema)
-        })
-      ),
-      CREATURE_IS_MOUNT: z.object({
-        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_IS_MOUNT)
-      }),
-      CREATURE_IS_COMPANION: z.object({
-        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_IS_COMPANION)
-      }),
-      VEHICLE_CATEGORY: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.VEHICLE_CATEGORY)
-        }),
-        selectableSchema({
-          categories: authoredReferenceCollectionSchema(vehicleCategoryCodeSchema)
-        })
-      ),
-      VEHICLE_SIZE: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.VEHICLE_SIZE)
         }),
         selectableSchema({
           sizes: authoredReferenceCollectionSchema(systemCoreCodeSchema)
@@ -686,7 +504,12 @@ function facetContextBaseShape<S extends NodeSubjectCode, C extends z.ZodMiniTyp
   return {
     id: authoredIdentifierSchema,
     order: z.number(),
-    subject: z.literal(subject),
+    subject: z.literal(subject, {
+      error: ({ input }) =>
+        typeof input === 'string'
+          ? `A ${input} context cannot be used here; use ${subject}.`
+          : undefined
+    }),
     conditions: z.optional(authoredNestedCollectionSchema(condition))
   }
 }

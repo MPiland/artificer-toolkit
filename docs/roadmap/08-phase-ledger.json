@@ -7184,11 +7184,12 @@
             },
             {
               "id": "RULES-10.5",
-              "text": "A creature's XP is filled in from its challenge rating. At challenge rating 0 the author chooses 0 or 10.",
+              "text": "A creature's XP is filled in from its challenge rating. At challenge rating 0 the author chooses 0 or 10. An author can type a different amount; clearing it returns to the amount for the rating.",
               "status": "TODO",
               "proof": [],
               "origin": [
-                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\"",
+                "User decision (2027-01-01, D248): \"let's make it editable but default like you said\"."
               ]
             },
             {
@@ -7968,6 +7969,150 @@
                 "size": 3
               },
               "text": "Read prerequisites with the eligibility check feature options use, show an unmet one on the feat choice, refuse it on commit, and offer only the restrictions that check reads."
+            }
+          ]
+        },
+        {
+          "id": "BUILDER-8",
+          "title": "See where every proficiency, feature and spell comes from",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
+          ],
+          "acs": [
+            {
+              "id": "BUILDER-8.1",
+              "text": "The Builder lists every proficiency, feature and spell the Character has, each with every source that gives it, and choosing one opens the step that gives it.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 5,
+            "rr": 3,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "BUILDER-8.T1",
+              "status": "TODO",
+              "closes": ["BUILDER-8.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 3,
+                "size": 5
+              },
+              "text": "Return granted proficiencies with all their sources, race included, from the resolver instead of plain strings; show the list; and list a second class's multiclass proficiencies, not its full starting ones (regression test first)."
+            }
+          ]
+        },
+        {
+          "id": "BUILDER-9",
+          "title": "Go straight to a missing choice",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
+          ],
+          "acs": [
+            {
+              "id": "BUILDER-9.1",
+              "text": "Every missing choice is named by its feature and level, and selecting it opens that choice, including one that comes from a feat or a chosen option.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 5,
+            "rr": 3,
+            "size": 5
+          },
+          "tasks": [
+            {
+              "id": "BUILDER-9.T1",
+              "status": "TODO",
+              "closes": ["BUILDER-9.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 3,
+                "size": 5
+              },
+              "text": "Put the choice id on each issue, name choices by feature and level, and give choices from a feat or an option a control; today they can block activation with nowhere to make them (regression test first)."
+            }
+          ]
+        },
+        {
+          "id": "BUILDER-10",
+          "title": "Hit points and speed at high levels",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
+          ],
+          "acs": [
+            {
+              "id": "BUILDER-10.1",
+              "text": "Hit points fill in when a class or level changes, without opening the Abilities step.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
+              ]
+            },
+            {
+              "id": "BUILDER-10.2",
+              "text": "The Builder's response time for level 15 to 20 multiclass spellcasters is measured and stays within the limit set for lower levels.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 3,
+            "rr": 5,
+            "size": 2
+          },
+          "tasks": [
+            {
+              "id": "BUILDER-10.T1",
+              "status": "TODO",
+              "closes": ["BUILDER-10.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 5,
+                "size": 2
+              },
+              "text": "Move hit point rows out of the Abilities step so a class or level change creates them."
+            },
+            {
+              "id": "BUILDER-10.T2",
+              "status": "TODO",
+              "closes": ["BUILDER-10.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 5,
+                "size": 2
+              },
+              "text": "Add level 15 to 20 multiclass casters to the timing corpus and fix what exceeds the limit."
             }
           ]
         }

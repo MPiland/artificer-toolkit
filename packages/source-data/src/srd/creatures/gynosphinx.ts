@@ -35,7 +35,6 @@ export const gynosphinx: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 18,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(157, 1),

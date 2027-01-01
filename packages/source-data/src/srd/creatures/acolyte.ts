@@ -30,7 +30,6 @@ export const acolyte: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(2, 1, 'MEDICINE', 'RELIGION')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(2, 1),

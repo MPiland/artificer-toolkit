@@ -30,7 +30,6 @@ export const brownBear: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(55, 1, 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(55, 1),

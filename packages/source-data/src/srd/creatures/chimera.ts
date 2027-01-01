@@ -31,7 +31,6 @@ export const chimera: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 18,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(62, 1),

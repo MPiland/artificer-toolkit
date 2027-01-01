@@ -36,7 +36,6 @@ export const banditCaptain: CreatureAuthored = {
   ],
   passivePerception: 10,
   challengeRatingId: CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(38, 1),

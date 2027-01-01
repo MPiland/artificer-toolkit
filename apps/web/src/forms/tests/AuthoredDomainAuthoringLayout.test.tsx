@@ -8,6 +8,7 @@ import {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { getFunctionName } from 'convex/server'
 import { api } from '@artificer-toolkit/apis/convex/api'
 import type { AuthSessionUserDto } from '@artificer-toolkit/schema/api/auth'
@@ -863,7 +864,7 @@ describe('non-character authored domain layout coverage', () => {
 
     await user.click(await screen.findByRole('link', { name: /^stats/i }))
     await user.click(await screen.findByRole('button', { name: /add sense/i }))
-    await user.click(await screen.findByRole('button', { name: /^sens 1/i }))
+    await user.click(await screen.findByRole('button', { name: /^sense 1/i }))
     await user.click(await screen.findByRole('combobox', { name: /^sense/i }))
     await user.click(await screen.findByRole('option', { name: 'Darkvision' }))
     await user.click(screen.getByRole('button', { name: 'Save Draft' }))
@@ -880,6 +881,113 @@ describe('non-character authored domain layout coverage', () => {
         ]
       }
     })
+  }, 20_000)
+
+  it('shows the XP its challenge rating decides, and asks for it where the rating has a choice', async () => {
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const openStats = async (code: string) => {
+      const challengeRatingId = srdSystemRecord.challengeRatings.find(
+        (rating) => rating.code === code
+      )!.id
+      const view = render(
+        <TestRouterProvider>
+          <AuthoringLayout
+            data={{
+              ...authoringData,
+              response: {
+                ...authoringData.response,
+                item: { ...creature, challengeRatingId, xp: undefined }
+              }
+            }}
+            domain='creature'
+            mode='edit'
+          />
+        </TestRouterProvider>
+      )
+      await user.click(await screen.findByRole('link', { name: /^stats/i }))
+      return view
+    }
+
+    const decided = await openStats('CR_5')
+    expect(await screen.findByRole('status', { name: 'XP' })).toHaveTextContent('1,800')
+    expect(screen.queryByRole('combobox', { name: /^XP/ })).not.toBeInTheDocument()
+    decided.unmount()
+
+    await openStats('CR_0')
+    const choice = await screen.findByRole('combobox', { name: /^XP/ })
+    expect(choice).toHaveValue('')
+    let verify = () => {}
+    convexMocks.query.mockImplementationOnce(async (reference, input) => {
+      await new Promise<void>((resolve) => {
+        verify = resolve
+      })
+      return resolveNormalization(reference, input)
+    })
+    await user.click(choice)
+    await user.click(await screen.findByRole('option', { name: '10' }))
+    // A browser drops the focus of a disabled control, which would refuse the value it still shows.
+    expect(choice).toHaveAttribute('readonly')
+    expect(choice).toBeEnabled()
+    verify()
+    await waitFor(() => expect(choice).toHaveValue('10'))
+  }, 20_000)
+
+  it('asks before a new challenge rating clears the XP its author chose', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const [unrated, rated] = ['CR_0', 'CR_5'].map((code) =>
+      srdSystemRecord.challengeRatings.find((rating) => rating.code === code)!
+    )
+    render(
+      <TestRouterProvider>
+        <AuthoringLayout
+          data={{
+            ...authoringData,
+            response: {
+              ...authoringData.response,
+              item: { ...creature, challengeRatingId: unrated!.id, xp: 10 }
+            }
+          }}
+          domain='creature'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+    await user.click(await screen.findByRole('link', { name: /^stats/i }))
+    const rating = await screen.findByRole('combobox', { name: /^challenge rating/i })
+    const chooseRated = async () => {
+      await user.click(rating)
+      await user.click(await screen.findByRole('option', { name: rated!.label }))
+      return screen.findByRole('dialog', { name: 'Clear hidden values?' })
+    }
+
+    const refused = await chooseRated()
+    expect(refused).toHaveTextContent('Changing Challenge Rating will clear XP.')
+    await user.click(within(refused).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(refused).not.toBeInTheDocument())
+    expect(rating).toHaveValue(unrated!.label)
+    expect(screen.getByRole('combobox', { name: /^XP/ })).toHaveValue('10')
+
+    await user.click(
+      within(await chooseRated()).getByRole('button', { name: 'Clear and continue' })
+    )
+    await waitFor(() =>
+      expect(screen.getByRole('status', { name: 'XP' })).toHaveTextContent('1,800')
+    )
+    expect(rating).toHaveValue(rated!.label)
+
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    const saved = convexMocks.mutation.mock.calls.at(-1)?.[1]
+    expect(saved).toHaveProperty('payload.challengeRatingId', rated!.id)
+    expect(saved).toHaveProperty('payload.xp', undefined)
   }, 20_000)
 
   it('restates the order of the rows that stay after a row is removed', async () => {
@@ -955,7 +1063,7 @@ describe('non-character authored domain layout coverage', () => {
 
     await user.click(await screen.findByRole('link', { name: /^stats/i }))
     await user.click(await screen.findByRole('button', { name: /add sense/i }))
-    await user.click(await screen.findByRole('button', { name: /^sens 1/i }))
+    await user.click(await screen.findByRole('button', { name: /^sense 1/i }))
 
     expect(
       await screen.findByRole('combobox', { name: /^sense/i }, { timeout: 5000 })

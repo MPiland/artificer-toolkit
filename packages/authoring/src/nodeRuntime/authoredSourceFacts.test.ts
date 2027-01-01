@@ -35,7 +35,10 @@ const factsShapeByVersion: Readonly<Record<number, string>> = {
   5: '3efb5e525265277e5c41938fdd4b19a0047d526e9081a50483fa635a6831bf5b',
   6: '737bf44a4641119ff700be4c2045e46b6dee26df04b0f85cfc05b67cbb2a4ab2',
   7: '4977406b878e25fb8b70c65b294a17f9546038b385f01d20df974d0b344be056',
-  8: '993cfc77ae4b60c9dfffa2b64426b468b74fc0bca2af2099a01e8814227e3b89'
+  8: '993cfc77ae4b60c9dfffa2b64426b468b74fc0bca2af2099a01e8814227e3b89',
+  9: '7a051265661fd9f2e457abcfdd8886539c3500e0cbef35c990e8db21f6077f20',
+  10: '7a9aaa5997608b2e28d9a46287d6c6dfb23aff0cd3f135687520fba6e57a7cc3',
+  11: '46b8fc4aaf164a9b3ebcc18356ac2ee2b127b883fe5307005b4b0d0909b879e4'
 }
 const subjectKinds = {
   backgrounds: 'BACKGROUND',
@@ -189,12 +192,12 @@ describe('authoredSourceFacts', () => {
         value: 'a'
       })
     ).toEqual({ by: 'KIND' })
-    expect(authoredSourceRootsForRead('conditions', pinned)).toEqual({ by: 'KIND' })
+    expect(authoredSourceRootsForRead('damages', pinned)).toEqual({ by: 'KIND' })
 
     for (const [table, roots] of [
       ['spells', { by: 'ID', ids: ['a', 'b'] }],
       ['equipment', { by: 'CATEGORY', categories: ['ARMOR', 'WEAPON'] }],
-      ['conditions', { by: 'KIND' }]
+      ['damages', { by: 'KIND' }]
     ] satisfies [NodeRuntimeSourceTable, AuthoredSourceRoots][])
       expect(authoredSourceRootsForRead(table, authoredSourceRootsWhere(table, roots))).toEqual(
         roots
@@ -209,7 +212,7 @@ describe('authoredSourceFacts', () => {
     expect(readsRootCatalogueOnly('classes', ['id'])).toBe(true)
     expect(readsRootCatalogueOnly('spells', ['id', 'label', 'magic_school_id'])).toBe(false)
     expect(readsRootCatalogueOnly('class_resources', ['id', 'label'])).toBe(false)
-    expect(readsRootCatalogueOnly('conditions', ['id', 'label'])).toBe(false)
+    expect(readsRootCatalogueOnly('damages', ['id', 'label'])).toBe(false)
   })
 
   it('projects a triggering-weapon damage outcome with no fixed damage type', () => {

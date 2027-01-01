@@ -36,7 +36,6 @@ export const druid: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(89, 1),

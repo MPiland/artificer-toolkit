@@ -31,7 +31,6 @@ export const wolf: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(296, 1, 'PERCEPTION', 'STEALTH')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(296, 1),

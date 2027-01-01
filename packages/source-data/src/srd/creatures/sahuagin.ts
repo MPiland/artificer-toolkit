@@ -34,7 +34,6 @@ export const sahuagin: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(243, 1),

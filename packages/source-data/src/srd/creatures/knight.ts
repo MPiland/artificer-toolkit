@@ -41,7 +41,6 @@ export const knight: CreatureAuthored = {
   proficiencies: [S.grantedSaveProficiency(178, 1, 'CONSTITUTION', 'WISDOM')],
   passivePerception: 10,
   challengeRatingId: CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(178, 7),

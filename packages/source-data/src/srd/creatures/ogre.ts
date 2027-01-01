@@ -30,7 +30,6 @@ export const ogre: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(209, 1),

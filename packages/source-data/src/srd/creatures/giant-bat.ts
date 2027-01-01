@@ -30,7 +30,6 @@ export const giantBat: CreatureAuthored = {
   senses: [S.blindsight(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(115, 1),

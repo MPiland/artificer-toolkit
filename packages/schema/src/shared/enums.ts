@@ -134,17 +134,11 @@ export const relationCodeSchema = lazySchema(() =>
 export const predicateCodeSchema = lazySchema(() =>
   z.enum([
     'SUBCLASS_SPECIALIZATION',
-    'SPELLCASTING',
-    'RANGE',
-    'DURATION',
     'CONCENTRATION',
     'RITUAL',
     'SIZE',
     'MAGIC_SCHOOL',
-    'SPELLCASTING_ABILITY',
     'SPELL_LEVEL',
-    'SAVING_THROW_ABILITY',
-    'SAVING_THROW_DC',
     'EQUIPMENT_CATEGORY',
     'EQUIPMENT_PROPERTY',
     'SOLE_WIELDED_WEAPON',
@@ -160,11 +154,7 @@ export const predicateCodeSchema = lazySchema(() =>
     'HOLDER_CONCENTRATION_COUNT',
     'CONCENTRATION_SAVE',
     'CONCENTRATION_DAMAGE_OVER',
-    'ARMOR_CLASS',
     'DAMAGE_TYPE',
-    'CONDITION_TYPE',
-    'CHARGE_LIMIT_KIND',
-    'CHARGE_RESET_KIND',
     'CAN_CAST_SPELL',
     'CAN_ACT',
     'SPEED_ABOVE_ZERO',
@@ -185,21 +175,14 @@ export const predicateCodeSchema = lazySchema(() =>
     'SAVE_ABILITY_PROFICIENCY',
     'SKILL_PROFICIENCY',
     'EQUIPMENT_EQUIPPED',
-    'SKILL_SCORE',
     'ABILITY_SCORE',
-    'SAVING_THROW_ABILITY_BONUS',
     'WHILE_SOURCE_CARRIED',
     'WHILE_SOURCE_EQUIPPED',
     'WHILE_SOURCE_ATTUNED',
-    'CREATURE_CATEGORY',
     'CREATURE_TYPE',
     'SOURCE_CREATURE_TYPE',
     'SOURCE_TRAIT',
-    'CREATURE_SIZE',
-    'CREATURE_IS_MOUNT',
-    'CREATURE_IS_COMPANION',
-    'VEHICLE_CATEGORY',
-    'VEHICLE_SIZE'
+    'CREATURE_SIZE'
   ])
 )
 

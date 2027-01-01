@@ -30,7 +30,6 @@ export const awakenedTree: CreatureAuthored = {
   speeds: [...S.walk(20)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(31, 1),

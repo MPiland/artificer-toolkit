@@ -31,7 +31,6 @@ export const swarmOfInsects: CreatureAuthored = {
   senses: [S.blindsight(10)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(313, 1),

@@ -34,7 +34,6 @@ export const couatl: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(71, 7),

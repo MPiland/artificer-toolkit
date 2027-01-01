@@ -31,7 +31,6 @@ export const swarmOfPoisonousSnakes: CreatureAuthored = {
   senses: [S.blindsight(10)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(314, 1),

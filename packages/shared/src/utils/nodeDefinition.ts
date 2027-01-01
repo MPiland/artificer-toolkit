@@ -210,13 +210,6 @@ export type ConditionIfLeaf =
       value: readonly unknown[]
     }
   | { kind: 'PREDICATE'; from: 'LOCAL'; path: ShallowPath; op: 'empty' }
-  | {
-      kind: 'PREDICATE'
-      from: 'LOCAL'
-      path: ShallowPath
-      op: 'onlyValues'
-      value: readonly unknown[]
-    }
   | { kind: 'PREDICATE'; from: 'PARENT'; path: ShallowPath; op: CmpOp; value: unknown }
   | {
       kind: 'PREDICATE'
@@ -226,13 +219,6 @@ export type ConditionIfLeaf =
       value: readonly unknown[]
     }
   | { kind: 'PREDICATE'; from: 'PARENT'; path: ShallowPath; op: 'empty' }
-  | {
-      kind: 'PREDICATE'
-      from: 'PARENT'
-      path: ShallowPath
-      op: 'onlyValues'
-      value: readonly unknown[]
-    }
   | {
       kind: 'PREDICATE'
       from: 'ANCESTOR'
@@ -250,14 +236,6 @@ export type ConditionIfLeaf =
       value: readonly unknown[]
     }
   | { kind: 'PREDICATE'; from: 'ANCESTOR'; up: number; path: ShallowPath; op: 'empty' }
-  | {
-      kind: 'PREDICATE'
-      from: 'ANCESTOR'
-      up: number
-      path: ShallowPath
-      op: 'onlyValues'
-      value: readonly unknown[]
-    }
 
 export type ConditionIfExpr =
   | ConditionIfLeaf
@@ -273,7 +251,6 @@ type FieldHandle<TScope extends object, P extends ShallowPath> = {
   lte(value: ValueAtPath<TScope, P>): ConditionIfExpr
   contains(value: readonly ContainsArg<ValueAtPath<TScope, P>>[]): ConditionIfExpr
   empty(): ConditionIfExpr
-  onlyValues(value: readonly ContainsArg<ValueAtPath<TScope, P>>[]): ConditionIfExpr
 }
 
 type HasAuthoringMode = { authoringModeKind?: 'ALL' | 'SELECTED' }
@@ -340,11 +317,7 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
     empty: () =>
       up === undefined
         ? ({ kind: 'PREDICATE', from, path, op: 'empty' } as ConditionIfLeaf)
-        : ({ kind: 'PREDICATE', from, up, path, op: 'empty' } as ConditionIfLeaf),
-    onlyValues: (value) =>
-      up === undefined
-        ? ({ kind: 'PREDICATE', from, path, op: 'onlyValues', value } as ConditionIfLeaf)
-        : ({ kind: 'PREDICATE', from, up, path, op: 'onlyValues', value } as ConditionIfLeaf)
+        : ({ kind: 'PREDICATE', from, up, path, op: 'empty' } as ConditionIfLeaf)
   })
 
   const MODE_SELECTED: HasAuthoringMode['authoringModeKind'] = 'SELECTED'
@@ -1334,6 +1307,11 @@ export type NodeInput<NLocal extends object> =
        * does not offer it. A draft stays blank.
        */
       blankMeans?: string
+      /**
+       * A lone option is the value: the control shows it, and no document stores it. With several the
+       * author must choose one; with none the control is hidden.
+       */
+      derivesOnlyOption?: boolean
     })
 
 export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLocal>> = Pick<
@@ -1466,7 +1444,7 @@ export type NodeBuilder<NLocal extends object> = {
     path: ScalarInputPathFor<NLocal, number>,
     label: string,
     source: NodeSelectSource,
-    meta?: NodeMetaSpec
+    meta?: NodeMetaSpec & { derivesOnlyOption?: boolean }
   ): NodeInput<NLocal>
   selectMulti(
     path: MultiSelectInputPathFor<NLocal>,
@@ -1581,6 +1559,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
+      derivesOnlyOption: meta?.derivesOnlyOption,
       description: meta?.description,
       order: meta?.order,
       section: meta?.section,

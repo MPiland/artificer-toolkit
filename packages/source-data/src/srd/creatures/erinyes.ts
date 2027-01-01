@@ -36,7 +36,6 @@ export const erinyes: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_12,
-  xp: 8400,
   features: [
     {
       id: S.featureId(98, 1),

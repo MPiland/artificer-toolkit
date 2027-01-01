@@ -35,7 +35,6 @@ export const dragonTurtle: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_17,
-  xp: 18000,
   features: [
     {
       id: S.featureId(85, 1),

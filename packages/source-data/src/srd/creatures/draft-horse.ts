@@ -30,7 +30,6 @@ export const draftHorse: CreatureAuthored = {
   speeds: [...S.walk(40)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(84, 1),

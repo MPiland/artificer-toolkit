@@ -42,7 +42,6 @@ export const androsphinx: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 20,
   challengeRatingId: S.CR.CR_17,
-  xp: 18000,
   features: [
     {
       id: S.featureId(24, 1),

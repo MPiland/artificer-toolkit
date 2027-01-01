@@ -106,7 +106,6 @@ type AuthoringDefaultKind =
   | 'telepathicLinkAbilityFloor'
   | 'modifierAttackDecoyArmorClass'
   | 'modifierAttackDecoyThreshold'
-  | 'modifierChargeLimitLevel'
   | 'modifierGrant'
   | 'modifierGrantDomain'
   | 'modifierGrantPayload'
@@ -308,7 +307,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   telepathicLinkAbilityFloor: ['telepathicLinkAbilityFloor'],
   modifierAttackDecoyArmorClass: ['modifierAttackDecoyArmorClass'],
   modifierAttackDecoyThreshold: ['modifierAttackDecoyThreshold'],
-  modifierChargeLimitLevel: ['modifierChargeLimitLevel'],
   modifierGrant: ['modifierGrant'],
   modifierGrantDomain: ['modifierGrantDomain'],
   modifierGrantPayload: ['modifierGrantPayload'],

@@ -7,8 +7,7 @@ import type {
   SpellGrantAuthored,
   SpellSlotTableAuthored,
   ChargeAuthored,
-  DetailAuthored,
-  FacetAuthored
+  DetailAuthored
 } from '#authored'
 import type {
   DiceExpression,
@@ -80,6 +79,5 @@ export interface FeatureBaseAuthored<N extends NodeSubjectCode = NodeSubjectCode
     spells?: SpellGrantAuthored<N>[]
     spellSlots?: SpellSlotTableAuthored
   }
-  restrictions?: FacetAuthored
   order: number // int
 }

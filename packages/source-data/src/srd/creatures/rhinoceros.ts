@@ -30,7 +30,6 @@ export const rhinoceros: CreatureAuthored = {
   speeds: [...S.walk(40)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(236, 1),

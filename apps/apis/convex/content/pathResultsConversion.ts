@@ -3,6 +3,7 @@ import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/proje
 import { damageDefenseBypassCodeSchema } from '@artificer-toolkit/schema/shared/enums'
 import { sourceTraitRestriction } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
 import { defenseGrants, defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import { SRD_CHALLENGE_RATINGS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
@@ -838,6 +839,153 @@ export function removedRuleRecords(
   ]
 }
 
+const XP_BY_CHALLENGE_RATING = new Map<string, readonly number[]>(
+  SRD_CHALLENGE_RATINGS.map(({ id, xpChoices }) => [id, xpChoices])
+)
+
+/** A creature's typed XP and the amounts its challenge rating is worth; undefined for anything else. */
+function typedXp(record: { [key: string]: JsonValue }) {
+  if (!isRecord(record.abilityScores) || typeof record.xp !== 'number') return undefined
+  const ratingXp = XP_BY_CHALLENGE_RATING.get(String(record.challengeRatingId)) ?? []
+  return { xp: record.xp, ratingXp }
+}
+
+/**
+ * `value` with no creature stating the XP its challenge rating decides (RULES-10). An amount stays
+ * only where the rating is worth several and it is one of them. `removedValues` reports each other
+ * amount this leaves out.
+ */
+function withoutTypedXp(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withoutTypedXp)
+  if (!isRecord(value)) return value
+  const typed = typedXp(value)
+  const isChoice = typed && typed.ratingXp.length > 1 && typed.ratingXp.includes(typed.xp)
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'xp' || !typed || isChoice)
+      .map(([key, child]) => [key, withoutTypedXp(child)])
+  )
+}
+
+/** The modifier domains and kinds publication always refused and nothing read, now out of the format. */
+const RETIRED_VALUE_DOMAINS: readonly JsonValue[] = [
+  'ATTRIBUTE',
+  'CHARGE_LIMIT',
+  'DURATION',
+  'MOVEMENT_MODE',
+  'PROFICIENCY_BONUS',
+  'SHAPE',
+  'SPELLS_KNOWN',
+  'SPELLS_PREPARED',
+  'SPELL_SLOT_COUNT',
+  'SPELL_SLOT_LEVEL_MAX',
+  'TEMPORARY_HIT_POINTS'
+]
+const RETIRED_MODIFIER_KINDS: readonly JsonValue[] = [
+  'MODIFY_CHARGE_LIMIT',
+  'REPLACE_DAMAGE_TYPE',
+  'REPLACE_DURATION_KIND',
+  'REPLACE_SHAPE_KIND'
+]
+const isRetiredModifier = (record: { [key: string]: JsonValue }) =>
+  RETIRED_VALUE_DOMAINS.includes(record.valueDomainCode ?? null) ||
+  RETIRED_MODIFIER_KINDS.includes(record.modifierKind ?? null)
+
+/** The facet conditions no longer in the format: nothing evaluated them, or nearly nothing did. */
+const RETIRED_PREDICATES: readonly JsonValue[] = [
+  'ARMOR_CLASS',
+  'CHARGE_LIMIT_KIND',
+  'CHARGE_RESET_KIND',
+  'CONDITION_TYPE',
+  'CREATURE_CATEGORY',
+  'CREATURE_IS_COMPANION',
+  'CREATURE_IS_MOUNT',
+  'DURATION',
+  'RANGE',
+  'SAVING_THROW_ABILITY',
+  'SAVING_THROW_ABILITY_BONUS',
+  'SAVING_THROW_DC',
+  'SKILL_SCORE',
+  'SPELLCASTING',
+  'SPELLCASTING_ABILITY',
+  'VEHICLE_CATEGORY',
+  'VEHICLE_SIZE'
+]
+
+const recordsOf = (value: JsonValue | undefined) => listOf(value).filter(isRecord)
+
+/**
+ * Refuses a Feature option restricted by anything but the Character: Builder never read such a
+ * context, so it offered the option to everyone (RULES-10).
+ */
+function refuseUnreadOptionContexts(options: JsonValue | undefined) {
+  for (const option of recordsOf(options))
+    for (const group of recordsOf(
+      isRecord(option.restrictions) ? option.restrictions.groups : undefined
+    ))
+      for (const { subject } of recordsOf(group.contexts))
+        if (typeof subject === 'string' && subject !== 'CHARACTER')
+          throw new Error(
+            `The option "${String(option.label)}" has a ${subject} restriction, which was never read when the option was offered. Restrict it by the Character first.`
+          )
+}
+
+/**
+ * `value` without the modifiers and conditions no longer in the format (RULES-10). A modifier that
+ * changed nothing goes, and `removedValues` reports it. A condition is refused instead: without it,
+ * what it limited would apply everywhere.
+ */
+function withoutRetiredOptions(value: JsonValue): JsonValue {
+  if (Array.isArray(value))
+    return value
+      .filter((item) => !isRecord(item) || !isRetiredModifier(item))
+      .map(withoutRetiredOptions)
+  if (!isRecord(value)) return value
+  if (RETIRED_PREDICATES.includes(value.predicateCode ?? null))
+    throw new Error(
+      `A restriction asks for ${String(value.predicateCode)}, which is no longer a condition. Remove it first.`
+    )
+  refuseUnreadOptionContexts(value.options)
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withoutRetiredOptions(child)])
+  )
+}
+
+/**
+ * Every authored value the conversion removes from the stored `value` because the format no longer
+ * holds it, for the migration's report: a creature's XP that is not what its challenge rating gives,
+ * and a modifier that nothing applied.
+ */
+export function removedValues(
+  value: JsonValue,
+  label = ''
+): { label: string; kind: 'TYPED_XP' | 'RETIRED_MODIFIER'; text: string }[] {
+  if (Array.isArray(value)) return value.flatMap((item) => removedValues(item, label))
+  if (!isRecord(value)) return []
+  const holder = typeof value.label === 'string' ? value.label : label
+  if (isRetiredModifier(value))
+    return [
+      {
+        label: holder,
+        kind: 'RETIRED_MODIFIER',
+        text: `${String(value.valueDomainCode ?? 'no domain')} ${String(value.modifierKind ?? 'no kind')}`
+      }
+    ]
+  const typed = typedXp(value)
+  return [
+    ...(typed && !typed.ratingXp.includes(typed.xp)
+      ? [
+          {
+            label: holder,
+            kind: 'TYPED_XP' as const,
+            text: `${typed.xp} XP; its challenge rating gives ${typed.ratingXp.join(' or ') || 'none'}`
+          }
+        ]
+      : []),
+    ...Object.values(value).flatMap((child) => removedValues(child, holder))
+  ]
+}
+
 /**
  * A defense modifier that lists its types and states the attacks it leaves out as a restriction
  * (D245). One it already had is kept beside it: every group of it also asks for the attack.
@@ -963,12 +1111,16 @@ export function convertPrintedStatBlock(statBlock: JsonValue, text: DefenseText)
   }
 }
 
-/** The shape every store's paths, casting times, turn resets, rule records and defenses take. */
+/** The shape every store's paths, casting times, turn resets, rule records, XP and defenses take. */
 function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
   return withDefenseModifiers(
-    withoutRuleRecords(
-      withStatedFeatureRules(
-        withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+    withoutTypedXp(
+      withoutRetiredOptions(
+        withoutRuleRecords(
+          withStatedFeatureRules(
+            withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+          )
+        )
       )
     ),
     text

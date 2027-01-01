@@ -35,7 +35,6 @@ export const beardedDevil: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(42, 7),

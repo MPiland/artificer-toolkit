@@ -34,7 +34,6 @@ export const satyr: CreatureAuthored = {
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(245, 1),

@@ -31,7 +31,6 @@ export const swarmOfRavens: CreatureAuthored = {
   proficiencies: [S.grantedSkillExpertise(317, 1, 'PERCEPTION')],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(317, 1),

@@ -30,7 +30,6 @@ export const giantApe: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(113, 1, 'ATHLETICS', 'PERCEPTION')],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_7,
-  xp: 2900,
   features: [
     {
       id: S.featureId(113, 1),

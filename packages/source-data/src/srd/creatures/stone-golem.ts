@@ -32,7 +32,6 @@ export const stoneGolem: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_10,
-  xp: 5900,
   features: [
     {
       id: S.featureId(265, 1),

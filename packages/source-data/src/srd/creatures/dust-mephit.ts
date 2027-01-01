@@ -35,7 +35,6 @@ export const dustMephit: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(92, 1),

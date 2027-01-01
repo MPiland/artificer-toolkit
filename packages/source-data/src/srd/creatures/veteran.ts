@@ -30,7 +30,6 @@ export const veteran: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(279, 1, 'ATHLETICS', 'PERCEPTION')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(279, 1),
