@@ -81,13 +81,15 @@ type Case = {
   predicateCode: PredicateCode | undefined
 }
 
-const casesOf = (place: FacetPlace): Case[] =>
-  FACET_PLACES[place].subjects.flatMap((subject) => {
+function casesOf(place: FacetPlace): Case[] {
+  const subjects: readonly NodeSubjectCode[] = FACET_PLACES[place].subjects
+  return subjects.flatMap((subject): Case[] => {
     const options = getPredicateOptionsForSubject(subject, place)
     return options.length === 0
       ? [{ place, subject, predicateCode: undefined }]
       : options.map(({ code }) => ({ place, subject, predicateCode: code }))
   })
+}
 
 const CONSTRAINTS = ['INCLUDE', 'EXCLUDE'] as const
 type Constraint = (typeof CONSTRAINTS)[number]
