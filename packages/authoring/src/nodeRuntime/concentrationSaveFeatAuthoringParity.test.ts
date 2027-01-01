@@ -7,6 +7,7 @@ import {
 } from '@artificer-toolkit/rules-runtime/systems/dnd5e/concentrationPolicy'
 import { evaluateSrdCharacter } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdCharacter'
 import { steadyFocusFeat } from '@artificer-toolkit/rules-runtime/testing/steadyFocusFeat'
+import { parsePublicationDocument } from '@artificer-toolkit/rules-runtime/authoredPublicationRead'
 import { featAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/feat'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -79,6 +80,18 @@ describe('a feat for saves made to keep Concentration', () => {
     )
     expect(shown).toContain('Ability')
     expect(shown).not.toContain('Rule')
+  })
+
+  it('cannot be activated for every save except that one, which no save row could apply', () => {
+    expect(() => parsePublicationDocument('FEAT', advantage)).not.toThrow()
+    const everyOtherSave = structuredClone(advantage)
+    const condition =
+      everyOtherSave.grants?.modifiers?.[0]?.restrictions?.groups[0]?.contexts[0]?.conditions?.[0]
+    if (!condition) throw new Error('The feat restricts no saving throw.')
+    condition.constraint = 'EXCLUDE'
+    expect(() => parsePublicationDocument('FEAT', everyOtherSave)).toThrow(
+      'Concentration Save supports only Must Match.'
+    )
   })
 
   it('gives its holder advantage on that save and leaves every other save alone', () => {

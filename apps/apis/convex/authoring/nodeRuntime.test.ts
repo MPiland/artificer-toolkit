@@ -1017,12 +1017,14 @@ describe('native Convex authoring resolver', () => {
     )
   })
 
-  it('lists basic actions alone, from stored identities without decoding their documents', async () => {
+  it('lists the basic actions taken on a turn alone, without validating their documents', async () => {
     const { t, caller, userId } = await fixture()
     // One import batch holds at most 10 definitions.
-    const imported = [...SRD_BASIC_ACTION_DEFINITIONS.slice(0, 9), SRD_REUSABLE_DEFINITIONS[0]].map(
-      (entry) => sourceImportDefinitionDtoSchema.parse(entry)
-    )
+    const imported = [
+      ...SRD_BASIC_ACTION_DEFINITIONS.slice(0, 8),
+      SRD_BASIC_ACTION_DEFINITIONS.find(({ label }) => label === 'Opportunity Attack')!,
+      SRD_REUSABLE_DEFINITIONS[0]
+    ].map((entry) => sourceImportDefinitionDtoSchema.parse(entry))
     await t.mutation(internal.content.import.importDefinitions, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
       definitions: imported
@@ -1050,7 +1052,10 @@ describe('native Convex authoring resolver', () => {
     const listed = await choices()
     expect(listed.map(({ value, label }) => ({ value, label }))).toEqual(
       full
-        .filter(({ definitionFamilyKey }) => definitionFamilyKey === 'basic-action')
+        .filter(
+          ({ definitionFamilyKey, label }) =>
+            definitionFamilyKey === 'basic-action' && label !== 'Opportunity Attack'
+        )
         .map(({ id, label }) => ({ value: id, label }))
         .sort(
           (left, right) =>
@@ -1059,8 +1064,8 @@ describe('native Convex authoring resolver', () => {
     )
 
     // RELIABILITY-21.T24: decoding, parsing and checksumming every definition document cost ~200 ms
-    // of resolve's 1 s budget on CI. A choice reads only the stored identity; the document stays
-    // guarded wherever it is read.
+    // of resolve's 1 s budget on CI. A choice reads only the stored identity and when a basic
+    // action can be taken; the document stays guarded wherever it is read.
     await t.run(async (ctx) => {
       const stored = await ctx.db
         .query('reusableDefinitions')

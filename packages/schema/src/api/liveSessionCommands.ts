@@ -139,6 +139,13 @@ export const liveSessionCommandRejectionCodeDtoSchema = lazySchema(() =>
 export const LIVE_SESSION_TRY_AGAIN_MESSAGE = 'The table is busy right now; try again.'
 
 /**
+ * The `UNAVAILABLE` message while the room has not loaded the Scene it presents: nothing changed, so
+ * the same command can be sent again once it has.
+ */
+export const LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE =
+  'The presented Scene is not available yet; try again.'
+
+/**
  * How many room-pushed chat entries and roll cards a client keeps; Convex history pages everything
  * older. The room saves before more than this many are unsaved, so that paging never has a gap
  * (ADR 0035 Amendment 25).
