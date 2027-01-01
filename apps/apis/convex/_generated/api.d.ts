@@ -296579,17 +296579,21 @@ export declare const api: {
                   | "SYSTEM_ROLL"
                   | "ROLL_WINDOW_DECLINE"
                   | "ROLL_WINDOW_USE"
-                  | "AREA_LEGENDARY_RESISTANCE"
+                  | "AREA_FAILED_SAVE_CHOICE"
                 >;
                 casterActorId: string | null;
                 caught: Array<string>;
                 caughtChecksum: string | null;
                 encounterVersion: number;
-                kind: "AREA_SAVES";
-                legendaryResistance: Array<{
+                failedSaveChoice: Array<{
                   actorId: string;
-                  optionId: string;
+                  options: Array<{
+                    label: string;
+                    optionId: string;
+                    remaining: number;
+                  }>;
                 }>;
+                kind: "AREA_SAVES";
                 occurrenceId: string;
                 occurrenceVersion: number;
                 saves: Array<{
@@ -296643,10 +296647,14 @@ export declare const api: {
             | {
                 allowedResponses: Array<"DECLINE" | "OPTION">;
                 encounterVersion: number;
-                kind: "LEGENDARY_RESISTANCE_CHOICE";
+                kind: "FAILED_SAVE_CHOICE";
                 occurrenceId: string;
                 occurrenceVersion: number;
-                options: Array<{ optionId: string }>;
+                options: Array<{
+                  label: string;
+                  optionId: string;
+                  remaining: number;
+                }>;
                 targetActorId: string;
               }
             | {
@@ -297583,17 +297591,21 @@ export declare const api: {
                     | "SYSTEM_ROLL"
                     | "ROLL_WINDOW_DECLINE"
                     | "ROLL_WINDOW_USE"
-                    | "AREA_LEGENDARY_RESISTANCE"
+                    | "AREA_FAILED_SAVE_CHOICE"
                   >;
                   casterActorId: string | null;
                   caught: Array<string>;
                   caughtChecksum: string | null;
                   encounterVersion: number;
-                  kind: "AREA_SAVES";
-                  legendaryResistance: Array<{
+                  failedSaveChoice: Array<{
                     actorId: string;
-                    optionId: string;
+                    options: Array<{
+                      label: string;
+                      optionId: string;
+                      remaining: number;
+                    }>;
                   }>;
+                  kind: "AREA_SAVES";
                   occurrenceId: string;
                   occurrenceVersion: number;
                   saves: Array<{
@@ -297650,10 +297662,14 @@ export declare const api: {
               | {
                   allowedResponses: Array<"DECLINE" | "OPTION">;
                   encounterVersion: number;
-                  kind: "LEGENDARY_RESISTANCE_CHOICE";
+                  kind: "FAILED_SAVE_CHOICE";
                   occurrenceId: string;
                   occurrenceVersion: number;
-                  options: Array<{ optionId: string }>;
+                  options: Array<{
+                    label: string;
+                    optionId: string;
+                    remaining: number;
+                  }>;
                   targetActorId: string;
                 }
               | {
@@ -299276,14 +299292,21 @@ export declare const api: {
               | "SYSTEM_ROLL"
               | "ROLL_WINDOW_DECLINE"
               | "ROLL_WINDOW_USE"
-              | "AREA_LEGENDARY_RESISTANCE"
+              | "AREA_FAILED_SAVE_CHOICE"
             >;
             casterActorId: string | null;
             caught: Array<string>;
             caughtChecksum: string | null;
             encounterVersion: number;
+            failedSaveChoice: Array<{
+              actorId: string;
+              options: Array<{
+                label: string;
+                optionId: string;
+                remaining: number;
+              }>;
+            }>;
             kind: "AREA_SAVES";
-            legendaryResistance: Array<{ actorId: string; optionId: string }>;
             occurrenceId: string;
             occurrenceVersion: number;
             saves: Array<{
@@ -299337,10 +299360,14 @@ export declare const api: {
         | {
             allowedResponses: Array<"DECLINE" | "OPTION">;
             encounterVersion: number;
-            kind: "LEGENDARY_RESISTANCE_CHOICE";
+            kind: "FAILED_SAVE_CHOICE";
             occurrenceId: string;
             occurrenceVersion: number;
-            options: Array<{ optionId: string }>;
+            options: Array<{
+              label: string;
+              optionId: string;
+              remaining: number;
+            }>;
             targetActorId: string;
           }
         | {
@@ -300987,17 +301014,21 @@ export declare const api: {
                   | "SYSTEM_ROLL"
                   | "ROLL_WINDOW_DECLINE"
                   | "ROLL_WINDOW_USE"
-                  | "AREA_LEGENDARY_RESISTANCE"
+                  | "AREA_FAILED_SAVE_CHOICE"
                 >;
                 casterActorId: string | null;
                 caught: Array<string>;
                 caughtChecksum: string | null;
                 encounterVersion: number;
-                kind: "AREA_SAVES";
-                legendaryResistance: Array<{
+                failedSaveChoice: Array<{
                   actorId: string;
-                  optionId: string;
+                  options: Array<{
+                    label: string;
+                    optionId: string;
+                    remaining: number;
+                  }>;
                 }>;
+                kind: "AREA_SAVES";
                 occurrenceId: string;
                 occurrenceVersion: number;
                 saves: Array<{
@@ -301051,10 +301082,14 @@ export declare const api: {
             | {
                 allowedResponses: Array<"DECLINE" | "OPTION">;
                 encounterVersion: number;
-                kind: "LEGENDARY_RESISTANCE_CHOICE";
+                kind: "FAILED_SAVE_CHOICE";
                 occurrenceId: string;
                 occurrenceVersion: number;
-                options: Array<{ optionId: string }>;
+                options: Array<{
+                  label: string;
+                  optionId: string;
+                  remaining: number;
+                }>;
                 targetActorId: string;
               }
             | {
