@@ -510,7 +510,7 @@ function facetContextFor<S extends NodeSubjectCode, C extends z.ZodMiniType>(
   return {
     NONE: z.object(base),
     NAMED: z.object(named),
-    ALL_OR_NAMED: z.union([
+    ALL_OR_NAMED: z.discriminatedUnion('authoringModeKind', [
       z.object({ ...base, authoringModeKind: z.literal(mode.ALL) }),
       z.object({ ...named, authoringModeKind: z.literal(mode.SELECTED) })
     ])
@@ -527,7 +527,7 @@ function subjectFacetSchemaFor<S extends NodeSubjectCode, C extends z.ZodMiniTyp
 type SubjectFacetSchemas = {
   [S in NodeSubjectCode]: {
     body: z.ZodMiniType<FacetBodyAuthored<S>>
-    context: z.ZodMiniType<FacetContextAuthored<S>>
+    context: z.ZodMiniType<FacetContextAuthored<S>> & z.core.$ZodTypeDiscriminable
   }
 }
 
@@ -554,8 +554,11 @@ const subjectFacetSchemas = lazySchemaParts((): SubjectFacetSchemas => {
 })
 
 const facetContextSchema: z.ZodMiniType<FacetContextAuthored> = lazySchema(() => {
-  const schemas = subjectFacetSchemas()
-  return z.union(Object.values(schemas).map((subjectSchemas) => subjectSchemas.context))
+  const [first, ...rest] = Object.values(subjectFacetSchemas()).map(({ context }) => context)
+  if (!first) throw new Error('A facet context needs at least one subject.')
+  // Keyed on the subject: a plain union parsed each context as every other subject first, and wrote
+  // out each one's issues, which was most of the time a document with many restrictions took to parse.
+  return z.discriminatedUnion('subject', [first, ...rest])
 })
 
 const facetGroupSchema = lazySchema(() =>

@@ -1,6 +1,6 @@
 // Replaces canonical records in place on a seeded self-hosted Convex backend and times each
-// mutation against Convex's 1 s user-time limit (PLATFORM-18.T1, T2): the worst-case subjects are the
-// largest Class, the Subclass that re-reads its parent, a Race and an Equipment parent that
+// mutation against Convex's 1 s user-time limit (PLATFORM-18.T1, T2): the worst-case subjects are every
+// Class and Subclass, unchanged and replaced, a Race and an Equipment parent that
 // recompile their children, and a Background; the System, content source and catalogue go through
 // bootstrap and a reusable definition through importDefinitions. Every probe is restored except the
 // Background, which stays changed so the following seed step must replace it.
@@ -22,7 +22,6 @@ const adminKey = generateAdminKey(container ?? localConvex.container)
 const manifest = prepareSrdImport()
 
 const kib = (subject: Subject) => JSON.stringify(subject).length / 1024
-const largest = (subjects: Subject[]) => subjects.toSorted((a, b) => kib(b) - kib(a))[0]
 function documentRecord(subject: Subject) {
   const { document } = subject
   if (document === null || typeof document !== 'object' || Array.isArray(document))
@@ -43,14 +42,8 @@ const mostReferenced = (kind: Subject['subjectKind'], parentKey: string) => {
 const ofKind = (kind: Subject['subjectKind']) =>
   manifest.subjects.filter((subject) => subject.subjectKind === kind)
 const probes = [
-  { name: 'largest Class', subject: largest(ofKind('CLASS')), restore: true },
-  {
-    name: 'largest Subclass',
-    subject: largest(
-      ofKind('CLASS').filter((subject) => field(subject, 'category') === 'SUBCLASS')
-    ),
-    restore: true
-  },
+  // Every Class: the time one takes follows its unions more than its size.
+  ...ofKind('CLASS').map((subject) => ({ name: subject.label, subject, restore: true })),
   {
     name: 'Race with most subraces',
     subject: mostReferenced('RACE', 'parentRaceId'),
@@ -92,6 +85,7 @@ const importSubject = (subject: Subject) =>
 
 for (const { name, subject, restore } of probes) {
   if (!subject) throw new Error(`No ${name} in the corpus.`)
+  const unchanged = await importSubject(subject)
   const replaced = await importSubject(relabelled(subject))
   if (!replaced.result.includes('"replaced":1'))
     throw new Error(`${name}: expected one replace, got ${replaced.result}.`)
@@ -103,7 +97,7 @@ for (const { name, subject, restore } of probes) {
     restored = ` restore ${back.milliseconds} ms`
   }
   console.log(
-    `${name} (${subject.subjectKind} ${Math.round(kib(subject))} KiB): replace ${replaced.milliseconds} ms${restored}${restore ? '' : ' (left changed for the next seed)'}`
+    `${name} (${subject.subjectKind} ${Math.round(kib(subject))} KiB): unchanged ${unchanged.milliseconds} ms replace ${replaced.milliseconds} ms${restored}${restore ? '' : ' (left changed for the next seed)'}`
   )
 }
 

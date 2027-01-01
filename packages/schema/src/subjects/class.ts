@@ -82,7 +82,7 @@ const subclassAuthoredDtoSchemaRaw = lazySchema(() =>
 )
 
 const classAuthoredDtoSchemaRaw = lazySchema(() =>
-  z.union([parentClassAuthoredDtoSchemaRaw, subclassAuthoredDtoSchemaRaw])
+  z.discriminatedUnion('category', [parentClassAuthoredDtoSchemaRaw, subclassAuthoredDtoSchemaRaw])
 )
 
 const classAuthoringInputDtoSchemaCommon = lazySchema(() =>
