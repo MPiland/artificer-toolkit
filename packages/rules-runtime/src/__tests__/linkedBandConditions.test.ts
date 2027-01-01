@@ -40,14 +40,15 @@ const condition = (
   ...timing
 })
 
+const branch = (outcomes: readonly Condition[]): Save['onSuccess'] => ({
+  kind: 'OUTCOMES',
+  endCurrent: false,
+  resultKind: 'SEQUENCE',
+  outcomes: [...outcomes]
+})
 const band = (outcomes: readonly Condition[]): Save => ({
   onSuccess: { kind: 'END' },
-  onFailure: {
-    kind: 'OUTCOMES',
-    endCurrent: false,
-    resultKind: 'SEQUENCE',
-    outcomes: [...outcomes]
-  }
+  onFailure: branch(outcomes)
 })
 
 describe('timedBandConditions (SPELLS-33 T4i3e)', () => {
@@ -176,8 +177,7 @@ describe('timedBandConditions (SPELLS-33 T4i3e)', () => {
     expect(() =>
       timedBandConditions({
         onFailure: { kind: 'END' },
-        onSuccess: band([condition(FIRST, POISONED, { duration: hour(testUuid(0x2710)) })])
-          .onFailure
+        onSuccess: branch([condition(FIRST, POISONED, { duration: hour(testUuid(0x2710)) })])
       })
     ).toThrow(/belong to the band of the save/)
   })
