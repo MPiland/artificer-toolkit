@@ -54,6 +54,8 @@ export type EncounterMechanicsBatchResult = {
   itemDegradationTransition: EncounterMechanicsBatchPlan['itemDegradationTransition']
   /** The "until healed" grants a heal in this batch ended: the action's undo gives them back. */
   endedGrants: ActiveRuleEffectRecord[]
+  /** The use a turned failed save spent on its Character's own Sheet; null when it spent none there. */
+  failedSavePoolConsumption: EncounterMechanicsBatchPlan['failedSavePoolConsumption']
 }
 
 function validateInput(input: EncounterMechanicsBatchInput): EncounterMechanicsBatchInput {
