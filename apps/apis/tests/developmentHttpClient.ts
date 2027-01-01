@@ -26,6 +26,7 @@ import type {
 } from '@artificer-toolkit/schema/api/encounterRead'
 import type { CharacterSheetCommandResponseDto } from '@artificer-toolkit/schema/api/characterSheetCommands'
 import {
+  LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE,
   LIVE_SESSION_TRY_AGAIN_MESSAGE,
   type LiveSessionCommandDto
 } from '@artificer-toolkit/schema/api/liveSessionCommands'
@@ -240,6 +241,9 @@ const waitForPresentedScene = (read: PresentedSceneReader): PresentedSceneWait =
 const commandTimeoutMs = 120_000
 // A room that answers "try again" (an outside change landed mid-command) is asked once more.
 const roomRetryLimit = 2
+// The waits before each resend to a room still loading its presented Scene, 7.75 s in all; a Scene that
+// never loads then fails with the room's refusal.
+const sceneLoadWaitsMs = [250, 500, 1_000, 2_000, 4_000]
 // Closing an idle room lets a finished driver exit; the next command joins with a fresh ticket.
 const idleCloseMs = 5_000
 // The local web origin the Worker admits; the drivers authenticate with the same origin.
@@ -590,7 +594,19 @@ export function openCommandRoom(options: {
         roomScene = { id: message.correction.state.id, version: message.correction.state.version }
       const entry = pending.get(message.commandId)
       const retries = (retried.get(message.commandId) ?? 0) + 1
-      if (
+      const sceneLoadWaitMs =
+        message.code === 'UNAVAILABLE' && message.message === LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE
+          ? sceneLoadWaitsMs[retries - 1]
+          : undefined
+      if (entry && sceneLoadWaitMs !== undefined) {
+        // The room wrote nothing; the entry stays marked sent, so no other flush resends it early.
+        retried.set(message.commandId, retries)
+        setTimeout(() => {
+          if (pending.get(message.commandId) !== entry) return
+          entry.sent = false
+          flush()
+        }, sceneLoadWaitMs)
+      } else if (
         entry &&
         (entry.scope === 'ENCOUNTER' || entry.scope === 'ENCOUNTER_BINDING') &&
         message.code === 'UNAVAILABLE' &&

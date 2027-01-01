@@ -1,4 +1,8 @@
 import type { AuthoredSourceRoots } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
+import {
+  isTurnBasicActionEffect,
+  type BasicActionTimingDto
+} from '@artificer-toolkit/schema/shared/basicActions'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import { SPELLCASTING_ABILITY_REFERENCE } from '@artificer-toolkit/shared/core'
 import type { NodeRuntimeQueryRow, NodeRuntimeSourceReader } from './nodeRuntimeSourceContract.js'
@@ -122,8 +126,10 @@ export function createNodeRuntimeSourceReader({
     roots: AuthoredSourceRoots,
     columns: readonly string[]
   ) => readonly NodeRuntimeQueryRow[] | Promise<readonly NodeRuntimeQueryRow[]>
-  /** The published basic actions (Dash, Hide) an author may name. */
-  readBasicActions: () => Promise<readonly { id: string; label: string }[]>
+  /** The published basic actions; an author may name those taken on a turn (Dash, Hide). */
+  readBasicActions: () => Promise<
+    readonly { id: string; label: string; document: BasicActionTimingDto }[]
+  >
   system: SystemAuthoredDto
   coreCodes: NodeRuntimePolicyVocabulary
 }): NodeRuntimeSourceReader {
@@ -137,7 +143,11 @@ export function createNodeRuntimeSourceReader({
     const rows =
       table === 'basic_actions'
         ? await (basicActions ??= readBasicActions().then((rows) =>
-            sortAuthoredSourceRows(rows.map(({ id, label }) => ({ id, label })))
+            sortAuthoredSourceRows(
+              rows
+                .filter(({ document }) => document.effects.some(isTurnBasicActionEffect))
+                .map(({ id, label }) => ({ id, label }))
+            )
           ))
         : (vocabulary[table] ??
           (await readAuthoredRows(table, authoredSourceRootsForRead(table, where), columns)))

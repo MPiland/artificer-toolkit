@@ -34,3 +34,28 @@ export const basicActionReusableDefinitionDocumentDtoSchema = lazySchema(() =>
 export type BasicActionReusableDefinitionDocumentDto = z.infer<
   typeof basicActionReusableDefinitionDocumentDtoSchema
 >
+
+/**
+ * What of a basic action's stored document says when it can be taken; a catalogue list reads this
+ * and never validates the whole document.
+ */
+export const basicActionTimingDtoSchema = lazySchema(() =>
+  z.object({
+    effects: z.array(
+      z.object({
+        invocation: z.object({
+          kind: z.optional(z.string()),
+          reactionTrigger: z.optional(z.unknown())
+        })
+      })
+    )
+  })
+)
+export type BasicActionTimingDto = z.infer<typeof basicActionTimingDtoSchema>
+
+/** A reaction-bound Effect is offered on its trigger, never taken from the turn (D231). */
+export function isTurnBasicActionEffect({
+  invocation
+}: BasicActionTimingDto['effects'][number]): boolean {
+  return invocation.kind === 'ACTION' && !invocation.reactionTrigger
+}

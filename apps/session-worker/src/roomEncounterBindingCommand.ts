@@ -3,6 +3,7 @@ import {
   liveSessionWebSocketServerMessageDtoSchema,
   type LiveSessionWebSocketServerMessageDto
 } from '@artificer-toolkit/schema/api/liveSessions'
+import { LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE } from '@artificer-toolkit/schema/api/liveSessionCommands'
 import { DOMAIN_REJECTION_MESSAGES } from '@artificer-toolkit/schema/api/domainRejections'
 import { type BindEncounterToPresentedSceneInputDto } from '@artificer-toolkit/schema/api/vttScenes'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
@@ -82,12 +83,7 @@ export async function executeEncounterBinding(
   }
   const cached = host.cache()
   if (!cached?.scene || !cached.presentation) {
-    host.rejectCommand(
-      socket,
-      commandId,
-      'UNAVAILABLE',
-      'The presented Scene is not available yet; try again.'
-    )
+    host.rejectCommand(socket, commandId, 'UNAVAILABLE', LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE)
     return
   }
   const sceneId = cached.scene.id
