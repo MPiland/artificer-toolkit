@@ -37,7 +37,7 @@ afterEach(() => {
 /** The Mummy with each row of its glare holding Bane's lasting penalty in place of its conditions. */
 function baneMummy() {
   const glarer = installedSrdCreature(mummy)
-  const penalty = bane.effects[0]?.paths.flatMap((path) =>
+  const penalty = bane.effects?.[0]?.paths.flatMap((path) =>
     path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
   )[0]
   if (!penalty) throw new Error('Bane applies no penalty.')

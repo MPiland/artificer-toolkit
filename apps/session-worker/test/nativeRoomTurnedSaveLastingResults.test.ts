@@ -60,7 +60,7 @@ const TARGETS = [
 
 /** The Wolf's save with Bane's lasting penalty on a failure, and immunity to its source on a success. */
 function cursing(wolf: ReturnType<typeof biteWolf>) {
-  const penalty = bane.effects[0]?.paths.flatMap((path) =>
+  const penalty = bane.effects?.[0]?.paths.flatMap((path) =>
     path.selectionKind === 'FIXED' ? path.results[0].outcomes : []
   )[0]
   if (!penalty) throw new Error('Bane applies no penalty.')
