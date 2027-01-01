@@ -34,7 +34,6 @@ export const fireGiant: CreatureAuthored = {
   ],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_9,
-  xp: 5000,
   features: [
     {
       id: S.featureId(102, 1),

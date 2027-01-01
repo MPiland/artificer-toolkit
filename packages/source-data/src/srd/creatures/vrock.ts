@@ -39,7 +39,6 @@ export const vrock: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(281, 1),

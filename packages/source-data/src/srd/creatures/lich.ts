@@ -35,7 +35,6 @@ export const lich: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_21,
-  xp: 33000,
   features: [
     {
       id: S.featureId(183, 1),

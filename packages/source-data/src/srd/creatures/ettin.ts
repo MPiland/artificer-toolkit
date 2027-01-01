@@ -33,7 +33,6 @@ export const ettin: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(100, 1),

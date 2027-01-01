@@ -37,7 +37,6 @@ export const priest: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(225, 1),

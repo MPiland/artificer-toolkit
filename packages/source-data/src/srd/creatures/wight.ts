@@ -32,7 +32,6 @@ export const wight: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(293, 1),

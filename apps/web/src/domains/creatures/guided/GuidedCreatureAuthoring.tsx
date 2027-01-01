@@ -3,6 +3,7 @@ import { Alert, Stack, Text } from '@mantine/core'
 import { useSelector } from '@tanstack/react-form'
 import type { FeatureDto } from '@artificer-toolkit/schema/features/feature'
 import { withForm } from '#forms/app-form/AppForm'
+import { DerivedValue } from '#forms/fields/AppFormFields'
 import { GuidedAuthoringFrame } from '#forms/guided/GuidedAuthoringFrame'
 import { AuthoringArtworkControl } from '#forms/AuthoringArtworkControl'
 import { GuidedFeatureAccordion } from '#forms/guided/GuidedFeatureAccordion'
@@ -44,6 +45,9 @@ export const GuidedCreatureAuthoring = withForm({
     const features = toFeatures(draft.features)
     const { defenses, others } = splitGuidedDefenses(features)
     const advancedCount = (draft.details?.length ?? 0) + (draft.proficiencies?.length ?? 0)
+    const xpOptions = (
+      system.challengeRatings.find(({ id }) => id === draft.challengeRatingId)?.xpChoices ?? []
+    ).map((xp) => ({ label: xp.toLocaleString('en-US'), value: String(xp) }))
     const categoryLocked = session.mode === 'edit'
 
     useEffect(() => {
@@ -142,6 +146,15 @@ export const GuidedCreatureAuthoring = withForm({
                 />
               )}
             </form.AppField>
+            {xpOptions.length > 1 ? (
+              <form.AppField name={guidedField('creature', 'xp')}>
+                {(field) => <field.NumberSelectField data={xpOptions} label='XP' required />}
+              </form.AppField>
+            ) : (
+              xpOptions.map(({ label, value }) => (
+                <DerivedValue key={value} label='XP' value={label} />
+              ))
+            )}
             <form.AppField name={guidedField('creature', 'passivePerception')}>
               {(field) => <field.NumberField label='Passive Perception' minimum={0} />}
             </form.AppField>

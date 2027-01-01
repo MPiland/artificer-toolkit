@@ -31,7 +31,6 @@ export const triceratops: CreatureAuthored = {
   speeds: [...S.walk(50)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(273, 1),

@@ -33,7 +33,6 @@ export const mage: CreatureAuthored = {
   ],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(187, 1),

@@ -34,7 +34,6 @@ export const halfRedDragonVeteran: CreatureAuthored = {
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(158, 1),

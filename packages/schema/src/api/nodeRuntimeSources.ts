@@ -12,6 +12,7 @@ export const nodeRuntimeSourceManifest = {
   background_proficiency_grants: ['background_id', 'proficiency_grant_id', 'proficiency_kind'],
   backgrounds: ['id', 'label'],
   basic_actions: ['id', 'label'],
+  challenge_rating_xp: ['challenge_rating_id', 'description', 'id', 'label'],
   challenge_ratings: ['description', 'id', 'label'],
   charges: ['document_id', 'id', 'label'],
   class_features: ['class_id', 'feature_id'],

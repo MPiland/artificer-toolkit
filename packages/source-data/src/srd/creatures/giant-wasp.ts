@@ -30,7 +30,6 @@ export const giantWasp: CreatureAuthored = {
   speeds: [...S.walk(10), ...S.fly(50)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(138, 1),

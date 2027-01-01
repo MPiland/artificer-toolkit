@@ -30,7 +30,6 @@ export const camel: CreatureAuthored = {
   speeds: [...S.walk(50)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(58, 1),

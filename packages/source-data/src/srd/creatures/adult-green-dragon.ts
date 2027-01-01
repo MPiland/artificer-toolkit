@@ -36,7 +36,6 @@ export const adultGreenDragon: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_15,
-  xp: 13000,
   features: [
     {
       id: S.featureId(9, 1),

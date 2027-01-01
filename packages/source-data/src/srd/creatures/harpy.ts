@@ -32,7 +32,6 @@ export const harpy: CreatureAuthored = {
   proficiencies: [S.grantedLanguageProficiency(159, 1, 'COMMON')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(159, 1),

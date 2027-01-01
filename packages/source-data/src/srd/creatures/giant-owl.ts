@@ -34,7 +34,6 @@ export const giantOwl: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(129, 1),

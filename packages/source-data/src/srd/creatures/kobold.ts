@@ -31,7 +31,6 @@ export const kobold: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(179, 1),

@@ -1,5 +1,14 @@
-import { Group, NumberInput, Stack, Switch, TagsInput, TextInput, Textarea } from '@mantine/core'
-import type { ReactNode } from 'react'
+import {
+  Group,
+  Input,
+  NumberInput,
+  Stack,
+  Switch,
+  TagsInput,
+  TextInput,
+  Textarea
+} from '@mantine/core'
+import { useId, type ReactNode } from 'react'
 import RichTextEditor, { DeferredRichTextEditor } from '#ui/primitives/RichTextEditor'
 import { AppMultiSelect, AppSelect } from '#ui/primitives/Select'
 import * as inputStyles from '#ui/primitives/Select/Select.css'
@@ -228,6 +237,23 @@ export function SelectField({
         }
       }}
     />
+  )
+}
+
+/** A value the System decides from the other fields: shown where its input would be, never edited. */
+export function DerivedValue({ label, value }: { label: string; value: string }) {
+  const labelId = useId()
+  return (
+    <Input.Wrapper
+      label={label}
+      labelElement='div'
+      labelProps={{ id: labelId }}
+      classNames={{ root: inputStyles.root, label: inputStyles.label }}
+    >
+      <output aria-labelledby={labelId} className={inputStyles.derivedValue}>
+        {value}
+      </output>
+    </Input.Wrapper>
   )
 }
 

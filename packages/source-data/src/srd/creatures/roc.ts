@@ -33,7 +33,6 @@ export const roc: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(238, 1),

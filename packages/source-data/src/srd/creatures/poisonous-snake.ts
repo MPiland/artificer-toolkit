@@ -30,7 +30,6 @@ export const poisonousSnake: CreatureAuthored = {
   senses: [S.blindsight(10)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(222, 1),

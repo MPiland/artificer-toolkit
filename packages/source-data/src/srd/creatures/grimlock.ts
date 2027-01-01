@@ -35,7 +35,6 @@ export const grimlock: CreatureAuthored = {
   senses: [S.blindsight(30, 'or 10 ft. while deafened (blind beyond this radius)')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(154, 1),

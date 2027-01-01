@@ -11,7 +11,10 @@ import { shieldWood } from '@artificer-toolkit/source-data/srd/equipment/shield-
 import { shieldWoodPlus1 } from '@artificer-toolkit/source-data/srd/equipment/shield-wood-plus-1.js'
 import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
 import { SRD_SENSE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/senses.js'
-import { SRD_DARKVISION_SENSE_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_DARKVISION_SENSE_ID,
+  srdSystemRecord
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { AUTHORED_LENGTH_AMOUNT_MAX } from '@artificer-toolkit/schema/shared/authoredLimits'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { sourceImportDefinitionDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
@@ -249,6 +252,50 @@ describe('native Creature publication', () => {
     await expect(
       first.caller.mutation(publish, creaturePublicationInput(enormous))
     ).rejects.toThrow('The Game System does not define "ENORMOUS" at size.')
+  })
+
+  it('leaves XP to the challenge rating, and asks for it only where the rating has a choice', async () => {
+    const { first, t } = await fixture()
+    const draft = await copyDraft(first.caller)
+    const copied = creatureAuthoredDtoSchema.parse(draft.payload)
+    const ratingId = (code: string) =>
+      srdSystemRecord.challengeRatings.find((rating) => rating.code === code)!.id
+    const save = (stated: { challengeRatingId: string; xp?: number }) =>
+      first.caller.mutation(api.content.drafts.save, {
+        subjectKind: 'CREATURE',
+        subjectId: draft.subjectId,
+        systemId: draft.systemId,
+        label: 'Homebrew Warhorse',
+        payload: { ...copied, ...stated }
+      })
+    const publishedDocument = async (stated: { challengeRatingId: string; xp?: number }) => {
+      await first.caller.mutation(publish, creaturePublicationInput(await save(stated)))
+      return t.run(async (ctx) => {
+        const root = await ctx.db
+          .query('authoredRoots')
+          .withIndex('by_publicId', (q) => q.eq('id', draft.subjectId))
+          .unique()
+        const version = root && (await ctx.db.get(root.currentVersionId))
+        if (!version) throw new Error('Missing published Creature.')
+        return readStoredAuthoredVersionDocument(ctx, version)
+      })
+    }
+
+    const blank = await save({ challengeRatingId: ratingId('CR_0') })
+    await expect(
+      first.caller.mutation(publish, creaturePublicationInput(blank))
+    ).rejects.toMatchObject({
+      data: {
+        code: 'PUBLICATION_INVALID',
+        issues: [{ message: 'Choose XP.', path: ['xp'] }]
+      }
+    })
+    expect(await publishedDocument({ challengeRatingId: ratingId('CR_0'), xp: 0 })).toMatchObject({
+      xp: 0
+    })
+    expect(
+      await publishedDocument({ challengeRatingId: ratingId('CR_5'), xp: 1800 })
+    ).not.toHaveProperty('xp')
   })
 
   it('publishes a Creature sense and refuses a sense the room could not run', async () => {

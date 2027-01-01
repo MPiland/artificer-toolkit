@@ -31,7 +31,6 @@ export const shieldGuardian: CreatureAuthored = {
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_7,
-  xp: 2900,
   features: [
     {
       id: S.featureId(252, 1),

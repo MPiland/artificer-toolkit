@@ -33,7 +33,6 @@ export const saberToothedTiger: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(242, 1),

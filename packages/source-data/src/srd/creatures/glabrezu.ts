@@ -36,7 +36,6 @@ export const glabrezu: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_9,
-  xp: 5000,
   features: [
     {
       id: S.featureId(142, 1),

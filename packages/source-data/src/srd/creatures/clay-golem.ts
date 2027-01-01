@@ -32,7 +32,6 @@ export const clayGolem: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_9,
-  xp: 5000,
   features: [
     {
       id: S.featureId(64, 1),

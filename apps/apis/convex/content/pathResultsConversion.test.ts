@@ -35,6 +35,7 @@ import {
   convertStoredPathResults,
   keptCastingActivations,
   removedRuleRecords,
+  removedValues,
   restatedCastingTimes,
   convertPrintedStatBlock,
   unmappedDefenses,
@@ -1293,5 +1294,48 @@ describe('fields that named an internal rule record (RULES-9.T8, D245)', () => {
         convertPathResults(modifier({ ability: 'WISDOM', ruleDefinitionId: OTHER }))
       ).toThrow('no restriction states')
     })
+  })
+})
+
+describe('the XP a creature stated (RULES-10)', () => {
+  const ratingId = (code: string) =>
+    srdSystemRecord.challengeRatings.find((rating) => rating.code === code)!.id
+  const creature = (code: string | undefined, xp?: number): JsonValue => ({
+    label: 'Ash Hound',
+    abilityScores: { STRENGTH: 10 },
+    ...(code && { challengeRatingId: ratingId(code) }),
+    ...(xp !== undefined && { xp })
+  })
+  const reported = (text: string) => [{ label: 'Ash Hound', kind: 'TYPED_XP', text }]
+
+  it('goes without a word when it is what the challenge rating gives', () => {
+    expect(convertPathResults(creature('CR_5', 1800))).toEqual(creature('CR_5'))
+    expect(removedValues(creature('CR_5', 1800))).toEqual([])
+  })
+
+  it('goes and is reported when it is not', () => {
+    expect(convertPathResults(creature('CR_5', 2000))).toEqual(creature('CR_5'))
+    expect(removedValues(creature('CR_5', 2000))).toEqual(
+      reported('2000 XP; its challenge rating gives 1800')
+    )
+    expect(convertPathResults(creature('CR_0', 25))).toEqual(creature('CR_0'))
+    expect(removedValues(creature('CR_0', 25))).toEqual(
+      reported('25 XP; its challenge rating gives 0 or 10')
+    )
+    expect(convertPathResults(creature(undefined, 25))).toEqual(creature(undefined))
+    expect(removedValues(creature(undefined, 25))).toEqual(
+      reported('25 XP; its challenge rating gives none')
+    )
+  })
+
+  it.each([0, 10])('stays at %d, which challenge rating 0 leaves to the author', (xp) => {
+    expect(convertPathResults(creature('CR_0', xp))).toEqual(creature('CR_0', xp))
+    expect(removedValues(creature('CR_0', xp))).toEqual([])
+  })
+
+  it('is not read from a System challenge rating, which also held one', () => {
+    const rating = { id: ratingId('CR_5'), label: '5', xp: 1800 }
+    expect(convertPathResults([rating])).toEqual([rating])
+    expect(removedValues([rating])).toEqual([])
   })
 })

@@ -32,7 +32,6 @@ export const thug: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(269, 1, 'INTIMIDATION')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(269, 1),

@@ -34,7 +34,6 @@ export const archmage: CreatureAuthored = {
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_12,
-  xp: 8400,
   features: [
     {
       id: S.featureId(28, 1),

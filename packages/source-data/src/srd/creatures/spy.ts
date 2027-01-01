@@ -45,7 +45,6 @@ export const spy: CreatureAuthored = {
   ],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(261, 1),

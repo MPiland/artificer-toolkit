@@ -31,7 +31,6 @@ export const purpleWorm: CreatureAuthored = {
   senses: [S.blindsight(30), S.tremorsense(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_15,
-  xp: 13000,
   features: [
     {
       id: S.featureId(227, 1),

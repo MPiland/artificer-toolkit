@@ -31,7 +31,6 @@ export const treant: CreatureAuthored = {
   proficiencies: [S.grantedLanguageProficiency(271, 1, 'COMMON', 'DRUIDIC', 'ELVISH', 'SYLVAN')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_9,
-  xp: 5000,
   features: [
     {
       id: S.featureId(271, 1),

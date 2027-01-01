@@ -30,7 +30,6 @@ export const giantConstrictorSnake: CreatureAuthored = {
   senses: [S.blindsight(10)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(118, 1),

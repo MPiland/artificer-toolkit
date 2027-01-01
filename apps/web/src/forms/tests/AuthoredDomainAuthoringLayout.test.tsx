@@ -8,6 +8,7 @@ import {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { getFunctionName } from 'convex/server'
 import { api } from '@artificer-toolkit/apis/convex/api'
 import type { AuthSessionUserDto } from '@artificer-toolkit/schema/api/auth'
@@ -880,6 +881,48 @@ describe('non-character authored domain layout coverage', () => {
         ]
       }
     })
+  }, 20_000)
+
+  it('shows the XP its challenge rating decides, and asks for it where the rating has a choice', async () => {
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const openStats = async (code: string) => {
+      const challengeRatingId = srdSystemRecord.challengeRatings.find(
+        (rating) => rating.code === code
+      )!.id
+      const view = render(
+        <TestRouterProvider>
+          <AuthoringLayout
+            data={{
+              ...authoringData,
+              response: {
+                ...authoringData.response,
+                item: { ...creature, challengeRatingId, xp: undefined }
+              }
+            }}
+            domain='creature'
+            mode='edit'
+          />
+        </TestRouterProvider>
+      )
+      await user.click(await screen.findByRole('link', { name: /^stats/i }))
+      return view
+    }
+
+    const decided = await openStats('CR_5')
+    expect(await screen.findByRole('status', { name: 'XP' })).toHaveTextContent('1,800')
+    expect(screen.queryByRole('combobox', { name: /^XP/ })).not.toBeInTheDocument()
+    decided.unmount()
+
+    await openStats('CR_0')
+    const choice = await screen.findByRole('combobox', { name: /^XP/ })
+    expect(choice).toHaveValue('')
+    await user.click(choice)
+    await user.click(await screen.findByRole('option', { name: '10' }))
+    expect(choice).toHaveValue('10')
   }, 20_000)
 
   it('restates the order of the rows that stay after a row is removed', async () => {

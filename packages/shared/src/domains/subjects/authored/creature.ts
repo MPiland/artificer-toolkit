@@ -92,6 +92,7 @@ export interface CreatureAuthored extends CreatureBaseAuthored {
   senses: CreatureSenseAuthored[]
   passivePerception?: number
   challengeRatingId?: string
+  /** The amount the author chose; set only when the challenge rating is worth more than one. */
   xp?: number
   npcProfile?: CreatureNpcProfile
 }

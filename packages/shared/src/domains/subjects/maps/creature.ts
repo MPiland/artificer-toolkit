@@ -304,7 +304,7 @@ export const CREATURE_HIT_DICE_NODE_MAP = diceExpressionNode.define(
 export const CREATURE_NODE_MAP = creatureNode.define(
   'creature',
   ({ map, nodes, cond, data, logic }) => {
-    const { text, richText, number, selectSingle, groupArray, groupObject } = nodes
+    const { text, richText, number, selectNumber, selectSingle, groupArray, groupObject } = nodes
     const { table } = data
     const local = cond.local()
     const { or } = logic
@@ -515,7 +515,28 @@ export const CREATURE_NODE_MAP = creatureNode.define(
           { section: CREATURE_SECTIONS.stats, order: 100 }
         )
       )
-      .set('xp', number(['xp'], 'XP', { section: CREATURE_SECTIONS.stats, order: 110 }))
+      .set(
+        'xp',
+        selectNumber(
+          ['xp'],
+          'XP',
+          {
+            kind: 'DATA',
+            relationship: table('challenge_rating_xp', {
+              selectColumns: ['id', 'label', 'description'],
+              where: (col) => col('challenge_rating_id').in(local.id(['challengeRatingId']))
+            })
+          },
+          {
+            description:
+              'Set by the challenge rating. If the rating allows more than one amount, choose one.',
+            section: CREATURE_SECTIONS.stats,
+            order: 110,
+            requiredIf: true,
+            derivesOnlyOption: true
+          }
+        )
+      )
 
       // Travel and cost
       .set(

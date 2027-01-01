@@ -35,7 +35,6 @@ export const lizardfolk: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(186, 1),

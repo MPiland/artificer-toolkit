@@ -36,7 +36,6 @@ export const ancientBlackDragon: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 26,
   challengeRatingId: S.CR.CR_21,
-  xp: 33000,
   features: [
     {
       id: S.featureId(14, 1),

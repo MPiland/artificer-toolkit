@@ -1334,6 +1334,11 @@ export type NodeInput<NLocal extends object> =
        * does not offer it. A draft stays blank.
        */
       blankMeans?: string
+      /**
+       * A lone option is the value: the control shows it, and no document stores it. With several the
+       * author must choose one; with none the control is hidden.
+       */
+      derivesOnlyOption?: boolean
     })
 
 export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLocal>> = Pick<
@@ -1466,7 +1471,7 @@ export type NodeBuilder<NLocal extends object> = {
     path: ScalarInputPathFor<NLocal, number>,
     label: string,
     source: NodeSelectSource,
-    meta?: NodeMetaSpec
+    meta?: NodeMetaSpec & { derivesOnlyOption?: boolean }
   ): NodeInput<NLocal>
   selectMulti(
     path: MultiSelectInputPathFor<NLocal>,
@@ -1581,6 +1586,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
+      derivesOnlyOption: meta?.derivesOnlyOption,
       description: meta?.description,
       order: meta?.order,
       section: meta?.section,

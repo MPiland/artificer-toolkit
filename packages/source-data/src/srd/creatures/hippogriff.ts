@@ -31,7 +31,6 @@ export const hippogriff: CreatureAuthored = {
   proficiencies: [S.grantedSkillExpertise(10164, 1, 'PERCEPTION')],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(164, 1),

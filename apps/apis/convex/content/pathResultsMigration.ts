@@ -50,6 +50,7 @@ import {
   keptCastingActivations,
   restatedCastingTimes,
   removedRuleRecords,
+  removedValues,
   unmappedDefenses,
   type DefenseText
 } from './pathResultsConversion'
@@ -63,7 +64,9 @@ import { readSystem } from './systemDocuments'
  * conversion states a spell's casting time as the book prints it (RULES-8, ADR 0044), and the report
  * lists each spell it restated. It also makes a stat block's defenses
  * modifiers (RULES-9, D245), and the report lists each one stored as text that names no type. No
- * field names an internal rule record after it, and the report lists each record it removed.
+ * field names an internal rule record after it, and the report lists each record it removed. A
+ * creature states no XP its challenge rating decides (RULES-10), and the report lists each amount
+ * that differed.
  *
  * `run` first reads every store and writes nothing; it then writes only when that pass refused no row. Each row is either already in the new shape, converted
  * with its checksums, counted as unconverted (a row nothing parses again) or refused by table, id
@@ -297,6 +300,7 @@ function store<Name extends Table>(
         keptActivations: [],
         unmappedDefenses: [],
         removedRuleRecords: [],
+        removedValues: [],
         cursor: rows.isDone ? null : rows.continueCursor
       }
       for (const row of rows.page) {
@@ -336,6 +340,9 @@ function store<Name extends Table>(
               )
               result.removedRuleRecords.push(
                 ...removedRuleRecords(stored).map((removed) => ({ table, id, ...removed }))
+              )
+              result.removedValues.push(
+                ...removedValues(stored).map((removed) => ({ table, id, ...removed }))
               )
             }
           })
@@ -710,6 +717,14 @@ const removedRuleRecord = v.object({
   kind: v.union(v.literal('HELD_CAPABILITY'), v.literal('MOVEMENT_REACTION_RULE')),
   text: v.string()
 })
+/** An authored value the conversion removes because the format no longer holds it (RULES-10). */
+const removedValue = v.object({
+  table: v.string(),
+  id: v.string(),
+  label: v.string(),
+  kind: v.literal('TYPED_XP'),
+  text: v.string()
+})
 const defenseType = v.object({
   systemId: v.string(),
   kind: v.union(v.literal('DAMAGE_TYPE'), v.literal('CONDITION_TYPE')),
@@ -726,6 +741,7 @@ const pageResult = v.object({
   keptActivations: v.array(keptActivation),
   unmappedDefenses: v.array(unmappedDefense),
   removedRuleRecords: v.array(removedRuleRecord),
+  removedValues: v.array(removedValue),
   cursor: v.union(v.string(), v.null())
 })
 const report = v.object({
@@ -753,7 +769,10 @@ const report = v.object({
   unmappedDefenses: v.array(unmappedDefense),
   removedRuleRecordCount: v.number(),
   /** The first removed rule records; `removedRuleRecordCount` counts them all. */
-  removedRuleRecords: v.array(removedRuleRecord)
+  removedRuleRecords: v.array(removedRuleRecord),
+  removedValueCount: v.number(),
+  /** The first removed values; `removedValueCount` counts them all. */
+  removedValues: v.array(removedValue)
 })
 
 const MAX_REPORTED_REFUSALS = 100
@@ -848,7 +867,9 @@ async function pass(ctx: ActionCtx, write: boolean, defenseTypes: Infer<typeof d
     unmappedDefenseCount: 0,
     unmappedDefenses: [],
     removedRuleRecordCount: 0,
-    removedRuleRecords: []
+    removedRuleRecords: [],
+    removedValueCount: 0,
+    removedValues: []
   }
   for (const [index, { table }] of stores.entries()) {
     const count = { table, current: 0, converted: 0, unconverted: 0 }
@@ -882,6 +903,10 @@ async function pass(ctx: ActionCtx, write: boolean, defenseTypes: Infer<typeof d
       result.removedRuleRecordCount += rows.removedRuleRecords.length
       result.removedRuleRecords.push(
         ...rows.removedRuleRecords.slice(0, MAX_REPORTED_CHANGES - result.removedRuleRecords.length)
+      )
+      result.removedValueCount += rows.removedValues.length
+      result.removedValues.push(
+        ...rows.removedValues.slice(0, MAX_REPORTED_CHANGES - result.removedValues.length)
       )
       cursor = rows.cursor
     } while (cursor !== null)

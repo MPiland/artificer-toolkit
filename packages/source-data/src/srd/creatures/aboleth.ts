@@ -38,7 +38,6 @@ export const aboleth: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 20,
   challengeRatingId: S.CR.CR_10,
-  xp: 5900,
   features: [
     {
       id: S.featureId(1, 1),

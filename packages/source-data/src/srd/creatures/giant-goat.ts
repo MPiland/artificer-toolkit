@@ -30,7 +30,6 @@ export const giantGoat: CreatureAuthored = {
   speeds: [...S.walk(40)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(125, 1),

@@ -31,7 +31,6 @@ export const violetFungus: CreatureAuthored = {
   senses: [S.blindsight(30, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(280, 1),

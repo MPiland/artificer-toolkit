@@ -36,7 +36,6 @@ export const barbedDevil: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 18,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(39, 8),

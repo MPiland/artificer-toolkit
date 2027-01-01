@@ -37,7 +37,6 @@ export const mummyLord: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_15,
-  xp: 13000,
   features: [
     {
       id: S.featureId(202, 1),

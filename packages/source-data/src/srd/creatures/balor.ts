@@ -43,7 +43,6 @@ export const balor: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_19,
-  xp: 22000,
   features: [
     {
       id: S.featureId(36, 1),

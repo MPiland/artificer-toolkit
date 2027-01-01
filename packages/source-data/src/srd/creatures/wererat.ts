@@ -33,7 +33,6 @@ export const wererat: CreatureAuthored = {
   senses: [S.darkvision(60, '(rat form only)')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(289, 1),

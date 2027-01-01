@@ -31,7 +31,6 @@ export const shamblingMound: CreatureAuthored = {
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(251, 2),

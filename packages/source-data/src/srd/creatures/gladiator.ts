@@ -37,7 +37,6 @@ export const gladiator: CreatureAuthored = {
   ],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(143, 1),

@@ -31,7 +31,6 @@ export const mastiff: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(193, 1, 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(193, 1),

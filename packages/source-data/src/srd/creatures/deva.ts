@@ -34,7 +34,6 @@ export const deva: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_10,
-  xp: 5900,
   features: [
     {
       id: S.featureId(80, 8),

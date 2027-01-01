@@ -31,7 +31,6 @@ export const minotaurSkeleton: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(199, 1),

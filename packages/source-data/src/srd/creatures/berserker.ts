@@ -31,7 +31,6 @@ export const berserker: CreatureAuthored = {
   speeds: [...S.walk(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(44, 1),

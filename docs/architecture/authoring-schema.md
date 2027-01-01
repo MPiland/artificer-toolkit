@@ -149,6 +149,14 @@ core-code table (`systemCoreCodeTables`). Only `requireAuthoredAbilities` (rules
 score for every System ability. `keyedNodeMaps.test.ts` proves the expansion for a second System
 and SRD parity.
 
+Values the System decides (RULES-10, D246): a select node with `derivesOnlyOption: true` treats a lone
+option as its value. The resolver always reads that node's full options. With one it returns
+`derived: true`, drops `required` and lists the path in `clearPaths`, so the control shows the value
+and no document stores it. With several it returns `derived: false` and the author must choose:
+ingress refuses a blank one (`BlankChoiceError`, a field issue at publication). With none the node is
+hidden. A creature's XP uses it over `challenge_rating_xp`, one row for each amount in a System
+challenge rating's `xpChoices`, so the System data alone says which ratings leave a choice.
+
 ## Frontend contract
 
 The web `useResolvedNodeModel` hook calls `nodeRuntime.resolve`. The forms platform consumes the returned root model and absolute nested scopes, maps node paths to TanStack Form field names, renders controls through real `form.AppField` instances, and keeps object/array groups connected to one TanStack form. Simple inline leaf objects may use TanStack `withFieldGroup`; complex and repeatable groups continue to use their resolved scope and the same root form.

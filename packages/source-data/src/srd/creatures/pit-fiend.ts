@@ -38,7 +38,6 @@ export const pitFiend: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_20,
-  xp: 25000,
   features: [
     {
       id: S.featureId(219, 1),

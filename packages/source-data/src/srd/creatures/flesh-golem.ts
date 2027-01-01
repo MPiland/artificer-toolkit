@@ -32,7 +32,6 @@ export const fleshGolem: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(103, 1),

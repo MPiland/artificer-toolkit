@@ -36,7 +36,6 @@ export const djinni: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(82, 1),

@@ -51,6 +51,9 @@ const skillAbility = new Map(
 const proficiencyBonus = new Map<string, number>(
   SRD_CHALLENGE_RATINGS.map((rating) => [rating.code, rating.proficiencyBonus])
 )
+const xpChoices = new Map<string, readonly number[]>(
+  SRD_CHALLENGE_RATINGS.map((rating) => [rating.code, rating.xpChoices])
+)
 const modifier = (score: number) => Math.floor((score - 10) / 2)
 
 /** Features authored from the Languages line rather than printed as a named trait. */
@@ -99,6 +102,8 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
     )
   )
   const challengeRating = codeById.get(creature.challengeRatingId ?? '')
+  // Only a rating worth more than one amount leaves the creature to state its XP.
+  const ratingXp = xpChoices.get(challengeRating ?? '') ?? []
   const bonus = proficiencyBonus.get(challengeRating ?? '') ?? 0
   const authoredSkills = Object.fromEntries(
     [...skillLevels].map(([skill, level]) => [
@@ -217,7 +222,8 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
       telepathy ? Number(/(\d+) (?:ft|feet)/.exec(telepathy.description ?? '')?.[1]) : undefined
     ],
     challengeRating: [block.challengeRating, challengeRating],
-    xp: [block.xp, creature.xp]
+    xp: [block.xp, ratingXp.length === 1 ? ratingXp[0] : creature.xp],
+    statesXp: [ratingXp.length > 1, creature.xp !== undefined]
   } satisfies Record<string, [unknown, unknown]>
 }
 

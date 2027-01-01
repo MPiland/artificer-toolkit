@@ -31,7 +31,6 @@ export const polarBear: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(223, 1, 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(223, 1),

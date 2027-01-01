@@ -30,7 +30,6 @@ export const giantScorpion: CreatureAuthored = {
   senses: [S.blindsight(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(132, 1),

@@ -40,7 +40,6 @@ export const vampire: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 17,
   challengeRatingId: S.CR.CR_13,
-  xp: 10000,
   features: [
     {
       id: S.featureId(277, 1),

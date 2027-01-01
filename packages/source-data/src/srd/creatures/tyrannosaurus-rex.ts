@@ -32,7 +32,6 @@ export const tyrannosaurusRex: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(275, 1, 'PERCEPTION')],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_8,
-  xp: 3900,
   features: [
     {
       id: S.featureId(275, 1),

@@ -31,7 +31,6 @@ export const tribalWarrior: CreatureAuthored = {
   speeds: [...S.walk(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(272, 1),

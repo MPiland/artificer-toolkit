@@ -38,7 +38,6 @@ export const wereboar: CreatureAuthored = {
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(288, 1),

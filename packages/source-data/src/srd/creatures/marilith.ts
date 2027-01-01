@@ -36,7 +36,6 @@ export const marilith: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_16,
-  xp: 15000,
   features: [
     {
       id: S.featureId(192, 1),

@@ -32,7 +32,6 @@ export const giantCentipede: CreatureAuthored = {
   senses: [S.blindsight(30)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(117, 1),

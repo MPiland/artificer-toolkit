@@ -36,7 +36,6 @@ export const boneDevil: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_9,
-  xp: 5000,
   features: [
     {
       id: S.featureId(52, 1),

@@ -30,7 +30,6 @@ export const nightmare: CreatureAuthored = {
   speeds: [...S.walk(60), ...S.fly(90)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(205, 1),

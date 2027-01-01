@@ -31,7 +31,6 @@ export const ape: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(27, 1, 'ATHLETICS', 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(27, 1),

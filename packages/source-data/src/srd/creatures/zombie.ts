@@ -31,7 +31,6 @@ export const zombie: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(311, 1),

@@ -30,7 +30,6 @@ export const guard: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(155, 1, 'PERCEPTION')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(155, 1),

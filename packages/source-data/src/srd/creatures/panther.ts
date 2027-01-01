@@ -33,7 +33,6 @@ export const panther: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(216, 1),

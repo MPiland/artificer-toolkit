@@ -30,7 +30,6 @@ export const cultist: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(75, 1, 'DECEPTION', 'RELIGION')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(75, 1),

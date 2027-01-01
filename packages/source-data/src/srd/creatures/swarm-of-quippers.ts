@@ -31,7 +31,6 @@ export const swarmOfQuippers: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(315, 1),

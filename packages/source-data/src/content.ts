@@ -86,7 +86,7 @@ interface SystemPassiveSeedRecord extends VocabularySeedRecord {
 }
 
 interface SystemChallengeRatingSeedRecord extends VocabularySeedRecord {
-  xp: number
+  xpChoices: number[]
   proficiencyBonus: number
   rank: number
   value: number

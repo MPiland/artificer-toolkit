@@ -30,7 +30,6 @@ export const plesiosaurus: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(221, 1, 'PERCEPTION', 'STEALTH')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(221, 1),

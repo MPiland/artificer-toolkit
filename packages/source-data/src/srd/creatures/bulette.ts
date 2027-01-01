@@ -62,7 +62,6 @@ export const bulette: CreatureAuthored = {
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(57, 1),

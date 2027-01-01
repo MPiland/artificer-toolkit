@@ -36,7 +36,6 @@ export const adultCopperDragon: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_14,
-  xp: 11500,
   features: [
     {
       id: S.featureId(7, 1),

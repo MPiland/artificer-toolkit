@@ -30,7 +30,6 @@ export const giantHyena: CreatureAuthored = {
   proficiencies: [S.grantedSkillProficiency(126, 1, 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(126, 1),

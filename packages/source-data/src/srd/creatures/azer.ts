@@ -33,7 +33,6 @@ export const azer: CreatureAuthored = {
   ],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(33, 1),

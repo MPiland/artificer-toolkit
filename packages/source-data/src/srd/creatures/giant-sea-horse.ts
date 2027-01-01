@@ -30,7 +30,6 @@ export const giantSeaHorse: CreatureAuthored = {
   speeds: [...S.walk(0), ...S.swim(40)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(133, 1),

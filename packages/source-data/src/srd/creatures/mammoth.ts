@@ -31,7 +31,6 @@ export const mammoth: CreatureAuthored = {
   speeds: [...S.walk(40)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(190, 1),

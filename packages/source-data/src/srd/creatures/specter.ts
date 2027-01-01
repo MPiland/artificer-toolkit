@@ -32,7 +32,6 @@ export const specter: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(257, 1),

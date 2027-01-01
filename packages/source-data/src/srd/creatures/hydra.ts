@@ -31,7 +31,6 @@ export const hydra: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_8,
-  xp: 3900,
   features: [
     {
       id: S.featureId(169, 1),

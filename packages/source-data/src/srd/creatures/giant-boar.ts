@@ -30,7 +30,6 @@ export const giantBoar: CreatureAuthored = {
   speeds: [...S.walk(40)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(116, 1),

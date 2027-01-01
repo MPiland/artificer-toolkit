@@ -37,7 +37,6 @@ export const assassin: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_8,
-  xp: 3900,
   features: [
     {
       id: S.featureId(29, 1),

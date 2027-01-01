@@ -3,6 +3,7 @@ import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/proje
 import { damageDefenseBypassCodeSchema } from '@artificer-toolkit/schema/shared/enums'
 import { sourceTraitRestriction } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
 import { defenseGrants, defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import { SRD_CHALLENGE_RATINGS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
@@ -838,6 +839,60 @@ export function removedRuleRecords(
   ]
 }
 
+const XP_BY_CHALLENGE_RATING = new Map<string, readonly number[]>(
+  SRD_CHALLENGE_RATINGS.map(({ id, xpChoices }) => [id, xpChoices])
+)
+
+/** A creature's typed XP and the amounts its challenge rating is worth; undefined for anything else. */
+function typedXp(record: { [key: string]: JsonValue }) {
+  if (!isRecord(record.abilityScores) || typeof record.xp !== 'number') return undefined
+  const ratingXp = XP_BY_CHALLENGE_RATING.get(String(record.challengeRatingId)) ?? []
+  return { xp: record.xp, ratingXp }
+}
+
+/**
+ * `value` with no creature stating the XP its challenge rating decides (RULES-10). An amount stays
+ * only where the rating is worth several and it is one of them. `removedValues` reports each other
+ * amount this leaves out.
+ */
+function withoutTypedXp(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withoutTypedXp)
+  if (!isRecord(value)) return value
+  const typed = typedXp(value)
+  const isChoice = typed && typed.ratingXp.length > 1 && typed.ratingXp.includes(typed.xp)
+  return Object.fromEntries(
+    Object.entries(value)
+      .filter(([key]) => key !== 'xp' || !typed || isChoice)
+      .map(([key, child]) => [key, withoutTypedXp(child)])
+  )
+}
+
+/**
+ * Every authored value the conversion removes from the stored `value` because the format no longer
+ * holds it, for the migration's report: a creature's XP that is not what its challenge rating gives.
+ */
+export function removedValues(
+  value: JsonValue,
+  label = ''
+): { label: string; kind: 'TYPED_XP'; text: string }[] {
+  if (Array.isArray(value)) return value.flatMap((item) => removedValues(item, label))
+  if (!isRecord(value)) return []
+  const holder = typeof value.label === 'string' ? value.label : label
+  const typed = typedXp(value)
+  return [
+    ...(typed && !typed.ratingXp.includes(typed.xp)
+      ? [
+          {
+            label: holder,
+            kind: 'TYPED_XP' as const,
+            text: `${typed.xp} XP; its challenge rating gives ${typed.ratingXp.join(' or ') || 'none'}`
+          }
+        ]
+      : []),
+    ...Object.values(value).flatMap((child) => removedValues(child, holder))
+  ]
+}
+
 /**
  * A defense modifier that lists its types and states the attacks it leaves out as a restriction
  * (D245). One it already had is kept beside it: every group of it also asks for the attack.
@@ -963,12 +1018,14 @@ export function convertPrintedStatBlock(statBlock: JsonValue, text: DefenseText)
   }
 }
 
-/** The shape every store's paths, casting times, turn resets, rule records and defenses take. */
+/** The shape every store's paths, casting times, turn resets, rule records, XP and defenses take. */
 function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
   return withDefenseModifiers(
-    withoutRuleRecords(
-      withStatedFeatureRules(
-        withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+    withoutTypedXp(
+      withoutRuleRecords(
+        withStatedFeatureRules(
+          withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+        )
       )
     ),
     text

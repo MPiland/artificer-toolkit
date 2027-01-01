@@ -34,7 +34,6 @@ export const efreeti: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(95, 1),
