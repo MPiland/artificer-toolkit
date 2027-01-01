@@ -84,7 +84,7 @@ export function defensesFeature(
   creatureId: string,
   order: number,
   rows: StatBlockDefenseRows
-): FeatureAuthored<'CREATURE'> {
+): FeatureAuthored {
   return {
     id: uuidv5(creatureId, DEFENSE_GRANT_NAMESPACE),
     label: 'Defenses',
