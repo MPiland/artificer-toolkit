@@ -3180,7 +3180,7 @@ export declare const api: {
               label: string;
             }>;
             defenses: Array<{
-              damageTypeId: string;
+              damageTypeIds: Array<string>;
               kind: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
               label: string;
               value: string;
@@ -4734,7 +4734,7 @@ export declare const api: {
             characterId: string;
             defenses: Array<{
               adjustmentId?: string;
-              damageTypeId: string;
+              damageTypeIds: Array<string>;
               kind: "IMMUNITY" | "RESISTANCE" | "VULNERABILITY";
               label: string;
               sourceLabel: string;
@@ -15741,7 +15741,7 @@ export declare const api: {
             characterId: string;
             defenses: Array<{
               adjustmentId?: string;
-              damageTypeId: string;
+              damageTypeIds: Array<string>;
               kind: "IMMUNITY" | "RESISTANCE" | "VULNERABILITY";
               label: string;
               sourceLabel: string;
@@ -18237,7 +18237,7 @@ export declare const api: {
               label: string;
             }>;
             defenses: Array<{
-              damageTypeId: string;
+              damageTypeIds: Array<string>;
               kind: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
               label: string;
               value: string;
@@ -20463,7 +20463,7 @@ export declare const api: {
                   levelled?: boolean;
                 }>;
                 defenses: Array<{
-                  damageTypeId: string;
+                  damageTypeIds: Array<string>;
                   kind: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
                   label: string;
                   value: string;
@@ -22209,7 +22209,7 @@ export declare const api: {
               };
               reference: {
                 defenses: Array<{
-                  damageTypeId: string;
+                  damageTypeIds: Array<string>;
                   kind: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
                   label: string;
                   value: string;
