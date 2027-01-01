@@ -80,7 +80,12 @@ const row = (id: number, failedBy: number, outcomes: Outcomes): PathFailedByTier
   order: failedBy,
   failedBy,
   resultBlocks: [
-    { id: testUuid(id + 1), order: 1, resultKind: outcomes.length > 1 ? 'SEQUENCE' : 'SINGLE', outcomes }
+    {
+      id: testUuid(id + 1),
+      order: 1,
+      resultKind: outcomes.length > 1 ? 'SEQUENCE' : 'SINGLE',
+      outcomes
+    }
   ]
 })
 const failedPath = (results: PathFailedByTierRowAuthored[]): Path => ({

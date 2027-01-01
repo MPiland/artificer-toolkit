@@ -106,9 +106,9 @@ describe('hit point tiered saving throw (SPELLS-4.T2i4b1, Divine Word SPELLS-4.T
     [51, null]
   ])('gives a failed %i hit point target the %s tier plan', (hitPoints, atMost) => {
     expect(
-      selectResultTierPlans({ hitPointTiers }, activeEffectPlans, { currentHitPoints: hitPoints }).map(
-        (plan) => plan.hitPointTier?.atMost
-      )
+      selectResultTierPlans({ hitPointTiers }, activeEffectPlans, {
+        currentHitPoints: hitPoints
+      }).map((plan) => plan.hitPointTier?.atMost)
     ).toEqual(atMost === null ? [] : [atMost])
   })
 

@@ -395,7 +395,10 @@ export function compileCastChoicePlans(
   const compiled = castChoiceOptions(descriptor.compiledEffect)?.map((option) => {
     const optionDescriptor = { ...descriptor, compiledEffect: option.compiledEffect }
     const { resultTiers, ...plans } = compileActionPlans(adapter, optionDescriptor)
-    if (resultTierList(resultTiers).length > 0 || plans.activeEffectPlans.some((plan) => plan.rollTableRow))
+    if (
+      resultTierList(resultTiers).length > 0 ||
+      plans.activeEffectPlans.some((plan) => plan.rollTableRow)
+    )
       throw new CharacterRuleActionUnsupportedCompilationError(
         'A cast pick cannot also tier its results or roll on a table.'
       )

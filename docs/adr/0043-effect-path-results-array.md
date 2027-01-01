@@ -18,15 +18,16 @@ The shared compiler already flattens every block into compiled entries keyed by 
 1. **One property.** Every path has `results`, an ordered array. `resultBlock`, `options` and `rows` are removed; nothing reads the old names afterwards (pre-launch: no compatibility reader).
 2. **`selectionKind` says what an entry is and how the entries play.**
 
-   | `selectionKind`   | entry type            | play                                |
-   | ----------------- | --------------------- | ----------------------------------- |
-   | `FIXED`           | `ResultBlock`         | every block applies, in `order`     |
-   | `CHOICE`          | `PathChoiceOption`    | the user picks one option           |
-   | `ROLL_TABLE`      | `PathRollTableRow`    | the die picks one row               |
-   | `HIT_POINT_TIERS` | `PathHitPointTierRow` | the lowest satisfied tier is picked |
+   | `selectionKind`   | entry type            | play                                         |
+   | ----------------- | --------------------- | -------------------------------------------- |
+   | `FIXED`           | `ResultBlock`         | every block applies, in `order`              |
+   | `CHOICE`          | `PathChoiceOption`    | the user picks one option                    |
+   | `ROLL_TABLE`      | `PathRollTableRow`    | the die picks one row                        |
+   | `HIT_POINT_TIERS` | `PathHitPointTierRow` | the lowest satisfied tier is picked          |
    | `FAILED_BY_TIERS` | `PathFailedByTierRow` | the highest row the save failed by is picked |
 
    `FAILED_BY_TIERS` (RULES-9.5) is legal only on the `ON_SAVE_FAIL` path of a saving throw. Its rows are replace-only: exactly one applies, so a row restates what it shares with the one below it, and there is no per-row "also" switch. A row at `failedBy: 1` is required, so every failed save has a result, and no two rows share a margin. A creature that fails automatically has no total that fell short, so it takes the row at 1.
+
 3. **The five entry definitions stay separate types.** They share `id` and `order` and nothing else by inheritance.
 4. **A picked entry holds `resultBlocks`**, an ordered array in which every block applies. A roll-table row with `resolutionKind: 'REPEAT_TABLE'` holds `repeat` and no blocks, as today.
 5. **`ResultBlock` gains `order`** (int) so it can be a list element. Blocks apply sorted by `order`, and blocks of equal `order` in list position; nothing requires the numbers to be unique or without gaps. An author never fills it in: list position numbers it. Its other fields do not change: `resultKind`, `duration`, `lifecycle`, `gate`, `suppressedByDamageTypeIds`, `maintenanceDefinitionId` and `outcomes` stay per block. (RULES-9.5 removed the block's `failureMarginRider`; only a `FOLLOW_UP_SAVE` outcome still carries one.)

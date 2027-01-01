@@ -18,7 +18,10 @@ import {
   checksumCanonicalRuleDocument
 } from '@artificer-toolkit/shared/rules/checksum'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
-import { SRD_CONDITION_TYPES, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_CONDITION_TYPES,
+  srdSystemRecord
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import formerPathShapes from '../../tests/fixtures/formerPathShapes.json'
 import {
@@ -299,7 +302,9 @@ describe('failure margin riders as Failed By rows (RULES-9.5)', () => {
   const mummy = srdBaselineContent.subjects.creatures.find(({ label }) => label === 'Mummy')!
   const glare = mummy.features
     .flatMap(({ effects = [] }) => effects)
-    .find((effect) => effect.paths.some(({ selectionKind }) => selectionKind === 'FAILED_BY_TIERS'))!
+    .find((effect) =>
+      effect.paths.some(({ selectionKind }) => selectionKind === 'FAILED_BY_TIERS')
+    )!
   const [failure] = glare.paths
   if (failure?.selectionKind !== 'FAILED_BY_TIERS') throw new Error('Expected the glare’s rows.')
   const [base, margin] = failure.results
@@ -331,8 +336,9 @@ describe('failure margin riders as Failed By rows (RULES-9.5)', () => {
     )
   const withPath = (path: JsonValue) => ({ ...glare, paths: [path, ...glare.paths.slice(1)] })
   const rowsOf = (path: JsonValue) => {
-    const effect = convertPathResults(jsonValueSchema.parse(withPath(path))) as unknown as
-      EffectAuthored
+    const effect = convertPathResults(
+      jsonValueSchema.parse(withPath(path))
+    ) as unknown as EffectAuthored
     const [converted] = effect.paths
     if (converted?.selectionKind !== 'FAILED_BY_TIERS') throw new Error('Expected rows.')
     return { effect, rows: converted.results }
@@ -400,7 +406,9 @@ describe('failure margin riders as Failed By rows (RULES-9.5)', () => {
       ]
     }
     const converted = convertPathResults(path) as unknown as {
-      results: { resultBlocks: { gate: { damageOutcomeId: string }; outcomes: { id: string }[] }[] }[]
+      results: {
+        resultBlocks: { gate: { damageOutcomeId: string }; outcomes: { id: string }[] }[]
+      }[]
     }
     const [first, second] = converted.results.map(({ resultBlocks }) => resultBlocks[0]!)
     expect(first?.gate.damageOutcomeId).toBe(uuid('03'))
@@ -414,7 +422,10 @@ describe('failure margin riders as Failed By rows (RULES-9.5)', () => {
       onFailure: { failureMarginRider: { id: uuid('11'), failedBy: 5 } },
       failureMarginRider: { id: uuid('12'), failedBy: 5 }
     }
-    const held = { selectionKind: 'FIXED', results: [{ id: uuid('13'), order: 1, outcomes: [save] }] }
+    const held = {
+      selectionKind: 'FIXED',
+      results: [{ id: uuid('13'), order: 1, outcomes: [save] }]
+    }
     expect(convertPathResults(held)).toEqual(held)
     expect(
       convertPathResults({

@@ -73,7 +73,8 @@ export function resultTierActionOf(
 ): Dnd5eCompiledEffectActionSource {
   const named = resultTierOf(entry)
   return (
-    (named && resultTierActions(action)?.find(({ tier }) => sameResultTier(tier, named))?.tierAction) ??
+    (named &&
+      resultTierActions(action)?.find(({ tier }) => sameResultTier(tier, named))?.tierAction) ??
     action
   )
 }

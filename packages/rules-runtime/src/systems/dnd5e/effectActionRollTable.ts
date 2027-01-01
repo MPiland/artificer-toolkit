@@ -403,12 +403,7 @@ function rollTableOf(
   for (const entry of rowEntries) {
     if (entry.maintenanceDefinitionId)
       unsupported('D&D roll table row lasts under a maintained effect.')
-    if (
-      entry.gate ||
-      resultTierOf(entry) ||
-      entry.rangeOverride ||
-      entry.targetingOverride
-    )
+    if (entry.gate || resultTierOf(entry) || entry.rangeOverride || entry.targetingOverride)
       unsupported('D&D roll table row carries a rider the table cannot gate.')
     if (!isEmptyRow(entry)) uuid(entry.id, 'D&D roll table outcome identity')
     const [min, max] = faceSpan(entry)

@@ -440,7 +440,8 @@ export const FAILED_SAVE_SELECTION_KIND_OPTIONS = [
   {
     code: 'FAILED_BY_TIERS',
     label: 'Failed By',
-    description: 'How much the save failed by picks the result. Only the highest row reached applies.'
+    description:
+      'How much the save failed by picks the result. Only the highest row reached applies.'
   }
 ] as const
 

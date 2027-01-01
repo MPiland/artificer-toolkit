@@ -15,9 +15,7 @@ import {
 } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import { attackKindSchema } from '@artificer-toolkit/schema/shared/enums'
 import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
-import {
-  type CompiledEffectGroup
-} from '@artificer-toolkit/shared/compilers'
+import { type CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import { resolveCreatureDamageExpression } from './creatureDamageExpression.js'
 import { bindsFact, healFacts, recurringHealAmountFacts } from './effectActionHealAmountFacts.js'
 import type { ActorRelationshipAuthored } from '@artificer-toolkit/shared/authored'
@@ -925,7 +923,8 @@ function ownsTimedTestCondition(
 function testOutcomeLifetimeHeld(action: Dnd5eCompiledEffectActionSource) {
   return (entry: Dnd5eOutcomeEntry) => {
     if (ownsTimedTestCondition(action, entry)) return true
-    if (timedRulingPlan(resultTierActionOf(action, entry))?.compiledEntryId === entry.entryId) return true
+    if (timedRulingPlan(resultTierActionOf(action, entry))?.compiledEntryId === entry.entryId)
+      return true
     if (dnd5eTestKind(action.compiledEffect.invocation) !== 'SAVE') return false
     const lifetime = dnd5eLifetime(testResultBlockOf(action, entry), LIFETIME_CANDIDATES)
     return (

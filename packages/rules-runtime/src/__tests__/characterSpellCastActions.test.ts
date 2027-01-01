@@ -4760,23 +4760,20 @@ describe('the success path a caster’s save-success damage modifier adds to a c
     const cast = dnd5eWithSaveSuccessDamage(
       evokerFold(true),
       acidSplash,
-      compileSpellEffect(
-        acidSplash,
-        {
-          ...effect,
-          paths: [
-            {
-              id: failure.id,
-              order: failure.order,
-              pathCode: failure.pathCode,
-              groupType: failure.groupType,
-              originKind: failure.originKind,
-              selectionKind: 'FAILED_BY_TIERS' as const,
-              results: [row(1, '1d6'), row(5, '3d6')]
-            }
-          ]
-        }
-      )
+      compileSpellEffect(acidSplash, {
+        ...effect,
+        paths: [
+          {
+            id: failure.id,
+            order: failure.order,
+            pathCode: failure.pathCode,
+            groupType: failure.groupType,
+            originKind: failure.originKind,
+            selectionKind: 'FAILED_BY_TIERS' as const,
+            results: [row(1, '1d6'), row(5, '3d6')]
+          }
+        ]
+      })
     )
     const saved = cast.entries.filter(({ pathCode }) => pathCode === 'ON_SAVE_SUCCESS')
     expect(saved).toMatchObject([{ outcome: { dice: '1d6', amountKind: 'HALF' } }])

@@ -42,7 +42,12 @@ import type { CharacterSheetState } from '@artificer-toolkit/schema/projections/
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { CompiledActionZonePlacement } from '@artificer-toolkit/schema/projections/characterMechanics'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { resultTierList, resultTiersOf, saveFailureMargin, selectResultTierPlans } from './resultTiers.js'
+import {
+  resultTierList,
+  resultTiersOf,
+  saveFailureMargin,
+  selectResultTierPlans
+} from './resultTiers.js'
 
 type CharacterActionMovementFacts = CharacterMovementFacts & {
   sheetState: Pick<CharacterSheetState, 'resourceUsage' | 'itemUsage'>

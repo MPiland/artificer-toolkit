@@ -378,7 +378,8 @@ function checkResolvedResults(
         context.addIssue({
           code: 'custom',
           path: ['paths', index, 'selectionKind'],
-          message: 'Only the On Save Failure path of a saving throw can pick its result by Failed By.'
+          message:
+            'Only the On Save Failure path of a saving throw can pick its result by Failed By.'
         })
       if (!margins.includes(1))
         context.addIssue({

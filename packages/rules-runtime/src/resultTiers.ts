@@ -50,7 +50,10 @@ export function resultTiersOf(entries: readonly object[]): ResultTiers {
 }
 
 /** Every row of an action's tiered results, lowest bound first. */
-export function resultTierList({ hitPointTiers = [], failedByTiers = [] }: ResultTiers): ResultTier[] {
+export function resultTierList({
+  hitPointTiers = [],
+  failedByTiers = []
+}: ResultTiers): ResultTier[] {
   return [
     ...hitPointTiers.map((atMost) => ({ hitPointTier: { atMost } })),
     ...failedByTiers.map((failedBy) => ({ failedByTier: { failedBy } }))
