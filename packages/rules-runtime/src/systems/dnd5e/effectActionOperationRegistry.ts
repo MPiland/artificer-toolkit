@@ -64,6 +64,11 @@ import {
 import { DND5E_IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL_PROPOSAL_OPERATION_KEY } from './imposeRollModeOnTriggeringRoll.js'
 import { DND5E_END_EFFECTS_PROPOSAL_OPERATION_KEY } from './endEffects.js'
 import {
+  dnd5eNestedSaveGateOperation,
+  dnd5eNestedSaveRowOperation,
+  dnd5eRollTableRowGateOperation
+} from './effectActionPathGateOperations.js'
+import {
   DND5E_EFFECT_ACTION_FAMILY_KEY,
   DND5E_HEAL_PROPOSAL_OPERATION_KEY,
   DND5E_TEMPORARY_HIT_POINTS_PROPOSAL_OPERATION_KEY,
@@ -91,9 +96,6 @@ import {
   DND5E_HEAL_TOTAL_OPERATION_KEY,
   DND5E_CONDITION_APPLY_PROPOSAL_OPERATION_KEY,
   DND5E_MOVEMENT_INTERRUPTION_AUTHORIZATION_OPERATION_KEY,
-  DND5E_NESTED_SAVE_GATE_OPERATION_KEY,
-  NESTED_SAVE_GATE_CLOSED_PATH,
-  DND5E_ROLL_TABLE_ROW_GATE_OPERATION_KEY,
   DND5E_ROLL_TABLE_REROLL_FACE_OPERATION_KEY,
   DND5E_TARGET_ACTOR_FACT_KEY,
   DND5E_ATTACK_MODIFIER_FACT_KEY,
@@ -141,6 +143,8 @@ import {
   type Outcome,
   type TestKind,
   type SpecializedPath,
+  isDnd5eTestOutcomeRule,
+  type Dnd5eTestOutcomeRule,
   isSpecializedPath,
   multipliedDamageAmount,
   encodeForcedMovementCollision,
@@ -922,18 +926,6 @@ export const dnd5eHitPointGatedConditionApplyProposalOperation = gatedProposalOp
   'condition'
 )
 
-export const DND5E_TEST_OUTCOME_RULES = [
-  'NONE',
-  'SAVE_AUTO_FAIL',
-  'SAVE_AUTO_SUCCESS',
-  'HIT_IS_CRITICAL'
-] as const
-export type Dnd5eTestOutcomeRule = (typeof DND5E_TEST_OUTCOME_RULES)[number]
-
-export function isDnd5eTestOutcomeRule(value: unknown): value is Dnd5eTestOutcomeRule {
-  return DND5E_TEST_OUTCOME_RULES.some((rule) => rule === value)
-}
-
 /**
  * The D&D test result path. An attack's roll at or above its critical threshold (a natural 20 unless
  * a grant lowers it, D158) hits critically whatever the target's defense, and a natural 1 always
@@ -1093,60 +1085,6 @@ export const dnd5eMovementInterruptionAuthorizationOperation: PureRuleOperationC
 }
 
 /**
- * A nested save band's gate: hands its outcomes the save's result path while every gate kind admits
- * the target, and a path no authored outcome satisfies otherwise.
- */
-export const dnd5eNestedSaveGateOperation: PureRuleOperationContract = {
-  key: DND5E_NESTED_SAVE_GATE_OPERATION_KEY,
-  contractVersion: 2,
-  executionKind: 'PURE',
-  inputs: { resultPath: RULE_VALUE_KIND.TEXT, ...DND5E_GATE_INPUT_KINDS },
-  outputs: { authorized: RULE_VALUE_KIND.BOOLEAN, resultPath: RULE_VALUE_KIND.TEXT },
-  execute(inputs) {
-    const { resultPath } = inputs
-    const admitted = gatesAdmit(inputs)
-    if (typeof resultPath !== 'string' || !isSpecializedPath(resultPath) || admitted === null)
-      throw new Error('D&D nested save gate requires a result path and the gate inputs.')
-    return {
-      authorized: admitted,
-      resultPath: admitted ? resultPath : NESTED_SAVE_GATE_CLOSED_PATH
-    }
-  }
-}
-
-/**
- * A roll-table row's gate: hands its outcomes the result path when the table die rolled within the
- * row's faces, and a path no authored outcome satisfies otherwise.
- */
-export const dnd5eRollTableRowGateOperation: PureRuleOperationContract = {
-  key: DND5E_ROLL_TABLE_ROW_GATE_OPERATION_KEY,
-  contractVersion: 1,
-  executionKind: 'PURE',
-  inputs: {
-    roll: RULE_VALUE_KIND.NUMBER,
-    rowMin: RULE_VALUE_KIND.NUMBER,
-    rowMax: RULE_VALUE_KIND.NUMBER,
-    resultPath: RULE_VALUE_KIND.TEXT
-  },
-  outputs: { authorized: RULE_VALUE_KIND.BOOLEAN, resultPath: RULE_VALUE_KIND.TEXT },
-  execute(inputs) {
-    const { roll, rowMin, rowMax, resultPath } = inputs
-    if (
-      typeof roll !== 'number' ||
-      typeof rowMin !== 'number' ||
-      typeof rowMax !== 'number' ||
-      ![roll, rowMin, rowMax].every(Number.isSafeInteger) ||
-      rowMin > rowMax ||
-      typeof resultPath !== 'string' ||
-      !isSpecializedPath(resultPath)
-    )
-      throw new Error('D&D roll table row gate requires a rolled face, its row and a result path.')
-    const authorized = roll >= rowMin && roll <= rowMax
-    return { authorized, resultPath: authorized ? resultPath : NESTED_SAVE_GATE_CLOSED_PATH }
-  }
-}
-
-/**
  * A table reroll's face: the `index`th face of the die that is not one of the faces the table
  * rerolls, so a reroll is one bounded request and can never land on a rerolled face.
  */
@@ -1221,13 +1159,11 @@ export const dnd5ePathGatedTargetProposalOperations = [
 export function testProposalOperation(
   key: string,
   payload: Readonly<Record<string, typeof RULE_VALUE_KIND.NUMBER | typeof RULE_VALUE_KIND.TEXT>>,
-  conditionProtection = false,
-  /** Version 2 also reads whether the save cleared a failure margin, and is refused when it did. */
-  marginGated = false
+  conditionProtection = false
 ): ProposalRuleOperationContract {
   return {
     key,
-    contractVersion: marginGated ? 2 : 1,
+    contractVersion: 1,
     executionKind: 'PROPOSAL',
     inputs: {
       targetActorId: RULE_VALUE_KIND.TEXT,
@@ -1235,7 +1171,6 @@ export function testProposalOperation(
       authoredPath: RULE_VALUE_KIND.TEXT,
       targetStateChecksum: RULE_VALUE_KIND.TEXT,
       ...(conditionProtection ? { conditionImmune: RULE_VALUE_KIND.BOOLEAN } : {}),
-      ...(marginGated ? { marginCleared: RULE_VALUE_KIND.BOOLEAN } : {}),
       ...payload
     },
     outputs: {
@@ -1274,17 +1209,13 @@ export function testProposalOperation(
       const conditionImmune = inputs.conditionImmune
       if (conditionProtection && typeof conditionImmune !== 'boolean')
         throw new Error('D&D test condition proposal requires normalized target protections.')
-      const marginCleared = inputs.marginCleared
-      if (marginGated && typeof marginCleared !== 'boolean')
-        throw new Error('D&D margin condition proposal requires the evaluated failure margin.')
       return {
         targetActorId,
         resolvedPath,
         authoredPath,
         authorized:
           dnd5eResultPathSatisfies(resolvedPath, authoredPath) &&
-          (!conditionProtection || !conditionImmune) &&
-          (!marginGated || !marginCleared),
+          (!conditionProtection || !conditionImmune),
         applicationCandidate: true,
         targetStateChecksum,
         ...Object.fromEntries(Object.keys(payload).map((port) => [port, inputs[port]!]))
@@ -1314,13 +1245,6 @@ export const dnd5eTestConditionProposalOperation = testProposalOperation(
   { conditionId: RULE_VALUE_KIND.TEXT },
   true
 )
-/** A failure-margin rider's condition: applied only when the save fails by the rider's margin. */
-export const dnd5eTestMarginConditionProposalOperation = testProposalOperation(
-  DND5E_TEST_CONDITION_PROPOSAL_OPERATION_KEY,
-  { conditionId: RULE_VALUE_KIND.TEXT },
-  true,
-  true
-)
 export const dnd5eTestScalarReductionProposalOperation = testProposalOperation(
   DND5E_TEST_SCALAR_REDUCTION_PROPOSAL_OPERATION_KEY,
   {
@@ -1338,7 +1262,6 @@ export const dnd5ePathGatedProposalOperations = [
   dnd5eTestHitPointLossProposalOperation,
   dnd5eTestScalarReductionProposalOperation,
   dnd5eTestConditionProposalOperation,
-  dnd5eTestMarginConditionProposalOperation,
   ...dnd5ePathGatedTargetProposalOperations
 ]
 /** Binds a persistent relationship's authored entry; application is owned by the effect planner. */
@@ -1550,7 +1473,7 @@ export const dnd5eEffectActionCapability: GameSystemRuleCapabilityContract = {
       [
         dnd5eAttackTestOperation,
         dnd5eSaveTestOperation,
-        dnd5eTestMarginConditionProposalOperation,
+        dnd5eNestedSaveRowOperation,
         dnd5eNestedSaveGateOperation,
         dnd5eRollTableRowGateOperation,
         dnd5eRollTableRerollFaceOperation,

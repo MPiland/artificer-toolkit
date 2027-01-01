@@ -234,10 +234,14 @@ export type PathHitPointTierRowAuthored<TOutcome extends OutcomeAuthored = Outco
     resultBlocks: ResultBlockAuthored<TOutcome>[]
   }
 
-/** One row of a failed save read by its margin: its blocks resolve when the save failed by `failedBy` or more. */
+/** One row of a failed save read by its margin: it resolves when the save failed by `failedBy` or more. */
+export type FailedByRowAuthored = PathEntryBase & {
+  failedBy: number // int 1-30
+}
+
+/** A direct save's row, which holds result blocks. */
 export type PathFailedByTierRowAuthored<TOutcome extends OutcomeAuthored = OutcomeAuthored> =
-  PathEntryBase & {
-    failedBy: number // int 1-30
+  FailedByRowAuthored & {
     resultBlocks: ResultBlockAuthored<TOutcome>[]
   }
 

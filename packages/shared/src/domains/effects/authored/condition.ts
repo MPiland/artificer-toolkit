@@ -1,5 +1,5 @@
 import { EFFECT_KIND } from '#core'
-import type { DurationAuthored } from '#authored'
+import type { DurationAuthored, PathLifecycleAuthored } from '#authored'
 
 export type ConditionAuthored = {
   id: string
@@ -13,4 +13,10 @@ export type ConditionAuthored = {
   duration?: DurationAuthored
   /** A sibling condition of the same band this one ends with (paralyzed "while poisoned this way"). */
   endsWithOutcomeId?: string
+  /**
+   * Events that end this condition early and leave the ones beside it (a sleeper woken while still
+   * poisoned). Only where a condition times itself: with its own `duration`, in the failure of a
+   * one-time immediate follow-up save.
+   */
+  endTriggers?: PathLifecycleAuthored['endTriggers']
 }

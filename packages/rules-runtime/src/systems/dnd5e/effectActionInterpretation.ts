@@ -16,7 +16,6 @@ import {
 } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import {
   addNumbersRuleOperation,
-  compareThresholdRuleOperation,
   type CompiledRuleGraph,
   type RuleValue
 } from '@artificer-toolkit/shared/rules'
@@ -59,11 +58,12 @@ import {
   ENTRY_DAMAGE_NODE_PREFIX,
   CONDITION_PROPOSAL_SUFFIX,
   entryDamagePrefix,
+  isDnd5eTestOutcomeRule,
   isSpecializedPath,
   uuid,
   decodeForcedMovementCollision,
-  NESTED_SAVE_MARGIN_NODE_ID,
   DND5E_NESTED_SAVE_GATE_OPERATION_KEY,
+  DND5E_NESTED_SAVE_ROW_OPERATION_KEY,
   DND5E_ROLL_TABLE_ROW_GATE_OPERATION_KEY,
   ROLL_TABLE_DICE_NODE_PREFIX,
   ROLL_TABLE_TEST_NODE_PREFIX,
@@ -79,16 +79,17 @@ import { gateEvidenceIsValid, reducedToZeroGateHolds } from './effectActionGates
 import { requireRollTableTestTraces } from './effectActionRollTableTrace.js'
 import {
   parseRecoveryTags,
-  isDnd5eTestOutcomeRule,
   dnd5eTestResultPath,
   dnd5eSaveTestOperation,
   dnd5eMovementInterruptionAuthorizationOperation,
-  dnd5eNestedSaveGateOperation,
-  dnd5eRollTableRowGateOperation,
   dnd5ePathGatedProposalOperations,
-  dnd5eTestMarginConditionProposalOperation,
   dnd5eResultPathSatisfies
 } from './effectActionOperationRegistry.js'
+import {
+  dnd5eNestedSaveGateOperation,
+  dnd5eNestedSaveRowOperation,
+  dnd5eRollTableRowGateOperation
+} from './effectActionPathGateOperations.js'
 import {
   DND5E_DIRECT_OPERATION_BY_PATH_GATED_OPERATION,
   DND5E_DIRECT_OUTCOME_OPERATION_KEYS,
@@ -1053,28 +1054,29 @@ export function interpretDirect(
     let proposal = originalProposal
     let nestedPaths: { authoredPath: string; resolvedPath: string } | null = null
     const proposalNode = graph.nodes.find((node) => node.id === proposal.nodeId)
-    // A gated nested save band reads the save's path through its gate node, a roll table row
-    // through its row gate.
-    const gatedPath = proposalNode?.inputs.resolvedPath
-    const gateNode =
-      gatedPath?.kind === 'NODE_OUTPUT'
+    // A gated nested save band reads the save's path through its gate node, one Failed By row through
+    // its row node (before its gate, when it has both), a roll table row through its row gate.
+    const pathNode = (
+      binding: (typeof graph.nodes)[number]['inputs'][string] | undefined,
+      ...operationKeys: string[]
+    ) =>
+      binding?.kind === 'NODE_OUTPUT' && binding.port === 'resultPath'
         ? graph.nodes.find(
-            (node) =>
-              node.id === gatedPath.nodeId &&
-              (node.operation.key === DND5E_NESTED_SAVE_GATE_OPERATION_KEY ||
-                node.operation.key === DND5E_ROLL_TABLE_ROW_GATE_OPERATION_KEY)
+            (node) => node.id === binding.nodeId && operationKeys.includes(node.operation.key)
           )
         : undefined
+    const gateNode = pathNode(
+      proposalNode?.inputs.resolvedPath,
+      DND5E_NESTED_SAVE_GATE_OPERATION_KEY,
+      DND5E_ROLL_TABLE_ROW_GATE_OPERATION_KEY
+    )
+    const savedPath = gateNode ? gateNode.inputs.resultPath : proposalNode?.inputs.resolvedPath
+    const savedRowNode = pathNode(savedPath, DND5E_NESTED_SAVE_ROW_OPERATION_KEY)
     const rowGate = gateNode?.operation.key === DND5E_ROLL_TABLE_ROW_GATE_OPERATION_KEY
     const directOperation = DND5E_DIRECT_OPERATION_BY_PATH_GATED_OPERATION.get(
       proposal.operation.key
     )
     const nestedCondition = proposal.operation.key === DND5E_TEST_CONDITION_PROPOSAL_OPERATION_KEY
-    // A failure-margin rider's condition, gated by the margin its save total is compared against.
-    const riderCondition =
-      nestedCondition &&
-      proposal.operation.contractVersion ===
-        dnd5eTestMarginConditionProposalOperation.contractVersion
     if (directOperation) {
       const operation = dnd5ePathGatedProposalOperations.find(
         ({ key, contractVersion }) =>
@@ -1087,31 +1089,17 @@ export function interpretDirect(
       const gateTrace = input.execution.evidence.trace.find(
         (entry) => entry.nodeId === gateNode?.id
       )
-      const gateSource = gateNode?.inputs.resultPath
+      const savedRowTrace = input.execution.evidence.trace.find(
+        (entry) => entry.nodeId === savedRowNode?.id
+      )
+      // What the row, the gate or the outcome itself reads in the end: the save's own result path.
+      const saveSource = savedRowNode ? savedRowNode.inputs.resultPath : savedPath
       const protection = proposalNode?.inputs.conditionImmune
       const conditionFacts = conditionImmunityFacts(graph, input.conditionImmunityIds)
-      const marginNode = riderCondition
-        ? graph.nodes.find((node) => node.id === NESTED_SAVE_MARGIN_NODE_ID)
-        : undefined
-      const margin = input.execution.evidence.trace.find((entry) => entry.nodeId === marginNode?.id)
-      const marginCleared = proposalNode?.inputs.marginCleared
-      const marginTotal = marginNode?.inputs.value
       const rowSteps = rowGate && gateNode ? rollTableGateSteps(input, graph, gateNode) : null
       if (
         !proposalNode ||
         !operation ||
-        (riderCondition &&
-          (marginNode?.operation.key !== compareThresholdRuleOperation.key ||
-            marginNode.operation.contractVersion !==
-              compareThresholdRuleOperation.contractVersion ||
-            !margin ||
-            marginTotal?.kind !== 'NODE_OUTPUT' ||
-            marginTotal.nodeId !== 'nested-save-test' ||
-            marginTotal.port !== 'total' ||
-            marginNode.inputs.threshold?.kind !== 'LITERAL' ||
-            marginCleared?.kind !== 'NODE_OUTPUT' ||
-            marginCleared.nodeId !== marginNode.id ||
-            marginCleared.port !== 'passed')) ||
         path?.kind !== 'NODE_OUTPUT' ||
         path.port !== 'resultPath' ||
         (rowGate
@@ -1124,15 +1112,20 @@ export function interpretDirect(
             die.inputs.min !== 1 ||
             die.inputs.max !== 20 ||
             die.outputs.value !== die.evidence.value ||
-            (gateNode
-              ? gateNode.operation.contractVersion !==
-                  dnd5eNestedSaveGateOperation.contractVersion ||
+            saveSource?.kind !== 'NODE_OUTPUT' ||
+            saveSource.nodeId !== saveNode.id ||
+            saveSource.port !== 'resultPath' ||
+            (savedRowNode !== undefined && !savedRowTrace) ||
+            (gateNode !== undefined &&
+              (gateNode.operation.contractVersion !==
+                dnd5eNestedSaveGateOperation.contractVersion ||
                 !gateTrace ||
-                gateSource?.kind !== 'NODE_OUTPUT' ||
-                gateSource.nodeId !== saveNode.id ||
-                gateSource.port !== 'resultPath' ||
-                !gateEvidenceIsValid(input, gateNode, gateTrace)
-              : path.nodeId !== saveNode.id)) ||
+                !gateEvidenceIsValid(
+                  input,
+                  gateNode,
+                  gateTrace,
+                  savedRowTrace?.outputs.authorized !== false
+                )))) ||
         (nestedCondition &&
           (protection?.kind !== 'FACT' ||
             input.execution.evidence.facts[protection.factKey] !==
@@ -1161,11 +1154,11 @@ export function interpretDirect(
       const verified: readonly VerifiedStep[] = [
         ...(rowSteps ??
           (saveNode && save ? [[saveNode, save, dnd5eSaveTestOperation] as const] : [])),
+        ...(!rowSteps && savedRowNode && savedRowTrace
+          ? [[savedRowNode, savedRowTrace, dnd5eNestedSaveRowOperation] as const]
+          : []),
         ...(!rowSteps && gateNode && gateTrace
           ? [[gateNode, gateTrace, dnd5eNestedSaveGateOperation] as const]
-          : []),
-        ...(marginNode && margin
-          ? [[marginNode, margin, compareThresholdRuleOperation] as const]
           : []),
         [proposalNode, proposal, operation]
       ]

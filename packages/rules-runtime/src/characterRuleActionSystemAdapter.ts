@@ -322,16 +322,14 @@ export interface CharacterRuleActionActiveEffectPlan {
     emptyDependentPolicy: 'TERMINATE_WHEN_EMPTY' | 'RETAIN_UNTIL_TERMINAL'
   }
   /**
-   * The effects beside the plan's own, in creation order. A save failed by at least `failedBy` also
-   * applies conditions (unconscious beside poisoned): a rider holds them as a second active effect,
-   * bound to this plan's frozen graph node under its own entry. A gated band's timed conditions
-   * after the first each take one with no margin and their own duration; `endsWith` names the
-   * effect one lasts only while: the plan's own (`'PRIMARY'`) or an earlier rider, by index (D172).
+   * The effects beside the plan's own, in creation order: one for each timed condition of a failed
+   * follow-up save after the first (unconscious beside poisoned), bound to this plan's frozen graph
+   * node under its own entry, with its own duration and ending events. `endsWith` names the effect
+   * one lasts only while: the plan's own (`'PRIMARY'`) or an earlier rider, by index (D172).
    */
   marginRiders: readonly {
     compiledEntryId: string
     frozenGraphNodeId: string
-    failedBy: number | null
     initialRemaining: number | null
     endsWith: null | 'PRIMARY' | number
     conditionContributions: readonly {

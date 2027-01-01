@@ -4,7 +4,7 @@ import { activationDtoSchema } from './activation.js'
 import { checkChoiceDtoSchema, escapeActorKindsDtoSchema, escapeDcDtoSchema } from './check.js'
 import { damageDtoSchema } from './damage.js'
 import { forcedMovementDtoSchema } from './forcedMovement.js'
-import { conditionDtoSchema } from './condition.js'
+import { checkConditionEndTriggers, conditionDtoSchema } from './condition.js'
 import {
   authoredIdentifierSchema,
   authoredNestedCollectionSchema,
@@ -100,7 +100,13 @@ export const actorRelationshipDtoSchema = lazySchema(() =>
       modules: authoredNestedCollectionSchema(actorRelationshipModuleDtoSchema)
         .check(z.minLength(1))
         .check(z.maxLength(32)),
-      conditions: z.optional(authoredNestedCollectionSchema(conditionDtoSchema)),
+      conditions: z.optional(
+        authoredNestedCollectionSchema(conditionDtoSchema).check(
+          z.superRefine((conditions, context) =>
+            checkConditionEndTriggers(conditions, false, context, [])
+          )
+        )
+      ),
       /**
        * The outcome the held creature suffers at each counted turn boundary while the hold stands:
        * damage, or hit points lost directly (no damage type, so resistance and vulnerability never

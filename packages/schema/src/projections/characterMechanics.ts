@@ -495,9 +495,8 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
     ),
     maintenance: z._default(compiledActionMaintenanceSchema, null),
     /**
-     * The effects beside the plan's own, in creation order: conditions a save failed by at least
-     * `failedBy` also applies, and a gated band's timed conditions after the first (no margin, their
-     * own `initialRemaining`), each held by an active effect with its own duration node. Empty for
+     * The effects beside the plan's own, in creation order: a failed follow-up save's timed
+     * conditions after the first, each held by an active effect with its own duration node. Empty for
      * none. Required: plans are recompiled, not read with a default.
      */
     marginRiders: z
@@ -505,7 +504,6 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
         z.strictObject({
           compiledEntryId: serverUuidIdentityDtoSchema,
           frozenGraphNodeId: z.string().check(z.regex(/^[a-z][a-z0-9_-]{0,79}$/)),
-          failedBy: z.nullable(z.number().check(z.int()).check(z.gte(1)).check(z.lte(30))),
           /** Target turns this effect lasts; null shares the plan's. */
           initialRemaining: z.nullable(
             z.number().check(z.int()).check(z.gte(1)).check(z.lte(MAX_ACTIVE_EFFECT_TURNS))

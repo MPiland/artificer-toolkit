@@ -10,6 +10,7 @@ export type CompiledConditionEffect = {
   fleesSource: boolean
   duration?: CompiledDuration
   endsWithOutcomeId?: string
+  endTriggers?: ConditionAuthored['endTriggers']
 }
 
 export function compileConditionEffect(authored: ConditionAuthored): CompiledConditionEffect[] {
@@ -21,7 +22,8 @@ export function compileConditionEffect(authored: ConditionAuthored): CompiledCon
       recordsSource: authored.recordsSource ?? false,
       fleesSource: authored.fleesSource ?? false,
       ...(authored.duration ? { duration: compileDuration(authored.duration) } : {}),
-      ...(authored.endsWithOutcomeId ? { endsWithOutcomeId: authored.endsWithOutcomeId } : {})
+      ...(authored.endsWithOutcomeId ? { endsWithOutcomeId: authored.endsWithOutcomeId } : {}),
+      ...(authored.endTriggers?.length ? { endTriggers: authored.endTriggers } : {})
     }
   ]
 }

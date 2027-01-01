@@ -1680,35 +1680,111 @@ describe('a failed save whose margin picks its result (RULES-9.5)', () => {
       false
     )
   })
+})
 
-  it('refuses the failure margin rider on a result block, which only a follow-up save carries', () => {
-    const [path] = effectWith([]).paths
-    const withRider = {
-      ...effectWith([]),
-      paths: [
-        fixedPath(
-          path!.id,
-          1,
-          'ON_SAVE_FAIL',
-          singleResultBlock(
-            id('a2'),
-            { id: id('a3'), effectKind: 'CONDITION', conditionId: id('f9') },
-            {
-              failureMarginRider: {
-                id: id('b1'),
-                failedBy: 5,
-                outcomes: [{ id: id('b3'), effectKind: 'CONDITION', conditionId: id('f9') }],
-                lifecycle: {}
-              }
-            }
-          )
-        )
-      ]
-    }
-    const parsed = effectDtoSchema.safeParse(withRider)
-    expect(parsed.success && 'failureMarginRider' in (parsed.data.paths[0]!.results[0] ?? {})).toBe(
-      false
+describe('a follow-up save whose margin picks its result (RULES-9)', () => {
+  const id = (suffix: string) => `00000000-0000-4000-8000-0000000001${suffix}`
+  const wake = [{ event: 'DAMAGE_TAKEN', by: 'ANYONE' }]
+  const asleep = {
+    id: id('a1'),
+    effectKind: 'CONDITION',
+    conditionId: id('f9'),
+    duration: { id: id('a2'), durationKind: 'MINUTE', amount: 1 },
+    endTriggers: wake
+  }
+  const band = (...outcomes: unknown[]) => ({
+    endCurrent: false,
+    resultKind: 'SEQUENCE',
+    outcomes
+  })
+  const row = (suffix: string, failedBy: number, ...outcomes: unknown[]) => ({
+    id: id(suffix),
+    order: failedBy,
+    failedBy,
+    ...band(...outcomes)
+  })
+  const rows = (...results: unknown[]) => ({ kind: 'FAILED_BY_TIERS', results })
+  const save = (change: Record<string, unknown> = {}) => ({
+    id: id('b1'),
+    effectKind: 'FOLLOW_UP_SAVE',
+    timing: 'IMMEDIATE',
+    savingThrow: {
+      id: id('b2'),
+      dcMethod: 'FIXED_DC',
+      abilityDefinitionId: '00000000-0000-0000-0011-000200000000',
+      baseDc: 11
+    },
+    attempts: { kind: 'ONCE' },
+    onSuccess: { kind: 'END' },
+    onFailure: rows(row('c1', 1), row('c2', 5, asleep)),
+    ...change
+  })
+  const effectWith = (outcome: { id: string }) => ({
+    id: id('d1'),
+    order: 1,
+    invocation: {
+      kind: 'ACTION',
+      triggerCode: 'ACTIVATED',
+      activation: { code: 'ACTION', amount: 1 },
+      range: { id: id('d2'), rangeKind: 'SELF' }
+    },
+    paths: [fixedPath(id('d3'), 1, 'ON_USE', singleResultBlock(id('d4'), outcome))]
+  })
+  const messages = (outcome: { id: string }) =>
+    effectDtoSchema.safeParse(effectWith(outcome)).error?.issues.map(({ message }) => message) ?? []
+
+  it('keeps the rows and the events that end one of their conditions', () => {
+    const parsed = effectDtoSchema.parse(effectWith(save()))
+    expect(parsed.paths[0]).toMatchObject({ results: [{ outcomes: [save()] }] })
+  })
+
+  it.each([
+    ['timed later', { timing: 'TARGET_TURN_END' }],
+    ['that repeats', { attempts: { kind: 'ONCE', repeatOnFailure: true } }]
+  ])('refuses rows on a save %s', (_label, change) => {
+    expect(messages(save({ ...change, onFailure: rows(row('c1', 1)) }))).toContain(
+      'Only an immediate follow-up save made once can pick its result by Failed By.'
     )
+  })
+
+  it('requires a row every failure reaches, and one row for each margin', () => {
+    expect(messages(save({ onFailure: rows(row('c2', 5)) }))).toEqual([
+      'Add a row that is failed by 1 or more, so every failed save has a result.'
+    ])
+    expect(messages(save({ onFailure: rows(row('c1', 1), row('c2', 5), row('c3', 5)) }))).toEqual([
+      'Two rows are failed by 5 or more. Give each row its own number.'
+    ])
+  })
+
+  it('refuses rows on a success', () => {
+    expect(messages(save({ onSuccess: rows(row('c1', 1)) }))).not.toEqual([])
+  })
+
+  it('does not keep a stored failure margin rider', () => {
+    const parsed = effectDtoSchema.safeParse(
+      effectWith(save({ failureMarginRider: { id: id('e1'), failedBy: 5, outcomes: [asleep] } }))
+    )
+    expect(JSON.stringify(parsed.data ?? {})).not.toContain('failureMarginRider')
+  })
+
+  const MISPLACED =
+    'End On works only on a condition in the On Failure result of an immediate follow-up save made once. Remove it here, or use the result’s Ends early when.'
+  it.each([
+    ['a result of the effect itself', asleep],
+    ['a successful save', save({ onSuccess: { kind: 'OUTCOMES', ...band(asleep) } })],
+    [
+      'a save timed later',
+      save({ timing: 'TARGET_TURN_END', onFailure: { kind: 'OUTCOMES', ...band(asleep) } })
+    ]
+  ])('refuses events that end a condition in %s', (_label, outcome) => {
+    expect(messages(outcome)).toContain(MISPLACED)
+  })
+
+  it('asks for a duration when a condition ends on events but has none', () => {
+    const { duration: _duration, ...untimed } = asleep
+    expect(messages(save({ onFailure: { kind: 'OUTCOMES', ...band(untimed) } }))).toEqual([
+      'Give this condition a duration. End On ends it before that time is up.'
+    ])
   })
 })
 

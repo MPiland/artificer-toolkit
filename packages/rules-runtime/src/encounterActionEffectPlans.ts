@@ -217,7 +217,7 @@ export function prepareEncounterActionEffectPlans(input: {
   recurringEffect: EffectPlan | null
   /**
    * The effects the action adds beside the recurring effect, one per planned rider and in its
-   * order: a failure-margin rider's or a timed band condition's conditions, each created only when
+   * order: a timed band condition's conditions, each created only when
    * its conditions were applied (which the caller reads from them), or the one source immunity (a
    * successful save's, or a grant's lockout on every target). A rider not created is null, so
    * `endsWith` indices stay valid. Immunity and riders never meet.
