@@ -42,9 +42,6 @@ export const scout: CreatureAuthored = {
       id: S.featureId(247, 2),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(247, 2, 'COMMON')]
-      },
       order: 2
     },
     {

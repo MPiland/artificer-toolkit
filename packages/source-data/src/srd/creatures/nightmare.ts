@@ -65,9 +65,6 @@ export const nightmare: CreatureAuthored = {
       id: S.featureId(205, 3),
       label: 'Language Limitation',
       description: "understands Abyssal, Common, and Infernal but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(205, 1, 'INFERNAL', 'ABYSSAL', 'COMMON')]
-      },
       order: 3
     },
     {

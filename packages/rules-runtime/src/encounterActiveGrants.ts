@@ -1195,8 +1195,8 @@ export function featureModifiersReadHolderLight(modifiers: FeatureModifiers): bo
 }
 
 /**
- * Whether a deferred requirement group holds: every condition is an INCLUDE check of the Encounter
- * state this attack read, and each of those holds. Any other condition fails closed.
+ * Whether a deferred requirement group holds: every condition checks the Encounter state this attack
+ * read, and holds as its constraint asks. Any other condition fails closed.
  */
 function deferredGroupMet(
   group: DeferredGroup,
@@ -1207,18 +1207,27 @@ function deferredGroupMet(
   return (
     group.conditions.length > 0 &&
     group.conditions.every((condition) => {
-      if (condition.constraint !== 'INCLUDE') return false
-      if (condition.kind === 'ENEMY_NEAR_TARGET')
-        return (
-          nearestEnemyFeet !== null && condition.max !== null && nearestEnemyFeet <= condition.max
-        )
-      if (condition.kind === 'HOLDER_IN_BRIGHT_LIGHT')
-        return (
-          holderLight !== null &&
-          holderLight.brightLight &&
-          (!condition.requiresDaylight || holderLight.daylight)
-        )
-      return condition.kind === 'TARGET_HAS_NOT_TAKEN_TURN' && targetHasNotTakenTurn
+      const included = condition.constraint === 'INCLUDE'
+      switch (condition.kind) {
+        case 'ENEMY_NEAR_TARGET':
+          return (
+            included ===
+            (nearestEnemyFeet !== null &&
+              condition.max !== null &&
+              nearestEnemyFeet <= condition.max)
+          )
+        case 'HOLDER_IN_BRIGHT_LIGHT':
+          // Without a Scene the light is not known, so neither it nor its absence holds.
+          return (
+            holderLight !== null &&
+            included ===
+              (holderLight.brightLight && (!condition.requiresDaylight || holderLight.daylight))
+          )
+        case 'TARGET_HAS_NOT_TAKEN_TURN':
+          return included === targetHasNotTakenTurn
+        default:
+          return false
+      }
     })
   )
 }

@@ -585,13 +585,29 @@ export type ModifierDamageDieAuthored = Omit<ModifierRolledDieAuthored, 'sign' |
     | { sign: RolledDieSign; damageTypeSource: 'ATTACK' }
   )
 
+/** Which ability checks a modifier covers by the proficiency they add; half proficiency is neither. */
+export const CHECK_PROFICIENCY_OPTIONS = [
+  {
+    code: 'PROFICIENT',
+    label: 'Proficient',
+    description: 'Checks that add the full proficiency bonus or more.'
+  },
+  {
+    code: 'NOT_PROFICIENT',
+    label: 'Not Proficient',
+    description: 'Checks that add none of the proficiency bonus.'
+  }
+] as const satisfies readonly CoreMeta[]
+export type CheckProficiencyCode = (typeof CHECK_PROFICIENCY_OPTIONS)[number]['code']
+export const CHECK_PROFICIENCY_CODES = CHECK_PROFICIENCY_OPTIONS.map(({ code }) => code)
+
 /**
  * The domain a modifier kind is scoped by. A rolled die on saving throws may omit the ability, so
  * one grant covers every save, death saves included (D156); a rolled damage die may omit the attack
  * domain, so it joins every damage its recipient deals, spells included (Bestow Curse). A d20 floor
  * on ability checks may hold only for checks that add the holder's full proficiency bonus or more
- * (`proficientOnly`, Reliable Talent); half proficiency does not count. A bonus on ability checks
- * may hold only for checks that add none (`unproficientOnly`, Jack of All Trades).
+ * (Reliable Talent), and a bonus only for checks that add none (Jack of All Trades): `proficiency`
+ * names which, and without it every check counts.
  */
 export type ModifierDomainFor<
   V extends ValueDomainCode,
@@ -602,15 +618,11 @@ export type ModifierDomainFor<
     : V extends 'DAMAGE'
       ? { attackDomain?: AttackDomainCode }
       : ValueDomainParam<V>
-  : K extends 'MINIMUM_ROLL'
+  : K extends 'MINIMUM_ROLL' | 'BONUS'
     ? V extends 'ABILITY_CHECK'
-      ? ValueDomainParam<V> & { proficientOnly?: boolean }
+      ? ValueDomainParam<V> & { proficiency?: CheckProficiencyCode }
       : ValueDomainParam<V>
-    : K extends 'BONUS'
-      ? V extends 'ABILITY_CHECK'
-        ? ValueDomainParam<V> & { unproficientOnly?: boolean }
-        : ValueDomainParam<V>
-      : ValueDomainParam<V>
+    : ValueDomainParam<V>
 
 /** A fraction a value is multiplied by, rounded down (D94): "your speed is halved" is 1/2. */
 export type ModifierFractionAuthored = { numerator: number; denominator: number }

@@ -46,9 +46,6 @@ export const giantEagle: CreatureAuthored = {
       id: S.featureId(121, 2),
       label: 'Language Limitation',
       description: "understands Common and Auran but can't speak them",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(121, 3, 'COMMON', 'AURAN')]
-      },
       order: 2
     },
     {

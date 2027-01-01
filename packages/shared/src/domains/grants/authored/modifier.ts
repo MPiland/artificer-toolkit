@@ -8,7 +8,7 @@ import type {
   ModifierPayloadFor,
   NodeSubjectCode
 } from '#core'
-import type { GrantBaseAuthored } from '#authored'
+import type { FacetAuthored, GrantBaseAuthored } from '#authored'
 
 /** One value domain's modifier grants, one member per modifier kind with that kind's payload. */
 export type ModifierGrantAuthoredFor<
@@ -28,7 +28,8 @@ export type ModifierGrantAuthoredFor<
             ? { payload?: undefined }
             : { payload: P }
           : never) &
-          GrantBaseAuthored<N> & {
+          GrantBaseAuthored & {
+            restrictions?: FacetAuthored<N>
             selectionKind: typeof AUTHORING_SELECTION_KIND.GRANTED
             /** Set when the modifier adds to itself across separate uses of its effect. */
             stacking?: 'ADDITIVE'

@@ -5,7 +5,7 @@ import {
   equipmentCategoryCodeSchema,
   equipmentPropertyCodeSchema
 } from './enums.js'
-import { characterFacetDtoSchema } from './facet.js'
+import { characterFacetDtoSchema, facetAt } from './facet.js'
 import {
   authoredIdentifierSchema,
   authoredNestedCollectionSchema,
@@ -91,7 +91,7 @@ export const startingEquipmentOptionDtoSchema = lazySchema(() =>
   z.object({
     id: authoredIdentifierSchema,
     order: z.number().check(z.int()),
-    eligibility: z.optional(characterFacetDtoSchema),
+    eligibility: z.optional(facetAt('STARTING_EQUIPMENT', characterFacetDtoSchema)),
     items: authoredNestedCollectionSchema(startingEquipmentItemDtoSchema)
   })
 )

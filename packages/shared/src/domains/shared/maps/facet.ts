@@ -1,12 +1,10 @@
-import { buildNodeMap, type NodeEntry, type NodeMap } from '#utils'
+import { buildNodeMap, type NodeMap } from '#utils'
 import {
   FacetBodyAuthored,
   FacetBodyGroupAuthored,
   PredicateConditionAuthored,
-  type ExistsConditionAuthored,
   type FacetConditionAuthored,
   type FacetAuthored,
-  type FacetContextAuthored,
   type FacetGroupAuthored
 } from '#authored'
 import {
@@ -16,19 +14,22 @@ import {
   DAMAGE_DEFENSE_BYPASS_OPTIONS,
   EQUIPMENT_CATEGORY_OPTIONS,
   EQUIPMENT_PROPERTY_OPTIONS,
+  facetPlaceSubjects,
+  facetPlaceMapIds,
   getPredicateOptionsForSubject,
   NODE_SUBJECT_OPTIONS,
-  PROFICIENCY_KIND_OPTIONS,
-  RELATION_CODES,
   SCALING_AMOUNT_OPTIONS,
-  SELECTABLE_PREDICATE_CODES
+  SELECTABLE_PREDICATE_CODES,
+  type FacetMapIds,
+  type FacetPlace,
+  type FacetPlaceSubject,
+  type NodeSubjectCode
 } from '#core'
 import { EFFECT_ID_NODE_MAP } from './effectId.js'
-import { createFacetAbilitySource } from './facetAbilities.js'
 import { LEVELLED_PROFICIENCY_CODES, NUMERIC_PREDICATE_CODES } from './facetAmounts.js'
 import { createFacetConditionNodeMap } from './facetCondition.js'
 import { createFacetExistsNodeMap, type FacetExistMin } from './facetExists.js'
-import { createFacetScopedNodeMap } from './facetScoped.js'
+import { createFacetContextNodeMap } from './facetContext.js'
 import {
   LOGIC_CONDITION_AUTHORING,
   LOGIC_CONTEXT_AUTHORING,
@@ -52,188 +53,42 @@ const FACET_BODY_GROUP_NODE_MAP = facetBodyGroupNode.define('facetBodyGroup', ({
 
 const facetBodyNode = buildNodeMap<FacetBodyAuthored>()
 
-const FACET_BODY_NODE_MAP = facetBodyNode.define(
-  'facetBody',
-  ({ map, logic, cond, nodes, data }) => {
-    const { and } = logic
-    const local = cond.local()
-    const p = cond.parent<ExistsConditionAuthored>()
-    const selectedRelation = (relationCode: NonNullable<ExistsConditionAuthored['relationCode']>) =>
-      and([
-        p.field(['relationCode']).eq(relationCode),
-        local.field(['authoringModeKind']).eq('SELECTED')
-      ])
+const FACET_BODY_NODE_MAP = facetBodyNode.define('facetBody', ({ map, nodes }) => {
+  const { selectSingle, groupArray } = nodes
 
-    const { selectSingle, selectMulti, groupArray } = nodes
-    const { table } = data
+  map
+    .set(
+      'authoringModeKind',
+      selectSingle(
+        ['authoringModeKind'],
+        'Authoring Mode',
+        {
+          kind: 'INLINE_OPTIONS',
+          options: AUTHORING_MODE_KIND_OPTIONS
+        },
+        {
+          order: 2
+        }
+      )
+    )
+    .set(
+      'groups',
+      groupArray(['groups'], 'Groups', () => FACET_BODY_GROUP_NODE_MAP, {
+        presentation: 'inline',
+        ...LOGIC_OPTION_AUTHORING
+      })
+    )
+})
 
-    map
-      .set(
-        'authoringModeKind',
-        selectSingle(
-          ['authoringModeKind'],
-          'Authoring Mode',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: AUTHORING_MODE_KIND_OPTIONS
-          },
-          {
-            order: 2
-          }
-        )
-      )
-      .set(
-        'featureIds',
-        selectMulti(
-          ['featureIds'],
-          'Features',
-          {
-            kind: 'DATA',
-            relationship: table('features', {
-              selectColumns: ['id', 'label']
-            })
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: selectedRelation('FEATURE')
-          }
-        )
-      )
-      .set(
-        'optionIds',
-        selectMulti(
-          ['optionIds'],
-          'Options',
-          {
-            kind: 'DATA',
-            relationship: table('options', {
-              selectColumns: ['id', 'label']
-            })
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: selectedRelation('OPTION')
-          }
-        )
-      )
-      .set(
-        'ancestryOptionIds',
-        selectMulti(
-          ['ancestryOptionIds'],
-          'Ancestry Options',
-          {
-            kind: 'DATA',
-            relationship: table('race_ancestry_options', {
-              selectColumns: ['id', 'label']
-            })
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: selectedRelation('RACE_ANCESTRY_OPTION')
-          }
-        )
-      )
-      .set(
-        'resourceIds',
-        selectMulti(
-          ['resourceIds'],
-          'Resources',
-          {
-            kind: 'DATA',
-            relationship: {
-              kind: 'TABLE',
-              table: 'class_resources',
-              selectColumns: ['id', 'label']
-            }
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: selectedRelation('RESOURCE')
-          }
-        )
-      )
-      .set(
-        'subclassIds',
-        selectMulti(
-          ['subclassIds'],
-          'Subclasses',
-          {
-            kind: 'DATA',
-            relationship: table('classes', {
-              selectColumns: ['id', 'label'],
-              where: (col) => col('category').eq('SUBCLASS')
-            })
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: selectedRelation('SUBCLASS')
-          }
-        )
-      )
-      .set(
-        'subraceIds',
-        selectMulti(
-          ['subraceIds'],
-          'Subraces',
-          {
-            kind: 'DATA',
-            relationship: table('races', {
-              selectColumns: ['id', 'label'],
-              where: (col) => col('category').eq('SUBRACE')
-            })
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: selectedRelation('SUBRACE')
-          }
-        )
-      )
-      .set(
-        'proficiencyKind',
-        selectSingle(
-          ['proficiencyKind'],
-          'Proficiency Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: PROFICIENCY_KIND_OPTIONS
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: selectedRelation('PROFICIENCY_GRANT')
-          }
-        )
-      )
-      .set(
-        'groups',
-        groupArray(['groups'], 'Groups', () => FACET_BODY_GROUP_NODE_MAP, {
-          presentation: 'inline',
-          ...LOGIC_OPTION_AUTHORING
-        })
-      )
-  }
-)
-
-export const FACET_SCOPED_NODE_MAP = createFacetScopedNodeMap(FACET_BODY_GROUP_NODE_MAP)
-
-const FACET_EXISTS_NODE_MAP = createFacetExistsNodeMap('facetExists', 'PARENT', FACET_BODY_NODE_MAP)
-const FACET_BODY_EXISTS_NODE_MAP = createFacetExistsNodeMap(
-  'facetBodyExists',
-  'BODY',
-  FACET_BODY_NODE_MAP
-)
+const FACET_EXISTS_NODE_MAP = createFacetExistsNodeMap(FACET_BODY_NODE_MAP)
 
 const facetPredicateNode = buildNodeMap<PredicateConditionAuthored>()
 
+/** Offers the predicates `place` reads, or every predicate of the owner's subject without a place. */
 function createFacetPredicateNodeMap(
   mapId: string,
-  ownerScope: 'PARENT' | 'BODY'
+  ownerScope: 'PARENT' | 'BODY',
+  place?: FacetPlace
 ): NodeMap<PredicateConditionAuthored> {
   return facetPredicateNode.define(mapId, ({ map, logic, cond, data, nodes }) => {
     const { and, or } = logic
@@ -247,21 +102,16 @@ function createFacetPredicateNodeMap(
     const p = { field: owner.field, id: selection.id, scope: selection.scope }
 
     const { selectSingle, selectMulti, number, toggle, groupArray } = nodes
-    const { chain, mapValues, table, condition } = data
+    const { mapValues, table, condition } = data
     const attackActivation = predicateCode.eq('ATTACK_ACTIVATION')
     const attackRollMode = predicateCode.eq('ATTACK_ROLL_MODE')
 
-    const abilitySource = createFacetAbilitySource(data, logic, cond, owner, selection)
-
-    const predicateOptions = NODE_SUBJECT_OPTIONS.map((s) => ({
-      showIf: p.field(['subject']).eq(s.code),
-      options: getPredicateOptionsForSubject(s.code)
-    })).concat(
-      RELATION_CODES.map((relationCode) => ({
-        showIf: p.field(['relationCode']).eq(relationCode),
-        options: getPredicateOptionsForSubject(relationCode)
-      }))
-    )
+    const predicateOptions = (
+      place ? facetPlaceSubjects(place) : NODE_SUBJECT_OPTIONS.map(({ code }) => code)
+    ).map((subject) => ({
+      showIf: p.field([ownerScope === 'PARENT' ? 'subject' : 'relationCode']).eq(subject),
+      options: getPredicateOptionsForSubject(subject, place)
+    }))
 
     const showAuthoringMode = or(SELECTABLE_PREDICATE_CODES.map((c) => predicateCode.eq(c)))
 
@@ -544,14 +394,22 @@ function createFacetPredicateNodeMap(
       )
       .set(
         'singleAbility',
-        selectSingle(['abilities'], 'Ability', abilitySource, {
-          order: 3,
-          requiredIf: true,
-          showIf: and([
-            or([predicateCode.eq('SAVE_ABILITY_PROFICIENCY'), predicateCode.eq('ABILITY_SCORE')]),
-            local.field(['authoringModeKind']).eq('SELECTED')
-          ])
-        })
+        selectSingle(
+          ['abilities'],
+          'Ability',
+          { kind: 'DATA', relationship: table('abilities', { selectColumns: CODE_COLUMNS }) },
+          {
+            order: 3,
+            requiredIf: true,
+            showIf: or([
+              predicateCode.eq('ABILITY_SCORE'),
+              and([
+                predicateCode.eq('SAVE_ABILITY_PROFICIENCY'),
+                local.field(['authoringModeKind']).eq('SELECTED')
+              ])
+            ])
+          }
+        )
       )
       .set(
         'ability',
@@ -690,91 +548,8 @@ function createFacetPredicateNodeMap(
                         .end()
                     )
                   )
-                  .elseIf(p.field(['subject']).eq('CHARACTER'))
-                  .then((o) =>
-                    o.chain((s) => s.seed('equipment', { valueColumn: 'category' }).end())
-                  )
                   .else((o) =>
-                    o.chain((s) =>
-                      s
-                        .condition((c2) =>
-                          c2
-                            .if(p.field(['subject']).eq('CLASS'))
-                            .then((o2) =>
-                              o2.mapValues('class_proficiency_grants', {
-                                whereColumn: 'class_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['classIds'])
-                              })
-                            )
-                            .elseIf(p.field(['subject']).eq('FEAT'))
-                            .then((o2) =>
-                              o2.mapValues('feat_proficiency_grants', {
-                                whereColumn: 'feat_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['featIds'])
-                              })
-                            )
-                            .elseIf(
-                              or([
-                                p.field(['subject']).eq('FEATURE'),
-                                p.field(['relationCode']).eq('FEATURE')
-                              ])
-                            )
-                            .then((o2) =>
-                              o2.mapValues('feature_proficiency_grants', {
-                                whereColumn: 'feature_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['featureIds'])
-                              })
-                            )
-                            .elseIf(
-                              or([
-                                p.field(['subject']).eq('OPTION'),
-                                p.field(['relationCode']).eq('OPTION')
-                              ])
-                            )
-                            .then((o2) =>
-                              o2.mapValues('option_proficiency_grants', {
-                                whereColumn: 'option_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['optionIds'])
-                              })
-                            )
-                            .end()
-                        )
-                        .condition((c2) =>
-                          c2
-                            .if(predicateCode.eq('EQUIPMENT_PROFICIENCY'))
-                            .then((o2) =>
-                              o2.mapValues('proficiency_grant_equipment', {
-                                whereColumn: 'proficiency_grant_id',
-                                valueColumn: 'equipment_id'
-                              })
-                            )
-                            .elseIf(predicateCode.eq('EQUIPMENT_PROPERTY_PROFICIENCY'))
-                            .then((o2) =>
-                              o2.chain((s2) =>
-                                s2
-                                  .mapValues('proficiency_grant_equipment_properties', {
-                                    whereColumn: 'proficiency_grant_id',
-                                    valueColumn: 'property_code'
-                                  })
-                                  .mapValues('equipment_properties', {
-                                    whereColumn: 'property_code',
-                                    valueColumn: 'equipment_id'
-                                  })
-                                  .end()
-                              )
-                            )
-                            .end()
-                        )
-                        .mapValues('equipment', {
-                          whereColumn: 'id',
-                          valueColumn: 'category'
-                        })
-                        .end()
-                    )
+                    o.chain((s) => s.seed('equipment', { valueColumn: 'category' }).end())
                   )
                   .end()
               )
@@ -826,12 +601,6 @@ function createFacetPredicateNodeMap(
                         .end()
                     )
                   )
-                  .elseIf(predicateCode.eq('ATTACK_ACTION_OTHER_WEAPON'))
-                  .then((o) =>
-                    o.chain((s) =>
-                      s.seed('equipment_properties', { valueColumn: 'property_code' }).end()
-                    )
-                  )
                   .elseIf(predicateCode.eq('EQUIPMENT_EQUIPPED'))
                   .then((o) =>
                     o.condition((c2) =>
@@ -853,80 +622,9 @@ function createFacetPredicateNodeMap(
                         .end()
                     )
                   )
-                  .elseIf(
-                    and([
-                      or([
-                        predicateCode.eq('EQUIPMENT_PROFICIENCY'),
-                        predicateCode.eq('EQUIPMENT_PROPERTY_PROFICIENCY')
-                      ]),
-                      p.field(['subject']).eq('CHARACTER')
-                    ])
-                  )
-                  .then((o) =>
+                  .else((o) =>
                     o.chain((s) =>
                       s.seed('equipment_properties', { valueColumn: 'property_code' }).end()
-                    )
-                  )
-                  .elseIf(
-                    or([
-                      predicateCode.eq('EQUIPMENT_PROFICIENCY'),
-                      predicateCode.eq('EQUIPMENT_PROPERTY_PROFICIENCY')
-                    ])
-                  )
-                  .then((o) =>
-                    o.chain((s) =>
-                      s
-                        .condition((c2) =>
-                          c2
-                            .if(p.field(['subject']).eq('CLASS'))
-                            .then((o2) =>
-                              o2.mapValues('class_proficiency_grants', {
-                                whereColumn: 'class_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['classIds'])
-                              })
-                            )
-                            .elseIf(p.field(['subject']).eq('FEAT'))
-                            .then((o2) =>
-                              o2.mapValues('feat_proficiency_grants', {
-                                whereColumn: 'feat_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['featIds'])
-                              })
-                            )
-                            .elseIf(
-                              or([
-                                p.field(['subject']).eq('FEATURE'),
-                                p.field(['relationCode']).eq('FEATURE')
-                              ])
-                            )
-                            .then((o2) =>
-                              o2.mapValues('feature_proficiency_grants', {
-                                whereColumn: 'feature_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['featureIds'])
-                              })
-                            )
-                            .elseIf(
-                              or([
-                                p.field(['subject']).eq('OPTION'),
-                                p.field(['relationCode']).eq('OPTION')
-                              ])
-                            )
-                            .then((o2) =>
-                              o2.mapValues('option_proficiency_grants', {
-                                whereColumn: 'option_id',
-                                valueColumn: 'proficiency_grant_id',
-                                input: p.id(['optionIds'])
-                              })
-                            )
-                            .end()
-                        )
-                        .mapValues('proficiency_grant_equipment_properties', {
-                          whereColumn: 'proficiency_grant_id',
-                          valueColumn: 'property_code'
-                        })
-                        .end()
                     )
                   )
                   .end()
@@ -1004,52 +702,7 @@ function createFacetPredicateNodeMap(
           'Languages',
           {
             kind: 'DATA',
-            relationship: chain((s) =>
-              s
-                .condition((c) =>
-                  c
-                    .if(p.field(['subject']).eq('FEAT'))
-                    .then((o) =>
-                      o.mapValues('feat_proficiency_grants', {
-                        whereColumn: 'feat_id',
-                        valueColumn: 'proficiency_grant_id',
-                        input: p.id(['featIds'])
-                      })
-                    )
-                    .elseIf(
-                      or([
-                        p.field(['subject']).eq('FEATURE'),
-                        p.field(['relationCode']).eq('FEATURE')
-                      ])
-                    )
-                    .then((o) =>
-                      o.mapValues('feature_proficiency_grants', {
-                        whereColumn: 'feature_id',
-                        valueColumn: 'proficiency_grant_id',
-                        input: p.id(['featureIds'])
-                      })
-                    )
-                    .elseIf(
-                      or([
-                        p.field(['subject']).eq('OPTION'),
-                        p.field(['relationCode']).eq('OPTION')
-                      ])
-                    )
-                    .then((o) =>
-                      o.mapValues('option_proficiency_grants', {
-                        whereColumn: 'option_id',
-                        valueColumn: 'proficiency_grant_id',
-                        input: p.id(['optionIds'])
-                      })
-                    )
-                    .end()
-                )
-                .mapValues('proficiency_grant_languages', {
-                  whereColumn: 'proficiency_grant_id',
-                  valueColumn: 'language_id'
-                })
-                .end()
-            )
+            relationship: table('languages', { selectColumns: CODE_COLUMNS })
           },
           {
             order: 3,
@@ -1067,56 +720,22 @@ function createFacetPredicateNodeMap(
           'Damage Types',
           {
             kind: 'DATA',
-            // Any spell can deal any type; selected sources offer only the types they deal.
+            // Any spell or item can deal any type; selected ones offer only the types they deal.
             relationship: condition((c) =>
               c
-                .if(and([p.field(['subject']).eq('SPELL'), p.scope(['spellIds']).all]))
+                .if(or([p.scope(['spellIds']).all, p.scope(['equipmentIds']).all]))
                 .then((o) => o.table('damage_types', { selectColumns: CODE_COLUMNS }))
                 .else((o) =>
                   o.chain((s) =>
                     s
                       .condition((c) =>
                         c
-                          .if(
-                            or([
-                              p.field(['subject']).eq('FEATURE'),
-                              p.field(['relationCode']).eq('FEATURE')
-                            ])
-                          )
-                          .then((o) =>
-                            o.mapValues('feature_effects', {
-                              whereColumn: 'feature_id',
-                              valueColumn: 'effect_id',
-                              input: p.id(['featureIds'])
-                            })
-                          )
-                          .elseIf(p.field(['subject']).eq('FEAT'))
-                          .then((o) =>
-                            o.mapValues('feat_effects', {
-                              whereColumn: 'feat_id',
-                              valueColumn: 'effect_id',
-                              input: p.id(['featIds'])
-                            })
-                          )
-                          .elseIf(p.field(['subject']).eq('SPELL'))
+                          .if(p.field(['subject']).eq('SPELL'))
                           .then((o) =>
                             o.mapValues('spell_effects', {
                               whereColumn: 'spell_id',
                               valueColumn: 'effect_id',
                               input: p.id(['spellIds'])
-                            })
-                          )
-                          .elseIf(
-                            or([
-                              p.field(['subject']).eq('OPTION'),
-                              p.field(['relationCode']).eq('OPTION')
-                            ])
-                          )
-                          .then((o) =>
-                            o.mapValues('option_effects', {
-                              whereColumn: 'option_id',
-                              valueColumn: 'effect_id',
-                              input: p.id(['optionIds'])
                             })
                           )
                           .elseIf(p.field(['subject']).eq('EQUIPMENT'))
@@ -1224,67 +843,7 @@ function createFacetPredicateNodeMap(
           'Skills',
           {
             kind: 'DATA',
-            relationship: condition((c) =>
-              c
-                .if(predicateCode.eq('SKILL_PROFICIENCY'))
-                .then((o) =>
-                  o.chain((s) =>
-                    s
-                      .condition((c) =>
-                        c
-                          .if(p.field(['subject']).eq('CLASS'))
-                          .then((o) =>
-                            o.mapValues('class_proficiency_grants', {
-                              whereColumn: 'class_id',
-                              valueColumn: 'proficiency_grant_id',
-                              input: p.id(['classIds'])
-                            })
-                          )
-                          .elseIf(p.field(['subject']).eq('FEAT'))
-                          .then((o) =>
-                            o.mapValues('feat_proficiency_grants', {
-                              whereColumn: 'feat_id',
-                              valueColumn: 'proficiency_grant_id',
-                              input: p.id(['featIds'])
-                            })
-                          )
-                          .elseIf(
-                            or([
-                              p.field(['subject']).eq('FEATURE'),
-                              p.field(['relationCode']).eq('FEATURE')
-                            ])
-                          )
-                          .then((o) =>
-                            o.mapValues('feature_proficiency_grants', {
-                              whereColumn: 'feature_id',
-                              valueColumn: 'proficiency_grant_id',
-                              input: p.id(['featureIds'])
-                            })
-                          )
-                          .elseIf(
-                            or([
-                              p.field(['subject']).eq('OPTION'),
-                              p.field(['relationCode']).eq('OPTION')
-                            ])
-                          )
-                          .then((o) =>
-                            o.mapValues('option_proficiency_grants', {
-                              whereColumn: 'option_id',
-                              valueColumn: 'proficiency_grant_id',
-                              input: p.id(['optionIds'])
-                            })
-                          )
-                          .end()
-                      )
-                      .mapValues('proficiency_grant_skills', {
-                        whereColumn: 'proficiency_grant_id',
-                        valueColumn: 'skill_id'
-                      })
-                      .end()
-                  )
-                )
-                .end()
-            )
+            relationship: table('skills', { selectColumns: CODE_COLUMNS })
           },
           {
             order: 3,
@@ -1299,145 +858,92 @@ function createFacetPredicateNodeMap(
   })
 }
 
-const FACET_PREDICATE_NODE_MAP = createFacetPredicateNodeMap('facetPredicate', 'PARENT')
-const FACET_BODY_PREDICATE_NODE_MAP = createFacetPredicateNodeMap('facetBodyPredicate', 'BODY')
-
-const FACET_CONDITION_NODE_MAP = createFacetConditionNodeMap(
-  'facetCondition',
-  FACET_EXISTS_NODE_MAP,
-  FACET_PREDICATE_NODE_MAP,
-  'PARENT'
-)
-
-const FACET_BODY_CONDITION_NODE_MAP = createFacetConditionNodeMap(
-  'facetBodyCondition',
-  FACET_BODY_EXISTS_NODE_MAP,
-  FACET_BODY_PREDICATE_NODE_MAP,
-  'BODY'
-)
-
-const facetContext = buildNodeMap<FacetContextAuthored>()
-
-const FACET_CONTEXT_NODE_MAP = facetContext.define(
-  'facetContext',
-  ({ map, nodes }) => {
-    const { groupArray } = nodes
-    const selectionNodes = Object.fromEntries(
-      Object.entries(FACET_SCOPED_NODE_MAP.nodes)
-        .filter(([nodeId]) => nodeId !== 'groups')
-        .map(([nodeId, node]) => [
-          nodeId,
-          nodeId === 'subject' ? node : { ...node, hiddenBehavior: 'CLEAR' }
-        ])
-    ) as Record<string, NodeEntry<FacetContextAuthored>>
-
-    map.merge(selectionNodes).set(
-      'conditions',
-      groupArray(['conditions'], 'Conditions', () => FACET_CONDITION_NODE_MAP, {
-        presentation: 'inline',
-        order: 100,
-        ...LOGIC_CONDITION_AUTHORING
-      })
-    )
-  },
-  {
-    collection: {
-      rowSummary: 'facet-context'
-    }
-  }
-)
-
-const facetGroup = buildNodeMap<FacetGroupAuthored>()
-
-const FACET_GROUP_NODE_MAP = facetGroup.define('facetGroup', ({ map, nodes }) => {
-  const { groupArray } = nodes
-
-  map.set(
-    'contexts',
-    groupArray(['contexts'], 'Context', () => FACET_CONTEXT_NODE_MAP, {
-      presentation: 'inline',
-      ...LOGIC_CONTEXT_AUTHORING
-    })
+/** The maps of one facet: its groups, the contexts they hold and the conditions of each. */
+function createFacetNodeMap<S extends NodeSubjectCode>(
+  mapIds: FacetMapIds,
+  subjects: readonly S[],
+  conditionNodeMap: NodeMap<FacetConditionAuthored>,
+  place?: FacetPlace
+): NodeMap<FacetAuthored<S>> {
+  const contextNodeMap = createFacetContextNodeMap(
+    mapIds.context,
+    subjects,
+    conditionNodeMap,
+    place
   )
-})
-
-const facet = buildNodeMap<FacetAuthored>()
-
-export const FACET_NODE_MAP = facet.define('facet', ({ map, nodes }) => {
-  const { groupArray } = nodes
-
-  map.set(
-    'groups',
-    groupArray(['groups'], 'Groups', () => FACET_GROUP_NODE_MAP, {
-      presentation: 'inline',
-      ...LOGIC_OPTION_AUTHORING
-    })
-  )
-})
-
-const characterFacetContext = buildNodeMap<FacetContextAuthored<'CHARACTER'>>()
-
-const CHARACTER_FACET_CONTEXT_NODE_MAP = characterFacetContext.define(
-  'characterFacetContext',
-  ({ map, nodes }) => {
-    const { selectSingle, groupArray } = nodes
-
-    map
-      .set(
-        'subject',
-        selectSingle(
-          ['subject'],
-          'Context',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: NODE_SUBJECT_OPTIONS.filter((option) => option.code === 'CHARACTER')
-          },
-          { order: 1, requiredIf: true }
-        )
+  const groupNodeMap = buildNodeMap<FacetGroupAuthored<S>>().define(
+    mapIds.group,
+    ({ map, nodes }) => {
+      map.set(
+        'contexts',
+        nodes.groupArray(['contexts'], 'Context', () => contextNodeMap, {
+          presentation: 'inline',
+          ...LOGIC_CONTEXT_AUTHORING
+        })
       )
-      .set(
-        'conditions',
-        groupArray(
-          ['conditions'],
-          'Conditions',
-          () => FACET_CONDITION_NODE_MAP as NodeMap<FacetConditionAuthored<'CHARACTER'>>,
-          { presentation: 'inline', order: 100, ...LOGIC_CONDITION_AUTHORING }
-        )
-      )
-  },
-  {
-    collection: {
-      rowSummary: 'facet-context'
     }
-  }
-)
-
-const characterFacetGroup = buildNodeMap<FacetGroupAuthored<'CHARACTER'>>()
-
-const CHARACTER_FACET_GROUP_NODE_MAP = characterFacetGroup.define(
-  'characterFacetGroup',
-  ({ map, nodes }) => {
-    map.set(
-      'contexts',
-      nodes.groupArray(['contexts'], 'Context', () => CHARACTER_FACET_CONTEXT_NODE_MAP, {
-        presentation: 'inline',
-        ...LOGIC_CONTEXT_AUTHORING
-      })
-    )
-  }
-)
-
-const characterFacet = buildNodeMap<FacetAuthored<'CHARACTER'>>()
-
-export const CHARACTER_FACET_NODE_MAP = characterFacet.define(
-  'characterFacet',
-  ({ map, nodes }) => {
+  )
+  return buildNodeMap<FacetAuthored<S>>().define(mapIds.facet, ({ map, nodes }) => {
     map.set(
       'groups',
-      nodes.groupArray(['groups'], 'Groups', () => CHARACTER_FACET_GROUP_NODE_MAP, {
+      nodes.groupArray(['groups'], 'Groups', () => groupNodeMap, {
         presentation: 'inline',
         ...LOGIC_OPTION_AUTHORING
       })
     )
-  }
+  })
+}
+
+function createPlaceFacetNodeMap<P extends FacetPlace>(
+  place: P
+): NodeMap<FacetAuthored<FacetPlaceSubject<P>>> {
+  const mapIds = facetPlaceMapIds(place)
+  return createFacetNodeMap<FacetPlaceSubject<P>>(
+    mapIds,
+    facetPlaceSubjects(place),
+    createFacetConditionNodeMap(
+      mapIds.condition,
+      createFacetPredicateNodeMap(`${mapIds.condition}.predicate`, 'PARENT', place)
+    ),
+    place
+  )
+}
+
+/** The authoring map of each place a facet is read: it offers what `FACET_PLACES` says is read there. */
+export const FACET_PLACE_NODE_MAPS = {
+  MODIFIER_GRANT: createPlaceFacetNodeMap('MODIFIER_GRANT'),
+  SPELL_GRANT: createPlaceFacetNodeMap('SPELL_GRANT'),
+  SPELL_FILTER: createPlaceFacetNodeMap('SPELL_FILTER'),
+  FEATURE: createPlaceFacetNodeMap('FEATURE'),
+  FEATURE_OPTION: createPlaceFacetNodeMap('FEATURE_OPTION'),
+  ITEM: createPlaceFacetNodeMap('ITEM'),
+  ITEM_EFFECT: createPlaceFacetNodeMap('ITEM_EFFECT'),
+  STARTING_EQUIPMENT: createPlaceFacetNodeMap('STARTING_EQUIPMENT'),
+  USE_PATH: createPlaceFacetNodeMap('USE_PATH'),
+  ATTACK_PATH: createPlaceFacetNodeMap('ATTACK_PATH'),
+  SAVE_PATH: createPlaceFacetNodeMap('SAVE_PATH')
+} as const satisfies {
+  // A basic action is seeded, never authored in a form.
+  readonly [P in Exclude<FacetPlace, 'BASIC_ACTION'>]: NodeMap<FacetAuthored<FacetPlaceSubject<P>>>
+}
+
+const FACET_BODY_CONDITION_NODE_MAP = createFacetConditionNodeMap(
+  'facetBodyCondition',
+  createFacetPredicateNodeMap('facetBodyPredicate', 'BODY')
+)
+
+/** Feat prerequisites: every condition of a Character, and the one related-subject branch left. */
+export const CHARACTER_FACET_NODE_MAP = createFacetNodeMap(
+  {
+    facet: 'characterFacet',
+    group: 'characterFacetGroup',
+    context: 'characterFacetContext',
+    condition: 'characterFacetCondition'
+  },
+  ['CHARACTER'],
+  createFacetConditionNodeMap(
+    'characterFacetCondition',
+    createFacetPredicateNodeMap('characterFacetPredicate', 'PARENT'),
+    FACET_EXISTS_NODE_MAP
+  )
 )

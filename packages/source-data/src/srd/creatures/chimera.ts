@@ -36,9 +36,6 @@ export const chimera: CreatureAuthored = {
       id: S.featureId(62, 1),
       label: 'Language Limitation',
       description: "understands Draconic but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(62, 2, 'DRACONIC')]
-      },
       order: 1
     },
     {

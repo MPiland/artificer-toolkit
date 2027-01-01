@@ -1,5 +1,5 @@
 import { VEHICLE_CATEGORY_OPTIONS } from '#core'
-import { COST_NODE_MAP, FEATURE_NODE_MAP, WEIGHT_NODE_MAP } from '#maps'
+import { COST_NODE_MAP, VEHICLE_FEATURE_NODE_MAP, WEIGHT_NODE_MAP } from '#maps'
 import {
   AUTHORED_LIMITS,
   buildNodeMap,
@@ -167,7 +167,7 @@ export const VEHICLE_NODE_MAP = vehicleNode.define('vehicle', ({ map, nodes, dat
     )
     .set(
       'features',
-      groupArray(['features'], 'Features', () => FEATURE_NODE_MAP, {
+      groupArray(['features'], 'Features', () => VEHICLE_FEATURE_NODE_MAP, {
         presentation: 'branch',
         section: VEHICLE_SECTIONS.features,
         order: 10,

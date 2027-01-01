@@ -1,6 +1,7 @@
 import {
   ATTACK_DOMAIN_OPTIONS,
   ATTACK_OCCASION_OPTIONS,
+  CHECK_PROFICIENCY_OPTIONS,
   DAMAGE_DEFENSE_BYPASS_OPTIONS
 } from '#core'
 import { buildNodeMap } from '#utils'
@@ -22,8 +23,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       'requiresHolderSeesAttacker',
       'againstEffectSource',
       'againstHeldConditionTypeId',
-      'proficientOnly',
-      'unproficientOnly',
+      'proficiency',
       'requiresHolderSeesSource',
       'addsSpellLevel',
       'grantedByEffectId',
@@ -207,22 +207,23 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
         )
       )
       .set(
-        'proficientOnly',
-        toggle(['proficientOnly'], 'Only Checks Adding Proficiency', {
-          showIf: and([
-            parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
-            parent.field(['modifierKind']).eq('MINIMUM_ROLL')
-          ])
-        })
-      )
-      .set(
-        'unproficientOnly',
-        toggle(['unproficientOnly'], 'Only Checks Adding No Proficiency', {
-          showIf: and([
-            parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
-            parent.field(['modifierKind']).eq('BONUS')
-          ])
-        })
+        'proficiency',
+        selectSingle(
+          ['proficiency'],
+          'Proficiency',
+          { kind: 'INLINE_OPTIONS', options: CHECK_PROFICIENCY_OPTIONS },
+          {
+            blankMeans: '',
+            description: 'Leave blank to cover every check. Half proficiency counts as neither.',
+            showIf: and([
+              parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
+              or([
+                parent.field(['modifierKind']).eq('MINIMUM_ROLL'),
+                parent.field(['modifierKind']).eq('BONUS')
+              ])
+            ])
+          }
+        )
       )
       .set(
         'requiresHolderSeesSource',

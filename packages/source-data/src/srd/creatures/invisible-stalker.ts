@@ -53,9 +53,6 @@ export const invisibleStalker: CreatureAuthored = {
       id: S.featureId(174, 3),
       label: 'Language Limitation',
       description: "understands Common but doesn't speak it",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(174, 3, 'COMMON')]
-      },
       order: 3
     },
     {

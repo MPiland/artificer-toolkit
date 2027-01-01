@@ -4,6 +4,9 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import type { EncounterRuleWarningCodeDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
+import { creaturePublicationDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
+import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { oathOfDevotion } from '@artificer-toolkit/source-data/srd/classes/oath-of-devotion.js'
 import { paladin } from '@artificer-toolkit/source-data/srd/classes/paladin.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -42,7 +45,11 @@ afterEach(() => {
  * A 3rd-level Paladin (first in the order) holding a Club, the Gargoyle, then a Wolf whose Bite
  * deals 5 damage. The Paladin's d20 and d4 show 19 and 4; the Wolf's d20 shows 19.
  */
-async function paladinRoom(currentHitPoints?: number, abilityScores?: Record<string, number>) {
+async function paladinRoom(
+  currentHitPoints?: number,
+  abilityScores?: Record<string, number>,
+  target: CreatureAuthored = seededSrdCreature('Gargoyle')
+) {
   const wolf = biteWolf('ATTACK', { damage: 5 })
   const wolfActor = srdCreatureActor({ id: WOLF_ID, creature: wolf })
   const room = await actionRoom({
@@ -53,7 +60,7 @@ async function paladinRoom(currentHitPoints?: number, abilityScores?: Record<str
         ...characterActor({ id: CHARACTER_ACTOR_ID, characterId: CHARACTER_ID }),
         snapshot: { kind: 'CHARACTER', id: CHARACTER_ID, systemId: srdSystemRecord.id }
       },
-      srdCreatureActor({ id: GARGOYLE_ID, creature: seededSrdCreature('Gargoyle') }),
+      srdCreatureActor({ id: GARGOYLE_ID, creature: target }),
       wolfActor
     ],
     characterPlay: {
@@ -148,6 +155,47 @@ describe('room Sacred Weapon (SPELLS-31.T4e)', () => {
     // The Gargoyle halves nonmagical weapon damage; the imbued Club's damage is magical.
     expect(plain.damage).toBeGreaterThan(0)
     expect(imbued.damage).toBe(plain.damage * 2)
+  }, 120000)
+
+  // RULES-10: a creature's feature has no Restrictions of its own; its immunity modifier keeps them.
+  it('hurts a published homebrew creature immune except to magical or silvered weapons, as the plain Club cannot', async () => {
+    const bludgeoning = srdSystemRecord.damageTypes.find(({ code }) => code === 'BLUDGEONING')!.id
+    const gargoyle = seededSrdCreature('Gargoyle')
+    const { grants } = defensesFeature(gargoyle.id, 50, {
+      damageDefenses: [
+        {
+          kind: 'IMMUNITY',
+          damageTypeIds: [bludgeoning],
+          bypassedBy: ['MAGICAL', 'SILVERED']
+        }
+      ]
+    })
+    const moonstone: CreatureAuthored = creaturePublicationDtoSchema.parse({
+      ...gargoyle,
+      label: 'Moonstone Guardian',
+      features: [
+        ...gargoyle.features.filter(({ label }) => label !== 'Defenses'),
+        {
+          id: testUuid(0xb44),
+          label: 'Moonstone Hide',
+          description: 'Only magical or silvered weapons harm it.',
+          order: 50,
+          grants
+        }
+      ]
+    })
+
+    const plain = await clubAttackOnGargoyle(
+      (await paladinRoom(undefined, undefined, moonstone)).room
+    )
+    expect(plain.damage).toBe(0)
+
+    const { room } = await paladinRoom(undefined, undefined, moonstone)
+    await imbueClub(room)
+    await room.advanceTurn()
+    await room.advanceTurn()
+    await room.advanceTurn()
+    expect((await clubAttackOnGargoyle(room)).damage).toBeGreaterThan(0)
   }, 120000)
 
   it('adds the Charisma modifier on top of the Strength modifier', async () => {

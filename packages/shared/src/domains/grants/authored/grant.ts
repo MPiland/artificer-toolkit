@@ -2,16 +2,13 @@ import type {
   AUTHORING_MODE_KIND,
   AUTHORING_SELECTION_KIND,
   AuthoringSelectionDuplicatePolicy,
-  NodeSubjectCode,
   ScalingSource,
   ScalingSourcePayload
 } from '#core'
-import type { FacetAuthored } from '#authored'
 import type { SCALING } from '#core'
 
-export type GrantBaseAuthored<N extends NodeSubjectCode = NodeSubjectCode> = {
+export type GrantBaseAuthored = {
   id: string
-  restrictions?: FacetAuthored<N>
   order: number
 }
 
@@ -75,13 +72,11 @@ export type GrantedGrant<TPayload> = {
   selectionKind: typeof AUTHORING_SELECTION_KIND.GRANTED
 } & GrantScaling<TPayload>
 
-export type ScalingGrant<TPayload, N extends NodeSubjectCode = NodeSubjectCode> = (
+export type ScalingGrant<TPayload> = (
   | ChosenGrant<GrantPayloadAuthored<TPayload>>
   | GrantedGrant<GrantPayloadAuthored<TPayload>>
 ) &
-  GrantBaseAuthored<N>
+  GrantBaseAuthored
 
-export type StaticGrant<TPayload, N extends NodeSubjectCode = NodeSubjectCode> = GrantScalingNone<
-  GrantPayloadAuthored<TPayload>
-> &
-  GrantBaseAuthored<N>
+export type StaticGrant<TPayload> = GrantScalingNone<GrantPayloadAuthored<TPayload>> &
+  GrantBaseAuthored

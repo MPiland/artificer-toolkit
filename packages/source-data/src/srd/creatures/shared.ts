@@ -1488,7 +1488,6 @@ export function weaponAttack(
                         id: `${sizedSave.pathId}__target`,
                         order: 0,
                         subject: 'CREATURE' as const,
-                        authoringModeKind: AUTHORING_MODE_KIND.ALL,
                         conditions: [
                           {
                             id: `${sizedSave.pathId}__size`,

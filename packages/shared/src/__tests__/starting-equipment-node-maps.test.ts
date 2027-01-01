@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { STARTING_EQUIPMENT_ITEM_NODE_MAP, STARTING_EQUIPMENT_OPTION_NODE_MAP } from '#maps'
 import { compileBackground } from '#compilers'
+import { facetPlaceMapIds } from '#core'
 
 describe('starting equipment node maps', () => {
   it('exposes and compiles option eligibility through the character facet vocabulary', () => {
@@ -18,7 +19,7 @@ describe('starting equipment node maps', () => {
 
     const childMap =
       typeof eligibilityNode.nodes === 'function' ? eligibilityNode.nodes() : eligibilityNode.nodes
-    expect(childMap.mapId).toBe('characterFacet')
+    expect(childMap.mapId).toBe(facetPlaceMapIds('STARTING_EQUIPMENT').facet)
 
     const eligibility = {
       id: 'eligibility-1',

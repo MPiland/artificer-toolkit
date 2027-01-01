@@ -45,9 +45,6 @@ export const blinkDog: CreatureAuthored = {
       id: S.featureId(48, 2),
       label: 'Language Limitation',
       description: "understands Sylvan but can't speak it",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(48, 3, 'SYLVAN')]
-      },
       order: 2
     },
     {

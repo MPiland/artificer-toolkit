@@ -45,9 +45,6 @@ export const berserker: CreatureAuthored = {
       id: S.featureId(44, 2),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(44, 1, 'COMMON')]
-      },
       order: 2
     },
     {

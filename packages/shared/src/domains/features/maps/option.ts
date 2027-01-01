@@ -1,9 +1,9 @@
 import type { FeatureOptionActionReferenceAuthored, OptionAuthored } from '#authored'
-import { FEATURE_ATTRIBUTE_OPTIONS } from '#core'
+import { FEATURE_ATTRIBUTE_OPTIONS, type FeatureHolder } from '#core'
 import {
   EFFECT_NODE_MAP,
   CHARGE_NODE_MAP,
-  CHARACTER_FACET_NODE_MAP,
+  FACET_PLACE_NODE_MAPS,
   FEATURE_GRANTS_NODE_MAP,
   DETAIL_NODE_MAP
 } from '#maps'
@@ -13,7 +13,7 @@ import {
   ARRANGED_COLLECTION_AUTHORING,
   SYSTEM_FIELD_AUTHORING
 } from '#utils'
-import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
+import { FEATURE_EFFECT_NODE_MAP, VEHICLE_EFFECT_NODE_MAP } from './effect.js'
 import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
 
 const actionReference = buildNodeMap<FeatureOptionActionReferenceAuthored>()
@@ -77,9 +77,10 @@ const OPTION_SECTIONS = {
 
 /**
  * The option editor. A Creature option also names a versatile attack's grip and may run another of
- * its Creature's actions (D51, D57); no other subject authors either.
+ * its Creature's actions (D51, D57); no other subject authors either. A Creature's or a Vehicle's
+ * leaves out the grants and restrictions, which nothing reads for it (`FEATURE_HOLDERS`).
  */
-function defineOptionNodeMap(mapId: string, creature: boolean) {
+function defineOptionNodeMap(mapId: string, holder?: FeatureHolder) {
   return option.define(mapId, ({ map, nodes, logic, cond }) => {
     const { text, richText, selectMulti, groupArray, groupObject, number } = nodes
     const local = cond.local()
@@ -125,7 +126,7 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
       order: 10,
       authoring: ARRANGED_COLLECTION_AUTHORING
     } as const
-    if (creature)
+    if (holder === 'CREATURE')
       map
         .set(
           'actionReference',
@@ -151,7 +152,31 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
     else
       map.set(
         'effects',
-        groupArray(['effects'], 'Effects', () => EFFECT_NODE_MAP, effects)
+        groupArray(
+          ['effects'],
+          'Effects',
+          () => (holder ? VEHICLE_EFFECT_NODE_MAP : EFFECT_NODE_MAP),
+          effects
+        )
+      )
+    // Builder offers a Character its options by these; any other holder has every one.
+    if (!holder)
+      map.set(
+        'restrictions',
+        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.FEATURE_OPTION, {
+          presentation: 'inline',
+          section: OPTION_SECTIONS.restrictions,
+          order: 30,
+          authoring: {
+            actions: [
+              {
+                type: 'collection.add',
+                label: 'Add',
+                presentation: AUTHORING_ACTION_PRESENTATIONS.button
+              }
+            ]
+          }
+        })
       )
     map
       .set(
@@ -175,24 +200,8 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
           ])
         })
       )
-      .set(
-        'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => CHARACTER_FACET_NODE_MAP, {
-          presentation: 'inline',
-          section: OPTION_SECTIONS.restrictions,
-          order: 30,
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
-          }
-        })
-      )
-      .set(
+    if (!holder)
+      map.set(
         'grants',
         groupObject(['grants'], 'Grants', () => FEATURE_GRANTS_NODE_MAP, {
           presentation: 'branch',
@@ -203,5 +212,6 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
   })
 }
 
-export const OPTION_NODE_MAP = defineOptionNodeMap('option', false)
-export const CREATURE_OPTION_NODE_MAP = defineOptionNodeMap('creatureOption', true)
+export const OPTION_NODE_MAP = defineOptionNodeMap('option')
+export const CREATURE_OPTION_NODE_MAP = defineOptionNodeMap('creatureOption', 'CREATURE')
+export const VEHICLE_OPTION_NODE_MAP = defineOptionNodeMap('vehicleOption', 'VEHICLE')

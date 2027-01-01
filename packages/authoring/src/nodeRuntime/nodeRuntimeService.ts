@@ -347,8 +347,7 @@ function removePathsOwnedByVisibleNodes(
   for (const step of steps) {
     for (const section of step.sections) {
       for (const node of section.nodes) {
-        if (node.visible && !('derived' in node && node.derived))
-          visiblePaths.add(JSON.stringify(node.path))
+        if (node.visible) visiblePaths.add(JSON.stringify(node.path))
       }
     }
   }
@@ -492,7 +491,10 @@ async function normalizeParsedValues(
   const hiddenNormalized = clearValuesAtPaths(optionNormalized.values, [
     ...resolved.clearPaths,
     ...(previousSteps
-      ? pathsWithNewEntryMap(previousSteps, resolved.steps, optionNormalized.values)
+      ? [
+          ...pathsWithNewEntryMap(previousSteps, resolved.steps, optionNormalized.values),
+          ...pathsWithNewDefaults(previousSteps, resolved.steps)
+        ]
       : [])
   ])
   const nestedNormalized = await normalizeVisibleGroups(
@@ -556,6 +558,29 @@ function pathsWithNewEntryMap(
     .map((node) => node.path)
 }
 
+/** The paths whose System values the edit changed: a value given in place of the former ones goes. */
+function pathsWithNewDefaults(
+  previousSteps: readonly NodeRuntimeStepDto[],
+  steps: readonly NodeRuntimeStepDto[]
+): RuntimePath[] {
+  const defaults = (resolved: readonly NodeRuntimeStepDto[]) =>
+    resolved.flatMap((step) =>
+      step.sections.flatMap((section) =>
+        section.nodes.flatMap((node) =>
+          node.visible && 'overridableDefault' in node && node.overridableDefault
+            ? [{ path: node.path, values: JSON.stringify(node.options.map(({ value }) => value)) }]
+            : []
+        )
+      )
+    )
+  const previous = new Map(
+    defaults(previousSteps).map(({ path, values }) => [JSON.stringify(path), values])
+  )
+  return defaults(steps)
+    .filter(({ path, values }) => (previous.get(JSON.stringify(path)) ?? values) !== values)
+    .map(({ path }) => path)
+}
+
 function isPopulatedRuntimeRecord(value: unknown): value is Record<string, unknown> {
   return isRuntimeRecord(value) && Object.keys(value).length > 0
 }
@@ -570,7 +595,7 @@ function findIngressErrors(
         if (!node.visible || node.kind !== 'INPUT') return []
         const value = getValueAtPath(values, node.path)
         // No schema knows how many options the System leaves.
-        if ('derived' in node && node.derived === false)
+        if ('overridableDefault' in node && node.overridableDefault && node.options.length > 1)
           return value == null
             ? [{ path: node.path, message: `Choose ${node.label}.`, blankChoice: true as const }]
             : []
@@ -623,6 +648,12 @@ function normalizeVisibleSelectOptions(
           node.type !== 'SELECT_NUMBER' &&
           node.type !== 'SELECT_MULTI'
         ) {
+          continue
+        }
+        if (node.overridableDefault && node.options.length === 1) {
+          // Nothing is lost, so the path is not reported as cleared.
+          if (String(getValueAtPath(nextValues, node.path)) === node.options[0]!.value)
+            nextValues = clearValuesAtPaths(nextValues, [node.path]).values
           continue
         }
         if (node.unknownOptions === 'PRESERVE') continue
@@ -853,15 +884,15 @@ async function resolveNode(
     node.type === 'SELECT_NUMBER' ||
     node.type === 'SELECT_MULTI'
   ) {
-    const unknownOptions = unknownOptionsPolicy(node.source)
+    const overridableDefault = 'overridableDefault' in node && node.overridableDefault
+    const unknownOptions = overridableDefault ? 'PRESERVE' : unknownOptionsPolicy(node.source)
     const blankMeans = 'blankMeans' in node ? node.blankMeans : undefined
-    const derivesOnlyOption = 'derivesOnlyOption' in node && node.derivesOnlyOption
     const checked = [getValueAtPath(scope.values, node.path)]
       .flat()
       .filter((value) => value != null && value !== '')
     const source =
       // Whether one option is left takes all of them.
-      optionResolution === 'EDITOR' || derivesOnlyOption
+      optionResolution === 'EDITOR' || overridableDefault
         ? node.source
         : unknownOptions === 'PRESERVE' || checked.length === 0
           ? undefined
@@ -870,18 +901,17 @@ async function resolveNode(
       visible && source
         ? (await resolveOptions(db, source, scope)).filter((option) => option.value !== blankMeans)
         : []
-    const isDecided = derivesOnlyOption && visible && options.length < 2
-    if (isDecided) clearPaths.push(node.path)
+    const hasNoDefault = overridableDefault && visible && options.length === 0
+    if (hasNoDefault) clearPaths.push(node.path)
     return {
       ...baseNode,
-      ...(isDecided
-        ? { visible: options.length === 1, required: false, clearPaths: [node.path] }
-        : {}),
+      ...(overridableDefault ? { required: options.length > 1 } : {}),
+      ...(hasNoDefault ? { visible: false, clearPaths: [node.path] } : {}),
       kind: 'INPUT',
       type: node.type,
       options,
       blankMeans,
-      derived: derivesOnlyOption ? options.length === 1 : undefined,
+      overridableDefault: overridableDefault || undefined,
       unknownOptions,
       constraints: node.constraints,
       authoring: resolveInputAuthoringMeta(node.authoring)

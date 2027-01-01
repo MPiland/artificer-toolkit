@@ -254,17 +254,9 @@ describe('authored input limits', () => {
   })
 
   it('accepts the deepest relation chain the shared RELATIONS table allows', () => {
-    expect(
-      facetDtoSchema.safeParse(
-        createNestedFacet('RACE', [
-          'SUBRACE',
-          'RACE_ANCESTRY_OPTION',
-          'FEATURE',
-          'OPTION',
-          'PROFICIENCY_GRANT'
-        ])
-      ).success
-    ).toBe(true)
+    expect(facetDtoSchema.safeParse(createNestedFacet('CHARACTER', ['CREATURE'])).success).toBe(
+      true
+    )
   })
 
   it('rejects facet nesting beyond the limit without overflowing the stack', () => {

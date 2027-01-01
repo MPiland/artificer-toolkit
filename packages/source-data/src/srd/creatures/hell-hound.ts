@@ -52,9 +52,6 @@ export const hellHound: CreatureAuthored = {
       id: S.featureId(161, 3),
       label: 'Language Limitation',
       description: "understands Infernal but can't speak it",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(161, 2, 'INFERNAL')]
-      },
       order: 3
     },
     {

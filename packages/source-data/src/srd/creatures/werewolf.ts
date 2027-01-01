@@ -68,9 +68,6 @@ export const werewolf: CreatureAuthored = {
       id: S.featureId(291, 3),
       label: 'Speech Limitation',
       description: "Common (can't speak in wolf form)",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(291, 2, 'COMMON')]
-      },
       order: 3
     },
     {

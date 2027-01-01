@@ -529,11 +529,12 @@ export const CREATURE_NODE_MAP = creatureNode.define(
           },
           {
             description:
-              'Set by the challenge rating. If the rating allows more than one amount, choose one.',
+              'Filled in from the challenge rating. Type a different amount to use your own.',
+            constraints: { minimum: 0 },
             section: CREATURE_SECTIONS.stats,
             order: 110,
             requiredIf: true,
-            derivesOnlyOption: true
+            overridableDefault: true
           }
         )
       )

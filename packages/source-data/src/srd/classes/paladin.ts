@@ -197,7 +197,6 @@ function undeadOrFiendTarget(feature: number): FacetAuthored {
             id: smiteId(0x65, feature, 2),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: AUTHORING_MODE_KIND.ALL,
             conditions: [
               {
                 id: smiteId(0x65, feature, 3),

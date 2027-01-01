@@ -288,7 +288,6 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
-                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -302,6 +301,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_SINGLE";
@@ -318,7 +318,6 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
-                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -332,6 +331,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_NUMBER";
@@ -348,7 +348,6 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
-                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -362,6 +361,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_MULTI";
@@ -308792,12 +308792,6 @@ export declare const internal: {
               alignments?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              background_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              background_proficiency_grants?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               backgrounds?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308811,12 +308805,6 @@ export declare const internal: {
                 Record<string, string | number | boolean | null>
               >;
               charges?: Array<Record<string, string | number | boolean | null>>;
-              class_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              class_proficiency_grants?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               class_resources?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308862,29 +308850,11 @@ export declare const internal: {
               equipment_effects?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              equipment_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               equipment_properties?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              feat_effects?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              feat_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              feat_proficiency_grants?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               feats?: Array<Record<string, string | number | boolean | null>>;
-              feature_effects?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               feature_options?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              feature_proficiency_grants?: Array<
                 Record<string, string | number | boolean | null>
               >;
               features?: Array<
@@ -308899,41 +308869,8 @@ export declare const internal: {
               magic_schools?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              option_effects?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              option_proficiency_grants?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               options?: Array<Record<string, string | number | boolean | null>>;
               passives?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_equipment?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_equipment_properties?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_languages?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_save_abilities?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_skills?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              race_ancestries?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              race_ancestry_option_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              race_ancestry_options?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              race_features?: Array<
                 Record<string, string | number | boolean | null>
               >;
               races?: Array<Record<string, string | number | boolean | null>>;
@@ -308981,15 +308918,11 @@ export declare const internal: {
               | "ability_modifier_references"
               | "action_traits"
               | "alignments"
-              | "background_features"
-              | "background_proficiency_grants"
               | "backgrounds"
               | "basic_actions"
               | "challenge_rating_xp"
               | "challenge_ratings"
               | "charges"
-              | "class_features"
-              | "class_proficiency_grants"
               | "class_resources"
               | "class_specializations"
               | "classes"
@@ -309007,32 +308940,15 @@ export declare const internal: {
               | "effect_result_block_outcomes"
               | "equipment"
               | "equipment_effects"
-              | "equipment_features"
               | "equipment_properties"
-              | "feat_effects"
-              | "feat_features"
-              | "feat_proficiency_grants"
               | "feats"
-              | "feature_effects"
               | "feature_options"
-              | "feature_proficiency_grants"
               | "features"
               | "heritages"
               | "languages"
               | "magic_schools"
-              | "option_effects"
-              | "option_proficiency_grants"
               | "options"
               | "passives"
-              | "proficiency_grant_equipment"
-              | "proficiency_grant_equipment_properties"
-              | "proficiency_grant_languages"
-              | "proficiency_grant_save_abilities"
-              | "proficiency_grant_skills"
-              | "race_ancestries"
-              | "race_ancestry_option_features"
-              | "race_ancestry_options"
-              | "race_features"
               | "races"
               | "rarities"
               | "roll_influences"
@@ -309760,7 +309676,11 @@ export declare const internal: {
           }>;
           removedValues: Array<{
             id: string;
-            kind: "TYPED_XP" | "RETIRED_MODIFIER";
+            kind:
+              | "TYPED_XP"
+              | "RETIRED_MODIFIER"
+              | "UNREAD_RESTRICTIONS"
+              | "UNREAD_GRANTS";
             label: string;
             table: string;
             text: string;
@@ -309820,7 +309740,11 @@ export declare const internal: {
           removedValueCount: number;
           removedValues: Array<{
             id: string;
-            kind: "TYPED_XP" | "RETIRED_MODIFIER";
+            kind:
+              | "TYPED_XP"
+              | "RETIRED_MODIFIER"
+              | "UNREAD_RESTRICTIONS"
+              | "UNREAD_GRANTS";
             label: string;
             table: string;
             text: string;

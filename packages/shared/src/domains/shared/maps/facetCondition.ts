@@ -7,77 +7,54 @@ import type {
 import {
   AUTHORING_CONSTRAINT_OPTIONS,
   AUTHORING_MODE_KIND_OPTIONS,
-  RELATION_CODES,
-  RELATION_SUBJECTS,
   SELECTABLE_PREDICATE_CODES
 } from '#core'
-import type { FacetExistMin } from './facetExists.js'
 
 const facetConditionNode = buildNodeMap<FacetConditionAuthored>()
 
-const FACET_PREDICATE_CONDITION_OPTION = {
-  code: 'PREDICATE',
-  label: 'Property',
-  description: 'Test a property of the selected subject.'
-} as const
+const FACET_CONDITION_KIND_OPTIONS = [
+  {
+    code: 'PREDICATE',
+    label: 'Property',
+    description: 'Test a property of the selected subject.'
+  },
+  {
+    code: 'EXISTS',
+    label: 'Related Subject',
+    description: 'Require or exclude a related subject.'
+  }
+] as const
 
-const FACET_EXISTS_CONDITION_OPTION = {
-  code: 'EXISTS',
-  label: 'Related Subject',
-  description: 'Require or exclude a related subject.'
-} as const
-
-const RELATIONAL_TARGET_CODES = RELATION_CODES.filter((relationCode) =>
-  (RELATION_SUBJECTS as readonly string[]).includes(relationCode)
-)
-
+/** A predicate condition; with `existsMap`, one of a predicate or a related subject. */
 export function createFacetConditionNodeMap(
   mapId: string,
-  existsMap: NodeMap<ExistsConditionAuthored>,
   predicateMap: NodeMap<PredicateConditionAuthored>,
-  ownerScope: 'PARENT' | 'BODY'
+  existsMap?: NodeMap<ExistsConditionAuthored>
 ) {
   return facetConditionNode.define(
     mapId,
     ({ map, nodes, cond, logic }) => {
       const local = cond.local()
-      const owner =
-        ownerScope === 'PARENT' ? cond.parent<FacetExistMin>() : cond.ancestor<FacetExistMin>(3)
       const isExists = local.field(['kind']).eq('EXISTS')
       const isPredicate = local.field(['kind']).eq('PREDICATE')
-      const conditionKindIsValid = logic.not(logic.and([isExists, isPredicate]))
-      const ownerSupportsRelations = logic.or([
-        ...RELATION_SUBJECTS.map((subject) => owner.field(['subject']).eq(subject)),
-        ...RELATIONAL_TARGET_CODES.map((relationCode) =>
-          owner.field(['relationCode']).eq(relationCode)
-        )
+      const usesSelection = logic.and([
+        isPredicate,
+        logic.or(SELECTABLE_PREDICATE_CODES.map((code) => local.field(['predicateCode']).eq(code)))
       ])
-      const predicateUsesSelection = logic.or(
-        SELECTABLE_PREDICATE_CODES.map((code) => local.field(['predicateCode']).eq(code))
-      )
 
-      map
-        .set(
-          'kind',
-          nodes.selectSingle(
-            ['kind'],
-            'Condition Type',
-            {
-              kind: 'INLINE_GROUPS',
-              optionGroups: [
-                {
-                  showIf: conditionKindIsValid,
-                  options: [FACET_PREDICATE_CONDITION_OPTION]
-                },
-                {
-                  showIf: ownerSupportsRelations,
-                  options: [FACET_EXISTS_CONDITION_OPTION]
-                }
-              ]
-            },
-            { order: 1, requiredIf: true }
+      if (existsMap)
+        map
+          .set(
+            'kind',
+            nodes.selectSingle(
+              ['kind'],
+              'Condition Type',
+              { kind: 'INLINE_OPTIONS', options: FACET_CONDITION_KIND_OPTIONS },
+              { order: 1, requiredIf: true }
+            )
           )
-        )
+          .merge(toConditionBranchNodes(existsMap, 'exists', isExists, logic.and))
+      map
         .set(
           'constraint',
           nodes.selectSingle(
@@ -103,11 +80,10 @@ export function createFacetConditionNodeMap(
               order: 3,
               hiddenBehavior: 'CLEAR',
               requiredIf: true,
-              showIf: logic.or([isExists, logic.and([isPredicate, predicateUsesSelection])])
+              showIf: existsMap ? logic.or([isExists, usesSelection]) : usesSelection
             }
           )
         )
-        .merge(toConditionBranchNodes(existsMap, 'exists', isExists, logic.and))
         .merge(toConditionBranchNodes(predicateMap, 'predicate', isPredicate, logic.and))
     },
     {

@@ -65,7 +65,6 @@ function restrictedFor(
           id: testUuid(0xe512 + groupIndex * 0x100),
           order: 1,
           subject,
-          ...(subject === 'CREATURE' ? { authoringModeKind: 'ALL' as const } : {}),
           conditions: conditions.map(({ predicateCode, constraint, creatureTypeIds }, index) => ({
             id: testUuid(0xe520 + groupIndex * 0x100 + index),
             order: index + 1,
