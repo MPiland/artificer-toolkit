@@ -571,8 +571,7 @@ const facetGroupSchema = lazySchema(() =>
  * `FacetAuthored`. Invariant: an EXISTS hop, every selectable predicate and a context that may
  * cover all of its subject state their `authoringModeKind` (ALL or SELECTED) explicitly, a SELECTED
  * one carries its ids, and conditions are limited to the predicates and relations of the context's
- * subject. Nesting is bounded by
- * `AUTHORED_LIMITS.facetNestingDepth`.
+ * subject. Nesting is bounded by `AUTHORED_LIMITS.facetNestingDepth`.
  */
 export const facetDtoSchema: z.ZodMiniType<FacetDto> = lazySchema(() =>
   convexOpaqueSchema(
