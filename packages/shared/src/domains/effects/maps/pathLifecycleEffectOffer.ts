@@ -143,7 +143,7 @@ export const PATH_LIFECYCLE_EFFECT_OFFER_NODE_MAP: NodeMap<
       'activation',
       selectSingle(
         ['activation'],
-        'Costs',
+        'Action Cost',
         {
           kind: 'INLINE_OPTIONS',
           // Only a repeat counting its uses per turn is free; the schema rejects any other free offer.

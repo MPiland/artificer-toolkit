@@ -44,7 +44,7 @@ const FACET_BODY_GROUP_NODE_MAP = facetBodyGroupNode.define('facetBodyGroup', ({
   const { groupArray } = nodes
   map.set(
     'conditions',
-    groupArray(['conditions'], 'Conditions', () => FACET_BODY_CONDITION_NODE_MAP, {
+    groupArray(['conditions'], 'Requirements', () => FACET_BODY_CONDITION_NODE_MAP, {
       presentation: 'inline',
       ...LOGIC_CONDITION_AUTHORING
     })
@@ -249,7 +249,7 @@ function createFacetPredicateNodeMap(
       )
       .set(
         'min',
-        number(['min'], 'Min Amount', {
+        number(['min'], 'Minimum', {
           order: 3,
           requiredIf: true,
           showIf: showAmount
@@ -257,20 +257,20 @@ function createFacetPredicateNodeMap(
       )
       .set(
         'max',
-        number(['max'], 'Max Amount', {
+        number(['max'], 'Maximum', {
           showIf: showAmount
         })
       )
       .set(
         'maxFeet',
-        number(['maxFeet'], 'Max Feet Moved', {
+        number(['maxFeet'], 'Maximum Feet Moved', {
           order: 3,
           showIf: predicateCode.eq('TURN_MOVEMENT')
         })
       )
       .set(
         'maxSpeedFraction',
-        number(['maxSpeedFraction'], 'Max Fraction of Speed', {
+        number(['maxSpeedFraction'], 'Maximum Fraction of Speed', {
           order: 3,
           showIf: predicateCode.eq('TURN_MOVEMENT')
         })
@@ -437,7 +437,7 @@ function createFacetPredicateNodeMap(
         'rollMode',
         selectSingle(
           ['rollMode'],
-          'Attack Roll Mode',
+          'Advantage or Disadvantage',
           {
             kind: 'DATA',
             relationship: table('roll_modes', { selectColumns: CODE_COLUMNS })

@@ -165,7 +165,7 @@ export const GuidedCreatureAuthoring = withForm({
             <StructuralChangeConfirmationModal guard={ratingChange} />
             {xpOptions.length ? (
               <LabelHelp
-                help='Filled in from the challenge rating. Type a different amount to use your own.'
+                help='The challenge rating fills this in when it gives one amount. Type a different amount to use your own.'
                 label='XP'
                 required={xpOptions.length > 1}
               >

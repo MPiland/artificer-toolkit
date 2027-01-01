@@ -85,8 +85,8 @@ export const OUTCOME_BONUS_NODE_MAP = outcomeBonus.define(
           }
         )
       )
-      .set('min', number(['min'], 'Min Amount', { constraints: { minimum: 0 } }))
-      .set('max', number(['max'], 'Max Amount', { constraints: { minimum: 0 } }))
+      .set('min', number(['min'], 'Minimum', { constraints: { minimum: 0 } }))
+      .set('max', number(['max'], 'Maximum', { constraints: { minimum: 0 } }))
       .set('multiplier', number(['multiplier'], 'Multiplier', { constraints: { minimum: 0 } }))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
   }

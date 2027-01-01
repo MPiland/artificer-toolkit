@@ -105,7 +105,7 @@ export function createFacetContextNodeMap<S extends NodeSubjectCode>(
           'resourceIds',
           selectMulti(
             ['resourceIds'],
-            'Resources',
+            'Charges',
             {
               kind: 'DATA',
               relationship: table('class_resources', { selectColumns: ['id', 'label'] })
@@ -131,7 +131,7 @@ export function createFacetContextNodeMap<S extends NodeSubjectCode>(
         )
       map.set(
         'conditions',
-        groupArray(['conditions'], 'Conditions', () => conditionNodeMap, {
+        groupArray(['conditions'], 'Requirements', () => conditionNodeMap, {
           presentation: 'inline',
           order: 100,
           hiddenBehavior: 'CLEAR',

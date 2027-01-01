@@ -3,7 +3,7 @@ import type { StructuralChangeGuard } from './useStructuralChangeGuard'
 
 const fields = new Intl.ListFormat('en', { type: 'conjunction' })
 
-/** Asks before an edit clears configured values from fields it would hide. */
+/** Asks before an edit clears configured values that no longer apply. */
 export function StructuralChangeConfirmationModal({ guard }: { guard: StructuralChangeGuard }) {
   return (
     <Modal
@@ -11,7 +11,7 @@ export function StructuralChangeConfirmationModal({ guard }: { guard: Structural
       closeOnClickOutside={false}
       opened={Boolean(guard.confirmation)}
       onClose={guard.cancel}
-      title='Clear hidden values?'
+      title='Clear these values?'
     >
       <Text size='sm'>
         {`Changing ${guard.confirmation?.label ?? 'this field'} will clear ${fields.format(guard.confirmation?.clearLabels ?? [])}.`}

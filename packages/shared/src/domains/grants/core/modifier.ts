@@ -137,7 +137,7 @@ export const MODIFIER_KIND_REGISTRY: Record<ModifierKind, ModifierTypeOption> = 
 
   ROLL_INFLUENCE: {
     code: MODIFIER_KIND.ROLL_INFLUENCE,
-    label: 'Roll Influence',
+    label: 'Advantage or Disadvantage',
     description: "Apply one of the Game System's roll influences to the roll."
   },
 

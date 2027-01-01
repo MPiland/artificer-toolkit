@@ -46,8 +46,8 @@ export const CLASS_ATTRIBUTE_REGISTRY: Record<ClassAttribute, ClassAttributeOpti
 
   RESOURCE: {
     code: CLASS_ATTRIBUTE.RESOURCE,
-    label: 'Resource',
-    description: 'Resource such as Inspiration Dice or Ki Points.'
+    label: 'Charges',
+    description: 'Charges such as Inspiration Dice or Ki Points.'
   }
 } as const
 

@@ -205,7 +205,7 @@ export const CLASS_SPELLCASTING_NODE_MAP = classSpellcastingNode.define(
           relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
         })
       )
-      .set('maxSpellLevel', number(['maxSpellLevel'], 'Max Spell Level', { requiredIf: true }))
+      .set('maxSpellLevel', number(['maxSpellLevel'], 'Maximum Spell Level', { requiredIf: true }))
       .set(
         'attributes',
         selectMulti(['attributes'], 'Attributes', {
@@ -438,7 +438,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
     )
     .set(
       'resources',
-      groupObject(['resources'], 'Resource', () => CLASS_RESOURCE_NODE_MAP, {
+      groupObject(['resources'], 'Charges', () => CLASS_RESOURCE_NODE_MAP, {
         presentation: 'inline',
         section: CLASS_SECTIONS.advancement,
         order: 20

@@ -274,7 +274,7 @@ function getRowSummaryLabel(
   switch (summary) {
     case 'facet-context': {
       const subject = getOptionLabel(NODE_SUBJECT_OPTIONS, readString(row.subject))
-      return subject ? `${subject} condition` : undefined
+      return subject ? `${subject} context` : undefined
     }
     case 'facet-condition':
       return getOptionLabel(PREDICATE_OPTIONS, readString(row.predicateCode))

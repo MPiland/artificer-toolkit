@@ -354,7 +354,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
       )
       .set(
         'maxStack',
-        number(['maxStack'], 'Max Stack', {
+        number(['maxStack'], 'Maximum Stack', {
           section: EQUIPMENT_SECTIONS.properties,
           order: 40,
           showIf: logic.and([isBaseEquipment, local.field(['attributes']).contains(['STACKABLE'])]),
