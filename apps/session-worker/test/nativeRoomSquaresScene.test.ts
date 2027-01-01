@@ -1,4 +1,3 @@
-import { DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
 import {
   characterActor,
   creatureFeature,
@@ -126,7 +125,6 @@ function seeingStrike(reachFeet: number): ClassFeature {
             kind: 'MOVEMENT' as const,
             stage: 'BEFORE_LEAVE_REACH' as const,
             perceptionRequirement: 'SEE' as const,
-            eligibilityDefinitionId: DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
             movementInterruption: null
           }
         },

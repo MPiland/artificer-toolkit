@@ -90,7 +90,7 @@ it('holds a committed automatic movement in the room until it checkpoints', asyn
 
 it('commits used automatic mechanics once before the next controller choice', async () => {
   const value = await setupAutomaticSceneMovement({
-    policies: ['AUTOMATIC', 'CHOICE'],
+    reactions: ['AUTHORED', 'SRD'],
     reactorPositions: [50, 150],
     path: [
       { x: 150, y: 50 },
@@ -110,7 +110,7 @@ it('commits used automatic mechanics once before the next controller choice', as
 
 it('retains sequential used automatic reactions at distinct boundaries', async () => {
   const value = await setupAutomaticSceneMovement({
-    policies: ['AUTOMATIC', 'AUTOMATIC'],
+    reactions: ['AUTHORED', 'AUTHORED'],
     reactorPositions: [50, 150]
   })
   const startHitPoints = await readCheckpointedHitPoints(value, value.base.mover.id)
@@ -146,7 +146,7 @@ it('settles a crossed spatial prefix before its used automatic reaction', async 
 
 it('settles a spatial prefix between a used automatic reaction and later controller choice', async () => {
   const value = await setupAutomaticSceneMovement({
-    policies: ['AUTOMATIC', 'CHOICE'],
+    reactions: ['AUTHORED', 'SRD'],
     reactorPositions: [50, 250],
     path: [
       { x: 150, y: 50 },

@@ -1,3 +1,4 @@
+import { concentrationSaveRestriction } from '@artificer-toolkit/rules-runtime/testing/concentrationSaveItem'
 import { makeFunctionReference } from 'convex/server'
 import { expect, it } from 'vitest'
 import type {
@@ -9,10 +10,7 @@ import {
   concentrationOccurrenceId
 } from '@artificer-toolkit/rules-runtime/encounterConcentrationIdentity'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import {
-  SRD_CONCENTRATION_DEFINITIONS,
-  SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
-} from '@artificer-toolkit/source-data/srd/concentration.js'
+import { SRD_CONCENTRATION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/concentration.js'
 import { setupAutomaticCharacterMovement } from '../../tests/fixtures/automaticCharacterMovement'
 import {
   readResumedMovement,
@@ -67,10 +65,8 @@ const concentrationAdvantageFeature = {
         id: '00000000-0000-4000-8000-000000000c31',
         grantKind: 'MODIFIER_GRANT' as const,
         valueDomainCode: 'SAVING_THROW_MODIFIER' as const,
-        domain: {
-          ability: 'CONSTITUTION' as const,
-          ruleDefinitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
-        },
+        domain: { ability: 'CONSTITUTION' as const },
+        restrictions: concentrationSaveRestriction('focused-concentration'),
         modifierKind: 'ROLL_INFLUENCE' as const,
         payload: { influence: 'ADVANTAGE' },
         scope: 'GLOBAL' as const,
@@ -216,7 +212,7 @@ async function records(value: MovementFixture) {
 }
 
 it('settles a used automatic reaction Concentration check once with its damage receipt', async () => {
-  const value = await setupAutomaticCharacterMovement(['AUTOMATIC'], false, {
+  const value = await setupAutomaticCharacterMovement(1, false, {
     features: [concentrationAdvantageFeature]
   })
   const seeded = await installConcentration(value)
@@ -245,7 +241,7 @@ it('settles a used automatic reaction Concentration check once with its damage r
 }, 60_000)
 
 it('consumes a moving one-shot effect once across a Concentration pause and later target', async () => {
-  const value = await setupAutomaticCharacterMovement(['AUTOMATIC', 'AUTOMATIC'], false, {}, true)
+  const value = await setupAutomaticCharacterMovement(2, false, {}, true)
   if (!value.additionalCharacter || !value.additionalCharacterActor)
     throw new Error('Expected the stationary Concentration Character.')
   const seeded = await installConcentration(
@@ -271,7 +267,7 @@ it('consumes a moving one-shot effect once across a Concentration pause and late
 }, 60_000)
 
 it('reveals a moving hidden repeatable effect once across several targets', async () => {
-  const value = await setupAutomaticCharacterMovement(['AUTOMATIC', 'AUTOMATIC'], false, {}, true)
+  const value = await setupAutomaticCharacterMovement(2, false, {}, true)
   if (!value.additionalCharacter || !value.additionalCharacterActor)
     throw new Error('Expected the stationary Concentration Character.')
   const seeded = await installConcentration(
@@ -302,7 +298,7 @@ it('reveals a moving hidden repeatable effect once across several targets', asyn
 }, 60_000)
 
 it('resumes an Assisted moving one-shot effect only from the damaged Character controller', async () => {
-  const value = await setupAutomaticCharacterMovement(['AUTOMATIC', 'AUTOMATIC'], false, {}, true)
+  const value = await setupAutomaticCharacterMovement(2, false, {}, true)
   if (!value.additionalCharacter || !value.additionalCharacterActor || !value.additionalPlayer)
     throw new Error('Expected the stationary Concentration Character controller.')
   const seeded = await installConcentration(
@@ -500,7 +496,7 @@ it('resumes an Assisted moving one-shot effect only from the damaged Character c
 }, 60_000)
 
 it('continues Automatic same-contact hazards after a failed Concentration cleanup', async () => {
-  const value = await setupAutomaticCharacterMovement(['CHOICE'])
+  const value = await setupAutomaticCharacterMovement(1)
   const seeded = await installConcentration(value)
   const firstHazard = await seedSpatialEffect(
     { ...value.base, sceneId: value.sceneId },
@@ -564,7 +560,7 @@ it('continues Automatic same-contact hazards after a failed Concentration cleanu
  * pending Concentration check, with Convex's rows at that point.
  */
 async function stageReactionConcentrationCheck() {
-  const value = await setupAutomaticCharacterMovement(['AUTOMATIC'])
+  const value = await setupAutomaticCharacterMovement(1)
   const seeded = await installConcentration(value)
   await setAutoRollDice(value.base.t, value.base.owner.userId, false)
   // The mover's Concentration check is its controller's roll.
@@ -785,7 +781,7 @@ it('returns the move to pending once the reaction’s Concentration check is ans
 }, 120_000)
 
 it('ends Concentration without a check when a movement reaction defeats the holder (D95)', async () => {
-  const value = await setupAutomaticCharacterMovement(['AUTOMATIC'], false, {
+  const value = await setupAutomaticCharacterMovement(1, false, {
     features: [concentrationAdvantageFeature]
   })
   const seeded = await installConcentration(value, undefined, undefined, 1)

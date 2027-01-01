@@ -24,7 +24,7 @@ type SpatialExecution = FrozenMovementReactionRemainder['completedSpatialExecuti
  */
 async function completedExecution() {
   const value = await setupAutomaticSceneMovement({
-    policies: ['CHOICE', 'CHOICE'],
+    reactions: ['SRD', 'SRD'],
     reactorPositions: [150, 150],
     path: [
       { x: 150, y: 50 },

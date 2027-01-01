@@ -13,7 +13,6 @@ export type SavingThrowDcFacts = {
 /** One saving throw a creature rolls from, with the modifier and d20 contributors it carries. */
 export type SavingThrowRow = {
   abilityDefinitionId: string
-  ruleDefinitionId?: string
   conditionTypeId?: string
   modifier: number
   /** A code from the System's `rollMode` vocabulary. */

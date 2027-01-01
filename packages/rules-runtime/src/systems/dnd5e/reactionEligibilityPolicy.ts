@@ -21,7 +21,8 @@ import {
   DND5E_REACTION_ALLOWANCE_DEFINITION_ID
 } from './identity.js'
 
-export const DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID =
+/** The one graph that decides every movement reaction, to a creature leaving or entering reach. */
+export const DND5E_MOVEMENT_REACTION_ELIGIBILITY_DEFINITION_ID =
   '00000000-0000-4000-8000-0000000000d1'
 export const DND5E_MOVEMENT_REACTION_CHOICE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d3'
 export const DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d4'
@@ -29,7 +30,6 @@ export const DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID = '00000000-0000-4000-8
 export const DND5E_OPPORTUNITY_ATTACK_DEFINITION_ID = '00000000-0000-4000-8000-000000000b0d'
 const DND5E_MOVEMENT_REACTION_ELIGIBILITY_OPERATION_KEY = 'dnd5e.movement-reaction-eligibility'
 
-const DND5E_REACTION_STAGE_FACT_KEY = 'dnd5e.reaction-stage'
 const DND5E_REACTION_MOVEMENT_KIND_FACT_KEY = 'dnd5e.reaction-movement-kind'
 const DND5E_REACTION_CONTACT_VALID_FACT_KEY = 'dnd5e.reaction-contact-valid'
 const DND5E_REACTION_PERCEPTION_SATISFIED_FACT_KEY = 'dnd5e.reaction-perception-satisfied'
@@ -39,8 +39,6 @@ const DND5E_REACTION_ALLOWANCE_AVAILABLE_FACT_KEY = 'dnd5e.reaction-allowance-av
 const DND5E_REACTION_FREE_GRANTED_FACT_KEY = 'dnd5e.reaction-free-granted'
 const DND5E_REACTION_FREE_ALLOWANCE_AVAILABLE_FACT_KEY = 'dnd5e.reaction-free-allowance-available'
 const DND5E_REACTION_SUPPRESSED_FACT_KEY = 'dnd5e.reaction-suppressed'
-
-type Dnd5eMovementReactionStage = 'BEFORE_LEAVE_REACH' | 'ENTER_REACH'
 
 function requireBoolean(inputs: Readonly<Record<string, RuleValue>>, key: string): boolean {
   const value = inputs[key]
@@ -54,13 +52,6 @@ function requireText(inputs: Readonly<Record<string, RuleValue>>, key: string): 
   return value
 }
 
-function requireStage(value: string, label: string): Dnd5eMovementReactionStage {
-  if (value !== 'BEFORE_LEAVE_REACH' && value !== 'ENTER_REACH') {
-    throw new Error(`${label} is invalid.`)
-  }
-  return value
-}
-
 /**
  * D&D movement-reaction policy over authoritative factual inputs. Geometry,
  * perception, allegiance, actor state, allowance state, and suppression are
@@ -71,8 +62,6 @@ export const dnd5eMovementReactionEligibilityOperation: PureRuleOperationContrac
   contractVersion: 1,
   executionKind: 'PURE',
   inputs: {
-    actualStage: RULE_VALUE_KIND.TEXT,
-    expectedStage: RULE_VALUE_KIND.TEXT,
     movementKind: RULE_VALUE_KIND.TEXT,
     contactValid: RULE_VALUE_KIND.BOOLEAN,
     perceptionSatisfied: RULE_VALUE_KIND.BOOLEAN,
@@ -87,11 +76,6 @@ export const dnd5eMovementReactionEligibilityOperation: PureRuleOperationContrac
   // A granted free reaction (Mark) spends this turn's free allowance instead of the reaction, while
   // one is left; it still needs a reactor that can act and take reactions.
   execute(inputs) {
-    const actualStage = requireStage(requireText(inputs, 'actualStage'), 'Actual reaction stage')
-    const expectedStage = requireStage(
-      requireText(inputs, 'expectedStage'),
-      'Expected reaction stage'
-    )
     const movementKind = requireText(inputs, 'movementKind')
     if (movementKind !== 'VOLUNTARY' && movementKind !== 'FORCED' && movementKind !== 'TELEPORT') {
       throw new Error('D&D reaction movement kind is invalid.')
@@ -101,7 +85,6 @@ export const dnd5eMovementReactionEligibilityOperation: PureRuleOperationContrac
       requireBoolean(inputs, 'freeAllowanceAvailable')
     return {
       eligible:
-        actualStage === expectedStage &&
         movementKind === 'VOLUNTARY' &&
         requireBoolean(inputs, 'contactValid') &&
         requireBoolean(inputs, 'perceptionSatisfied') &&
@@ -117,7 +100,6 @@ export const dnd5eMovementReactionEligibilityOperation: PureRuleOperationContrac
 export const dnd5eReactionEligibilityCapabilityContribution = {
   definitionFamilyKeys: [RULE_RUNTIME_GRAPH_FAMILY_KEY],
   factContracts: [
-    { key: DND5E_REACTION_STAGE_FACT_KEY, valueKind: RULE_VALUE_KIND.TEXT },
     {
       key: DND5E_REACTION_MOVEMENT_KIND_FACT_KEY,
       valueKind: RULE_VALUE_KIND.TEXT
@@ -167,7 +149,6 @@ export const dnd5eReactionEligibilityCapabilityContribution = {
 >
 
 function dnd5eMovementReactionEligibilityFacts(input: {
-  stage: Dnd5eMovementReactionStage
   movementKind: 'VOLUNTARY' | 'FORCED' | 'TELEPORT'
   facts: MovementReactionEligibilityFacts
 }) {
@@ -217,7 +198,6 @@ function dnd5eMovementReactionEligibilityFacts(input: {
   return {
     allowances: { reaction: reaction.policy, freeReaction: freeReaction.policy },
     facts: {
-      [DND5E_REACTION_STAGE_FACT_KEY]: input.stage,
       [DND5E_REACTION_MOVEMENT_KIND_FACT_KEY]: input.movementKind,
       [DND5E_REACTION_CONTACT_VALID_FACT_KEY]: true,
       [DND5E_REACTION_PERCEPTION_SATISFIED_FACT_KEY]: input.facts.perceptionSatisfied,
@@ -234,6 +214,7 @@ function dnd5eMovementReactionEligibilityFacts(input: {
 
 export const dnd5eMovementReactionEligibilityAdapter: MovementReactionEligibilityAdapter = {
   gameSystemId: DND5E_SYSTEM_ID,
+  eligibilityDefinitionId: DND5E_MOVEMENT_REACTION_ELIGIBILITY_DEFINITION_ID,
   requiredCapabilityDefinitionIds: [
     DND5E_REACTION_ALLOWANCE_DEFINITION_ID,
     DND5E_FREE_REACTION_ALLOWANCE_DEFINITION_ID,
@@ -242,12 +223,11 @@ export const dnd5eMovementReactionEligibilityAdapter: MovementReactionEligibilit
   basicReactionDefinitionIds: [DND5E_OPPORTUNITY_ATTACK_DEFINITION_ID],
   async evaluate(input) {
     const { facts, allowances } = dnd5eMovementReactionEligibilityFacts({
-      stage: input.candidate.stage,
       movementKind: input.movementKind,
       facts: input.facts
     })
     const result = await input.runtime.execute({
-      definitionId: input.source.binding.eligibilityDefinitionId,
+      definitionId: DND5E_MOVEMENT_REACTION_ELIGIBILITY_DEFINITION_ID,
       occurrenceId: input.occurrenceId,
       facts
     })
@@ -268,17 +248,13 @@ export const dnd5eMovementReactionEligibilityAdapter: MovementReactionEligibilit
 }
 
 /**
- * Creates one published D&D eligibility graph for an authored movement stage.
- * The definition identity is the authored binding; labels and feature names do
- * not participate in execution.
+ * Creates the D&D movement reaction eligibility graph. It reads no stage: a contact reaches it only
+ * when it is of the stage its reaction's trigger names (`evaluateMovementReactionEligibility`).
  */
-export function createDnd5eMovementReactionEligibilityDefinition(input: {
-  definitionId: string
-  stage: Dnd5eMovementReactionStage
-}) {
+export function createDnd5eMovementReactionEligibilityDefinition() {
   const definition: RuleGraphDefinition = {
     schemaVersion: 1,
-    id: input.definitionId,
+    id: DND5E_MOVEMENT_REACTION_ELIGIBILITY_DEFINITION_ID,
     gameSystemId: DND5E_SYSTEM_ID,
     definitionFamilyKey: RULE_RUNTIME_GRAPH_FAMILY_KEY,
     nodes: [
@@ -289,8 +265,6 @@ export function createDnd5eMovementReactionEligibilityDefinition(input: {
           contractVersion: 1
         },
         inputs: {
-          actualStage: { kind: 'FACT', factKey: DND5E_REACTION_STAGE_FACT_KEY },
-          expectedStage: { kind: 'LITERAL', value: input.stage },
           movementKind: {
             kind: 'FACT',
             factKey: DND5E_REACTION_MOVEMENT_KIND_FACT_KEY

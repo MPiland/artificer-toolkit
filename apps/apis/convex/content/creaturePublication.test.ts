@@ -10,7 +10,6 @@ import { greatclub } from '@artificer-toolkit/source-data/srd/equipment/greatclu
 import { shieldWood } from '@artificer-toolkit/source-data/srd/equipment/shield-wood.js'
 import { shieldWoodPlus1 } from '@artificer-toolkit/source-data/srd/equipment/shield-wood-plus-1.js'
 import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
-import { SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/encounterLifecycle.js'
 import { SRD_SENSE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/senses.js'
 import { SRD_DARKVISION_SENSE_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { AUTHORED_LENGTH_AMOUNT_MAX } from '@artificer-toolkit/schema/shared/authoredLimits'
@@ -63,22 +62,6 @@ if (!acolyte || !archmage || !unicorn || !warhorse || selectedCreatures.length !
   throw new Error('Missing selected canonical Creature fixture.')
 const defaultCreatureId = warhorse.id
 const defaultSystemId = warhorse.systemId
-
-const ruleIds = new Set(
-  collectReferenceIds(selectedCreatures, 'ruleDefinitionId', 'ruleDefinitionIds')
-)
-const lifecycles = SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS.filter((definition) =>
-  ruleIds.has(definition.id)
-)
-const definitionIds = new Set([
-  ...ruleIds,
-  ...collectReferenceIds(lifecycles, 'definitionId', 'definitionIds')
-])
-const definitions = SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS.filter((definition) =>
-  definitionIds.has(definition.id)
-)
-if (definitions.length !== definitionIds.size)
-  throw new Error('Creature fixture references missing canonical lifecycle definitions.')
 
 const senseIds = new Set(
   collectReferenceIds(selectedCreatures, 'senseDefinitionId', 'senseDefinitionIds')
@@ -164,7 +147,7 @@ async function fixture() {
   )
   await setup.t.mutation(internal.content.import.importDefinitions, {
     contentSourceId: SRD_CONTENT_SOURCE.id,
-    definitions: [...definitions, ...senseDefinitions].map((definition) =>
+    definitions: senseDefinitions.map((definition) =>
       sourceImportDefinitionDtoSchema.parse(definition)
     )
   })

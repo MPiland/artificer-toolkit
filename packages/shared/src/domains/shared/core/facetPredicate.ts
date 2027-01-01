@@ -115,6 +115,8 @@ export type PredicatePayloadByCode = {
   HOLDER_IN_BRIGHT_LIGHT: {
     requiresDaylight: boolean
   }
+  /** The saving throw being rolled is one made to keep Concentration. */
+  CONCENTRATION_SAVE: EmptyObject
   /**
    * The damage behind a Concentration save exceeds `over` plus `perSpellLevel` times the level of
    * the spell whose Concentration is saved for.
@@ -440,6 +442,13 @@ export const PREDICATE_REGISTRY = {
     description:
       'Requires the holder to stand in bright light on its Scene, or in daylight when the Scene must be lit by the sun.',
     subjects: ['EQUIPMENT']
+  },
+
+  CONCENTRATION_SAVE: {
+    code: 'CONCENTRATION_SAVE',
+    label: 'Concentration Save',
+    description: 'Requires the saving throw to be one made to keep Concentration.',
+    subjects: ['EQUIPMENT', 'CHARACTER']
   },
 
   CONCENTRATION_DAMAGE_OVER: {

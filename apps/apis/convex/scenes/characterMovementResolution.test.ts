@@ -37,7 +37,7 @@ import {
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
   srdMovementReactionChoiceDefinition,
-  srdOpportunityReactionEligibilityDefinition
+  srdMovementReactionEligibilityDefinition
 } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
 import { api, components, internal } from '../_generated/api'
 import {
@@ -244,7 +244,7 @@ async function setup(replacement = false, futureReactor = false, assisted = fals
     })
   const definitions = [
     ...SRD_RULE_STATE_DEFINITIONS,
-    ...[srdOpportunityReactionEligibilityDefinition(), srdMovementReactionChoiceDefinition()].map(
+    ...[srdMovementReactionEligibilityDefinition(), srdMovementReactionChoiceDefinition()].map(
       (published) => ({
         id: published.id,
         definitionFamilyKey: published.definitionFamilyKey,

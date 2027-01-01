@@ -16,6 +16,7 @@ import {
   SRD_CONTENT_SOURCE,
   SRD_RULES_CATALOGUE
 } from '@artificer-toolkit/source-data/srd/catalogue.js'
+import { BASIC_ACTION_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/shared/reusableDefinitionIdentity'
 import { SRD_SENSE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/senses.js'
 import { SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/encounterLifecycle.js'
 import { SRD_OPTIONAL_COMBAT_DEFINITIONS } from '@artificer-toolkit/source-data/srd/optionalCombat.js'
@@ -139,6 +140,10 @@ async function fixture() {
 
 function sense(id: string) {
   return { ...SRD_SENSE_DEFINITIONS[0].document, id }
+}
+
+function basicAction(id: string) {
+  return { ...SRD_BASIC_ACTION_DEFINITIONS[0].document, id }
 }
 
 async function publishDocument(
@@ -468,13 +473,13 @@ describe('native reusable definitions', () => {
     const { t, a, aUserId } = await fixture()
     const created = await a.mutation(create, {
       gameSystemId: srdSystemRecord.id,
-      definitionFamilyKey: 'sense',
+      definitionFamilyKey: BASIC_ACTION_DEFINITION_FAMILY_KEY,
       label: 'Draft only',
       description: null
     })
     const before = await t.run((ctx) =>
       createSystemSourceReader(ctx, srdSystemRecord.id, aUserId).then((reader) =>
-        reader('reusable_definitions', ['id', 'label'], undefined, srdSystemRecord.id)
+        reader('basic_actions', ['id', 'label'], undefined, srdSystemRecord.id)
       )
     )
     expect(before).not.toContainEqual({ id: created.id, label: 'Draft only' })
@@ -482,7 +487,7 @@ describe('native reusable definitions', () => {
       definitionId: created.id,
       expectedDefinitionVersion: 0,
       expectedDraftVersion: null,
-      document: sense(created.id)
+      document: basicAction(created.id)
     })
     await a.mutation(publish, {
       definitionId: created.id,
@@ -497,7 +502,9 @@ describe('native reusable definitions', () => {
     )
     if (!root) throw new Error('Missing native root')
     await t.run((ctx) =>
-      ctx.db.patch(root._id, { documentJson: encodeDefinitionDocument(sense(crypto.randomUUID())) })
+      ctx.db.patch(root._id, {
+        documentJson: encodeDefinitionDocument(basicAction(crypto.randomUUID()))
+      })
     )
     await expect(a.query(get, { definitionId: created.id })).rejects.toThrow()
   })
@@ -857,7 +864,11 @@ describe('native reusable definitions', () => {
 
   it('does not count more than 500 unpublished roots against the published source-option limit', async () => {
     const { t, a, aUserId } = await fixture()
-    const published = await publishDocument(a, 'sense', sense(crypto.randomUUID()))
+    const published = await publishDocument(
+      a,
+      BASIC_ACTION_DEFINITION_FAMILY_KEY,
+      basicAction(crypto.randomUUID())
+    )
     await t.run(async (ctx) => {
       for (let index = 0; index < 501; index++) {
         await ctx.db.insert('reusableDefinitions', {
@@ -865,7 +876,7 @@ describe('native reusable definitions', () => {
           gameSystemId: srdSystemRecord.id,
           contentSourceId: published.contentSourceId,
           ownerUserId: aUserId,
-          definitionFamilyKey: 'sense',
+          definitionFamilyKey: BASIC_ACTION_DEFINITION_FAMILY_KEY,
           label: `Unpublished ${index}`,
           description: null,
           version: 0
@@ -874,7 +885,7 @@ describe('native reusable definitions', () => {
     })
     const options = await t.run(async (ctx) =>
       (await createSystemSourceReader(ctx, srdSystemRecord.id, aUserId))(
-        'reusable_definitions',
+        'basic_actions',
         ['id', 'label'],
         undefined,
         srdSystemRecord.id

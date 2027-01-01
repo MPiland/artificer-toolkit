@@ -436,7 +436,7 @@ function characterReceipt(
 }
 
 async function settleNativeMovementFixture() {
-  const value = await setupAutomaticCharacterMovement(['AUTOMATIC'])
+  const value = await setupAutomaticCharacterMovement(1)
   await queueRoomRolls(value.base.campaign.id, { rolls: [], repeat: 14 })
   // Assisted mode turns the authored automatic reaction into the GM's Use choice; the Use response
   // settles the movement.

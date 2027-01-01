@@ -44,6 +44,7 @@ import {
   type HeldGrant
 } from './grantedDefenses.js'
 import {
+  hasConcentrationSaveRestriction,
   hasHolderStateRestriction,
   hasSourceRestriction,
   holderStateRestrictionsHold,
@@ -224,7 +225,7 @@ export function withCreatureActiveGrantSaves(
       entry.contributors.push(contributor)
       scoped.set(key, entry)
     } else if (
-      domain.ruleDefinitionId === undefined &&
+      !hasConcentrationSaveRestriction(restrictions) &&
       !hasHolderStateRestriction(restrictions) &&
       !scope.saveRequiresSourceSight(modifier)
     ) {
@@ -236,11 +237,7 @@ export function withCreatureActiveGrantSaves(
     ...[...scoped.values()].flatMap(({ abilityDefinitionId, conditionTypeId, contributors }) => {
       const base = savingThrowDefinitions.find((definition) => {
         const row = record(definition)
-        return (
-          row?.abilityDefinitionId === abilityDefinitionId &&
-          row.conditionTypeId === undefined &&
-          row.ruleDefinitionId === undefined
-        )
+        return row?.abilityDefinitionId === abilityDefinitionId && row.conditionTypeId === undefined
       })
       const row = record(base)
       if (!row || typeof row.modifier !== 'number' || !Array.isArray(row.contributors)) return []
@@ -909,7 +906,7 @@ export function encounterSourceSaves(input: {
       modifier.valueDomainCode !== 'SAVING_THROW_MODIFIER' ||
       abilityDefinitionId === undefined ||
       modifier.domain.conditionTypeId !== undefined ||
-      modifier.domain.ruleDefinitionId !== undefined ||
+      hasConcentrationSaveRestriction(restrictions) ||
       scope.saveRequiresSourceSight(modifier) ||
       !hasSourceRestriction(restrictions)
     )

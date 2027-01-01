@@ -68,9 +68,7 @@ it.each(['ROOT', 'RESPONSE'] as const)(
   // command rows, which are what a member sees.
   'commits a used automatic Character mutation at the next choice after a %s choice, atomically and once',
   async (stage) => {
-    const value = await setupAutomaticCharacterMovement(
-      stage === 'ROOT' ? ['AUTOMATIC', 'CHOICE'] : ['CHOICE', 'AUTOMATIC', 'CHOICE']
-    )
+    const value = await setupAutomaticCharacterMovement(stage === 'ROOT' ? 2 : 3)
     // The one Use draws an attack d20 (a 15) and two bite dice (the minimum); a Decline draws none.
     await queueRoomRolls(value.base.campaign.id, { rolls: [14, 0, 0], repeat: 0 })
     let current: Pick<Awaited<ReturnType<typeof executeInRoom>>, 'occurrence'> | null = (
@@ -126,7 +124,7 @@ it.each(['ROOT', 'RESPONSE'] as const)(
 )
 
 it('replays player movement with the original private projection before and after GM resolution', async () => {
-  const value = await setupAutomaticCharacterMovement(['CHOICE'])
+  const value = await setupAutomaticCharacterMovement(1)
   // The GM declines the one reaction, so no die is drawn.
   await queueRoomRolls(value.base.campaign.id, { rolls: [], repeat: 0 })
   const rootInput = { ...value.rootInput, commandId: crypto.randomUUID() }
@@ -163,7 +161,7 @@ it('replays player movement with the original private projection before and afte
 }, 30_000)
 
 it("shows a player their own actor's turn movement against its Character walking speed (V07.5)", async () => {
-  const value = await setupAutomaticCharacterMovement(['CHOICE'])
+  const value = await setupAutomaticCharacterMovement(1)
   const moverId = value.base.mover.id
   const walk = SRD_SPEEDS.find((speed) => speed.code === 'WALK')!
   const walkingSpeed = await value.base.t.run(
@@ -226,7 +224,7 @@ it("shows a player their own actor's turn movement against its Character walking
 }, 30_000)
 
 it('moves an Encounter-bound token for its actor controllers, not its Scene token controllers', async () => {
-  const value = await setupAutomaticCharacterMovement(['CHOICE'], false, {}, true)
+  const value = await setupAutomaticCharacterMovement(1, false, {}, true)
   const grantee = value.additionalPlayer
   const reactor = value.base.reactors[0]
   const reactorToken = value.tokens.find((token) => token.id === value.reactorTokenIds[0])

@@ -50,8 +50,7 @@ function holds(sourceActorId: string, modules: RelationshipModule[], held = HELD
               relationshipOutcomeId: testUuid(0xd731),
               sealedReachFeet: 5,
               modules,
-              conditionIds: [],
-              capabilitySuppressions: []
+              conditionIds: []
             }
           ]
         })

@@ -12,9 +12,6 @@ import { dwarf, hillDwarf } from '@artificer-toolkit/source-data/srd/races/dwarf
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
 import { cart } from '@artificer-toolkit/source-data/srd/vehicles/cart.js'
-import { SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/encounterLifecycle.js'
-import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
-import { sourceImportDefinitionDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
 import type { AuthoredDraftResult } from '@artificer-toolkit/schema/api/authoredDrafts'
 import { authoredPublishDraftInputSchema } from '@artificer-toolkit/schema/api/authoredPublication'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
@@ -81,18 +78,6 @@ const equipmentIds = new Set([
   clubPlus1.id,
   ...collectReferenceIds(referenced, 'equipmentId', 'equipmentIds')
 ])
-const ruleIds = new Set(collectReferenceIds([warhorse], 'ruleDefinitionId', 'ruleDefinitionIds'))
-const lifecycles = SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS.filter((definition) =>
-  ruleIds.has(definition.id)
-)
-const definitionIds = new Set([
-  ...ruleIds,
-  ...collectReferenceIds(lifecycles, 'definitionId', 'definitionIds')
-])
-const definitions = SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS.filter((definition) =>
-  definitionIds.has(definition.id)
-)
-
 const classes = [fighter, sorcerer, wizard]
 const subjects = [
   importedSubject({ subjectKind: 'BACKGROUND', ...acolyte, document: acolyte }),
@@ -119,13 +104,6 @@ async function fixture() {
     import.meta.glob('../betterAuth/**/*.*s'),
     batches
   )
-  if (definitions.length > 0)
-    await setup.t.mutation(internal.content.import.importDefinitions, {
-      contentSourceId: SRD_CONTENT_SOURCE.id,
-      definitions: definitions.map((definition) =>
-        sourceImportDefinitionDtoSchema.parse(definition)
-      )
-    })
   for (const subject of subjects.filter((item) => item.subjectKind === 'CLASS'))
     await setup.t.mutation(internal.content.import.syncClassDerived, classDerivedArgs(subject))
   for (const race of [dwarf, hillDwarf]) {

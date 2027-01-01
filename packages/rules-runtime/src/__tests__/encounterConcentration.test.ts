@@ -182,31 +182,7 @@ describe('resolveDnd5eConcentrationSaveFacts', () => {
     ).toBe(2)
   })
 
-  it('prefers a Concentration-scoped Constitution save and its advantage over the general save', () => {
-    const facts = resolveDnd5eConcentrationSaveFacts({
-      addedDice: [],
-      heldDice: [],
-      appliedDamage: 12,
-      targetActorId: CASTER_ID,
-      rulePolicyOutput: withSaves([
-        constitutionSave(),
-        constitutionSave({
-          ruleDefinitionId: DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
-          rollMode: 'ADVANTAGE',
-          contributors: [WAR_CASTER]
-        })
-      ])
-    })
-
-    expect(facts).toMatchObject({
-      rollMode: 'ADVANTAGE',
-      modifier: 4,
-      contributors: [evidence(WAR_CASTER)],
-      contributorChecksum: checksumRuleDocument([evidence(WAR_CASTER)])
-    })
-  })
-
-  it('ignores condition-scoped and other-rule Constitution saves', () => {
+  it('ignores condition-scoped Constitution saves', () => {
     const facts = resolveDnd5eConcentrationSaveFacts({
       addedDice: [],
       heldDice: [],
@@ -216,10 +192,6 @@ describe('resolveDnd5eConcentrationSaveFacts', () => {
         constitutionSave({
           conditionTypeId: '00000000-0000-4000-8000-00000000d101',
           rollMode: 'ADVANTAGE'
-        }),
-        constitutionSave({
-          ruleDefinitionId: '00000000-0000-4000-8000-00000000d102',
-          rollMode: 'DISADVANTAGE'
         }),
         constitutionSave()
       ])
@@ -472,9 +444,7 @@ describe('native Concentration evidence', () => {
     const check = await startCheck({
       checked: application({ ordinal: 0, appliedAmount: 22 }),
       rulePolicyOutput: withSaves([
-        constitutionSave(),
         constitutionSave({
-          ruleDefinitionId: DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
           rollMode: 'ADVANTAGE',
           contributors: [WAR_CASTER]
         })
@@ -495,7 +465,6 @@ describe('native Concentration evidence', () => {
       checked: application({ ordinal: 0, appliedAmount: 22 }),
       rulePolicyOutput: withSaves([
         constitutionSave({
-          ruleDefinitionId: DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
           rollMode: 'ADVANTAGE',
           contributors: [contributor({ sourceId: 'bless-like', influence: 'ADVANTAGE' })]
         })

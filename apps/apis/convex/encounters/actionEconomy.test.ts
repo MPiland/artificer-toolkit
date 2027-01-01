@@ -24,10 +24,7 @@ import type { QueryCtx } from '../_generated/server'
 import { requireCampaignAuthority } from '../campaigns/authority'
 import { readMovementTargets } from '../../tests/fixtures/movementTargets'
 import { encounterTurnReadTransaction } from './turnReadPorts'
-import {
-  SRD_ACTION_ALLOWANCE_DEFINITION_ID,
-  SRD_RULE_STATE_DEFINITIONS
-} from '@artificer-toolkit/source-data/srd/ruleState.js'
+import { SRD_RULE_STATE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/ruleState.js'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { sourceImportBatches } from '../content/importBatches'
 import { createActiveRuleEffectStore } from '@artificer-toolkit/encounter-persistence/effectStore'
@@ -300,15 +297,21 @@ describe('native action economy', () => {
           },
           stateContributions: [
             {
-              kind: 'ACTOR_RELATIONSHIP',
-              relationshipOutcomeId: crypto.randomUUID(),
-              sealedReachFeet: 5,
-              modules: [{ id: crypto.randomUUID(), order: 0, kind: 'SOURCE_FOLLOWS_TARGET' }],
-              conditionIds: [],
-              capabilitySuppressions: [
+              kind: 'MODIFIER_GRANT',
+              applyGrantOutcomeId: crypto.randomUUID(),
+              sourceLabel: 'Lethargy',
+              sourceHidden: false,
+              senses: [],
+              modifiers: [
                 {
-                  contributionId: crypto.randomUUID(),
-                  capabilityDefinitionIds: [SRD_ACTION_ALLOWANCE_DEFINITION_ID]
+                  grantId: crypto.randomUUID(),
+                  valueDomainCode: 'ACTION_COUNT',
+                  modifierKind: 'SET_VALUE',
+                  scope: 'GLOBAL',
+                  domain: {},
+                  payload: { amount: 0 },
+                  restrictions: [],
+                  scopeResourceIds: []
                 }
               ]
             }

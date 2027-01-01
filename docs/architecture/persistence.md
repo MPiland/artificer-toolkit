@@ -1236,6 +1236,13 @@ as text becomes the damage or condition type of the record's System with that ex
 other text, and a draft defense whose kind was never chosen, is left out and listed in the report's `unmappedDefenses`
 by table, id, stat block, kind and text. Read that list in the dry run, and have the author add what each entry meant.
 
+No stored field names an internal rule record after the run (RULES-9.T8, D245). A movement reaction loses its
+`eligibilityDefinitionId`, and a hold loses its `TARGET_CAPABILITY_SUPPRESSION` modules, `capabilityDefinitionIds` and (in an active
+effect) `capabilitySuppressions`, which nothing read. The report's `removedRuleRecords` lists each removed capability, and each
+movement reaction that named a graph other than the System's, by table, id, record, kind and text. A saving throw modifier that
+named the Concentration rule gets a `CONCENTRATION_SAVE` restriction; one that named any other rule is refused, because dropping it
+would widen the modifier to every save. A condition's own capability suppressions are kept: the runtime reads them.
+
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;
 a missing or stale projection is rejected; there is no payload fallback. Spell selector facts live in

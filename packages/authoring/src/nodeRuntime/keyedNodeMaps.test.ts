@@ -27,7 +27,7 @@ function readerFor(system: typeof srdSystemRecord) {
     coreCodes: dnd5eCoreCodeAdapter.lists,
     system,
     readAuthoredRows: () => [],
-    readReusableDefinitions: async () => []
+    readBasicActions: async () => []
   })
 }
 

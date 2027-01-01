@@ -732,34 +732,29 @@ describe('grant and facet schema parsing', () => {
     ).toEqual({ influence: 'DISADVANTAGE' })
   })
 
-  it('scopes saving throw modifiers to a reusable rule definition', () => {
-    const grant = {
-      grantKind: 'MODIFIER_GRANT',
-      id: 'concentration-save-advantage',
-      order: 1,
-      selectionKind: 'GRANTED',
-      valueDomainCode: 'SAVING_THROW_MODIFIER',
-      domain: {
-        ability: 'CONSTITUTION',
-        ruleDefinitionId: '00000000-0000-4000-8000-0000000000c3'
-      },
-      modifierKind: 'ROLL_INFLUENCE',
-      payload: { influence: 'ADVANTAGE' },
-      scope: 'GLOBAL'
-    } as const
-
-    expect(
-      modifierGrantDtoSchema.parse({
-        ...grant,
-        domain: { ...grant.domain, ruleDefinitionId: grant.domain.ruleDefinitionId.toUpperCase() }
-      }).domain
-    ).toEqual(grant.domain)
-    expect(
-      modifierGrantDtoSchema.safeParse({
-        ...grant,
-        domain: { ...grant.domain, ruleDefinitionId: 'concentration' }
-      }).success
-    ).toBe(false)
+  it('restricts a saving throw modifier to saves made to keep Concentration', () => {
+    const condition = {
+      id: 'save',
+      order: 0,
+      kind: 'PREDICATE',
+      constraint: 'INCLUDE',
+      predicateCode: 'CONCENTRATION_SAVE'
+    }
+    const restrictedTo = (subject: string) => ({
+      id: 'restriction',
+      groups: [
+        {
+          id: 'group',
+          order: 0,
+          contexts: [
+            { id: 'context', order: 0, subject, authoringModeKind: 'ALL', conditions: [condition] }
+          ]
+        }
+      ]
+    })
+    expect(facetDtoSchema.safeParse(restrictedTo('CHARACTER')).success).toBe(true)
+    // No Creature save reads it, so a Creature context does not offer it.
+    expect(facetDtoSchema.safeParse(restrictedTo('CREATURE')).success).toBe(false)
   })
 
   it('parses explicit ALL grant authoring mode', () => {

@@ -42,6 +42,8 @@ export interface EvaluatedMovementReactionCandidate<
 
 export interface MovementReactionEligibilityAdapter {
   gameSystemId: string
+  /** The System graph `evaluate` decides with; its evidence must name it. */
+  eligibilityDefinitionId: string
   requiredCapabilityDefinitionIds: readonly string[]
   /** The System's published basic reactions a move can provoke (D231): the opportunity attack. */
   basicReactionDefinitionIds: readonly string[]
@@ -59,7 +61,7 @@ export interface MovementReactionEligibilityAdapter {
 }
 
 /**
- * Evaluates exact geometry contacts through their UUID-bound System policy.
+ * Evaluates exact geometry contacts through their System's movement reaction policy.
  * The caller owns authoritative locks and factual derivation; this service
  * neither discovers mutable state nor branches on authored labels/features.
  */
@@ -94,7 +96,7 @@ export async function evaluateMovementReactionEligibility<
       ...entry
     })
     if (
-      result.evidence.source.definitionId !== entry.source.binding.eligibilityDefinitionId ||
+      result.evidence.source.definitionId !== adapter.eligibilityDefinitionId ||
       result.evidence.source.gameSystemId !== entry.source.capability.gameSystemId
     ) {
       throw new Error('Movement reaction eligibility evidence does not match its exact source.')

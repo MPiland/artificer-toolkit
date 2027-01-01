@@ -1185,7 +1185,6 @@ export const characterSavingThrowDefinitionsSchema = lazySchema(() =>
     .array(
       z.strictObject({
         abilityDefinitionId: serverUuidIdentityDtoSchema,
-        ruleDefinitionId: z.optional(serverUuidIdentityDtoSchema),
         /** Set on a save against a condition, which includes that condition's scoped grants. */
         conditionTypeId: z.optional(serverUuidIdentityDtoSchema),
         modifier: integerSchema,

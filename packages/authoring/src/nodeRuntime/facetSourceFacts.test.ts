@@ -73,7 +73,7 @@ async function offered(context: Record<string, unknown>, condition: object, node
       [classFacts, backgroundFacts].flatMap(
         ({ rows }) => (rows as Record<string, never[] | undefined>)[table] ?? []
       ),
-    readReusableDefinitions: async () => []
+    readBasicActions: async () => []
   })
   const resolved = await resolveNodeRuntime(reader, {
     mapId: 'facet',

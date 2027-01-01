@@ -148,8 +148,7 @@ function heldBy(index: number, sourceActorId: string, modules: RelationshipModul
             relationshipOutcomeId: testUuid(0xe560),
             sealedReachFeet: 5,
             modules,
-            conditionIds: [],
-            capabilitySuppressions: []
+            conditionIds: []
           }
         ]
       })

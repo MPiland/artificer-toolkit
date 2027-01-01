@@ -6,12 +6,10 @@ import type {
   EncounterGmProjectionDto
 } from '@artificer-toolkit/schema/api/encounters'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { SRD_RULE_STATE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/ruleState.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-import { createDnd5eMovementReactionEligibilityDefinition } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
-import { srdMovementReactionChoiceDefinition } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
+import { SRD_MOVEMENT_REACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/movementReaction.js'
 import { api, internal } from '../../convex/_generated/api'
 import { sourceImportBatches } from '../../convex/content/importBatches'
 import { setupReactionMovementScene } from './automaticSceneMovement'
@@ -30,26 +28,6 @@ const createRun = makeFunctionReference<
   CreateEncounterInputDto,
   EncounterGmProjectionDto
 >('encounters/runs:create')
-
-function eligibilityDefinition(policy: 'AUTOMATIC' | 'CHOICE', id: string) {
-  const published = createDnd5eMovementReactionEligibilityDefinition({
-    definitionId: id,
-    stage: 'BEFORE_LEAVE_REACH'
-  })
-  const definition = structuredClone({ ...published.definition, id })
-  if (policy === 'AUTOMATIC') {
-    const outputs = { ...definition.outputs }
-    delete outputs.choiceDefinitionId
-    outputs.selectionPolicy = { kind: 'LITERAL', value: 'AUTOMATIC' }
-    definition.outputs = outputs
-  }
-  return {
-    ...published,
-    id,
-    definition,
-    checksum: checksumRuleDocument(definition)
-  }
-}
 
 /** A Character mover and a Creature condition-reaction source for public Scene journeys. */
 export async function setupMovementReactionCharacterEffects(withSecondReactor = false) {
@@ -76,19 +54,9 @@ export async function setupMovementReactionCharacterEffects(withSecondReactor = 
     expectedVersion: 0,
     notes: 'Campaign condition survives reaction effect'
   })
-  const policies = withSecondReactor ? (['AUTOMATIC', 'CHOICE'] as const) : (['CHOICE'] as const)
-  const eligibility = policies.map((policy) => eligibilityDefinition(policy, crypto.randomUUID()))
-  const choice = srdMovementReactionChoiceDefinition()
   for (const batch of sourceImportBatches([
     ...SRD_RULE_STATE_DEFINITIONS,
-    ...[...eligibility, choice].map((published) => ({
-      id: published.id,
-      definitionFamilyKey: published.definitionFamilyKey,
-      label: 'Character reaction effect policy',
-      description: 'Fixture',
-      document: published.definition,
-      checksum: published.checksum
-    }))
+    ...SRD_MOVEMENT_REACTION_DEFINITIONS
   ]))
     await base.t.mutation(internal.content.import.importDefinitions, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
@@ -96,27 +64,8 @@ export async function setupMovementReactionCharacterEffects(withSecondReactor = 
     })
 
   const source = conditionReactionCreature()
-  const creatures = eligibility.map((policy) =>
-    creatureAuthoredDtoSchema.parse({
-      ...source,
-      id: crypto.randomUUID(),
-      features: source.features?.map((feature) => ({
-        ...feature,
-        effects: feature.effects?.map((effect) => ({
-          ...effect,
-          invocation:
-            'reactionTrigger' in effect.invocation && effect.invocation.reactionTrigger
-              ? {
-                  ...effect.invocation,
-                  reactionTrigger: {
-                    ...effect.invocation.reactionTrigger,
-                    eligibilityDefinitionId: policy.id
-                  }
-                }
-              : effect.invocation
-        }))
-      }))
-    })
+  const creatures = Array.from({ length: withSecondReactor ? 2 : 1 }, () =>
+    creatureAuthoredDtoSchema.parse({ ...source, id: crypto.randomUUID() })
   )
   await importSeededSubjects(base.t, {
     contentSourceId: SRD_CONTENT_SOURCE.id,

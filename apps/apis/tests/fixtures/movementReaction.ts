@@ -21,7 +21,6 @@ import {
   encounterRunActorStateSchema,
   encounterRunStateSchema
 } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import {
   SRD_CONTENT_SOURCE,
@@ -37,11 +36,7 @@ import {
   conditionTypeId,
   damageTypeId
 } from '@artificer-toolkit/source-data/srd/equipment/shared.js'
-import {
-  SRD_MOVEMENT_REACTION_DEFINITIONS,
-  SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID
-} from '@artificer-toolkit/source-data/srd/movementReaction.js'
-import { srdOpportunityReactionEligibilityDefinition } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
+import { SRD_MOVEMENT_REACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/movementReaction.js'
 import { writeRunActor } from '@artificer-toolkit/encounter-persistence/documents'
 import { fixture } from './characters'
 import { reactionBinding } from './reactionBinding'
@@ -77,11 +72,10 @@ interface AuthoredReactionSave {
 
 /**
  * A test-authored Bite taken as a movement reaction, for what the SRD opportunity attack does not
- * take: an AUTOMATIC selection, a chosen perception requirement, or a saving throw in place of the
+ * take: a chosen perception requirement, or a saving throw in place of the
  * attack.
  */
 function authoredReactionBite(input: {
-  eligibilityDefinitionId: string
   perceptionRequirement: 'SEE' | null
   save: AuthoredReactionSave | null
 }): NonNullable<CreatureAuthored['features']>[number] {
@@ -177,7 +171,6 @@ function authoredReactionBite(input: {
             : { triggerCode: 'MELEE_WEAPON_ATTACK' as const }),
           reactionTrigger: {
             ...reactionBinding,
-            eligibilityDefinitionId: input.eligibilityDefinitionId,
             perceptionRequirement: input.perceptionRequirement,
             movementInterruption: input.save?.stopOnFailedSave
               ? { kind: 'STOP' as const, whenResultPath: 'ON_SAVE_FAIL' as const }
@@ -208,27 +201,6 @@ function authoredReactionCreature(bite: Parameters<typeof authoredReactionBite>[
   })
 }
 
-/** The SRD leave-reach eligibility graph authored again under its own ID, settling without a choice. */
-function authoredAutomaticEligibilityDefinition() {
-  const srd = srdOpportunityReactionEligibilityDefinition()
-  const id = crypto.randomUUID()
-  const outputs: Record<string, (typeof srd.definition.outputs)[string]> = {
-    ...structuredClone(srd.definition.outputs),
-    selectionPolicy: { kind: 'LITERAL', value: 'AUTOMATIC' }
-  }
-  delete outputs.choiceDefinitionId
-  const document = { ...structuredClone(srd.definition), id, outputs }
-  return {
-    id,
-    definitionFamilyKey: srd.definitionFamilyKey,
-    label: 'Automatic movement reaction eligibility',
-    description:
-      'A leave-reach reaction eligibility graph whose eligible reaction is taken at once.',
-    document: jsonValueSchema.parse(document),
-    checksum: checksumRuleDocument(document)
-  }
-}
-
 const legendaryResistanceFeature = adultBlackDragon.features?.find((feature) =>
   feature.grants?.modifiers?.some(
     ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
@@ -256,8 +228,11 @@ const legendaryTargetCreature = creatureAuthoredDtoSchema.parse({
   ]
 })
 
+/** What a reactor answers a move with: the SRD opportunity attack, or a test-authored reaction. */
+export type ReactorReaction = 'SRD' | 'AUTHORED'
+
 /**
- * An Assisted Run on the reactor's turn: reactors FRIENDLY and a HOSTILE mover. A CHOICE reactor
+ * An Assisted Run on the reactor's turn: reactors FRIENDLY and a HOSTILE mover. An SRD reactor
  * answers a move with the SRD opportunity attack, which requires sight; `perceptionRequirement`
  * sets only a test-authored reaction's. `damageDefenses` are the Creature mover's.
  */
@@ -265,8 +240,8 @@ export async function setupCreatureReactionRun(
   perceptionRequirement: 'SEE' | null = null,
   withAttackRoll = false,
   additionalReactor = false,
-  selectionPolicy: 'AUTOMATIC' | 'CHOICE' = 'CHOICE',
-  additionalSelectionPolicy: 'AUTOMATIC' | 'CHOICE' = selectionPolicy,
+  reaction: ReactorReaction = 'SRD',
+  additionalReaction: ReactorReaction = reaction,
   legendarySaveTarget: boolean | { outcomeDice: true; stopOnFailedSave?: boolean } = false,
   authored: {
     maintainedRecurring?: boolean
@@ -299,22 +274,17 @@ export async function setupCreatureReactionRun(
           maintenanceDefinitionId
         }
       : null
-  const automaticEligibility = authoredAutomaticEligibilityDefinition()
-  // A CHOICE reactor answers with the SRD opportunity attack made with the SRD Wolf's own Bite; the
+  // An SRD reactor answers with the SRD opportunity attack made with the SRD Wolf's own Bite; the
   // SRD does not take the rest, so they hold a test-authored reaction.
-  const reactorCreature = (policy: 'AUTOMATIC' | 'CHOICE') =>
-    policy === 'CHOICE' && !save
+  const reactorCreature = (kind: ReactorReaction) =>
+    kind === 'SRD' && !save
       ? plainWolf
       : authoredReactionCreature({
-          eligibilityDefinitionId:
-            policy === 'AUTOMATIC'
-              ? automaticEligibility.id
-              : SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
           perceptionRequirement,
           save
         })
-  const reactionCreature = reactorCreature(selectionPolicy)
-  const additionalCreature = additionalReactor ? reactorCreature(additionalSelectionPolicy) : null
+  const reactionCreature = reactorCreature(reaction)
+  const additionalCreature = additionalReactor ? reactorCreature(additionalReaction) : null
   const moverCreature = legendarySaveTarget
     ? legendaryTargetCreature
     : withAttackRoll
@@ -335,7 +305,6 @@ export async function setupCreatureReactionRun(
     ...SRD_RULE_STATE_DEFINITIONS,
     ...(legendarySaveTarget ? SRD_ENCOUNTER_LIFECYCLE_DEFINITIONS : []),
     ...SRD_MOVEMENT_REACTION_DEFINITIONS,
-    automaticEligibility,
     ...([reactionCreature, additionalCreature].includes(plainWolf)
       ? SRD_BASIC_ACTION_DEFINITIONS
       : [])
