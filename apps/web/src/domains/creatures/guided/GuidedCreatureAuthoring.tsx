@@ -138,7 +138,13 @@ export const GuidedCreatureAuthoring = withForm({
             <form.AppField name={guidedField('creature', 'hitPoints')}>
               {(field) => <field.NumberField label='Hit Points' minimum={1} required />}
             </form.AppField>
-            <form.AppField name={guidedField('creature', 'challengeRatingId')}>
+            <form.AppField
+              name={guidedField('creature', 'challengeRatingId')}
+              // Chosen XP belongs to the rating it was chosen for.
+              listeners={{
+                onChange: () => form.setFieldValue(guidedField('creature', 'xp'), undefined)
+              }}
+            >
               {(field) => (
                 <field.SelectField
                   data={system.challengeRatings.map(toSelectOption)}
