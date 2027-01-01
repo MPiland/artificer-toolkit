@@ -1,4 +1,4 @@
-import { Alert, Button } from '@mantine/core'
+import { Alert, Button, Group } from '@mantine/core'
 import { useAuthoringActions, useAuthoringSession } from '../AuthoringFormContext'
 import { ActionBar } from './ActionBar/ActionBar'
 import { Header } from '../Header/Header'
@@ -34,12 +34,14 @@ export function Editor({
         <div className={styles.stage} data-fill-stage={showStepNavigation ? undefined : 'true'}>
           {readOnly ? (
             <Alert className={styles.alertSlot} color='orange'>
-              {`This ${subjectKindLabel.toLowerCase()} is locked for direct editing. Duplicate it to make your own draft.`}
-              {canCopy ? (
-                <Button mt='sm' type='button' variant='filled' onClick={() => void copy()}>
-                  {copyLabel}
-                </Button>
-              ) : null}
+              <Group align='center' gap='md'>
+                <span>{`This ${subjectKindLabel.toLowerCase()} is locked for direct editing. Duplicate it to make your own draft.`}</span>
+                {canCopy ? (
+                  <Button type='button' variant='filled' onClick={() => void copy()}>
+                    {copyLabel}
+                  </Button>
+                ) : null}
+              </Group>
             </Alert>
           ) : null}
           {children}
