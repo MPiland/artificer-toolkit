@@ -36,6 +36,7 @@ import {
   type DamageDefenseKind,
   type EffectAuthored,
   type FeatureAuthored,
+  type ConditionAuthored,
   type FollowUpSaveAuthored,
   type ManifestBehaviorAuthored,
   type ManualAdjudicationAuthored,
@@ -1123,6 +1124,81 @@ export function conditionSave(input: {
           id: input.conditionOutcomeId,
           effectKind: EFFECT_KIND.CONDITION,
           conditionId: input.conditionId
+        }
+      ]
+    }
+  }
+}
+
+/**
+ * A hit's poison that also puts its target to sleep when the save fails by 5 or more (Drow,
+ * Pseudodragon, Sprite, Homunculus). The sleep ends with the poison; `sleepEndsOn` is what else
+ * wakes the sleeper, who stays poisoned. `newId` names what the two rows add to the ids given.
+ */
+export function sleepPoisonSave(input: {
+  id: string
+  savingThrowId: string
+  dc: number
+  poisonedId: string
+  asleepRowId: string
+  asleepId: string
+  newId: (index: number) => string
+  poisoned: { durationKind: 'MINUTE' | 'HOUR'; amount: number }
+  asleep: { durationKind: 'MINUTE' | 'HOUR'; amount: number }
+  sleepEndsOn?: ConditionAuthored['endTriggers']
+}): FollowUpSaveAuthored {
+  const { newId } = input
+  const restatedPoisonId = newId(3)
+  return {
+    ...conditionSave({
+      id: input.id,
+      savingThrowId: input.savingThrowId,
+      ability: 'CONSTITUTION',
+      dc: input.dc,
+      conditionOutcomeId: input.poisonedId,
+      conditionId: vocabularyId(SRD_CONDITION_TYPES, 'POISONED'),
+      repeatsAtTurnEnd: false
+    }),
+    onFailure: {
+      kind: 'FAILED_BY_TIERS',
+      results: [
+        {
+          id: newId(1),
+          order: 1,
+          failedBy: 1,
+          endCurrent: false,
+          resultKind: 'SINGLE',
+          outcomes: [
+            {
+              id: input.poisonedId,
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'POISONED'),
+              duration: { id: newId(2), ...input.poisoned }
+            }
+          ]
+        },
+        {
+          id: input.asleepRowId,
+          order: 2,
+          failedBy: 5,
+          endCurrent: false,
+          resultKind: 'SEQUENCE',
+          outcomes: [
+            {
+              id: restatedPoisonId,
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'POISONED'),
+              duration: { id: newId(4), ...input.asleep }
+            },
+            {
+              id: input.asleepId,
+              effectKind: EFFECT_KIND.CONDITION,
+              conditionId: vocabularyId(SRD_CONDITION_TYPES, 'UNCONSCIOUS'),
+              duration: { id: newId(5), ...input.asleep },
+              endsWithOutcomeId: restatedPoisonId,
+              ...(input.sleepEndsOn && { endTriggers: input.sleepEndsOn })
+            }
+          ]
         }
       ]
     }

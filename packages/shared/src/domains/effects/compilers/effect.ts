@@ -7,6 +7,8 @@ import type {
   FollowUpCheckAuthored,
   FollowUpCheckBranchAuthored,
   FollowUpSaveAuthored,
+  FailedByRowAuthored,
+  FollowUpSaveBandAuthored,
   FollowUpSaveBranchAuthored,
   HealAuthored,
   ManifestAuthored,
@@ -222,15 +224,17 @@ export type CompiledNoOutcome = {
   effectKind: 'NO_OUTCOME'
 }
 
+type CompiledFollowUpBand = Omit<FollowUpSaveBandAuthored, 'outcomes'> & {
+  outcomes: CompiledEffectOutcome[]
+}
+
 export type CompiledFollowUpBranch =
   | Exclude<FollowUpSaveBranchAuthored, { kind: 'OUTCOMES' }>
-  | {
-      kind: 'OUTCOMES'
-      endCurrent: boolean
-      resultKind: 'SINGLE' | 'SEQUENCE'
-      gate?: ResultBlockGateAuthored
-      outcomes: CompiledEffectOutcome[]
-    }
+  | ({ kind: 'OUTCOMES' } & CompiledFollowUpBand)
+
+export type CompiledFollowUpFailure =
+  | CompiledFollowUpBranch
+  | { kind: 'FAILED_BY_TIERS'; results: (FailedByRowAuthored & CompiledFollowUpBand)[] }
 
 export type CompiledFollowUpSave = Omit<
   FollowUpSaveAuthored,
@@ -240,7 +244,7 @@ export type CompiledFollowUpSave = Omit<
   repeatRollInfluence?: FollowUpSaveAuthored['repeatRollInfluence']
   repeatAttemptGate?: FollowUpSaveAuthored['repeatAttemptGate']
   onSuccess: CompiledFollowUpBranch
-  onFailure: CompiledFollowUpBranch
+  onFailure: CompiledFollowUpFailure
   onDurationComplete?: CompiledFollowUpBranch
 }
 
@@ -334,12 +338,15 @@ function compileManifestOutcome(outcome: ManifestAuthored): CompiledManifest {
   }
 }
 
+const compileFollowUpBand = <TBand extends { outcomes: OutcomeAuthored[] }>(band: TBand) => ({
+  ...band,
+  outcomes: band.outcomes.flatMap(compileOutcomePayload)
+})
+
 function compileFollowUpBranch(
   branch: FollowUpSaveBranchAuthored | FollowUpCheckBranchAuthored
 ): CompiledFollowUpBranch {
-  return branch.kind === 'OUTCOMES'
-    ? { ...branch, outcomes: branch.outcomes.flatMap(compileOutcomePayload) }
-    : branch
+  return branch.kind === 'OUTCOMES' ? compileFollowUpBand(branch) : branch
 }
 
 function compileFollowUpSave(outcome: FollowUpSaveAuthored): CompiledFollowUpSave {
@@ -347,7 +354,10 @@ function compileFollowUpSave(outcome: FollowUpSaveAuthored): CompiledFollowUpSav
   return {
     ...base,
     onSuccess: compileFollowUpBranch(onSuccess),
-    onFailure: compileFollowUpBranch(onFailure),
+    onFailure:
+      onFailure.kind === 'FAILED_BY_TIERS'
+        ? { ...onFailure, results: onFailure.results.map(compileFollowUpBand) }
+        : compileFollowUpBranch(onFailure),
     ...(onDurationComplete ? { onDurationComplete: compileFollowUpBranch(onDurationComplete) } : {})
   }
 }

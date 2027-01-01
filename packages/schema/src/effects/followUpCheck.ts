@@ -1,6 +1,7 @@
 import { convexOpaqueSchema, z } from '../zod.js'
 
 import { activationDtoSchema } from './activation.js'
+import { checkConditionEndTriggers } from './condition.js'
 import { escapeActorKindsDtoSchema } from './check.js'
 import {
   authoredIdentifierSchema,
@@ -17,7 +18,11 @@ export function createFollowUpCheckDtoSchema(outcomeDtoSchema: z.ZodMiniType) {
       kind: z.literal('OUTCOMES'),
       endCurrent: z.boolean(),
       resultKind: z.enum(['SINGLE', 'SEQUENCE']),
-      outcomes: authoredNestedCollectionSchema(convexOpaqueSchema(outcomeDtoSchema))
+      outcomes: authoredNestedCollectionSchema(convexOpaqueSchema(outcomeDtoSchema)).check(
+        z.superRefine((outcomes, context) =>
+          checkConditionEndTriggers(outcomes as readonly unknown[], false, context, [])
+        )
+      )
     })
   ])
 

@@ -3,18 +3,12 @@ import { DURATION_NODE_MAP } from '../../shared/maps/index.js'
 import type { NodeLocalCollectionSource } from '../../../utils/nodeDefinition.js'
 import type { OutcomeNodeMapApi } from './path.js'
 
-/**
- * Names the condition another one ends with, offered by name from the conditions beside it. A failure
- * margin rider names its failure band's, which sits on the block or on the follow-up save's failure.
- */
-export function endsWithConditionSource({
-  table
-}: OutcomeNodeMapApi['data']): NodeLocalCollectionSource {
+/** Names the condition another one ends with, offered by name from the conditions beside it. */
+function endsWithConditionSource({ table }: OutcomeNodeMapApi['data']): NodeLocalCollectionSource {
   return {
     kind: 'LOCAL_COLLECTION',
     up: 1,
     rootCollectionPath: ['outcomes'],
-    fallbackCollectionPath: ['onFailure', 'outcomes'],
     valuePath: ['id'],
     labelPath: ['conditionId'],
     labelSource: {

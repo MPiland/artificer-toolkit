@@ -7,7 +7,9 @@ export const AUTHORED_LIMITS = {
   referenceCollectionItems: 500,
   facetNestingDepth: 20,
   jsonNestingDepth: 25,
-  mutationPayloadBytes: 1_048_576
+  mutationPayloadBytes: 1_048_576,
+  /** One stored document, whether imported or drafted; larger than a mutation, it is sent in chunks. */
+  storedDocumentBytes: 10 * 1024 * 1024
 } as const
 
 /** Largest authored length amount; every length unit converts it to a finite number of feet. */

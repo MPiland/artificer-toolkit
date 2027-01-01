@@ -198,9 +198,10 @@ export function prepareNativeIncomingDamageGrantTriggers(input: {
 export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActionMovementFacts>(
   prepared: PreparedMechanics<TCharacterFacts>,
   published: CompleteExecution['published'],
-  settled?: Pick<CompleteExecution, 'd20'> & {
-    execution: Pick<CompleteExecution['execution'], 'outputs'>
-  }
+  settled?: Pick<CompleteExecution, 'd20'> &
+    Partial<Pick<CompleteExecution, 'nestedD20'>> & {
+      execution: Pick<CompleteExecution['execution'], 'outputs'>
+    }
 ): readonly CharacterRuleActionActiveEffectPlan[] {
   const plans: readonly CharacterRuleActionActiveEffectPlan[] =
     prepared.source.kind === 'CHARACTER_ACTION'
@@ -227,7 +228,8 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
   if (tiered && !target) throw new Error('Encounter action effect target is stale.')
   // One filter: a plan tied to a tier or a row is kept when that tier or row is the outcome's, and
   // a plan tied to neither always.
-  const d20 = settled?.d20
+  // A hit's own d20 is its attack roll; the save it calls for is the one a row is read from.
+  const d20 = settled?.nestedD20 ?? settled?.d20
   const marginKnown = !tiers.failedByTiers || settled !== undefined
   return (
     target && tiered && marginKnown
@@ -294,7 +296,8 @@ export async function readCampaignClockForEffects<
   TCharacterFacts extends CharacterActionMovementFacts
 >(input: {
   prepared: PreparedMechanics<TCharacterFacts>
-  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20'>
+  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20'> &
+    Partial<Pick<CompleteExecution, 'nestedD20'>>
   readClockMinute: () => Promise<number | null>
 }): Promise<number | null | undefined> {
   const countsCampaignMinutes = encounterActiveEffectPlans(

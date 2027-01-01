@@ -1,5 +1,4 @@
-import { DURATION_KIND, type CreatureAuthored } from '@artificer-toolkit/shared'
-import { conditionTypeId } from '../equipment/shared.js'
+import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import * as S from './shared.js'
 export const pseudodragon: CreatureAuthored = {
   id: S.CREATURE_IDS.PSEUDODRAGON,
@@ -170,12 +169,6 @@ export const pseudodragon: CreatureAuthored = {
                   id: S.actionId(226, 15),
                   order: 1,
                   resultKind: 'SEQUENCE' as const,
-                  // Poisoned for 1 hour (D62.2); a failure by 5 or more also knocks it unconscious.
-                  duration: {
-                    id: S.actionId(226, 9),
-                    durationKind: DURATION_KIND.HOUR,
-                    amount: 1
-                  },
                   outcomes: [
                     {
                       id: S.actionId(226, 7),
@@ -193,30 +186,18 @@ export const pseudodragon: CreatureAuthored = {
                         }
                       ]
                     },
-                    {
-                      ...S.conditionSave({
-                        id: S.actionId(226, 10),
-                        savingThrowId: S.actionId(226, 11),
-                        ability: 'CONSTITUTION',
-                        dc: 11,
-                        conditionOutcomeId: S.actionId(226, 12),
-                        conditionId: conditionTypeId('POISONED'),
-                        repeatsAtTurnEnd: false
-                      }),
-                      failureMarginRider: {
-                        id: S.actionId(226, 13),
-                        failedBy: 5,
-                        endsWithOutcomeId: S.actionId(226, 12),
-                        outcomes: [
-                          {
-                            id: S.actionId(226, 14),
-                            effectKind: S.EFFECT_KIND.CONDITION,
-                            conditionId: conditionTypeId('UNCONSCIOUS')
-                          }
-                        ],
-                        lifecycle: { endTriggers: S.WAKE_END_TRIGGERS }
-                      }
-                    }
+                    S.sleepPoisonSave({
+                      id: S.actionId(226, 10),
+                      savingThrowId: S.actionId(226, 11),
+                      dc: 11,
+                      poisonedId: S.actionId(226, 12),
+                      asleepRowId: S.actionId(226, 13),
+                      asleepId: S.actionId(226, 14),
+                      newId: (index) => S.actionId(226, 20 + index),
+                      poisoned: { durationKind: 'HOUR', amount: 1 },
+                      asleep: { durationKind: 'HOUR', amount: 1 },
+                      sleepEndsOn: S.WAKE_END_TRIGGERS
+                    })
                   ]
                 }
               ]

@@ -20,6 +20,8 @@ import {
 import { activationDtoSchema } from './activation.js'
 import { facetDtoSchema } from '../shared/facet.js'
 import { checkDtoSchema } from './check.js'
+import { checkConditionEndTriggers } from './condition.js'
+import { failedByRowIssues } from './followUpSave.js'
 import { rangeDtoSchema } from '../shared/range.js'
 import { savingThrowDtoSchema } from '../shared/savingThrow.js'
 import { shapeDtoSchema } from '../shared/shape.js'
@@ -373,7 +375,6 @@ function checkResolvedResults(
 ) {
   effect.paths.forEach((path, index) => {
     if (path.selectionKind === 'FAILED_BY_TIERS') {
-      const margins = path.results.map(({ failedBy }) => failedBy)
       if (path.pathCode !== 'ON_SAVE_FAIL' || effect.invocation.triggerCode !== 'SAVING_THROW')
         context.addIssue({
           code: 'custom',
@@ -381,22 +382,16 @@ function checkResolvedResults(
           message:
             'Only the On Save Failure path of a saving throw can pick its result by Failed By.'
         })
-      if (!margins.includes(1))
+      for (const { row, message } of failedByRowIssues(path.results))
         context.addIssue({
           code: 'custom',
-          path: ['paths', index, 'results'],
-          message: 'Add a row that is failed by 1 or more, so every failed save has a result.'
+          path: ['paths', index, 'results', ...(row === undefined ? [] : [row, 'failedBy'])],
+          message
         })
-      margins.forEach((failedBy, row) => {
-        if (margins.indexOf(failedBy) < row)
-          context.addIssue({
-            code: 'custom',
-            path: ['paths', index, 'results', row, 'failedBy'],
-            message: `Two rows are failed by ${failedBy} or more. Give each row its own number.`
-          })
-      })
     }
     for (const { resultBlocks } of resolvePathResults(path)) {
+      for (const { outcomes } of resultBlocks)
+        checkConditionEndTriggers(outcomes, false, context, ['paths', index])
       const damageOutcomeIds = new Set(
         resultBlocks.flatMap(({ outcomes }) =>
           outcomes.flatMap((outcome) => (outcome.effectKind === 'DAMAGE' ? [outcome.id] : []))

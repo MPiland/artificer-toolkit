@@ -37,7 +37,6 @@ const OUTCOME_SECTION_NODES = {
     'repeatable'
   ],
   special: [
-    'followUpSaveFailureMarginRider',
     'actorRelationshipAppliesWhen',
     'recordsSource',
     'fleesSource',

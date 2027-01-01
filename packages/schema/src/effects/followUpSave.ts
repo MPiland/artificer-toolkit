@@ -3,9 +3,9 @@ import { convexOpaqueSchema, lazySchema, z } from '../zod.js'
 
 import { savingThrowDtoSchema } from '../shared/savingThrow.js'
 import { combatPerceptionRequirementDtoSchema } from '../shared/combatPerception.js'
-import { damageTypeFilterDtoSchema, pathLifecycleEndTriggersDtoSchema } from '../shared/reaction.js'
+import { damageTypeFilterDtoSchema } from '../shared/reaction.js'
 import { pathLifecycleEndTriggerBySchema } from '../shared/enums.js'
-import { conditionDtoSchema } from './condition.js'
+import { checkConditionEndTriggers } from './condition.js'
 import { resultBlockGateDtoSchema } from './resultBlockGate.js'
 import {
   authoredIdentifierSchema,
@@ -28,37 +28,58 @@ const repeatPerceptionDtoSchema = lazySchema(() =>
   })
 )
 
-/** How much a saving throw failed its DC by, from a row or rider's `failedBy` up. */
+/** How much a saving throw failed its DC by, from a row's `failedBy` up. */
 export const failedByDtoSchema = lazySchema(() =>
   z.number().check(z.int()).check(z.gte(1)).check(z.lte(30))
 )
 
-/**
- * Conditions a save failed by at least `failedBy` also applies, for the save's duration. They end
- * on their own triggers, independently of the failure's outcomes.
- */
-export const failureMarginRiderDtoSchema = lazySchema(() =>
-  z.strictObject({
-    id: authoredIdentifierSchema,
-    failedBy: failedByDtoSchema,
-    outcomes: authoredNestedCollectionSchema(conditionDtoSchema).check(z.minLength(1)),
-    endsWithOutcomeId: z.optional(authoredIdentifierSchema),
-    lifecycle: z.strictObject({
-      endTriggers: z.optional(pathLifecycleEndTriggersDtoSchema)
-    })
-  })
-)
+/** What is wrong with the margins of a failed save's rows, by the row at fault (none: the list). */
+export function failedByRowIssues(
+  rows: readonly { failedBy: number }[]
+): { row?: number; message: string }[] {
+  const margins = rows.map(({ failedBy }) => failedBy)
+  return [
+    ...(margins.includes(1)
+      ? []
+      : [{ message: 'Add a row that is failed by 1 or more, so every failed save has a result.' }]),
+    ...margins.flatMap((failedBy, row) =>
+      margins.indexOf(failedBy) < row
+        ? [
+            {
+              row,
+              message: `Two rows are failed by ${failedBy} or more. Give each row its own number.`
+            }
+          ]
+        : []
+    )
+  ]
+}
 
 export function createFollowUpSaveDtoSchema(outcomeDtoSchema: z.ZodMiniType) {
-  const branchDtoSchema = z.discriminatedUnion('kind', [
+  const band = {
+    endCurrent: z.boolean(),
+    resultKind: z.enum(['SINGLE', 'SEQUENCE']),
+    gate: z.optional(resultBlockGateDtoSchema),
+    outcomes: authoredNestedCollectionSchema(convexOpaqueSchema(outcomeDtoSchema))
+  }
+  const branches = [
     z.object({ kind: z.literal('END') }),
     z.object({ kind: z.literal('CONTINUE') }),
+    z.object({ kind: z.literal('OUTCOMES'), ...band })
+  ] as const
+  const branchDtoSchema = z.discriminatedUnion('kind', branches)
+  const failureDtoSchema = z.discriminatedUnion('kind', [
+    ...branches,
     z.object({
-      kind: z.literal('OUTCOMES'),
-      endCurrent: z.boolean(),
-      resultKind: z.enum(['SINGLE', 'SEQUENCE']),
-      gate: z.optional(resultBlockGateDtoSchema),
-      outcomes: authoredNestedCollectionSchema(convexOpaqueSchema(outcomeDtoSchema))
+      kind: z.literal('FAILED_BY_TIERS'),
+      results: authoredNestedCollectionSchema(
+        z.object({
+          id: authoredIdentifierSchema,
+          order: z.number().check(z.int()),
+          failedBy: failedByDtoSchema,
+          ...band
+        })
+      ).check(z.minLength(1))
     })
   ])
 
@@ -108,9 +129,8 @@ export function createFollowUpSaveDtoSchema(outcomeDtoSchema: z.ZodMiniType) {
         })
       ]),
       onSuccess: branchDtoSchema,
-      onFailure: branchDtoSchema,
-      onDurationComplete: z.optional(branchDtoSchema),
-      failureMarginRider: z.optional(failureMarginRiderDtoSchema)
+      onFailure: failureDtoSchema,
+      onDurationComplete: z.optional(branchDtoSchema)
     })
     .check(
       z.superRefine((value, context) => {
@@ -193,9 +213,10 @@ export function createFollowUpSaveDtoSchema(outcomeDtoSchema: z.ZodMiniType) {
               'A repeat attempt gate requires a repeated save first made at the end of the target turn.'
           })
         }
-        // A branch gate is read by the save's own graph at once, so only a one-time immediate save
-        // that never repeats can carry one.
-        const gatesAtOnce =
+        // A branch gate and a failure's margin are read by the save's own graph at once, so only a
+        // one-time immediate save that never repeats can carry one. Its failure is also the only
+        // place a condition times itself.
+        const settlesAtOnce =
           value.timing === 'IMMEDIATE' &&
           value.attempts.kind === 'ONCE' &&
           value.attempts.repeatOnFailure !== true
@@ -204,18 +225,46 @@ export function createFollowUpSaveDtoSchema(outcomeDtoSchema: z.ZodMiniType) {
           [value.onFailure, 'onFailure'],
           [value.onDurationComplete, 'onDurationComplete']
         ] as const) {
-          if (
-            branch?.kind === 'OUTCOMES' &&
-            branch.gate !== undefined &&
-            !(gatesAtOnce && name !== 'onDurationComplete')
-          ) {
+          const bands =
+            branch?.kind === 'OUTCOMES'
+              ? [{ band: branch, path: [name] }]
+              : branch?.kind === 'FAILED_BY_TIERS'
+                ? branch.results.map((row, index) => ({
+                    band: row,
+                    path: [name, 'results', index]
+                  }))
+                : []
+          for (const { band, path } of bands) {
+            if (band.gate !== undefined && !(settlesAtOnce && name !== 'onDurationComplete')) {
+              context.addIssue({
+                code: 'custom',
+                path: [...path, 'gate'],
+                message:
+                  'A branch gate requires an immediate one-time saving throw that does not repeat.'
+              })
+            }
+            checkConditionEndTriggers(
+              band.outcomes as readonly unknown[],
+              settlesAtOnce && name === 'onFailure',
+              context,
+              [...path, 'outcomes']
+            )
+          }
+        }
+        if (value.onFailure.kind === 'FAILED_BY_TIERS') {
+          if (!settlesAtOnce)
             context.addIssue({
               code: 'custom',
-              path: [name, 'gate'],
+              path: ['onFailure', 'kind'],
               message:
-                'A branch gate requires an immediate one-time saving throw that does not repeat.'
+                'Only an immediate follow-up save made once can pick its result by Failed By.'
             })
-          }
+          for (const { row, message } of failedByRowIssues(value.onFailure.results))
+            context.addIssue({
+              code: 'custom',
+              path: ['onFailure', 'results', ...(row === undefined ? [] : [row, 'failedBy'])],
+              message
+            })
         }
         // A turn reads one perception result, so one save gates or influences its repeat, not both.
         if (value.repeatAttemptGate !== undefined && value.repeatRollInfluence !== undefined) {

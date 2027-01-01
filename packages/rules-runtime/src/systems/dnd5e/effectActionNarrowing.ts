@@ -1,4 +1,5 @@
 import {
+  followUpSaveRows,
   resultTierList,
   resultTierOf,
   resultTiersOf,
@@ -6,6 +7,7 @@ import {
   type ResultTier
 } from '../../resultTiers.js'
 import type { Dnd5eCompiledEffectActionSource } from './effectActionContracts.js'
+import { followUpSaveOnRow } from './effectActionFollowUp.js'
 
 type Entry = Dnd5eCompiledEffectActionSource['compiledEffect']['entries'][number]
 
@@ -44,15 +46,37 @@ export function narrowedActions<Key>(
   }))
 }
 
+/** An entry whose follow-up save fails with what its row for this margin does. */
+function followUpSaveRowEntry(entry: Entry, tier: ResultTier): Entry {
+  if (!('outcome' in entry) || entry.outcome.effectKind !== 'FOLLOW_UP_SAVE') return entry
+  const row = followUpSaveRows(entry)?.find(({ failedBy }) =>
+    sameResultTier(tier, { failedByTier: { failedBy } })
+  )
+  if (!row) return entry
+  return { ...entry, outcome: followUpSaveOnRow(entry.outcome, row) }
+}
+
 /**
- * The action narrowed to each row of its tiered results (hit-point tiers, a failed save's margins),
- * with the entries no row owns (a success path's immunity) riding every one; null for an action that
- * authors no tier.
+ * The action narrowed to each row of its tiered results (hit-point tiers, a failed save's margins,
+ * its own or its follow-up save's), with the entries no row owns (a success path's immunity) riding
+ * every one; null for an action that authors no tier.
  */
 export function resultTierActions(
   action: Dnd5eCompiledEffectActionSource
 ): { tier: ResultTier; tierAction: Dnd5eCompiledEffectActionSource }[] | null {
-  const tiers = resultTierList(resultTiersOf(action.compiledEffect.entries))
+  const { entries } = action.compiledEffect
+  const tiers = resultTierList(resultTiersOf(entries))
+  if (entries.some((entry) => 'outcome' in entry && followUpSaveRows(entry)))
+    return tiers.map((tier) => ({
+      tier,
+      tierAction: {
+        ...action,
+        compiledEffect: {
+          ...action.compiledEffect,
+          entries: entries.map((entry) => followUpSaveRowEntry(entry, tier))
+        }
+      }
+    }))
   const indexOf = (entry: Entry) => {
     const named = resultTierOf(entry)
     return named ? tiers.findIndex((tier) => sameResultTier(tier, named)) : undefined
