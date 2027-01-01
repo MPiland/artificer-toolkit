@@ -1,6 +1,7 @@
 import { Modal, VisuallyHidden } from '@mantine/core'
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import * as styles from './CampaignTabletopDecisionModal.css'
+import { useEscapeOwner } from './useEscapeOwner'
 
 /**
  * A compact centred dialog over the map. Closing it only sets its decision aside. Its content names
@@ -18,6 +19,8 @@ export function CampaignTabletopDecisionModal({
   typing?: boolean
   onClose: () => void
 }) {
+  const [dialog, setDialog] = useState<HTMLDivElement | null>(null)
+  useEscapeOwner(dialog, onClose)
   return (
     <Modal.Root
       centered
@@ -32,7 +35,7 @@ export function CampaignTabletopDecisionModal({
       onClose={onClose}
     >
       <Modal.Overlay backgroundOpacity={0.3} />
-      <Modal.Content className={styles.content}>
+      <Modal.Content className={styles.content} ref={setDialog}>
         <Modal.Body>
           <VisuallyHidden>
             <Modal.Title>Pending decision</Modal.Title>

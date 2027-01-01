@@ -5,22 +5,17 @@ import type { KeyboardEvent } from 'react'
  * key meant for the table answers nothing; a focused button keeps its own keys.
  */
 export function decisionFirstFocus({
-  onEnter,
-  onEscape
+  onEnter
 }: {
   /** What Enter answers while the focus is here, for an offer that runs out. */
   onEnter?: () => void
-  onEscape: () => void
-}) {
+} = {}) {
   return {
     'data-autofocus': true,
-    // Mantine's Esc would also close a drawer open beneath, so Esc is answered here.
-    'data-mantine-stop-propagation': true,
     style: { outline: 'none' },
     tabIndex: -1,
     onKeyDown: (event: KeyboardEvent) => {
       if (event.target !== event.currentTarget || event.repeat) return
-      if (event.key === 'Escape') onEscape()
       if (event.key === 'Enter' && onEnter) {
         event.preventDefault()
         onEnter()

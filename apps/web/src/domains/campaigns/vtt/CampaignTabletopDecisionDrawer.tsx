@@ -178,7 +178,7 @@ export function CampaignTabletopDecisionDrawer({
       ) : null}
       <CampaignTabletopDecisionModal opened={useGone !== null} onClose={() => setUseGone(null)}>
         {useGone ? (
-          <Stack gap='sm' {...decisionFirstFocus({ onEscape: () => setUseGone(null) })}>
+          <Stack gap='sm' {...decisionFirstFocus()}>
             <div>
               <DecisionTitle actors={actors} heading={useGone.heading} />
             </div>

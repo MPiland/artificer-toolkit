@@ -215,8 +215,7 @@ export function CampaignTabletopDecisionContent({
   const firstFocus =
     onSetAside &&
     decisionFirstFocus({
-      onEnter: timedOffer ? () => void resolve(timedOffer.take) : undefined,
-      onEscape: onSetAside
+      onEnter: timedOffer ? () => void resolve(timedOffer.take) : undefined
     })
   return (
     <Stack aria-busy={localPending || undefined} gap={onSetAside ? 'sm' : 'md'} {...firstFocus}>
