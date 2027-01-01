@@ -222,7 +222,8 @@ function resolved(occurrenceVersion = 3): EncounterCommandResultDto {
       status: 'COMPLETE' as const,
       pending: null
     },
-    evidenceRoll: null
+    evidenceRoll: null,
+    failedSaveUseGone: null
   })
 }
 
@@ -1633,6 +1634,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
         failedSaveChoice: [
           {
             actorId: warden!.id,
+            saveAbility: 'DEXTERITY',
             options: [{ optionId, label: 'Legendary Resistance', remaining: 3 }]
           }
         ]

@@ -262,7 +262,7 @@ describe('what a Character may turn a failed save into a success with', () => {
       feat: true
     })
     const both = (await discover({ used: { 'Indomitable Will': 1 } }))!
-    const pin = encounterFailedSaveChoicePin(both)
+    const pin = encounterFailedSaveChoicePin(both, null)
     expect(pin.options.map(({ label, remaining }) => ({ label, remaining }))).toEqual(
       expect.arrayContaining([
         { label: 'Indomitable Will', remaining: 2 },
@@ -274,7 +274,7 @@ describe('what a Character may turn a failed save into a success with', () => {
     expect(pin.character?.pools.map(({ used }) => used)).toEqual(expect.arrayContaining([1, null]))
 
     const left = (await discover({ used: { 'Iron Will': 1 } }))!
-    expect(encounterFailedSaveChoicePin(left).options.map(({ label }) => label)).toEqual([
+    expect(encounterFailedSaveChoicePin(left, null).options.map(({ label }) => label)).toEqual([
       'Indomitable Will'
     ])
   })

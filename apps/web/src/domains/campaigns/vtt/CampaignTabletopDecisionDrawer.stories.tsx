@@ -161,6 +161,7 @@ async function resolveDecisionCommand(
       projection: tabletopGmEncounter,
       roll: null,
       occurrence: null,
+      failedSaveUseGone: null,
       evidenceRoll: {
         rollId: appRollId,
         occurrenceId: command.occurrenceId,
@@ -183,7 +184,8 @@ async function resolveDecisionCommand(
       status: 'COMPLETE',
       pending: null
     },
-    evidenceRoll: null
+    evidenceRoll: null,
+    failedSaveUseGone: null
   }
 }
 
