@@ -81,6 +81,9 @@ export const AuthoringCanvasFields = withForm({
     const { sharedRecord } = node
 
     // Only these nodes, under one section of their own: the canvas draws the headings itself.
+    // A locked record is read, so a setting nobody set is left out of it.
+    const isLeftOut = (field: CanvasField) => readOnly && (!field.hasContent || field.isQuiet)
+
     const renderFields = (block: CanvasBlock, label: string, nodes: NodeRuntimeNodeDto[]) => {
       const id = `${block.fieldPathPrefix ?? 'root'}:${label}`
       return (
@@ -142,6 +145,7 @@ export const AuthoringCanvasFields = withForm({
           ) : null}
           {fields.filter(onDemand).map((field) => {
             const { fieldName, node: fieldNode, value } = field
+            if (isLeftOut(field)) return null
             const hidden = missing.filter((entry) => isSameOrInside(entry.fieldName, fieldName))
             const isInvalid = hidden.some((entry) => entry.invalid)
             const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
@@ -215,6 +219,7 @@ export const AuthoringCanvasFields = withForm({
     const drawFold = (held: CanvasBlock[]) => {
       const { field, removable } = held[0]!.fold!
       const { fieldName, node: fieldNode, value } = field
+      if (isLeftOut(field)) return null
       const hidden = missing.filter((entry) => isSameOrInside(entry.fieldName, fieldName))
       const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
       const isOpen = expanded.has(fieldName)
@@ -251,6 +256,7 @@ export const AuthoringCanvasFields = withForm({
     }
 
     const drawGroup = (group: CanvasFieldGroup) => {
+      if (group.members.every(({ field }) => isLeftOut(field))) return null
       const key = getFieldGroupKey(node, group.id)
       const reveal = group.members
         .map(({ field }) => getRevealKey(field.fieldName))

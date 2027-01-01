@@ -19,11 +19,13 @@ export interface MediaImageControlProps {
   label: string
   mode: MediaImageMode
   profile: MediaImageProfile
+  /** Shown only to be read: where there is no image, nothing is drawn in its place. */
+  readOnly?: boolean
   target?: MediaImageTarget
   variant?: 'avatar' | 'portrait' | 'artwork'
 }
 
-export interface MediaImageDialogProps extends Omit<MediaImageControlProps, 'target'> {
+export interface MediaImageDialogProps extends Omit<MediaImageControlProps, 'readOnly' | 'target'> {
   current: SignedImageDeliveryDto | null
   target: MediaImageTarget
   onClose: () => void

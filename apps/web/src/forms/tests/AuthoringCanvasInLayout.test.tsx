@@ -336,11 +336,10 @@ describe('the canvas inside the authoring layout', () => {
     const canvas = within(box.closest<HTMLElement>('.react-flow')!)
     for (const name of [/^remove /i, /^duplicate /i, /^move /i, 'Undo', 'Redo'])
       expect(canvas.queryAllByRole('button', { name })).toEqual([])
-    // Its picture is shown as on the form, where one cannot be added to a locked record either.
-    const adds = canvas.queryAllByRole('button', { name: /^add /i })
-    expect(adds).toHaveLength(1)
-    expect(adds[0]).toHaveAccessibleName(/^add an image/i)
-    expect(adds[0]).toBeDisabled()
+    // A reader is shown what the record has: no place for a picture it lacks, no unset setting.
+    expect(canvas.queryAllByRole('button', { name: /^add /i })).toEqual([])
+    expect(canvas.queryByText('Nothing set')).toBeNull()
+    expect(within(box).queryByText('Classes')).toBeInTheDocument()
     expect(
       canvas.queryAllByRole('combobox').filter((field) => !field.hasAttribute('disabled'))
     ).toEqual([])
@@ -352,7 +351,7 @@ describe('the canvas inside the authoring layout', () => {
     const setting = within(box).getByRole('button', { name: 'School and components' })
     await user.click(setting)
     expect(setting).toHaveAttribute('aria-expanded', 'true')
-    expect(canvas.queryAllByRole('button', { name: /^(add|remove) /i })).toEqual(adds)
+    expect(canvas.queryAllByRole('button', { name: /^(add|remove) /i })).toEqual([])
   }, 120_000)
 
   it('says so while its tools load, and offers a retry when they do not', async () => {

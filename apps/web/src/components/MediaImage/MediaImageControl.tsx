@@ -12,6 +12,7 @@ export function MediaImageControl({
   label,
   mode,
   profile,
+  readOnly = false,
   target,
   variant = 'artwork'
 }: MediaImageControlProps) {
@@ -22,6 +23,7 @@ export function MediaImageControl({
   const disabledLabel = target
     ? `${label} is read-only.`
     : 'Enter a name and save the draft to add an image.'
+  if (readOnly && !image) return null
 
   return (
     <div className={styles.control}>

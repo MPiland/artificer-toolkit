@@ -597,8 +597,13 @@ const AuthoringCanvasTree = withForm({
         </MissingFieldMarking>
       )
       const resultList = sharedResultList(node.rows)
-      // A row that only adds has nothing to say on a locked record.
-      const shownRows = readOnly ? node.rows.filter((row) => !row.plain) : node.rows
+      // A row that only adds, or that nothing was set on, has nothing to say on a locked record.
+      const shownRows = readOnly
+        ? node.rows.filter(
+            (row) =>
+              !row.plain && (row.connected || row.value || row.toggle || row.choice?.hasContent)
+          )
+        : node.rows
       const rows = shownRows.map((row, rowIndex) => {
         const menuKey = `${node.id} ${row.id}`
         const { choice, slot, toggle } = row

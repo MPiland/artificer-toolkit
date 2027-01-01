@@ -17,6 +17,7 @@ export function AuthoringArtworkControl() {
       label='Add an image'
       mode='decorative'
       profile='AUTHORED_IMAGE'
+      readOnly={readOnly}
       target={
         subjectId
           ? {
