@@ -108,6 +108,16 @@ async function offered(room: Room) {
   }
 }
 
+async function undo(room: Room) {
+  const undone = await room.send({
+    type: 'REVERT_LAST_ACTION',
+    encounterId: room.room.encounterId,
+    commandId: crypto.randomUUID(),
+    expectedVersion: await room.version()
+  })
+  expect(undone.type, JSON.stringify(undone)).toBe('COMMAND_COMMITTED')
+}
+
 function sheetOf(room: Room, characterId = HERO_CHARACTER_ID) {
   return runInDurableObject(room.room.base.stub, (_instance, context) => {
     const play = new RoomEncounterStore(context.storage)
@@ -192,13 +202,7 @@ describe('a Character that fails a single-target save', () => {
     })
     expect((await sheetOf(room)).used).toEqual({ 'Old Soldier': 1 })
 
-    const undone = await room.send({
-      type: 'REVERT_LAST_ACTION',
-      encounterId: room.room.encounterId,
-      commandId: crypto.randomUUID(),
-      expectedVersion: await room.version()
-    })
-    expect(undone.type, JSON.stringify(undone)).toBe('COMMAND_COMMITTED')
+    await undo(room)
     expect(await sheetOf(room)).toMatchObject({ used: {}, hitPoints: before.hitPoints })
   })
 
@@ -423,5 +427,22 @@ describe('an area that catches two Characters and a Creature that may each succe
     expect(lost(settled.get(HERO_ID)!)).toBeLessThan(lost(settled.get(ALLY_ID)!))
     expect((await sheetOf(room)).used).toEqual({ 'Old Soldier': 1 })
     expect((await sheetOf(room, ALLY_CHARACTER_ID)).used).toEqual({})
+  })
+
+  it('gives both Characters their use and hit points back when the action is undone', async () => {
+    const room = await caughtRoom()
+    const before = [await sheetOf(room), await sheetOf(room, ALLY_CHARACTER_ID)]
+    await decide(room, HERO_ID, 'Old Soldier')
+    await decide(room, ALLY_ID, 'Iron Will')
+    await decide(room, RESISTER_ID, null)
+    expect((await sheetOf(room)).used).toEqual({ 'Old Soldier': 1 })
+    expect((await sheetOf(room, ALLY_CHARACTER_ID)).used).toEqual({ 'Iron Will': 1 })
+
+    await undo(room)
+    for (const [index, id] of [HERO_CHARACTER_ID, ALLY_CHARACTER_ID].entries())
+      expect(await sheetOf(room, id)).toMatchObject({
+        used: {},
+        hitPoints: before[index]!.hitPoints
+      })
   })
 })
