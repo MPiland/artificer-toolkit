@@ -4,9 +4,14 @@ import {
   AUTH_PROXY_CONTEXT_HEADER,
   signAuthProxyContext
 } from '@artificer-toolkit/apis/auth-proxy-context'
+import { retryRefusedQueries } from '@artificer-toolkit/apis/refused-query-retry'
 import { authSessionSnapshotDtoSchema } from '@artificer-toolkit/schema/api/auth'
 
 const MAX_RATE_LIMIT_RETRY_MS = 2000
+// Worker logs keep this line; its count rises when a deployed function starts holding memory.
+const serverFetch = retryRefusedQueries(() =>
+  console.warn('Convex refused a server-rendered query (IsolateNotClean); repeating it.')
+)
 
 function connection() {
   const convexUrl = import.meta.env.VITE_CONVEX_URL
@@ -137,7 +142,7 @@ export function requestToken(request: Request) {
 }
 
 export async function createAuthenticatedConvexClient(request: Request) {
-  const client = new ConvexHttpClient(connection().convexUrl)
+  const client = new ConvexHttpClient(connection().convexUrl, { fetch: serverFetch })
   const token = await requestToken(request)
   if (token) client.setAuth(token)
   return client

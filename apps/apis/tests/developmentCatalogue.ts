@@ -4,10 +4,11 @@ import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { api } from '../convex/_generated/api.js'
 import { developmentTarget } from './developmentTarget'
+import { proofFetch } from './proofFetch'
 
 // Read-only managed-runtime check. No accounts, invitations, source writes or cleanup.
 const { deploymentUrl, selector } = developmentTarget(process.env)
-const client = new ConvexHttpClient(deploymentUrl.origin, { logger: false })
+const client = new ConvexHttpClient(deploymentUrl.origin, { fetch: proofFetch, logger: false })
 for (const subjectKind of ['BACKGROUND', 'EQUIPMENT'] as const) {
   const expected =
     subjectKind === 'BACKGROUND'

@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { ConvexHttpClient } from 'convex/browser'
 import { makeFunctionReference } from 'convex/server'
 import { developmentTarget } from './developmentTarget'
+import { proofFetch } from './proofFetch'
 
 const target = developmentTarget(process.env)
-const client = new ConvexHttpClient(target.deploymentUrl.origin)
+const client = new ConvexHttpClient(target.deploymentUrl.origin, { fetch: proofFetch })
 const input = {
   email: 'unissued-invitation@example.invalid',
   token: '0'.repeat(64),
