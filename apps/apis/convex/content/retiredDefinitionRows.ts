@@ -38,90 +38,82 @@ const textOf = (value: unknown) =>
     child instanceof ArrayBuffer ? new TextDecoder().decode(child) : child
   )
 
-function part<Name extends Table>(
-  table: Name,
-  payload: (row: Doc<Name>) => string | ArrayBuffer,
-  next: (ctx: QueryCtx, row: Doc<Name>) => Promise<Doc<Name> | null>
-) {
-  return {
-    table,
-    /** The text around the end of this part: an id can be cut in two between a part and the next. */
-    async seam(ctx: QueryCtx, row: Doc<Table>, length: number) {
-      // The caller found this entry by the row's own table.
-      const current = row as unknown as Doc<Name>
-      const following = await next(ctx, current)
-      if (!following) return ''
-      const text = (value: string | ArrayBuffer) =>
-        typeof value === 'string' ? value : new TextDecoder().decode(value)
-      return text(payload(current)).slice(-length) + text(payload(following)).slice(0, length)
+/** The payload of a row that stores one part of a document, and of the part after it, if any. */
+async function partWithNext(
+  ctx: QueryCtx,
+  table: Table,
+  row: Doc<Table>
+): Promise<[string | ArrayBuffer, string | ArrayBuffer | undefined] | undefined> {
+  switch (table) {
+    case 'authoredDraftPayloadChunks': {
+      const part = row as Doc<'authoredDraftPayloadChunks'>
+      const next = await ctx.db
+        .query(table)
+        .withIndex('by_subjectId_payloadId_chunkIndex', (q) =>
+          q
+            .eq('subjectId', part.subjectId)
+            .eq('payloadId', part.payloadId)
+            .eq('chunkIndex', part.chunkIndex + 1)
+        )
+        .unique()
+      return [part.bytes, next?.bytes]
     }
+    case 'authoredVersionPayloadChunks': {
+      const part = row as Doc<'authoredVersionPayloadChunks'>
+      const next = await ctx.db
+        .query(table)
+        .withIndex('by_versionId_chunkIndex', (q) =>
+          q.eq('versionId', part.versionId).eq('chunkIndex', part.chunkIndex + 1)
+        )
+        .unique()
+      return [part.bytes, next?.bytes]
+    }
+    case 'characterDraftPayloadChunks': {
+      const part = row as Doc<'characterDraftPayloadChunks'>
+      const next = await ctx.db
+        .query(table)
+        .withIndex('by_characterId_payloadId_chunkIndex', (q) =>
+          q
+            .eq('characterId', part.characterId)
+            .eq('payloadId', part.payloadId)
+            .eq('chunkIndex', part.chunkIndex + 1)
+        )
+        .unique()
+      return [part.bytes, next?.bytes]
+    }
+    case 'encounterPendingSnapshotParts': {
+      const part = row as Doc<'encounterPendingSnapshotParts'>
+      const next = await ctx.db
+        .query(table)
+        .withIndex('by_occurrenceId_sequence', (q) =>
+          q.eq('occurrenceId', part.occurrenceId).eq('sequence', part.sequence + 1)
+        )
+        .unique()
+      return [part.partJson, next?.partJson]
+    }
+    case 'receiptLedgerParts': {
+      const part = row as Doc<'receiptLedgerParts'>
+      const next = await ctx.db
+        .query(table)
+        .withIndex('by_ledgerId_index', (q) =>
+          q.eq('ledgerId', part.ledgerId).eq('index', part.index + 1)
+        )
+        .unique()
+      return [part.bytes, next?.bytes]
+    }
+    default:
+      return undefined
   }
 }
 
-/** The tables that store one document in several rows. */
-export const partTables = [
-  part(
-    'authoredDraftPayloadChunks',
-    (row) => row.bytes,
-    (ctx, row) =>
-      ctx.db
-        .query('authoredDraftPayloadChunks')
-        .withIndex('by_subjectId_payloadId_chunkIndex', (q) =>
-          q
-            .eq('subjectId', row.subjectId)
-            .eq('payloadId', row.payloadId)
-            .eq('chunkIndex', row.chunkIndex + 1)
-        )
-        .unique()
-  ),
-  part(
-    'authoredVersionPayloadChunks',
-    (row) => row.bytes,
-    (ctx, row) =>
-      ctx.db
-        .query('authoredVersionPayloadChunks')
-        .withIndex('by_versionId_chunkIndex', (q) =>
-          q.eq('versionId', row.versionId).eq('chunkIndex', row.chunkIndex + 1)
-        )
-        .unique()
-  ),
-  part(
-    'characterDraftPayloadChunks',
-    (row) => row.bytes,
-    (ctx, row) =>
-      ctx.db
-        .query('characterDraftPayloadChunks')
-        .withIndex('by_characterId_payloadId_chunkIndex', (q) =>
-          q
-            .eq('characterId', row.characterId)
-            .eq('payloadId', row.payloadId)
-            .eq('chunkIndex', row.chunkIndex + 1)
-        )
-        .unique()
-  ),
-  part(
-    'encounterPendingSnapshotParts',
-    (row) => row.partJson,
-    (ctx, row) =>
-      ctx.db
-        .query('encounterPendingSnapshotParts')
-        .withIndex('by_occurrenceId_sequence', (q) =>
-          q.eq('occurrenceId', row.occurrenceId).eq('sequence', row.sequence + 1)
-        )
-        .unique()
-  ),
-  part(
-    'receiptLedgerParts',
-    (row) => row.bytes,
-    (ctx, row) =>
-      ctx.db
-        .query('receiptLedgerParts')
-        .withIndex('by_ledgerId_index', (q) =>
-          q.eq('ledgerId', row.ledgerId).eq('index', row.index + 1)
-        )
-        .unique()
-  )
-]
+/** The text around the end of a part: an id can be cut in two between a part and the next. */
+async function seamAfter(ctx: QueryCtx, table: Table, row: Doc<Table>, length: number) {
+  const [part, next] = (await partWithNext(ctx, table, row)) ?? []
+  if (part === undefined || next === undefined) return ''
+  const text = (value: string | ArrayBuffer) =>
+    typeof value === 'string' ? value : new TextDecoder().decode(value)
+  return text(part).slice(-length) + text(next).slice(0, length)
+}
 
 /**
  * The canonical record `row` is stored for, which the seed writes again whole when its corpus
@@ -169,11 +161,10 @@ export const references = internalQuery({
       throw new Error(
         'A live table is open, and its room can hold references this cannot read. Close every table and wait for its final checkpoint.'
       )
-    const parts = partTables.find((candidate) => candidate.table === table)
     const seamLength = Math.max(0, ...definitionIds.map((id) => id.length - 1))
     const found: Infer<typeof definitionReference>[] = []
     for (const row of rows.page) {
-      const text = textOf(row) + ((await parts?.seam(ctx, row, seamLength)) ?? '')
+      const text = textOf(row) + (await seamAfter(ctx, table, row, seamLength))
       const id = 'id' in row && typeof row.id === 'string' ? row.id : row._id
       const named = definitionIds.filter(
         (definitionId) =>

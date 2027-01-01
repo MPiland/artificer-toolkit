@@ -15,7 +15,6 @@ import { internal } from '../_generated/api'
 import type { TableNames } from '../_generated/dataModel'
 import type { MutationCtx } from '../_generated/server'
 import schema from '../schema'
-import { partTables } from './retiredDefinitionRows'
 
 const embedded = vi.hoisted(() => ({ encoded: '' }))
 vi.mock('./srdManifest.generated', () => ({
@@ -165,15 +164,14 @@ it('finds a reference in every table of the schema, and refuses while a live tab
 
 it('finds an id that is cut in two between the parts of one document', async () => {
   const { t } = store
-  expect(partTables.map(({ table }) => table).sort()).toEqual(
-    Object.keys(schema.tables)
-      // A fog chunk is a map region of its own, not part of a longer text.
-      .filter((table) => /(Chunks|Parts)$/.test(table) && table !== 'sceneFogChunks')
-      .sort()
-  )
+  // A fog chunk is a map region of its own, not part of a longer text.
+  const partTables = (Object.keys(schema.tables) as TableNames[])
+    .filter((table) => /(Chunks|Parts)$/.test(table) && table !== 'sceneFogChunks')
+    .sort()
+  expect(partTables).toHaveLength(5)
   const halves = [`{"id":"${retired.id.slice(0, 20)}`, `${retired.id.slice(20)}"}`]
   await t.run(async (ctx) => {
-    for (const { table } of partTables)
+    for (const table of partTables)
       for (const [index, half] of halves.entries())
         await insertAny(ctx, table, {
           ...{ subjectId: 'document', payloadId: 'document', versionId: 'document' },
@@ -191,5 +189,5 @@ it('finds an id that is cut in two between the parts of one document', async () 
       .filter(({ state }) => state === 'IN_USE')
       .map(({ table }) => table)
       .sort()
-  ).toEqual(partTables.map(({ table }) => table).sort())
+  ).toEqual(partTables)
 }, 60_000)

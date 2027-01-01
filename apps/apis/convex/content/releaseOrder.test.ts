@@ -1,5 +1,3 @@
-import { readFileSync } from 'node:fs'
-import { brotliDecompressSync } from 'node:zlib'
 import { runToCompletion } from '@convex-dev/migrations'
 import migrations from '@convex-dev/migrations/test'
 import type { TestConvex } from 'convex-test'
@@ -17,6 +15,12 @@ import {
   publishedRootAndVersion,
   runPathResultsMigration
 } from '../../tests/fixtures/pathResultsMigration'
+import {
+  readStagingStore,
+  type StagingStore,
+  type StoredRow,
+  type StoredTables
+} from '../../tests/fixtures/stagingStore'
 import { encodeSrdCorpus } from '../../tests/srdManifestEncoding'
 import { api, components, internal } from '../_generated/api'
 import type { TableNames } from '../_generated/dataModel'
@@ -26,12 +30,7 @@ import { readStoredAuthoredVersionDocument } from './documents'
 
 /**
  * The staging order of `docs/runbooks/phase-8-2-release.md`, run over a store as staging holds it.
- *
- * `stagingStore.json.br` is that store: part of the corpus of release m949, seeded by the real code of
- * m952, with what one user made in it through the product, and then half of the changed records
- * replaced by the corpus of m952, which is where the seed of m952 stopped on staging. No code here can
- * write that shape again, so the file is a recording. Delete it with this test and the conversion,
- * once staging has migrated.
+ * Delete it with its recorded store and the conversion, once staging has migrated.
  */
 
 const embedded = vi.hoisted(() => ({ encoded: '' }))
@@ -41,33 +40,7 @@ vi.mock('./srdManifest.generated', () => ({
   }
 }))
 
-type Row = Record<string, unknown> & { _id: string }
-type Tables = Partial<Record<TableNames, Row[]>>
-type Store = {
-  userId: string
-  characterId: string
-  homebrew: Record<string, string>
-  draftId: string
-  blueprintId: string
-  subjectIds: string[]
-  sheet: Record<string, unknown>
-  tables: Tables
-}
-
 const TABLES = Object.keys(schema.tables) as TableNames[]
-const STORE = new URL('../../tests/fixtures/stagingStore.json.br', import.meta.url)
-
-function readStore(): Store {
-  const text = brotliDecompressSync(readFileSync(STORE)).toString('utf8')
-  // A stored payload part is bytes, recorded as its text.
-  return JSON.parse(text, (_key, value: unknown) => {
-    if (typeof value !== 'object' || value === null) return value
-    if ('$text' in value) return new TextEncoder().encode(value.$text as string).buffer
-    if ('$bytes' in value)
-      return Uint8Array.from(Buffer.from(value.$bytes as string, 'base64')).buffer
-    return value
-  }) as Store
-}
 
 function withRowIds(value: unknown, ids: ReadonlyMap<string, string>): unknown {
   if (typeof value === 'string') return ids.get(value) ?? value
@@ -79,7 +52,7 @@ function withRowIds(value: unknown, ids: ReadonlyMap<string, string>): unknown {
 }
 
 /** Inserts every row of `tables`. The test database gives each a new id and creation time. */
-async function copyInto(t: TestConvex<typeof schema>, tables: Tables) {
+async function copyInto(t: TestConvex<typeof schema>, tables: StoredTables) {
   const ids = new Map<string, string>()
   // A root names its version's row id, the one reference between rows by `_id`.
   const ordered = [
@@ -106,14 +79,14 @@ async function copyInto(t: TestConvex<typeof schema>, tables: Tables) {
 }
 
 async function readTables(t: TestConvex<typeof schema>) {
-  const tables: Tables = {}
+  const tables: StoredTables = {}
   for (const table of TABLES)
-    tables[table] = (await t.run((ctx) => ctx.db.query(table).collect())) as unknown as Row[]
+    tables[table] = (await t.run((ctx) => ctx.db.query(table).collect())) as unknown as StoredRow[]
   return tables
 }
 
 /** A deployment holding `store`, with its user signed in. */
-async function deploymentWith(store: Store, tableSchema: typeof schema) {
+async function deploymentWith(store: StagingStore, tableSchema: typeof schema) {
   const { t, owner } = await fixture(tableSchema)
   migrations.register(t)
   const authUserId = await t.run(async (ctx) => {
@@ -169,7 +142,7 @@ function authored(document: JsonValue) {
 type Setup = { enemies: JsonValue[]; snapshots: { payload: JsonValue }[] }
 
 /** What the user made, as stored: each published item, the open draft and the Blueprint's setup. */
-function readUserContent(t: TestConvex<typeof schema>, { userId, draftId }: Store) {
+function readUserContent(t: TestConvex<typeof schema>, { userId, draftId }: StagingStore) {
   return t.run(async (ctx) => {
     const roots = (await ctx.db.query('authoredRoots').collect()).filter(
       ({ ownerUserId }) => ownerUserId === userId
@@ -202,7 +175,7 @@ function readUserContent(t: TestConvex<typeof schema>, { userId, draftId }: Stor
 }
 
 it('takes a store in the shape of staging to one the validated schema accepts, in the documented order', async () => {
-  const store = readStore()
+  const store = readStagingStore()
   const srd = prepareSrdImport()
   const subjects = srd.subjects.filter(({ id }) => store.subjectIds.includes(id))
   expect(subjects).toHaveLength(store.subjectIds.length)
