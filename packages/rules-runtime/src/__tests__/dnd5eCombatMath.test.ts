@@ -1458,10 +1458,12 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
     pathCode: string,
     damageTypeId: string,
     dice: string,
-    amountKind: 'HALF' | null = null
+    amountKind: 'HALF' | null = null,
+    failedBy?: number
   ) => ({
     kind: 'DAMAGE' as const,
     pathCode,
+    ...(failedBy !== undefined && { failedBy }),
     label: null,
     damageTypeId,
     valueKind: 'DICE' as const,
@@ -1647,9 +1649,9 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
       'cold-snap',
       { level: 1, magicSchoolId: 'evocation', triggerCode: 'SAVING_THROW' },
       [
-        { ...damageOutcome('ON_SAVE_FAIL', 'cold', '2d6'), failedBy: 1 },
-        { ...damageOutcome('ON_SAVE_FAIL', 'cold', '4d6'), failedBy: 5 },
-        { ...damageOutcome('ON_SAVE_FAIL', 'fire', '1d6'), failedBy: 5 }
+        damageOutcome('ON_SAVE_FAIL', 'cold', '2d6', null, 1),
+        damageOutcome('ON_SAVE_FAIL', 'cold', '4d6', null, 5),
+        damageOutcome('ON_SAVE_FAIL', 'fire', '1d6', null, 5)
       ]
     )
     const damage = spellDamage(

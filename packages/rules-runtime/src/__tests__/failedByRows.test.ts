@@ -49,8 +49,9 @@ const FEATURE_ID = testUuid(0x9500)
 type Path = EffectPathAuthored
 type Outcomes = PathFailedByTierRowAuthored['resultBlocks'][number]['outcomes']
 
+const OGRE = srdByLabel(SRD.creatures, 'Ogre')
 const ogre = (conditionIds: readonly string[] = []) => ({
-  ...srdCreatureActor({ id: testUuid(0x9501), creature: srdByLabel(SRD.creatures, 'Ogre') }),
+  ...srdCreatureActor({ id: testUuid(0x9501), creature: OGRE }),
   conditions: [...conditionIds]
 })
 // An Ogre's Wisdom (7) and Dexterity (8) modifiers; it is proficient in no save.
@@ -160,7 +161,7 @@ async function settle(
   return {
     d20: execution.d20,
     kinds: execution.applications.map(({ kind }) => kind),
-    lost: ogre().currentHitPoints - target.currentHitPoints,
+    lost: OGRE.hitPoints - target.currentHitPoints,
     conditionIds: [...readEncounterActorConditionState(target.conditions).ids]
       .filter((id) => !targetConditionIds.includes(id))
       .sort(),
