@@ -6,7 +6,7 @@ import {
   useAuthoringSession,
   useAuthoringStagedEditor
 } from '../layout/AuthoringFormContext'
-import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
+import { BASICS_SECTION_ID, toResolvedNodeValues } from '../node-map/nodeFormUtils'
 import { useAuthoringResolvedModel } from '../hooks/useAuthoringResolvedModel'
 import { RESOLUTION_DEBOUNCE_MS, useDebouncedFormState } from '../hooks/useDebouncedFormState'
 import { withForm } from '../app-form/AppForm'
@@ -441,7 +441,7 @@ export function FormRenderer<TValues extends object>({
                   resolvedMapId === session.mapId &&
                   resolvedFieldPathPrefix === undefined &&
                   session.authoredSession !== undefined &&
-                  section.id === 'basics' &&
+                  section.id === BASICS_SECTION_ID &&
                   section === renderedSections[0]
                 const sectionNodes =
                   isAdvancedBasics && session.authoredSession?.domain === 'spell'

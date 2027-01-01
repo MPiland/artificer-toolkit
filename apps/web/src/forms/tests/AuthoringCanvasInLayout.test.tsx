@@ -285,8 +285,13 @@ describe('the canvas inside the authoring layout', () => {
     await user.type(await name(), 'Moonborn')
     const setting = () =>
       within(screen.getAllByRole('group')[0]!).getByRole('button', { name: /^basic info/i })
+    const image = () => screen.queryByRole('button', { name: /add an image/i })
+    // The picture is with the basics, which are closed until asked for.
+    expect(image()).toBeNull()
     await user.click(setting())
     expect(setting()).toHaveAttribute('aria-expanded', 'true')
+    // A record that was never saved has nothing to attach a picture to yet.
+    expect(image()).toBeDisabled()
     const payload = await saveDraft(user)
 
     // The record's own address draws the layout again, over the draft as it was stored.
@@ -306,6 +311,7 @@ describe('the canvas inside the authoring layout', () => {
 
     expect(await name()).toHaveValue('Moonborn')
     expect(setting()).toHaveAttribute('aria-expanded', 'true')
+    expect(image()).toBeEnabled()
   }, 120_000)
 
   it('shows a locked record to read, with nothing on it to add, remove, move or change', async () => {
@@ -328,8 +334,13 @@ describe('the canvas inside the authoring layout', () => {
     expect(screen.queryByRole('button', { name: 'Activate' })).toBeNull()
 
     const canvas = within(box.closest<HTMLElement>('.react-flow')!)
-    for (const name of [/^add /i, /^remove /i, /^duplicate /i, /^move /i, 'Undo', 'Redo'])
+    for (const name of [/^remove /i, /^duplicate /i, /^move /i, 'Undo', 'Redo'])
       expect(canvas.queryAllByRole('button', { name })).toEqual([])
+    // Its picture is shown as on the form, where one cannot be added to a locked record either.
+    const adds = canvas.queryAllByRole('button', { name: /^add /i })
+    expect(adds).toHaveLength(1)
+    expect(adds[0]).toHaveAccessibleName(/^add an image/i)
+    expect(adds[0]).toBeDisabled()
     expect(
       canvas.queryAllByRole('combobox').filter((field) => !field.hasAttribute('disabled'))
     ).toEqual([])
@@ -341,7 +352,7 @@ describe('the canvas inside the authoring layout', () => {
     const setting = within(box).getByRole('button', { name: 'School and components' })
     await user.click(setting)
     expect(setting).toHaveAttribute('aria-expanded', 'true')
-    expect(canvas.queryAllByRole('button', { name: /^(add|remove) /i })).toEqual([])
+    expect(canvas.queryAllByRole('button', { name: /^(add|remove) /i })).toEqual(adds)
   }, 120_000)
 
   it('says so while its tools load, and offers a retry when they do not', async () => {
@@ -381,4 +392,14 @@ describe('the canvas inside the authoring layout', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('Could not load authoring tools')).toBeNull()
   }, 120_000)
+
+  it('keeps the preview beside the canvas, and the picture of a stored record on its box', async () => {
+    const { user, box } = await openFireball()
+    // The preview the form has stays beside the canvas.
+    expect(screen.getByRole('complementary', { name: 'Authoring preview' })).toBeInTheDocument()
+    // A record whose basics are not a group of their own shows it on the box itself.
+    expect(within(box).getByRole('button', { name: /add an image/i })).toBeEnabled()
+    await user.click(within(box).getByRole('button', { name: 'School and components' }))
+    expect(screen.getAllByRole('button', { name: /add an image/i })).toHaveLength(1)
+  }, 90_000)
 })

@@ -3,6 +3,8 @@ import { Button } from '@mantine/core'
 import { Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { withForm } from '../app-form/AppForm'
+import { AuthoringArtworkControl } from '../AuthoringArtworkControl'
+import { BASICS_SECTION_ID } from '../node-map/nodeFormUtils'
 import { canRemoveObjectGroup } from '../rendering/collectionPresentation'
 import { FormRenderer } from '../rendering/FormRenderer'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
@@ -298,11 +300,20 @@ export const AuthoringCanvasFields = withForm({
                   </Fragment>
                 ) : null
               })}
+              {group.id === BASICS_SECTION_ID ? artwork : null}
             </div>
           ) : null}
         </div>
       )
     }
+
+    // The record's picture sits with its basics, as on the form; without that group, on the box.
+    const artwork =
+      node.parentId === undefined ? (
+        <div className={styles.block}>
+          <AuthoringArtworkControl />
+        </div>
+      ) : null
 
     const sharedSettingsLink = sharedRecord ? (
       <button
@@ -360,6 +371,7 @@ export const AuthoringCanvasFields = withForm({
             {drawFields(block, 'Fields', singles)}
           </Fragment>
         ))}
+        {groups.some((group) => group.id === BASICS_SECTION_ID) ? null : artwork}
         {[...folds.values()].map(drawFold)}
         {groups.map(drawGroup)}
         {/* Last, so a long list does not push the box's single fields out of sight. */}

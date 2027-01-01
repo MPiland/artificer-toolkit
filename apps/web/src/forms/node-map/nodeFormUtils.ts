@@ -48,3 +48,6 @@ function clearResolvedNodeFormPath<TValues extends object, TField extends DeepKe
 export function toResolvedNodeValues(value: object): Record<string, unknown> {
   return value as Record<string, unknown>
 }
+
+/** The section of a record's own map that its picture is kept with. */
+export const BASICS_SECTION_ID = 'basics'
