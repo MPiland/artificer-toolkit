@@ -16,12 +16,12 @@ process.stderr.write(response.stderr ?? '')
 process.exit(response.status ?? 0)
 `
 
-const run = (workflowName, status, conclusion, databaseId) => ({
+const run = (workflowName, status, conclusion, databaseId, hour = 0) => ({
   databaseId,
   workflowName,
   status,
   conclusion,
-  createdAt: '2026-10-29T00:00:00Z'
+  createdAt: `2026-10-29T0${hour}:00:00Z`
 })
 
 // The fake gh is a POSIX shell shim, as CI runs on Linux: a Windows .cmd shim would let cmd.exe parse the
@@ -93,6 +93,44 @@ describe.skipIf(process.platform === 'win32')('watchCi.ps1', { timeout: 30000 },
     expect(result.status).toBe(1)
     expect(result.stdout).toContain('FAILED Tests 1')
     expect(result.stdout).not.toContain('GREEN')
+  })
+
+  // Run 53111643155: a later named dispatch passed and the watch reported the red push run green.
+  it('reports a red Browser journeys push run behind a later green dispatch', () => {
+    const result = watch({
+      'run list': {
+        stdout: JSON.stringify([
+          run('Tests', 'completed', 'success', 1),
+          run('Live backend', 'completed', 'success', 2),
+          run('Browser journeys', 'completed', 'failure', 3),
+          run('Browser journeys', 'completed', 'success', 4, 1)
+        ])
+      }
+    })
+
+    expect(result.status).toBe(1)
+    expect(result.stdout).toContain('FAILED Browser journeys 3')
+    expect(result.stdout).not.toContain('GREEN')
+  })
+
+  it('counts the newest Tests and Live runs only, and no cancelled Browser journeys duplicate', () => {
+    const result = watch({
+      'run list': {
+        stdout: JSON.stringify([
+          run('Tests', 'completed', 'failure', 1),
+          run('Tests', 'completed', 'success', 2, 1),
+          run('Live backend', 'completed', 'failure', 3),
+          run('Live backend', 'completed', 'success', 4, 1),
+          run('Browser journeys', 'completed', 'success', 5),
+          run('Browser journeys', 'completed', 'cancelled', 6, 1)
+        ])
+      }
+    })
+
+    expect(result.status).toBe(0)
+    expect(result.stdout).toContain('GREEN Tests 2')
+    expect(result.stdout).toContain('GREEN Live backend 4')
+    expect(result.stdout).toContain('GREEN Browser journeys 5')
   })
 
   it('reports green only when every run concluded success', () => {
