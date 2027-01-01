@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { expect, it } from 'vitest'
 import { readCharacterEffect } from '@artificer-toolkit/encounter-persistence/effectReads'
 import { createActiveRuleEffectStore } from '@artificer-toolkit/encounter-persistence/effectStore'
@@ -17,7 +18,7 @@ import { insertImportJob } from '../../tests/fixtures/importJobs'
 import { insertActiveLiveAuthority } from '../../tests/fixtures/localRoomWorker'
 import {
   convertedCounts,
-  formerDamageDefenseShape,
+  formerDefenseShape,
   formerPathShape,
   publishedRootAndVersion,
   runPathResultsMigration
@@ -38,7 +39,28 @@ const OUTDATED_PIN = {
   sourceChecksum: 'a'.repeat(64)
 }
 
-const wolfSubject = importedSubject({ ...plainWolf, subjectKind: 'CREATURE', document: plainWolf })
+const damageTypeId = (code: string) =>
+  srdSystemRecord.damageTypes.find((type) => type.code === code)!.id
+/** The SRD Wolf with defenses, so its snapshots hold some as its features' modifiers. */
+const wardedWolf = {
+  ...plainWolf,
+  features: [
+    ...plainWolf.features,
+    defensesFeature(plainWolf.id, Math.max(...plainWolf.features.map(({ order }) => order)) + 1, {
+      damageDefenses: [
+        { kind: 'RESISTANCE', damageTypeIds: [damageTypeId('SLASHING')], bypassedBy: ['MAGICAL'] },
+        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('FIRE')] }
+      ],
+      conditionTypeIds: [srdSystemRecord.conditionTypes[0]!.id]
+    })
+  ]
+}
+const wolfSubject = importedSubject({
+  ...plainWolf,
+  subjectKind: 'CREATURE',
+  document: wardedWolf
+})
+const formerShape = (value: JsonValue) => formerDefenseShape(formerPathShape(value), 'ONE_LIST')
 
 async function readBlueprintRow(ctx: QueryCtx, id: string) {
   const row = (await ctx.db.query('encounterBlueprints').collect()).find(
@@ -59,10 +81,17 @@ async function readEffectRow(ctx: QueryCtx, characterId: string) {
 
 /** A Creature snapshot as it was stored before the conversion, pinned to `pin`. */
 function formerSnapshot(snapshot: JsonValue, pin: typeof OUTDATED_PIN): Snapshot {
-  const former = formerPathShape(snapshot)
-  expect(former).not.toEqual(snapshot)
-  expect(convertPathResults(former)).toEqual(snapshot)
-  return { ...(former as Snapshot), ...pin }
+  const former = formerShape(snapshot) as Snapshot
+  const { payload } = snapshot as Snapshot
+  expect(former.payload).not.toEqual(payload)
+  expect(convertPathResults(former.payload!)).toEqual(payload)
+  // Its rule facts folded no defense: the lists were read beside them.
+  const ruleFacts = former.ruleFacts as { modifiers: { valueDomainCode: string }[] }
+  const modifiers = ruleFacts.modifiers.filter(
+    ({ valueDomainCode }) => !/^DAMAGE_|^CONDITION_IMMUNITY$/.test(valueDomainCode)
+  )
+  expect(modifiers.length).toBe(ruleFacts.modifiers.length - 3)
+  return { ...former, ruleFacts: { ...ruleFacts, modifiers }, ...pin }
 }
 
 /** Stores a Blueprint's one Creature snapshot in the former shape, pinned to `pin`. */
@@ -85,7 +114,7 @@ async function storeFormerWolf(ctx: MutationCtx) {
   const sourceChecksum = await replaceAuthoredVersionDocument(
     ctx,
     version,
-    canonicalizeRuleDocument(formerPathShape(wolfSubject.document))
+    canonicalizeRuleDocument(formerShape(wolfSubject.document))
   )
   const sourceVersionId = canonicalVersionId({ ...version, checksum: sourceChecksum })
   for (const table of ['authoredVersionPayloadChunks', 'authoredVersionCompilations'] as const)
@@ -271,11 +300,15 @@ it('lists the damage defenses a finished Encounter prints once, and reports text
     for (const row of await ctx.db.query('encounterRuns').collect())
       await ctx.db.patch(row._id, { status: 'COMPLETED' })
     for (const { _id, checksum, facts } of before.sources) {
+      const { damageDefenses: _printed, ...statBlock } = facts.statBlock
       const former = {
         ...facts,
         statBlock: {
-          ...(formerDamageDefenseShape(facts.statBlock) as Snapshot),
-          damageResistances: ['Piercing', 'weapons of bone']
+          ...statBlock,
+          damageVulnerabilities: [],
+          damageResistances: ['Piercing', 'weapons of bone'],
+          damageImmunities: [],
+          qualifiedDamageDefenses: []
         }
       }
       const formerChecksum = checksumCanonicalJson(former)

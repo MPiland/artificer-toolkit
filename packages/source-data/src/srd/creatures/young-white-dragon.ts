@@ -21,8 +21,6 @@ export const youngWhiteDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 133,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
-  conditionImmunities: [],
   hitDice: {
     count: 14,
     die: 10,
@@ -308,6 +306,9 @@ export const youngWhiteDragon: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.YOUNG_WHITE_DRAGON, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])]
+    })
   ]
 }

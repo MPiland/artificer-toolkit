@@ -20,8 +20,6 @@ export const owl: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 1,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 1,
     die: 4,

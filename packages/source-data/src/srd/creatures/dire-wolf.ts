@@ -22,8 +22,6 @@ export const direWolf: CreatureAuthored = {
   hitPoints: 37,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 5,
     die: 10,

@@ -22,8 +22,6 @@ export const giantBoar: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 5,
     die: 10,

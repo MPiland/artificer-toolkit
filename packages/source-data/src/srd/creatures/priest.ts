@@ -25,8 +25,6 @@ export const priest: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 5,
     die: 8,

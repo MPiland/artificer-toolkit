@@ -9,13 +9,11 @@ import {
   damageTypeId
 } from '@artificer-toolkit/source-data/srd/spells/shared.js'
 
-import {
-  conditionImmunityIdsAgainstSource,
-  sourceQualifierAdmits
-} from '../encounterActiveGrants.js'
+import { conditionImmunityIdsAgainstSource } from '../encounterActiveGrants.js'
+import { sourceQualifierAdmits } from '../grantRestrictions.js'
 import { withEncounterHolderDefense } from '../encounterHolderDefense.js'
 import { buildMovementTarget, type MovementTarget } from '../encounterMovementTargets.js'
-import { dnd5eAttackDamageDefenses } from '../systems/dnd5e/attackDamageDefenses.js'
+import { damageDefensesAgainstSource } from '../grantedDefenses.js'
 import {
   CAMPAIGN_ID,
   SRD_SYSTEM_ID,
@@ -163,27 +161,34 @@ describe('Freedom of Movement as a magical-source condition immunity (SPELLS-4.T
 
 describe('Stoneskin as a qualified damage resistance', () => {
   const stoned = () => holder([stoneskinEffect({ id: WARD_ID, holderActorId: HOLDER_ID })])
-  const resisted = (
-    traits: { magical: boolean; silvered: boolean; adamantine: boolean } | null
-  ) => {
+  const resisted = (traits: readonly 'MAGICAL'[] | null) => {
     const target = stoned()
-    return dnd5eAttackDamageDefenses(target.defenses, target.qualifiedDefenses, traits, null)
+    return damageDefensesAgainstSource({
+      defenses: target.defenses,
+      sourceDefenses: target.sourceDefenses,
+      source: { creatureTypeIds: [], traits: traits ?? [] },
+      fromAttack: traits !== null,
+      sourceContentId: null
+    })
       .filter(({ kind }) => kind === 'RESISTANCE')
       .map(({ damageTypeId: id }) => id)
   }
   const physical = ['BLUDGEONING', 'PIERCING', 'SLASHING'].map(damageTypeId).sort()
 
   it('resists bludgeoning, piercing and slashing from a nonmagical attack', () => {
-    expect(resisted({ magical: false, silvered: false, adamantine: false }).sort()).toEqual(
-      expect.arrayContaining(physical)
-    )
+    expect(resisted([]).sort()).toEqual(expect.arrayContaining(physical))
   })
 
   it('does not resist them from a magical attack or from damage that is not an attack', () => {
     for (const id of physical) {
-      expect(resisted({ magical: true, silvered: false, adamantine: false })).not.toContain(id)
+      expect(resisted(['MAGICAL'])).not.toContain(id)
       expect(resisted(null)).not.toContain(id)
     }
+  })
+
+  it('is decided where the damage is dealt, so the holder needs no state read', async () => {
+    const target = stoned()
+    expect(await defend(target)).toBe(target)
   })
 
   it('holds no unqualified defense for them', () => {
@@ -201,24 +206,26 @@ describe('Gaseous Form as a qualified resistance to all damage (SPELLS-4.T2p)', 
         sourceLabel: gaseousForm.label
       })
     ])
-  const resisted = (
-    traits: { magical: boolean; silvered: boolean; adamantine: boolean } | null
-  ) => {
+  const resisted = (traits: readonly 'MAGICAL'[] | null) => {
     const target = misty()
-    return dnd5eAttackDamageDefenses(target.defenses, target.qualifiedDefenses, traits, null)
+    return damageDefensesAgainstSource({
+      defenses: target.defenses,
+      sourceDefenses: target.sourceDefenses,
+      source: { creatureTypeIds: [], traits: traits ?? [] },
+      fromAttack: traits !== null,
+      sourceContentId: null
+    })
       .filter(({ kind }) => kind === 'RESISTANCE')
       .map(({ damageTypeId: id }) => id)
   }
   const every = SRD_DAMAGE_TYPES.map(({ id }) => id)
 
   it('resists every damage type from a nonmagical attack', () => {
-    expect(resisted({ magical: false, silvered: false, adamantine: false })).toEqual(
-      expect.arrayContaining(every)
-    )
+    expect(resisted([])).toEqual(expect.arrayContaining(every))
   })
 
   it('does not resist a magical attack or damage that is not an attack', () => {
-    const magical = resisted({ magical: true, silvered: false, adamantine: false })
+    const magical = resisted(['MAGICAL'])
     const notAttack = resisted(null)
     for (const id of every) {
       expect(magical).not.toContain(id)

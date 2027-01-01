@@ -23,24 +23,12 @@ export const clayGolem: CreatureAuthored = {
   hitPoints: 133,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['ACID', 'POISON', 'PSYCHIC']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
-  ],
   hitDice: {
     count: 14,
     die: 10,
     modifier: 56
   },
   speeds: [...S.walk(20)],
-  conditionImmunities: [
-    'charmed',
-    'exhaustion',
-    'frightened',
-    'paralyzed',
-    'petrified',
-    'poisoned'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_9,
@@ -297,6 +285,24 @@ export const clayGolem: CreatureAuthored = {
       description:
         'Acid Absorption. Whenever the golem is subjected to acid damage, it takes no damage and instead regains a number of hit points equal to the acid damage dealt.',
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.CLAY_GOLEM, 10, {
+      damageDefenses: [
+        S.damageDefense('IMMUNITY', ['ACID', 'POISON', 'PSYCHIC']),
+        S.damageDefense(
+          'IMMUNITY',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'ADAMANTINE']
+        )
+      ],
+      conditionImmunities: [
+        'CHARMED',
+        'EXHAUSTION',
+        'FRIGHTENED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED'
+      ]
+    })
   ]
 }

@@ -21,8 +21,6 @@ export const cultFanatic: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 6,
     die: 8,

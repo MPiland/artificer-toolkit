@@ -22,8 +22,6 @@ export const dragonTurtle: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 341,
   details: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 22,
     die: 20,
@@ -383,6 +381,9 @@ export const dragonTurtle: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.DRAGON_TURTLE, 7, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['FIRE'])]
+    })
   ]
 }

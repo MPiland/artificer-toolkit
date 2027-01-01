@@ -170,6 +170,44 @@ export const characterGrantFoldRestrictionSchema = lazySchema(() =>
     .check(z.maxLength(50))
 )
 
+/**
+ * What a folded grant still requires of its source, decided where the source is known: alternative
+ * groups of source conditions, any one of which admits it. Empty admits every source.
+ */
+export const grantSourceQualifierSchema = lazySchema(() =>
+  z
+    .array(
+      z
+        .array(
+          z.strictObject({
+            kind: z.enum(['SOURCE_CREATURE_TYPE', 'SOURCE_TRAIT']),
+            constraint: restrictionConditionSchema.shape.constraint,
+            mode: restrictionConditionSchema.shape.mode,
+            requiredIds: restrictionConditionSchema.shape.requiredIds
+          })
+        )
+        .check(z.maxLength(100))
+    )
+    .check(z.maxLength(50))
+)
+
+export type GrantSourceQualifier = z.infer<typeof grantSourceQualifierSchema>
+
+/** One key for every qualifier that requires the same, whatever order it was authored in. */
+export function grantSourceQualifierKey(qualifier: GrantSourceQualifier): string {
+  return qualifier
+    .map((group) =>
+      group
+        .map(({ kind, constraint, mode, requiredIds }) =>
+          [kind, constraint, mode, ...[...requiredIds].sort()].join(',')
+        )
+        .sort()
+        .join('&')
+    )
+    .sort()
+    .join('|')
+}
+
 const proficiencyOperationSchema = lazySchema(() =>
   z
     .strictObject({

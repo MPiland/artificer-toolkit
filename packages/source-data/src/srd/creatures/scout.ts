@@ -21,8 +21,6 @@ export const scout: CreatureAuthored = {
   hitPoints: 16,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 3,
     die: 8,

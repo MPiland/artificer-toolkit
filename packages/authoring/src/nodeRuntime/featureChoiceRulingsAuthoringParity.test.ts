@@ -117,7 +117,7 @@ function homebrewWard(): FeatureAuthored {
                             modifierKind: 'ADD_OPTION',
                             scope: 'GLOBAL',
                             selectionKind: 'GRANTED',
-                            payload: { damageTypeId },
+                            payload: { damageTypeIds: [damageTypeId] },
                             order: 1
                           }
                         ]
@@ -186,7 +186,15 @@ function compiledOptions(homebrew: FeatureAuthored, effectId: string) {
         initialRemaining: activeEffectPlan?.initialRemaining,
         recurrenceStage: activeEffectPlan?.recurrenceStage,
         resistances: activeEffectPlan?.modifierGrantContribution?.modifiers.map(
-          ({ valueDomainCode, payload }) => ({ valueDomainCode, payload })
+          ({ valueDomainCode, payload, restrictions }) => ({
+            valueDomainCode,
+            payload,
+            excludedTraits: restrictions.flatMap(({ conditions }) =>
+              conditions.flatMap(({ kind, constraint, requiredIds }) =>
+                kind === 'SOURCE_TRAIT' && constraint === 'EXCLUDE' ? requiredIds : []
+              )
+            )
+          })
         )
       }
     })
@@ -225,9 +233,9 @@ describe('feature choices and their rulings (SPELLS-31.T5k)', () => {
   it('compiles the SRD and the homebrew the same way, each replacing only its own grant', () => {
     const homebrew = homebrewWard()
     const fiendishId = FIENDISH_RESILIENCE.effects?.[0]?.id ?? ''
-    for (const [effectId, labels, bypassedBy] of [
+    for (const [effectId, labels, excludedTraits] of [
       [fiendishId, SRD_DAMAGE_TYPES.map(({ label }) => label), ['MAGICAL', 'SILVERED']],
-      [WARD_EFFECT_ID, WARD_TYPES.map(({ label }) => label), undefined]
+      [WARD_EFFECT_ID, WARD_TYPES.map(({ label }) => label), []]
     ] as const) {
       const { endEffects, options } = compiledOptions(homebrew, effectId)
       // Each pick first ends what this same Effect granted before.
@@ -243,9 +251,9 @@ describe('feature choices and their rulings (SPELLS-31.T5k)', () => {
             {
               valueDomainCode: 'DAMAGE_RESISTANCE',
               payload: {
-                damageTypeId: SRD_DAMAGE_TYPES.find((each) => each.label === label)!.id,
-                ...(bypassedBy && { bypassedBy })
-              }
+                damageTypeIds: [SRD_DAMAGE_TYPES.find((each) => each.label === label)!.id]
+              },
+              excludedTraits
             }
           ]
         }))

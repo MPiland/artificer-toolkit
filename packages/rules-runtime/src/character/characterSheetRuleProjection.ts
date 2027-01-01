@@ -14,6 +14,7 @@ import type {
   ContentRef
 } from '@artificer-toolkit/shared/character'
 import type { CompiledChargeUse } from '@artificer-toolkit/shared/compilers'
+import type { GrantSourceQualifier } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type { SenseRangeDto } from '@artificer-toolkit/schema/grants/sense'
 import type { OfferedRollModeDto } from '@artificer-toolkit/schema/shared/systemCoreCode'
 import type { CharacterClassState } from '@artificer-toolkit/shared/subjects/authored'
@@ -252,6 +253,8 @@ export interface CharacterSheetRuleProjection {
   proficiencies: CharacterRuleProficiency[]
   senses: CharacterRuleSense[]
   defenses: CharacterRuleDefense[]
+  /** Defenses that apply only to damage from the sources their qualifier admits. */
+  sourceDefenses: (CharacterRuleDefense & { sourceQualifier: GrantSourceQualifier })[]
   derivedStats: CharacterRuleDerivedStats
   calculations: CharacterRuleCalculationBreakdowns
   rollModes: CharacterRuleRollModes

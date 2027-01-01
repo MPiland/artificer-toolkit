@@ -1,7 +1,13 @@
 import type { SystemResponseDto } from '@artificer-toolkit/schema/api/systems'
-import { damageDefenseDtoSchema } from '@artificer-toolkit/schema/shared/damageDefense'
+import { modifierGrantDtoSchema } from '@artificer-toolkit/schema/grants/modifier'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
-import { formatCastingTime, printedDamageDefenses } from '@artificer-toolkit/shared/subjects/core'
+import {
+  formatCastingTime,
+  isPrintedAsDefenses,
+  printedDamageDefenses,
+  printedDefenses,
+  type PrintedDamageDefense
+} from '@artificer-toolkit/shared/subjects/core'
 import { stripHtml } from '#components/AuthoredDetail/detailFormatters'
 import type { AuthoredFormPreviewContext } from '../factories/authoredFormFactories.types'
 import type {
@@ -172,7 +178,8 @@ function createDomainSections(
         ),
         createChargesSection(values)
       ]
-    case 'creature':
+    case 'creature': {
+      const { defenses, listed } = readCreatureFeatures(readRecords(values.features))
       return [
         createFactsSection('creature-identity', 'Creature', [
           ['Category', formatEnumLabel(readString(values.category))],
@@ -202,17 +209,18 @@ function createDomainSections(
           { showWhenEmpty: true }
         ),
         createChipsSection('creature-defenses', 'Defenses', [
-          ...createDamageDefenseChips(values.damageDefenses, system),
-          ...labelIds(system, 'conditionTypes', readStrings(values.conditionImmunities), 'Immune')
+          ...createDamageDefenseChips(defenses.damageDefenses, system),
+          ...labelIds(system, 'conditionTypes', defenses.conditionImmunities, 'Immune')
         ]),
         createDamageSection(values, system),
         createListSection(
           'creature-features',
           'Actions & Traits',
-          readRecords(values.features),
+          listed,
           'No creature traits yet.'
         )
       ]
+    }
     case 'equipment':
       return [
         createFactsSection('equipment-facts', 'Item Snapshot', [
@@ -713,14 +721,37 @@ function formatNumber(value: number | undefined): string | undefined {
   return value === undefined ? undefined : new Intl.NumberFormat('en-US').format(value)
 }
 
+/** A Creature draft's features as the stat block prints them: its defense lines, and the rest. */
+function readCreatureFeatures(features: readonly RuntimeRecord[]) {
+  const read = features.map((record) => {
+    const grants = readRecord(record.grants) ?? {}
+    const rows = readRecords(grants.modifiers)
+    const modifiers = rows.flatMap((row) => {
+      const parsed = modifierGrantDtoSchema.safeParse(row)
+      return parsed.success ? [parsed.data] : []
+    })
+    return {
+      record,
+      finished: modifiers.length === rows.length,
+      feature: {
+        ...record,
+        description: readString(record.description) ?? '',
+        grants: { ...grants, modifiers }
+      }
+    }
+  })
+  return {
+    defenses: printedDefenses(read.map(({ feature }) => feature)),
+    listed: read.flatMap(({ record, finished, feature }) =>
+      finished && isPrintedAsDefenses(feature) ? [] : [record]
+    )
+  }
+}
+
 function createDamageDefenseChips(
-  value: unknown,
+  defenses: readonly PrintedDamageDefense[],
   system: SystemResponseDto | null | undefined
 ): string[] {
-  const defenses = readRecords(value).flatMap((row) => {
-    const parsed = damageDefenseDtoSchema.safeParse(row)
-    return parsed.success ? [parsed.data] : []
-  })
   return (
     [
       ['VULNERABILITY', 'Vulnerable'],

@@ -22,11 +22,6 @@ export const solar: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 243,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['RADIANT']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
-  ],
   hitDice: {
     count: 18,
     die: 10,
@@ -37,7 +32,6 @@ export const solar: CreatureAuthored = {
     S.grantedSkillProficiency(256, 2, 'PERCEPTION'),
     S.grantedSaveProficiency(256, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA')
   ],
-  conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 24,
   challengeRatingId: S.CR.CR_21,
@@ -406,6 +400,14 @@ export const solar: CreatureAuthored = {
       description:
         "Flying Sword. The solar releases its greatsword to hover magically in an unoccupied space within 5 feet of it. If the solar can see the sword, the solar can mentally command it as a bonus action to fly up to 50 feet and either make one attack against a target or return to the solar's hands. If the hovering sword is targeted by any effect, the solar is considered to be holding it. The hovering sword falls if the solar dies.",
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SOLAR, 10, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['RADIANT']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+      ],
+      conditionImmunities: ['CHARMED', 'EXHAUSTION', 'FRIGHTENED', 'POISONED']
+    })
   ]
 }

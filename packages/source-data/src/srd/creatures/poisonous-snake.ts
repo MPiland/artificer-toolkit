@@ -21,8 +21,6 @@ export const poisonousSnake: CreatureAuthored = {
   hitPoints: 2,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 1,
     die: 4,

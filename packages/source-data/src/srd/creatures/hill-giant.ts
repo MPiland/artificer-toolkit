@@ -21,8 +21,6 @@ export const hillGiant: CreatureAuthored = {
   hitPoints: 105,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 10,
     die: 12,

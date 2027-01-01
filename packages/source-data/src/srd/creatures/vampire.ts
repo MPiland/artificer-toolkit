@@ -27,11 +27,6 @@ export const vampire: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 144,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['NECROTIC']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 17,
     die: 8,
@@ -613,6 +608,12 @@ export const vampire: CreatureAuthored = {
         amount: 3
       },
       order: 17
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.VAMPIRE, 18, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['NECROTIC']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ]
+    })
   ]
 }

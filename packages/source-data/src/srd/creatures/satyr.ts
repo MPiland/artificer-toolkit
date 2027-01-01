@@ -21,8 +21,6 @@ export const satyr: CreatureAuthored = {
   hitPoints: 31,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 7,
     die: 8,

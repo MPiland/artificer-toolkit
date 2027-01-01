@@ -99,7 +99,7 @@ export const protectionFromEnergy: SpellAuthored = {
                           modifierKind: MODIFIER_KIND.ADD_OPTION,
                           scope: MODIFIER_SCOPE_KIND.GLOBAL,
                           selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                          payload: { damageTypeId: damageTypeId(code) },
+                          payload: { damageTypeIds: [damageTypeId(code)] },
                           order: 1
                         }
                       ]

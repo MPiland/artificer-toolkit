@@ -32,8 +32,6 @@ export const knight: CreatureAuthored = {
   hitPoints: 52,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 8,
     die: 8,

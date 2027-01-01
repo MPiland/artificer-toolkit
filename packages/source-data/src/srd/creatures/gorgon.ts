@@ -22,7 +22,6 @@ export const gorgon: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 114,
   details: [],
-  damageDefenses: [],
   hitDice: {
     count: 12,
     die: 10,
@@ -30,7 +29,6 @@ export const gorgon: CreatureAuthored = {
   },
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(148, 1, 'PERCEPTION')],
-  conditionImmunities: ['petrified'],
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_5,
@@ -238,6 +236,7 @@ export const gorgon: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GORGON, 5, { conditionImmunities: ['PETRIFIED'] })
   ]
 }

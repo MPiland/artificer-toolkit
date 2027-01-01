@@ -10,7 +10,7 @@ import {
 import { manifestLightDtoSchema } from '../effects/manifest.js'
 import { featureReferenceDtoSchema } from '../features/reference.js'
 import { creatureSenseDtoSchema } from '../subjects/creature.js'
-import { damageDefenseDtoSchema } from '../shared/damageDefense.js'
+import { printedDamageDefenseDtoSchema } from '../shared/damageDefense.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import { chargeResetKindSchema, equipmentGripSchema } from '../shared/enums.js'
 import { speedDtoSchema } from '../shared/speed.js'
@@ -313,7 +313,7 @@ export const encounterGmActorDtoSchema = lazySchema(() =>
         abilityScores: z.nullable(z.record(z.string(), z.number())),
         speeds: z.array(speedDtoSchema),
         senses: z.array(creatureSenseDtoSchema),
-        damageDefenses: z.array(damageDefenseDtoSchema),
+        damageDefenses: z.array(printedDamageDefenseDtoSchema),
         conditionImmunities: z.array(z.string())
       })
     ),

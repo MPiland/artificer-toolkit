@@ -529,7 +529,7 @@ export function magicConditionImmunityGrant(
     modifierKind: MODIFIER_KIND.ADD_OPTION,
     scope: MODIFIER_SCOPE_KIND.GLOBAL,
     selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-    payload: { conditionTypeId },
+    payload: { conditionTypeIds: [conditionTypeId] },
     restrictions: sourceTraitRestriction((entry) => makeId(1 + entry), 'INCLUDE', ['MAGICAL']),
     order
   }

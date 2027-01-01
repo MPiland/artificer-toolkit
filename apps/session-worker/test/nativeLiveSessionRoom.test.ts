@@ -4004,9 +4004,7 @@ async function localEncounterFixture(
       abilityScores: { DEXTERITY: 10 },
       speeds: [],
       senses: [],
-      features,
-      damageDefenses: [],
-      conditionImmunities: []
+      features
     }
     return encounterRunActorStateSchema.parse({
       id,

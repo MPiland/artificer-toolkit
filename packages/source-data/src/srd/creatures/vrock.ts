@@ -26,11 +26,6 @@ export const vrock: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 104,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 11,
     die: 10,
@@ -41,7 +36,6 @@ export const vrock: CreatureAuthored = {
     S.grantedSaveProficiency(281, 1, 'DEXTERITY', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(281, 2, 'ABYSSAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_6,
@@ -342,6 +336,14 @@ export const vrock: CreatureAuthored = {
         }
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.VROCK, 8, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

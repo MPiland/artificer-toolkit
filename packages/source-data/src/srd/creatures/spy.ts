@@ -25,8 +25,6 @@ export const spy: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 6,
     die: 8,

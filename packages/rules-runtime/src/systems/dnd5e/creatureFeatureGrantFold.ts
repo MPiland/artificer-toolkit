@@ -6,7 +6,6 @@ import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projectio
 import type { AttackKind } from '@artificer-toolkit/schema/shared/enums'
 import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
 import { compileModifierGrant } from '@artificer-toolkit/shared/compilers'
-import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 
 import type { CreatureArmorClassEquipment } from '../../armorClassCapability.js'
 import { normalizeCharacterGrantRestrictions } from '../../character/characterGrantFoldRestrictionFacts.js'
@@ -17,7 +16,10 @@ import {
   compiledEquipmentParentIds
 } from '../../character/characterGrantFoldSourceFacts.js'
 import { abilityCheckBonuses, modifierBonuses } from '../../character/modifierBonusGroups.js'
-import type { CreatureActiveBonuses } from '../../modifierScopeCapability.js'
+import type {
+  CreatureActiveBonuses,
+  ModifierScopeCapabilityAdapter
+} from '../../modifierScopeCapability.js'
 import { dnd5eAttackModifierDomain } from './attackKind.js'
 import { dnd5eAttackBonusTotal } from './characterActionMechanics.js'
 import { dnd5eCharacterWideBonuses } from './characterDerivedStats.js'
@@ -71,7 +73,7 @@ function foldDnd5eCreatureGrants(
 
 /** A Creature's feature modifier grants: each feature is one `FEATURE` source. */
 export function foldDnd5eCreatureFeatureGrants(
-  creature: Pick<CreatureAuthored, 'id' | 'systemId' | 'size' | 'abilityScores' | 'features'>
+  creature: Parameters<ModifierScopeCapabilityAdapter['creatureFeatureModifiers']>[0]
 ): CharacterGrantFoldOutput['modifiers'] {
   return foldDnd5eCreatureGrants({
     systemId: creature.systemId,

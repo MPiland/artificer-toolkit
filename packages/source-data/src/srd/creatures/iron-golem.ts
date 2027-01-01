@@ -24,24 +24,12 @@ export const ironGolem: CreatureAuthored = {
   hitPoints: 210,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON', 'PSYCHIC']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'ADAMANTINE'])
-  ],
   hitDice: {
     count: 20,
     die: 10,
     modifier: 100
   },
   speeds: [...S.walk(30)],
-  conditionImmunities: [
-    'charmed',
-    'exhaustion',
-    'frightened',
-    'paralyzed',
-    'petrified',
-    'poisoned'
-  ],
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_16,
@@ -335,6 +323,24 @@ export const ironGolem: CreatureAuthored = {
         }
       ],
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.IRON_GOLEM, 10, {
+      damageDefenses: [
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON', 'PSYCHIC']),
+        S.damageDefense(
+          'IMMUNITY',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'ADAMANTINE']
+        )
+      ],
+      conditionImmunities: [
+        'CHARMED',
+        'EXHAUSTION',
+        'FRIGHTENED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED'
+      ]
+    })
   ]
 }

@@ -159,43 +159,45 @@ export const pathOfTheBerserker: ClassAuthored = {
       availableAtLevel: 6,
       order: 1,
       grants: {
-        modifiers: (['CHARMED', 'FRIGHTENED'] as const).map((condition, index) => ({
-          id: classRowId(B, 0xa0, index + 1),
-          grantKind: GRANT_KIND.MODIFIER_GRANT,
-          valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
-          domain: {},
-          modifierKind: MODIFIER_KIND.ADD_OPTION,
-          scope: MODIFIER_SCOPE_KIND.GLOBAL,
-          selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-          payload: { conditionTypeId: conditionTypeId(condition) },
-          order: index,
-          restrictions: {
-            id: classRowId(B, 0xa1 + index, 0),
-            groups: [
-              {
-                id: classRowId(B, 0xa1 + index, 1),
-                order: 0,
-                contexts: [
-                  {
-                    id: classRowId(B, 0xa1 + index, 2),
-                    order: 0,
-                    subject: 'CHARACTER' as const,
-                    conditions: [
-                      {
-                        id: classRowId(B, 0xa1 + index, 3),
-                        order: 0,
-                        kind: 'PREDICATE' as const,
-                        constraint: 'INCLUDE' as const,
-                        predicateCode: 'HOLDER_ACTIVE_EFFECT' as const,
-                        effectIds: [RAGE_EFFECT_ID]
-                      }
-                    ]
-                  }
-                ]
-              }
-            ]
+        modifiers: [
+          {
+            id: classRowId(B, 0xa0, 1),
+            grantKind: GRANT_KIND.MODIFIER_GRANT,
+            valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
+            domain: {},
+            modifierKind: MODIFIER_KIND.ADD_OPTION,
+            scope: MODIFIER_SCOPE_KIND.GLOBAL,
+            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+            payload: { conditionTypeIds: ['CHARMED', 'FRIGHTENED'].map(conditionTypeId) },
+            order: 0,
+            restrictions: {
+              id: classRowId(B, 0xa1, 0),
+              groups: [
+                {
+                  id: classRowId(B, 0xa1, 1),
+                  order: 0,
+                  contexts: [
+                    {
+                      id: classRowId(B, 0xa1, 2),
+                      order: 0,
+                      subject: 'CHARACTER' as const,
+                      conditions: [
+                        {
+                          id: classRowId(B, 0xa1, 3),
+                          order: 0,
+                          kind: 'PREDICATE' as const,
+                          constraint: 'INCLUDE' as const,
+                          predicateCode: 'HOLDER_ACTIVE_EFFECT' as const,
+                          effectIds: [RAGE_EFFECT_ID]
+                        }
+                      ]
+                    }
+                  ]
+                }
+              ]
+            }
           }
-        }))
+        ]
       },
       // The engine does not suspend a condition already on the holder, so that clause is a GM ruling (D187a).
       effects: [

@@ -1,3 +1,6 @@
+import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import { conditionTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
 import { defineSchema, makeFunctionReference } from 'convex/server'
 import type { ValidatorJSON } from 'convex/values'
 import { describe, expect, it } from 'vitest'
@@ -29,7 +32,7 @@ import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.j
 import {
   convertedCounts,
   formerCastingTimeShape,
-  formerDamageDefenseShape,
+  formerDefenseShape,
   formerPathShape,
   pathResultsMigrationPage,
   publishedRootAndVersion,
@@ -386,7 +389,7 @@ describe('the path-results migration', () => {
           store: 0,
           cursor,
           write: true,
-          damageTypes: []
+          defenseTypes: []
         })
       ).cursor
     } while (cursor !== null)
@@ -731,7 +734,7 @@ describe('an activation a casting effect states (D243)', () => {
   })
 })
 
-describe('a creature stored with four damage defense lists (D245)', () => {
+describe('a creature stored with lists of defenses (D245)', () => {
   const damageTypeId = (code: string) =>
     srdSystemRecord.damageTypes.find((damageType) => damageType.code === code)!.id
 
@@ -749,13 +752,23 @@ describe('a creature stored with four damage defense lists (D245)', () => {
     const ashHound = {
       ...copy.payload,
       senses: [],
-      damageDefenses: [
-        { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('COLD')] },
-        {
-          kind: 'RESISTANCE',
-          damageTypeIds: [damageTypeId('SLASHING')],
-          bypassedBy: ['SILVERED']
-        }
+      features: [
+        ...plainWolf.features,
+        defensesFeature(
+          creatureAuthoredDtoSchema.parse(copy.payload).id,
+          Math.max(...plainWolf.features.map(({ order }) => order)) + 1,
+          {
+            damageDefenses: [
+              { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('COLD')] },
+              {
+                kind: 'RESISTANCE',
+                damageTypeIds: [damageTypeId('SLASHING')],
+                bypassedBy: ['SILVERED']
+              }
+            ],
+            conditionTypeIds: [conditionTypeId('CHARMED')]
+          }
+        )
       ]
     }
     const save = () =>
@@ -784,7 +797,7 @@ describe('a creature stored with four damage defense lists (D245)', () => {
       const basePublishedChecksum = await storeFormerPublished(
         ctx,
         copy.subjectId,
-        formerDamageDefenseShape
+        formerDefenseShape
       )
       await storeFormerDraft(
         ctx,
@@ -794,10 +807,11 @@ describe('a creature stored with four damage defense lists (D245)', () => {
           unfinish: (payload) => ({
             ...(payload as Record<string, JsonValue>),
             damageVulnerabilities: ['cold'],
-            damageImmunities: ['poison while in shadow']
+            damageImmunities: ['poison while in shadow'],
+            conditionImmunities: ['Charmed']
           })
         },
-        formerDamageDefenseShape
+        formerDefenseShape
       )
     })
 

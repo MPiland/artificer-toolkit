@@ -23,8 +23,6 @@ export const gladiator: CreatureAuthored = {
   hitPoints: 112,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 15,
     die: 8,

@@ -33,10 +33,6 @@ export const kraken: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 472,
   details: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['LIGHTNING']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
   hitDice: {
     count: 27,
     die: 20,
@@ -55,7 +51,6 @@ export const kraken: CreatureAuthored = {
     ),
     S.grantedLanguageProficiency(9001, 3, 'ABYSSAL', 'CELESTIAL', 'INFERNAL', 'PRIMORDIAL')
   ],
-  conditionImmunities: ['frightened', 'paralyzed'],
   senses: [S.truesight(120)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_23,
@@ -89,7 +84,7 @@ export const kraken: CreatureAuthored = {
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { conditionTypeId: conditionTypeId('RESTRAINED') },
+            payload: { conditionTypeIds: [conditionTypeId('RESTRAINED')] },
             restrictions: sourceTraitRestriction((entry) => S.grantId(180, 10 + entry), 'INCLUDE', [
               'MAGICAL'
             ]),
@@ -438,6 +433,13 @@ export const kraken: CreatureAuthored = {
         }
       ],
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.KRAKEN, 10, {
+      damageDefenses: [
+        S.damageDefense('IMMUNITY', ['LIGHTNING']),
+        S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ],
+      conditionImmunities: ['FRIGHTENED', 'PARALYZED']
+    })
   ]
 }

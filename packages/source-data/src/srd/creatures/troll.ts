@@ -20,8 +20,6 @@ export const troll: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 84,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 8,
     die: 10,

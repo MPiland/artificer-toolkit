@@ -22,8 +22,6 @@ export const frostGiant: CreatureAuthored = {
   hitPoints: 138,
   details: [],
   senses: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 12,
@@ -86,6 +84,9 @@ export const frostGiant: CreatureAuthored = {
         })
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.FROST_GIANT, 4, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['COLD'])]
+    })
   ]
 }

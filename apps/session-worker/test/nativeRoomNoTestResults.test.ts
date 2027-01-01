@@ -136,7 +136,7 @@ function howlRoom(blocks: readonly WardingHowlBlock[], target: Target) {
           JSON.parse(definitionJson) as {
             stateContributions: {
               kind: string
-              modifiers?: { valueDomainCode: string; payload?: { damageTypeId?: string } }[]
+              modifiers?: { valueDomainCode: string; payload?: { damageTypeIds?: string[] } }[]
             }[]
           }
         ).stateContributions.some(
@@ -144,7 +144,7 @@ function howlRoom(blocks: readonly WardingHowlBlock[], target: Target) {
             kind === 'MODIFIER_GRANT' &&
             modifiers.some(
               ({ valueDomainCode, payload }) =>
-                valueDomainCode === 'DAMAGE_RESISTANCE' && payload?.damageTypeId === FIRE
+                valueDomainCode === 'DAMAGE_RESISTANCE' && payload?.damageTypeIds?.includes(FIRE)
             )
         )
       return {

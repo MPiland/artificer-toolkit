@@ -24,28 +24,12 @@ export const ghost: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['ACID', 'FIRE', 'LIGHTNING', 'THUNDER']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['COLD', 'NECROTIC', 'POISON'])
-  ],
   hitDice: {
     count: 10,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(0), ...S.fly(40)],
-  conditionImmunities: [
-    'charmed',
-    'exhaustion',
-    'frightened',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'poisoned',
-    'prone',
-    'restrained'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_4,
@@ -294,6 +278,24 @@ export const ghost: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GHOST, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['ACID', 'FIRE', 'LIGHTNING', 'THUNDER']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['COLD', 'NECROTIC', 'POISON'])
+      ],
+      conditionImmunities: [
+        'CHARMED',
+        'EXHAUSTION',
+        'FRIGHTENED',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED'
+      ]
+    })
   ]
 }

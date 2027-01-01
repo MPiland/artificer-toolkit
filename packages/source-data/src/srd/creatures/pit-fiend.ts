@@ -25,11 +25,6 @@ export const pitFiend: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 300,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 24,
     die: 10,
@@ -40,7 +35,6 @@ export const pitFiend: CreatureAuthored = {
     S.grantedSaveProficiency(8042, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM'),
     S.grantedLanguageProficiency(8042, 2, 'INFERNAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_20,
@@ -414,6 +408,18 @@ export const pitFiend: CreatureAuthored = {
         }
       ],
       order: 10
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.PIT_FIEND, 11, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD']),
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        ),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

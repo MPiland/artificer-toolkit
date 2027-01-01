@@ -29,7 +29,7 @@ import {
 } from './character/activeEffectGrantTotals.js'
 import { resourceOwner } from './character/characterNativeActionResources.js'
 import type { CharacterRuleActionApplication } from './characterRuleActionSystemAdapter.js'
-import { holderStateRestrictionsHold } from './encounterActiveGrants.js'
+import { holderStateRestrictionsHold } from './grantRestrictions.js'
 import { withFeatureChargeUsed } from './encounterActorState.js'
 import { EncounterValidationError } from './encounterErrors.js'
 import { discoverEncounterEventHooks } from './events/encounterEventHooks.js'

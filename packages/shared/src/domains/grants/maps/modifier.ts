@@ -3,7 +3,6 @@ import {
   CHARGE_LIMIT_OPTIONS,
   OFF_TURN_CHARGE_RESET_OPTIONS,
   CHARGE_SCALING_OPTIONS,
-  DAMAGE_DEFENSE_BYPASS_OPTIONS,
   DAMAGE_DIE_RECIPIENT_OPTIONS,
   DURATION_OPTIONS,
   LENGTH_UNIT_OPTIONS,
@@ -387,7 +386,26 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
           {
             showIf: or([
               parent.field(['modifierKind']).eq('REPLACE_DAMAGE_TYPE'),
-              and([isDamageDie, not(local.field(['damageTypeSource']).eq('ATTACK'))]),
+              and([isDamageDie, not(local.field(['damageTypeSource']).eq('ATTACK'))])
+            ]),
+            hiddenBehavior: 'CLEAR',
+            requiredIf: true
+          }
+        )
+      )
+      .set(
+        'damageTypeIds',
+        selectMulti(
+          ['damageTypeIds'],
+          'Damage Types',
+          {
+            kind: 'DATA',
+            relationship: table('damage_types', {
+              selectColumns: ['id', 'label', 'description']
+            })
+          },
+          {
+            showIf: or([
               and([
                 parent.field(['valueDomainCode']).eq('DAMAGE_RESISTANCE'),
                 not(local.field(['damageTypeSource']).eq('TRIGGER'))
@@ -397,21 +415,6 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             ]),
             hiddenBehavior: 'CLEAR',
             requiredIf: true
-          }
-        )
-      )
-      .set(
-        'bypassedBy',
-        selectMulti(
-          ['bypassedBy'],
-          'Except Attacks That Are',
-          { kind: 'INLINE_OPTIONS', options: DAMAGE_DEFENSE_BYPASS_OPTIONS },
-          {
-            showIf: or([
-              parent.field(['valueDomainCode']).eq('DAMAGE_RESISTANCE'),
-              parent.field(['valueDomainCode']).eq('DAMAGE_IMMUNITY')
-            ]),
-            hiddenBehavior: 'CLEAR'
           }
         )
       )
@@ -447,7 +450,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
           },
           {
             showIf: parent.field(['valueDomainCode']).eq('DAMAGE_RESISTANCE'),
-            requiredIf: local.field(['damageTypeId']).empty()
+            requiredIf: local.field(['damageTypeIds']).empty()
           }
         )
       )
@@ -463,10 +466,26 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             })
           },
           {
-            showIf: or([
-              parent.field(['valueDomainCode']).eq('CONDITION'),
-              parent.field(['valueDomainCode']).eq('CONDITION_IMMUNITY')
-            ]),
+            showIf: parent.field(['valueDomainCode']).eq('CONDITION'),
+            hiddenBehavior: 'CLEAR',
+            requiredIf: true
+          }
+        )
+      )
+      .set(
+        'conditionTypeIds',
+        selectMulti(
+          ['conditionTypeIds'],
+          'Condition Types',
+          {
+            kind: 'DATA',
+            relationship: table('condition_types', {
+              selectColumns: ['id', 'label', 'description']
+            })
+          },
+          {
+            showIf: parent.field(['valueDomainCode']).eq('CONDITION_IMMUNITY'),
+            hiddenBehavior: 'CLEAR',
             requiredIf: true
           }
         )
@@ -1140,7 +1159,7 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
             local.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY'),
             local.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION')
           ])
-          // Note: CONDITION_IMMUNITY uses payload conditionTypeId only — no domain params needed
+          // Note: CONDITION_IMMUNITY uses payload conditionTypeIds only — no domain params needed
         })
       )
       .set(

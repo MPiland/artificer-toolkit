@@ -268,7 +268,7 @@ describe('spell-scoped damage modifiers (SPELLS-31.T5i1)', () => {
       ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'POISON'].map((code) => ({
         label: SRD_DAMAGE_TYPES.find((each) => each.code === code)!.label,
         resistances: [
-          { valueDomainCode: 'DAMAGE_RESISTANCE', payload: { damageTypeId: damageTypeId(code) } }
+          { valueDomainCode: 'DAMAGE_RESISTANCE', payload: { damageTypeIds: [damageTypeId(code)] } }
         ]
       }))
     )

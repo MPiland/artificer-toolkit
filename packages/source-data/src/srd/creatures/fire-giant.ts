@@ -21,8 +21,6 @@ export const fireGiant: CreatureAuthored = {
   hitPoints: 162,
   details: [],
   senses: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 13,
     die: 12,
@@ -181,6 +179,9 @@ export const fireGiant: CreatureAuthored = {
         }
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.FIRE_GIANT, 4, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])]
+    })
   ]
 }

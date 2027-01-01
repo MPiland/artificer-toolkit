@@ -21,8 +21,6 @@ export const blinkDog: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 4,
     die: 8,

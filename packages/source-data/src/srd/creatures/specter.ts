@@ -23,28 +23,12 @@ export const specter: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
-  ],
   hitDice: {
     count: 5,
     die: 8,
     modifier: 0
   },
   speeds: [...S.fly(50)],
-  conditionImmunities: [
-    'charmed',
-    'exhaustion',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'poisoned',
-    'prone',
-    'restrained',
-    'unconscious'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
@@ -135,6 +119,24 @@ export const specter: CreatureAuthored = {
         }
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SPECTER, 4, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['ACID', 'COLD', 'FIRE', 'LIGHTNING', 'THUNDER']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+      ],
+      conditionImmunities: [
+        'CHARMED',
+        'EXHAUSTION',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED',
+        'UNCONSCIOUS'
+      ]
+    })
   ]
 }

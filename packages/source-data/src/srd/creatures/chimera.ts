@@ -21,8 +21,6 @@ export const chimera: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 114,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 10,

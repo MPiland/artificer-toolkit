@@ -244,9 +244,12 @@ describe('SRD Warding Bond (SPELLS-4.T2n4)', () => {
     expect(modifiers.map(({ valueDomainCode }) => valueDomainCode)).toEqual([
       'ARMOR_CLASS',
       ...Object.values(ABILITY_CODE).map(() => 'SAVING_THROW_MODIFIER'),
-      ...SRD_DAMAGE_TYPES.map(() => 'DAMAGE_RESISTANCE'),
+      'DAMAGE_RESISTANCE',
       'DAMAGE_MIRROR'
     ])
+    expect(modifiers.at(-2)?.payload).toEqual({
+      damageTypeIds: SRD_DAMAGE_TYPES.map(({ id }) => id)
+    })
     expect(valid(spell)).toBe(true)
   })
 

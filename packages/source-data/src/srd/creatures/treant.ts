@@ -22,11 +22,6 @@ export const treant: CreatureAuthored = {
   hitPoints: 138,
   details: [],
   senses: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['FIRE']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 12,
@@ -222,6 +217,12 @@ export const treant: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.TREANT, 7, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['FIRE']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING'])
+      ]
+    })
   ]
 }

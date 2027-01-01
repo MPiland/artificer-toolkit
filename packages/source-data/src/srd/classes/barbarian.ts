@@ -317,18 +317,16 @@ function rageEffect(): EffectAuthored {
     order: index,
     restrictions: rageDamageRestriction(band, index)
   }))
-  const resistances = ['BLUDGEONING', 'PIERCING', 'SLASHING'].map(
-    (code, index): ModifierGrantAuthored => ({
-      ...grantShape,
-      id: classRowId(B, 0x84, 4 + index),
-      valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
-      domain: {},
-      modifierKind: MODIFIER_KIND.ADD_OPTION,
-      payload: { damageTypeId: rageDamageTypeId(code) },
-      order: 3 + index,
-      restrictions: noHeavyArmorRestriction(index)
-    })
-  )
+  const resistance: ModifierGrantAuthored = {
+    ...grantShape,
+    id: classRowId(B, 0x84, 4),
+    valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
+    domain: {},
+    modifierKind: MODIFIER_KIND.ADD_OPTION,
+    payload: { damageTypeIds: ['BLUDGEONING', 'PIERCING', 'SLASHING'].map(rageDamageTypeId) },
+    order: 3,
+    restrictions: noHeavyArmorRestriction(0)
+  }
   const strengthAdvantages: ModifierGrantAuthored[] = [
     {
       ...grantShape,
@@ -396,12 +394,7 @@ function rageEffect(): EffectAuthored {
                 id: classRowId(B, 0x82, 1),
                 effectKind: EFFECT_KIND.APPLY_GRANT,
                 grants: {
-                  modifiers: [
-                    ...damageBonuses,
-                    ...resistances,
-                    ...strengthAdvantages,
-                    spellcastingLock
-                  ]
+                  modifiers: [...damageBonuses, resistance, ...strengthAdvantages, spellcastingLock]
                 }
               }
             ]

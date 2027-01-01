@@ -7,9 +7,9 @@ import {
   conditionImmunityIdsAgainstSource,
   encounterSourceConditionImmunities,
   encounterSourceSaves,
-  withSourceSaves,
-  type EncounterHolderState
+  withSourceSaves
 } from '../encounterActiveGrants.js'
+import type { EncounterHolderState } from '../grantRestrictions.js'
 import { withEncounterHolderDefense } from '../encounterHolderDefense.js'
 import { buildMovementTarget, type MovementTarget } from '../encounterMovementTargets.js'
 import { selectDnd5eTargetSavingThrow } from '../systems/dnd5e/targetSavingThrow.js'

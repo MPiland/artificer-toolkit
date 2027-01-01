@@ -1,3 +1,4 @@
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { createConvexEncounterStore } from '../lib/convexEncounterStore'
 import { readTestActor } from '../../tests/fixtures/storedActors'
 import { readStoredRunActor } from '@artificer-toolkit/encounter-persistence/actorProjectionFacts'
@@ -199,14 +200,17 @@ function nativeCreature(
   if (!strengthAbilityDefinitionId) throw new Error('Missing Strength ability definition.')
   return {
     ...creature,
-    ...(conditionImmune
-      ? {
-          conditionImmunities: [
-            srdSystemRecord.conditionTypes.find((condition) => condition.code === 'FRIGHTENED')!.id
-          ]
-        }
-      : {}),
-    features: creature.features.map((feature) =>
+    features: (conditionImmune
+      ? [
+          ...creature.features,
+          defensesFeature(creature.id, creature.features.length + 1, {
+            conditionTypeIds: [
+              srdSystemRecord.conditionTypes.find(({ code }) => code === 'FRIGHTENED')!.id
+            ]
+          })
+        ]
+      : creature.features
+    ).map((feature) =>
       feature.label !== 'Bite'
         ? feature
         : {

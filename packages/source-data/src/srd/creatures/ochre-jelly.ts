@@ -22,17 +22,12 @@ export const ochreJelly: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['ACID']),
-    S.damageDefense('IMMUNITY', ['LIGHTNING', 'SLASHING'])
-  ],
   hitDice: {
     count: 6,
     die: 10,
     modifier: 12
   },
   speeds: [...S.walk(10), ...S.climb(10)],
-  conditionImmunities: ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'prone'],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_2,
@@ -154,6 +149,13 @@ export const ochreJelly: CreatureAuthored = {
       description:
         "Split. When a jelly that is Medium or larger is subjected to lightning or slashing damage, it splits into two new jellies if it has at least 10 hit points. Each new jelly has hit points equal to half the original jelly's, rounded down. New jellies are one size smaller than the original jelly.",
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.OCHRE_JELLY, 5, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['ACID']),
+        S.damageDefense('IMMUNITY', ['LIGHTNING', 'SLASHING'])
+      ],
+      conditionImmunities: ['BLINDED', 'CHARMED', 'DEAFENED', 'EXHAUSTION', 'FRIGHTENED', 'PRONE']
+    })
   ]
 }

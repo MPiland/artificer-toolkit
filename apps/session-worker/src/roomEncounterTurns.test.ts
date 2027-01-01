@@ -41,9 +41,7 @@ it('starts and advances a native manual Creature Run atomically, recovers, and r
       abilityScores: { DEXTERITY: 10 },
       speeds: [],
       senses: [],
-      features: [],
-      damageDefenses: [],
-      conditionImmunities: []
+      features: []
     }
     return encounterRunActorStateSchema.parse({
       id,

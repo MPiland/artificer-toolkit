@@ -1,7 +1,7 @@
 import type {
-  DamageDefenseAuthored,
   EffectAuthored,
   HeldEscapeDcAuthored,
+  ModifierGrantAuthored,
   NonManifestOutcomeAuthored,
   ShapeAuthored,
   SpeedAuthored
@@ -268,8 +268,8 @@ export type SummonStatBlockAuthored = {
   abilityScores?: Partial<Record<SummonAbilityScoreCode, NumericExpr>>
   senses?: string[]
   passivePerception?: NumericExpr
-  damageDefenses?: DamageDefenseAuthored[]
-  conditionImmunities?: string[]
+  /** What the creature has as modifiers: its defenses, each limited by the modifier's restriction. */
+  grants?: { modifiers?: ModifierGrantAuthored[] }
   damageabilityKind?: SummonDamageabilityKind
   visibilityKind?: SummonVisibilityKind
   occupiesSpace?: boolean

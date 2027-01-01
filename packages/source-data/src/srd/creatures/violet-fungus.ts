@@ -22,14 +22,12 @@ export const violetFungus: CreatureAuthored = {
   hitPoints: 18,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
   hitDice: {
     count: 4,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(5)],
-  conditionImmunities: ['blinded', 'deafened', 'frightened'],
   senses: [S.blindsight(30, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_1_4,
@@ -78,6 +76,9 @@ export const violetFungus: CreatureAuthored = {
         })
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.VIOLET_FUNGUS, 4, {
+      conditionImmunities: ['BLINDED', 'DEAFENED', 'FRIGHTENED']
+    })
   ]
 }

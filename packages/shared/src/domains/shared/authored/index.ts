@@ -1,5 +1,4 @@
 export * from './charge.js'
-export * from './damageDefense.js'
 export * from './detail.js'
 export * from './duration.js'
 export * from './range.js'

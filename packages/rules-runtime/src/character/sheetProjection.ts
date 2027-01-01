@@ -68,6 +68,7 @@ import {
   type SheetSpellSource
 } from './sheetCommandReducer.js'
 import type { CharacterSheetProjectedMechanic } from './characterSheetMechanic.js'
+import { sheetDefenses } from './sheetDefenses.js'
 import { projectCharacterSheetNotes } from './sheetNotes.js'
 import {
   formatProficiencyKind,
@@ -1521,11 +1522,14 @@ export function projectCharacterSheetBundle(
         })
         return proficiencies
       }, []),
-      defenses: ruleProjection.defenses.map((defense) => ({
-        kind: defense.kind,
-        damageTypeId: defense.damageTypeId,
-        label: damageTypeLabels.get(defense.damageTypeId) ?? formatCodeLabel(defense.damageTypeId),
-        value: formatCodeLabel(defense.kind)
+      defenses: sheetDefenses(
+        ruleProjection,
+        (id) => damageTypeLabels.get(id) ?? formatCodeLabel(id)
+      ).map(({ kind, damageTypeIds, label }) => ({
+        kind,
+        damageTypeIds,
+        label,
+        value: formatCodeLabel(kind)
       })),
       senses: ruleProjection.senses.map((sense) => ({
         senseId: sense.senseDefinitionId,

@@ -707,7 +707,7 @@ export const PREDICATE_REGISTRY = {
     code: 'SOURCE_TRAIT',
     label: 'Source Trait',
     description:
-      'Narrows the grant to a source with an attack trait (magical): the attack against the holder, or the attack the effect or condition comes from.',
+      'Narrows the grant to a source with an attack trait (magical, silvered, adamantine), or without one: the attack against the holder, or the attack the effect or condition comes from. A damage resistance, immunity or vulnerability with it applies to attacks only, so damage from a saving throw such as Fireball never meets it.',
     subjects: ['CREATURE']
   },
 

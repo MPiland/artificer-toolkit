@@ -21,8 +21,6 @@ export const copperDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 22,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
-  conditionImmunities: [],
   hitDice: {
     count: 4,
     die: 8,
@@ -298,6 +296,9 @@ export const copperDragonWyrmling: CreatureAuthored = {
         }
       ],
       order: 2
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.COPPER_DRAGON_WYRMLING, 3, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])]
+    })
   ]
 }

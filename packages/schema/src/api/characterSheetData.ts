@@ -727,7 +727,8 @@ export const characterSheetReferenceDtoSchema = lazySchema(() =>
     defenses: z.array(
       z.extend(characterSheetFactDtoSchema, {
         kind: z.enum(['RESISTANCE', 'IMMUNITY', 'VULNERABILITY']),
-        damageTypeId: stringSchema
+        /** One type for a defense against every source; all of a limited defense's, which `label` prints. */
+        damageTypeIds: z.array(stringSchema).check(z.minLength(1))
       })
     ),
     senses: z.array(

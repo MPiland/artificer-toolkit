@@ -94,8 +94,6 @@ function creature(features: unknown[]) {
     details: [],
     proficiencies: [],
     senses: [],
-    damageDefenses: [],
-    conditionImmunities: [],
     features
   }
 }
