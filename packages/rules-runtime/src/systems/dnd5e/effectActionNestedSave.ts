@@ -113,7 +113,7 @@ export function isImmediateFollowUpSave(save: FollowUpSaveOutcome): save is Foll
  * says. Null for any other branch, or none.
  */
 function soleBranchCondition(
-  branch: FollowUpSaveOutcome['onDurationComplete'],
+  branch: FollowUpSaveOutcome['onFailure'] | undefined,
   endsEffect: boolean
 ): FollowUpSaveConditionOutcome | null {
   const [outcome] = branch?.kind === 'OUTCOMES' ? branch.outcomes : []
