@@ -288,7 +288,6 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
-                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -302,6 +301,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_SINGLE";
@@ -318,7 +318,6 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
-                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -332,6 +331,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_NUMBER";
@@ -348,7 +348,6 @@ export declare const api: {
                   maximumLength?: number;
                   minimum?: number;
                 };
-                derived?: boolean;
                 description?: string;
                 hiddenBehavior: "KEEP" | "CLEAR";
                 id: string;
@@ -362,6 +361,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_MULTI";
