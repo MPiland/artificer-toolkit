@@ -664,7 +664,7 @@ const AuthoringCanvasTree = withForm({
                 fullReason={
                   row.result ? undefined : getFullListReason(form.state.values, slot.fieldName)
                 }
-                label={row.result ? `Add to ${row.label}` : `Add ${row.label.toLocaleLowerCase()}`}
+                label={row.result ? `Add to ${row.label}` : `Add ${slot.label.toLocaleLowerCase()}`}
                 onAdd={(chosen, kind) => void add(row, chosen, kind)}
                 rowItem={row.plain ? slot.label : undefined}
                 // Mid-box, a bare + would not say which of the box's lists it adds to.

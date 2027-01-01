@@ -123,7 +123,7 @@ describe('a new record on the canvas, from blank to publication', () => {
     await choose('Mote', /^size/i, /^Tiny/)
     await type('Mote', /^natural armor bonus/i, '0')
     await type('Mote', /^hit points/i, '3')
-    await press('Mote', 'Add features')
+    await press('Mote', 'Add feature')
 
     await nameFeature('Flicker')
 
@@ -141,7 +141,7 @@ describe('a new record on the canvas, from blank to publication', () => {
     await type('Class', /^name/i, 'Path of Embers')
     await choose('Path of Embers', /^category/i, /^Subclass/)
     await choose('Path of Embers', /^parent class/i, /^Barbarian/)
-    await press('Path of Embers', 'Add features')
+    await press('Path of Embers', 'Add feature')
     await nameFeature('Kindle')
 
     expect((await publish()).document).toMatchObject({

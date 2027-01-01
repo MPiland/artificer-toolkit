@@ -222,6 +222,36 @@ describe('Authoring canvas summaries', () => {
     expect(conditions.map((node) => node.title)).toEqual(['Poisoned', 'Poisoned', 'Unconscious'])
   })
 
+  it('calls a list by its own name, and only the add row under its entries by one of them', async () => {
+    const graph = await boxes(vampire)
+    const defenses = vampire.features!.findIndex((feature) => feature.label === 'Defenses')
+    const labels = (id: string) =>
+      graph.find((node) => node.id === id)!.rows.map((row) => row.label)
+    expect(labels(`features[${defenses}]`)).toEqual([
+      'Grants',
+      'Extra Text',
+      'Rolls',
+      'Restrictions',
+      'Attack Slots',
+      'Effects',
+      'Choices',
+      'Options'
+    ])
+    expect(labels(`features[${defenses}].grants`)).toEqual([
+      'Damage Resistance Add',
+      'Damage Resistance Add',
+      'Modifier Grant',
+      'Feat Grants',
+      'Proficiency Grants',
+      'Sense Grants',
+      'Spell Grants'
+    ])
+    const tiers = (await boxes(drow)).filter((node) => node.title.startsWith('Failed by'))
+    expect(tiers.map((node) => node.rows.map((row) => row.label))).toEqual([
+      ['Outcomes'],
+      ['Outcomes']
+    ])
+  })
   it('keeps a failed-by row with no margin yet under the name of its list', async () => {
     const creature = structuredClone(medusa) as unknown as Record<string, unknown>
     const path = 'features[0].effects[0].paths[0]'

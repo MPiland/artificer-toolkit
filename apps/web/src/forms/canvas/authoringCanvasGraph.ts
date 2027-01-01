@@ -271,7 +271,10 @@ export function buildAuthoringCanvasGraph({
           const adding: DraftRow = {
             row: {
               id: fieldName,
-              label: itemLabel.charAt(0).toUpperCase() + itemLabel.slice(1),
+              // The list is called by its own name; only the + under its entries names one more of them.
+              label: entries.length
+                ? itemLabel.charAt(0).toUpperCase() + itemLabel.slice(1)
+                : node.label,
               description: node.description,
               fieldNames: [fieldName],
               connected: !entries.length && rows.length > 0,
@@ -285,7 +288,7 @@ export function buildAuthoringCanvasGraph({
           if (!ownNode) draft.rows.push(...listed)
           // Until it holds something, the list's own row adds to it.
           else if (!rows.length) {
-            draft.rows.push({ ...adding, row: { ...adding.row, label: node.label } })
+            draft.rows.push(adding)
           } else {
             draft.rows.push({
               row: {
