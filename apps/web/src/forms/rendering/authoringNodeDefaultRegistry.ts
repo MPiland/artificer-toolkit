@@ -254,7 +254,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   durationValue: ['durationValue'],
   diceExpression: ['featureRollExpression'],
   effect: ['effect', 'featureEffect', 'spellEffect', 'vehicleEffect'],
-  effectPath: ['effectPath', 'creatureEffectPath', 'manifestBehaviorPath'],
+  effectPath: ['effectPath', 'creatureEffectPath', 'vehicleEffectPath', 'manifestBehaviorPath'],
   equipmentEffect: ['equipmentEffect'],
   facet: ['characterFacet', ...facetMapIds.map(({ facet }) => facet)],
   facetBody: ['facetBody'],
