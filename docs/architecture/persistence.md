@@ -1253,12 +1253,15 @@ vehicle category or size, condition type, armor class, range, duration, spellcas
 ability and saving throw DC. Two were read only for Builder options: skill score, which was never compared with a score, and
 saving throw bonus. What a restriction asks in a place that never read it (a Class on a modifier, a spell filter's damage
 type) is refused too, by the name of its record and its place, from the registry publication reads (`facetPlaceIssues`), as is a
-context that says nothing without a condition. A Creature's feature, option and On Use restrictions are refused by the
-Creature and the feature (`creatureRestrictionIssues`). An Ability Score condition names one ability and loses its `SELECTED`
+context that says nothing without a condition. A Creature's feature, option and On Use restrictions, and every restriction on a
+Vehicle's features, are refused by the record and the feature (`unreadFeatureParts`), and a manifest behavior's by the record that
+holds it. A Creature context loses its `ALL` mode and a Subclass or Resource one its `SELECTED` mode, which were the only ones
+that meant anything; a Creature context that named some, and a Subclass or Resource one on all, are refused. An Ability Score condition names one ability and loses its `SELECTED`
 mode; one on every ability, which was never met, is refused, in a feat's prerequisites as well. The two proficiency toggles of
 an ability check modifier become its one `proficiency`; a modifier with both on, which covered no check, is refused. The
 Restrictions of a proficiency, sense or feat grant are removed instead and listed as `UNREAD_RESTRICTIONS`: nothing read
-them, so the grant applied without them and still does.
+them, so the grant applied without them and still does. A Creature feature's proficiencies, senses and feats, a Creature option's
+grants and a Vehicle feature's or option's grants are removed and listed as `UNREAD_GRANTS`: nothing applied them.
 
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;

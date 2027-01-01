@@ -1035,7 +1035,6 @@ export const bard: ClassAuthored = {
                       id: classRowId(BD, 4, 3),
                       order: 0,
                       subject: 'RESOURCE',
-                      authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
                       resourceIds: [classRowId(BD, 5, 1)]
                     }
                   ]

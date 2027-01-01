@@ -190,10 +190,13 @@ describe('node map inventory', () => {
     for (const mapId of ['effectPath', 'manifestBehaviorPath']) {
       const pathMap = registry.get(mapId)
       for (const nodeId of ['useRestrictions', 'attackRestrictions', 'saveRestrictions'])
-        expect(pathMap?.nodes[nodeId], `${mapId} ${nodeId}`).toMatchObject({
-          kind: 'GROUP',
-          groupKind: 'OBJECT'
-        })
+        if (mapId === 'effectPath')
+          expect(pathMap?.nodes[nodeId], nodeId).toMatchObject({
+            kind: 'GROUP',
+            groupKind: 'OBJECT'
+          })
+        // Nothing applies a restriction of a manifest's behavior.
+        else expect(pathMap?.nodes).not.toHaveProperty(nodeId)
       expect(pathMap?.nodes.usage, mapId).toMatchObject({ type: 'SELECT_SINGLE' })
     }
   })

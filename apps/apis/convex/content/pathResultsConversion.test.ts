@@ -1615,4 +1615,109 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     )
     expect(removedValues(grants(false))).toEqual([])
   })
+
+  it('takes the grants nothing read off a Creature or a Vehicle, and reports each', () => {
+    const grant = (id: string) => [{ id }]
+    const creature = (unread: boolean): JsonValue => ({
+      label: 'Hell Hound',
+      abilityScores: { STRENGTH: 17 },
+      features: [
+        {
+          label: 'Language Limitation',
+          ...(unread && { grants: { proficiencies: grant('infernal') } })
+        },
+        {
+          label: 'Pack Tactics',
+          grants: { modifiers: grant('advantage'), ...(unread && { senses: grant('scent') }) },
+          options: [{ label: 'Howl', ...(unread && { grants: { modifiers: grant('fear') } }) }]
+        }
+      ]
+    })
+    expect(convertPathResults(creature(true))).toEqual(creature(false))
+    expect(removedValues(creature(true))).toEqual(
+      [
+        'Language Limitation: proficiencies infernal',
+        'Pack Tactics: senses scent',
+        'Howl: modifiers fear'
+      ].map((text) => ({ label: 'Hell Hound', kind: 'UNREAD_GRANTS', text }))
+    )
+    expect(removedValues(creature(false))).toEqual([])
+
+    const vehicle = (feature: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Warship',
+      category: 'WATER',
+      features: [{ label: 'Ram', ...feature }]
+    })
+    expect(convertPathResults(vehicle({ grants: { modifiers: grant('hull') } }))).toEqual(
+      vehicle({})
+    )
+    expect(() =>
+      convertPathResults(vehicle({ restrictions: asks('CHARACTER', 'CAN_ACT') }))
+    ).toThrow(`"Warship": "Ram": Restrictions cannot be used on a Vehicle's feature or option.`)
+  })
+
+  it('leaves a Creature or Subclass context no mode, and refuses the one that meant nothing', () => {
+    const size = (context: { [key: string]: JsonValue }) =>
+      path('ON_HIT', {
+        groups: [
+          {
+            contexts: [{ ...context, conditions: [{ predicateCode: 'CREATURE_SIZE', sizes: [] }] }]
+          }
+        ]
+      })
+    expect(convertPathResults(size({ subject: 'CREATURE', authoringModeKind: 'ALL' }))).toEqual(
+      size({ subject: 'CREATURE' })
+    )
+    expect(convertPathResults(size({ subject: 'CREATURE' }))).toEqual(size({ subject: 'CREATURE' }))
+    expect(() =>
+      convertPathResults(size({ subject: 'CREATURE', authoringModeKind: 'SELECTED' }))
+    ).toThrow('a Creature context cannot name which ones')
+
+    const specialized = (context: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Circle Spells',
+      restrictions: {
+        groups: [
+          {
+            contexts: [
+              {
+                subject: 'SUBCLASS',
+                ...context,
+                conditions: [{ predicateCode: 'SUBCLASS_SPECIALIZATION' }]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    expect(
+      convertPathResults(specialized({ authoringModeKind: 'SELECTED', subclassIds: ['land'] }))
+    ).toEqual(specialized({ subclassIds: ['land'] }))
+    expect(() => convertPathResults(specialized({ authoringModeKind: 'ALL' }))).toThrow(
+      '"Circle Spells": a Subclass context must name which ones'
+    )
+  })
+
+  it('refuses the restrictions of a manifest’s behavior, by the record that holds it', () => {
+    const wall = (restricted: boolean): JsonValue => ({
+      label: 'Wall of Fire',
+      components: [
+        {
+          behaviors: [
+            {
+              paths: [
+                {
+                  pathCode: 'ON_USE',
+                  ...(restricted && { restrictions: asks('CHARACTER', 'CAN_ACT') })
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    })
+    expect(convertPathResults(wall(false))).toEqual(wall(false))
+    expect(() => convertPathResults(wall(true))).toThrow(
+      `"Wall of Fire": Restrictions cannot be used on a manifest's behavior.`
+    )
+  })
 })

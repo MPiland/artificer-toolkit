@@ -255,7 +255,6 @@ describe('shared compiler scaling', () => {
             contexts: [
               {
                 subject: 'SUBCLASS',
-                authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
                 conditions: [
                   {
                     predicateCode: 'SUBCLASS_SPECIALIZATION',

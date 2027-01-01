@@ -232,7 +232,6 @@ export const draconicBloodlineOrigin: ClassAuthored = {
                       id: classRowId(S, 0x33, index + 1),
                       order: 0,
                       subject: 'SUBCLASS' as const,
-                      authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
                       subclassIds: [SUBCLASS_IDS.DRACONIC_BLOODLINE],
                       conditions: [
                         {

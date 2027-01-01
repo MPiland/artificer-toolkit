@@ -1,4 +1,5 @@
 import {
+  CONTEXT_SELECTION,
   facetPlaceIssues,
   getPredicateOptionsForSubject,
   type FacetPlace,
@@ -498,12 +499,15 @@ function facetContextBaseShape<S extends NodeSubjectCode, C extends z.ZodMiniTyp
   }
 }
 
-/** A context states its subject, then ALL of it or SELECTED ids of it; the mode is always explicit. */
-function facetContextFor<S extends Exclude<NodeSubjectCode, 'CHARACTER'>, C extends z.ZodMiniType>(
+/** A context states its subject, then which of it it covers (`CONTEXT_SELECTION`), always explicitly. */
+function facetContextFor<S extends NodeSubjectCode, C extends z.ZodMiniType>(
   subject: S,
   condition: C
 ) {
   const base = facetContextBaseShape(subject, condition)
+  if (CONTEXT_SELECTION[subject] === 'NONE') return z.object(base)
+  if (CONTEXT_SELECTION[subject] === 'NAMED')
+    return z.object({ ...base, ...subjectSelectionShapes()[subject] })
   const mode = authoringModeKindSchema._zod.def.entries
   return z.union([
     z.object({ ...base, authoringModeKind: z.literal(mode.ALL) }),
@@ -515,11 +519,14 @@ function facetContextFor<S extends Exclude<NodeSubjectCode, 'CHARACTER'>, C exte
   ])
 }
 
-function subjectFacetSchemaFor<
-  S extends Exclude<NodeSubjectCode, 'CHARACTER'>,
-  C extends z.ZodMiniType
->(subject: S, condition: C) {
-  return { body: facetBodyFor(subject, condition), context: facetContextFor(subject, condition) }
+function subjectFacetSchemaFor<S extends NodeSubjectCode, C extends z.ZodMiniType>(
+  subject: S,
+  condition: C
+): SubjectFacetSchemas[S] {
+  return {
+    body: facetBodyFor(subject, condition),
+    context: facetContextFor(subject, condition)
+  } as unknown as SubjectFacetSchemas[S]
 }
 
 type SubjectFacetSchemas = {
@@ -547,10 +554,7 @@ const subjectFacetSchemas = lazySchemaParts((): SubjectFacetSchemas => {
     CREATURE: subjectFacetSchemaFor('CREATURE', predicateConditionFor('CREATURE')),
     VEHICLE: subjectFacetSchemaFor('VEHICLE', predicateConditionFor('VEHICLE')),
     RESOURCE: subjectFacetSchemaFor('RESOURCE', predicateConditionFor('RESOURCE')),
-    CHARACTER: {
-      body: facetBodyFor('CHARACTER', characterCondition),
-      context: z.object(facetContextBaseShape('CHARACTER', characterCondition))
-    }
+    CHARACTER: subjectFacetSchemaFor('CHARACTER', characterCondition)
   }
 })
 
@@ -569,8 +573,9 @@ const facetGroupSchema = lazySchema(() =>
 
 /**
  * A facet is OR-groups of AND-contexts; each context is typed by its subject exactly as the shared
- * `FacetAuthored`. Invariant: a context, an EXISTS hop and every selectable predicate state their
- * `authoringModeKind` (ALL or SELECTED) explicitly, a SELECTED one carries its ids, and conditions
+ * `FacetAuthored`. Invariant: an EXISTS hop, every selectable predicate and a context that may
+ * cover all of its subject state their `authoringModeKind` (ALL or SELECTED) explicitly, a SELECTED
+ * one carries its ids, and conditions
  * are limited to the predicates and relations of the context's subject. Nesting is bounded by
  * `AUTHORED_LIMITS.facetNestingDepth`.
  */

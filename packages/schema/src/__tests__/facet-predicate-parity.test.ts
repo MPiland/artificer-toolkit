@@ -1,4 +1,5 @@
 import {
+  CONTEXT_SELECTION,
   NODE_SUBJECT,
   PREDICATE_REGISTRY,
   RELATIONS,
@@ -100,7 +101,9 @@ describe('facet predicate contract parity', () => {
               id: 'context-1',
               order: 1,
               subject,
-              ...(subject === 'CHARACTER' ? {} : { authoringModeKind: 'ALL' }),
+              ...(CONTEXT_SELECTION[subject] === 'ALL_OR_NAMED' && { authoringModeKind: 'ALL' }),
+              ...(subject === 'SUBCLASS' && { subclassIds: ['subclass-1'] }),
+              ...(subject === 'RESOURCE' && { resourceIds: ['resource-1'] }),
               conditions: [
                 {
                   id: 'condition-1',

@@ -14,7 +14,7 @@ type EmptyContext = 'READ' | 'READ_WHEN_SELECTED' | 'NEEDS_CONDITION'
  * none of them names does not compile. The authoring maps offer, and publication accepts, exactly this.
  *
  * Feat prerequisites are not here: nothing reads them yet. Neither are a Creature's features and
- * options, which have no Restrictions (`creatureRestrictionIssues`).
+ * options, which have no Restrictions (`unreadFeatureParts`).
  */
 export const FACET_PLACES = {
   MODIFIER_GRANT: {
@@ -25,7 +25,8 @@ export const FACET_PLACES = {
       EQUIPMENT: 'READ_WHEN_SELECTED',
       SPELL: 'READ',
       SUBCLASS: 'NEEDS_CONDITION',
-      RESOURCE: 'READ_WHEN_SELECTED'
+      // Names the resources it covers, always.
+      RESOURCE: 'READ'
     }
   },
   SPELL_GRANT: { label: "a spell grant's Restrictions", subjects: { SUBCLASS: 'NEEDS_CONDITION' } },
@@ -127,10 +128,11 @@ type StoredFacet = {
   }[]
 }
 
-type RestrictionIssue = { path: (string | number)[]; message: string }
-
 /** What a facet asks that its place does not read, each with its path and the reason in words. */
-export function facetPlaceIssues(place: FacetPlace, facet: StoredFacet): RestrictionIssue[] {
+export function facetPlaceIssues(
+  place: FacetPlace,
+  facet: StoredFacet
+): { path: (string | number)[]; message: string }[] {
   const placeLabel = FACET_PLACES[place].label
   const unread = (path: (string | number)[], label: string) => ({
     path,
@@ -166,43 +168,4 @@ export function facetPlaceIssues(place: FacetPlace, facet: StoredFacet): Restric
       }
     )
   )
-}
-
-type StoredFeature = {
-  readonly restrictions?: unknown
-  readonly effects?: readonly {
-    readonly paths?: readonly { readonly pathCode?: string; readonly restrictions?: unknown }[]
-  }[]
-}
-
-/**
- * The restrictions a Creature's feature or option holds that nothing reads for a Creature: its own,
- * which always or never held, and those of its On Use paths, which admit a Character's action.
- */
-export function creatureRestrictionIssues({
-  restrictions,
-  effects = []
-}: StoredFeature): RestrictionIssue[] {
-  return [
-    ...(restrictions === undefined
-      ? []
-      : [
-          {
-            path: ['restrictions'],
-            message: "Restrictions cannot be used on a Creature's feature or option."
-          }
-        ]),
-    ...effects.flatMap(({ paths = [] }, effectIndex) =>
-      paths.flatMap((path, pathIndex) =>
-        path.pathCode === 'ON_USE' && path.restrictions !== undefined
-          ? [
-              {
-                path: ['effects', effectIndex, 'paths', pathIndex, 'restrictions'],
-                message: "On Use restrictions cannot be used on a Creature's action."
-              }
-            ]
-          : []
-      )
-    )
-  ]
 }

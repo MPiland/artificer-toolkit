@@ -43,7 +43,6 @@ function ancestryResistance(
               id: testUuid(part + 3),
               order: 0,
               subject: 'SUBCLASS',
-              authoringModeKind: 'SELECTED',
               subclassIds: [BLOODLINE.id],
               conditions: [
                 {

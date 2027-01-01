@@ -16,6 +16,20 @@ export type SubjectPayloadByCode = {
 
 export type NodeSubjectCode = keyof SubjectPayloadByCode
 
+/**
+ * Which of its subject a facet context can name: none of them where its reader has one at hand (the
+ * Character, the Creature), always some where only named ones can be read, or all or some.
+ */
+export const CONTEXT_SELECTION = {
+  CHARACTER: 'NONE',
+  CREATURE: 'NONE',
+  SUBCLASS: 'NAMED',
+  RESOURCE: 'NAMED',
+  SPELL: 'ALL_OR_NAMED',
+  EQUIPMENT: 'ALL_OR_NAMED',
+  VEHICLE: 'ALL_OR_NAMED'
+} as const satisfies Record<NodeSubjectCode, 'NONE' | 'NAMED' | 'ALL_OR_NAMED'>
+
 export type NodeSubjectOption<C extends NodeSubjectCode = NodeSubjectCode> = CoreMeta<C>
 
 type NodeSubjectRegistry = { [C in NodeSubjectCode]: NodeSubjectOption<C> }

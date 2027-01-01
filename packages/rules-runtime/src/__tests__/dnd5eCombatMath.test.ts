@@ -1285,7 +1285,6 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
                 id: `${id}-creature-context`,
                 order: 0,
                 subject: 'CREATURE',
-                authoringModeKind: 'ALL',
                 conditions: [
                   {
                     id: `${id}-creature-type`,

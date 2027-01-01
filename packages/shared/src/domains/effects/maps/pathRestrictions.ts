@@ -2,6 +2,7 @@ import type { EffectPathAuthored, FacetAuthored } from '#authored'
 import { PATH_CODE, pathFacetPlace } from '#core'
 import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, valuesOf, type NodeMap } from '#utils'
 import { FACET_PLACE_NODE_MAPS } from '../../shared/maps/facet.js'
+import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
 
 const pathRestrictions = buildNodeMap<Pick<EffectPathAuthored, 'pathCode' | 'restrictions'>>()
 
@@ -22,6 +23,7 @@ export const PATH_RESTRICTIONS_NODE_MAP = pathRestrictions.define(
           'Restrictions',
           () => FACET_PLACE_NODE_MAPS[place] as NodeMap<FacetAuthored>,
           {
+            section: EFFECT_FIELD_SECTIONS.limits,
             presentation: 'inline',
             hiddenBehavior: 'CLEAR',
             showIf: logic.or(

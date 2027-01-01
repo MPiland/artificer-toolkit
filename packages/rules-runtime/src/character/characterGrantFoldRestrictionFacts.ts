@@ -399,7 +399,6 @@ function normalizeSpellContext(
 function normalizeSubclassContext(
   context: Extract<FacetContextAuthored, { subject: 'SUBCLASS' }>
 ): RestrictionCondition[] {
-  const subclassIds = context.authoringModeKind === 'SELECTED' ? [...context.subclassIds] : []
   const conditions = context.conditions ?? []
   if (conditions.length === 0)
     return [baseCondition({ id: context.id, constraint: 'INCLUDE' }, 'UNSUPPORTED')]
@@ -407,7 +406,7 @@ function normalizeSubclassContext(
     condition.kind === 'PREDICATE' && condition.predicateCode === 'SUBCLASS_SPECIALIZATION'
       ? {
           ...baseCondition(condition, 'SUBCLASS_SPECIALIZATION'),
-          requiredIds: subclassIds,
+          requiredIds: [...context.subclassIds],
           secondaryRequiredIds:
             condition.authoringModeKind === 'SELECTED' ? [...condition.specializationIds] : []
         }

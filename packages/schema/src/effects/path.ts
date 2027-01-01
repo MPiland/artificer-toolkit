@@ -232,6 +232,9 @@ const createResultBlockDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) =>
 export const PATH_RESTRICTIONS_MESSAGE =
   "Only an ON_HIT or ON_CRIT path, an activated action's ON_USE path, or a save result path that checks its target's creature type, size or hit points can carry restrictions."
 
+export const MANIFEST_BEHAVIOR_RESTRICTIONS_MESSAGE =
+  "Restrictions cannot be used on a manifest's behavior."
+
 /** A path's restrictions may ask only what its path code can read (`PATH_FACET_PLACE`). */
 function checkPathRestrictionPlace(
   path: { pathCode: string; restrictions?: FacetDto },
@@ -386,7 +389,17 @@ export const pathDtoSchema = lazySchema(() =>
   convexOpaqueSchema(createPathDtoSchema(outcomePayloadDtoSchema))
 )
 export const manifestBehaviorPathDtoSchema = lazySchema(() =>
-  createPathDtoSchema(nonManifestOutcomePayloadDtoSchema)
+  createPathDtoSchema(nonManifestOutcomePayloadDtoSchema).check(
+    z.superRefine(({ restrictions }, context) => {
+      // Its On Use paths admit no user, and its saves are frozen before their targets are known.
+      if (restrictions)
+        context.addIssue({
+          code: 'custom',
+          path: ['restrictions'],
+          message: MANIFEST_BEHAVIOR_RESTRICTIONS_MESSAGE
+        })
+    })
+  )
 )
 
 export type PathDto = z.infer<typeof pathDtoSchema>

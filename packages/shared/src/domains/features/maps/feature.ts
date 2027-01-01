@@ -1,4 +1,4 @@
-import { FEATURE_ATTRIBUTE_OPTIONS, FEATURE_SECTION_OPTIONS } from '#core'
+import { FEATURE_ATTRIBUTE_OPTIONS, FEATURE_SECTION_OPTIONS, type FeatureHolder } from '#core'
 import {
   AUTHORING_ACTION_PRESENTATIONS,
   buildNodeMap,
@@ -10,13 +10,14 @@ import type { FacetAuthored, FeatureAuthored, FeatureOptionChoice } from '#autho
 import {
   EFFECT_NODE_MAP,
   CHARGE_NODE_MAP,
+  CREATURE_FEATURE_GRANTS_NODE_MAP,
   FACET_PLACE_NODE_MAPS,
   FEATURE_GRANTS_NODE_MAP,
   DETAIL_NODE_MAP
 } from '#maps'
 import { ATTACK_SLOT_SET_NODE_MAP } from './attackSlots.js'
-import { CREATURE_OPTION_NODE_MAP, OPTION_NODE_MAP } from './option.js'
-import { FEATURE_EFFECT_NODE_MAP } from './effect.js'
+import { CREATURE_OPTION_NODE_MAP, OPTION_NODE_MAP, VEHICLE_OPTION_NODE_MAP } from './option.js'
+import { FEATURE_EFFECT_NODE_MAP, VEHICLE_EFFECT_NODE_MAP } from './effect.js'
 import { FEATURE_ROLL_DEFINITION_NODE_MAP } from './rollDefinition.js'
 
 const optionChoice = buildNodeMap<FeatureOptionChoice>()
@@ -108,8 +109,11 @@ export const FEATURE_BASICS_NODE_MAP = feature.define('featureBasics', ({ map, n
     )
 })
 
-/** The Feature editor; a Creature's also authors versatile grips and option action references. */
-function defineFeatureNodeMap(mapId: string, creature: boolean) {
+/**
+ * The Feature editor. A Creature's also authors versatile grips and option action references, and a
+ * Creature's or a Vehicle's leaves out what nothing reads for it (`FEATURE_HOLDERS`).
+ */
+function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
   return feature.define(mapId, ({ map, nodes, logic, cond }) => {
     const { text, richText, selectMulti, selectSingle, groupArray, groupObject, number } = nodes
     const local = cond.local()
@@ -179,11 +183,16 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
     } as const
     map.set(
       'effects',
-      creature
+      holder === 'CREATURE'
         ? groupArray(['effects'], 'Effects', () => FEATURE_EFFECT_NODE_MAP, effects)
-        : groupArray(['effects'], 'Effects', () => EFFECT_NODE_MAP, effects)
+        : groupArray(
+            ['effects'],
+            'Effects',
+            () => (holder ? VEHICLE_EFFECT_NODE_MAP : EFFECT_NODE_MAP),
+            effects
+          )
     )
-    if (creature)
+    if (holder === 'CREATURE')
       map.set(
         'attackSlots',
         groupObject(['attackSlots'], 'Attack Slots', () => ATTACK_SLOT_SET_NODE_MAP, {
@@ -201,8 +210,8 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           }
         })
       )
-    // The grant fold gates a Character's feature by these; a Creature always has its own.
-    if (!creature)
+    // The grant fold gates a Character's feature by these; any other holder always has its own.
+    if (!holder)
       map.set(
         'restrictions',
         groupObject(
@@ -247,14 +256,17 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           ])
         })
       )
-      .set(
+    if (holder !== 'VEHICLE')
+      map.set(
         'grants',
-        groupObject(['grants'], 'Grants', () => FEATURE_GRANTS_NODE_MAP, {
-          presentation: 'branch',
-          section: FEATURE_SECTIONS.grants,
-          order: 10
-        })
+        groupObject(
+          ['grants'],
+          'Grants',
+          () => (holder ? CREATURE_FEATURE_GRANTS_NODE_MAP : FEATURE_GRANTS_NODE_MAP),
+          { presentation: 'branch', section: FEATURE_SECTIONS.grants, order: 10 }
+        )
       )
+    map
       .set(
         'optionChoices',
         groupArray(['optionChoices'], 'Option Choices', () => FEATURE_OPTION_CHOICE_NODE_MAP, {
@@ -268,7 +280,10 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
         groupArray(
           ['options'],
           'Options',
-          () => (creature ? CREATURE_OPTION_NODE_MAP : OPTION_NODE_MAP),
+          () => {
+            if (holder === 'CREATURE') return CREATURE_OPTION_NODE_MAP
+            return holder ? VEHICLE_OPTION_NODE_MAP : OPTION_NODE_MAP
+          },
           {
             presentation: 'branch',
             section: FEATURE_SECTIONS.options,
@@ -280,5 +295,6 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
   })
 }
 
-export const FEATURE_NODE_MAP = defineFeatureNodeMap('feature', false)
-export const CREATURE_FEATURE_NODE_MAP = defineFeatureNodeMap('creatureFeature', true)
+export const FEATURE_NODE_MAP = defineFeatureNodeMap('feature')
+export const CREATURE_FEATURE_NODE_MAP = defineFeatureNodeMap('creatureFeature', 'CREATURE')
+export const VEHICLE_FEATURE_NODE_MAP = defineFeatureNodeMap('vehicleFeature', 'VEHICLE')

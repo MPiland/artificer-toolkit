@@ -2207,11 +2207,6 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
         'originKind',
         selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
       )
-      .merge(
-        PATH_RESTRICTIONS_NODE_MAP.nodes as NodeMap<
-          EffectPathAuthored<Trigger, NonManifestOutcomeAuthored>
-        >['nodes']
-      )
       .set('usage', selectSingle(['usage'], 'Usage Limit', inlineOptions(PATH_USAGE_OPTIONS)))
       .set(
         'rangeOverride',

@@ -9,7 +9,6 @@ import {
 } from '../shared/authoredLimits.js'
 import { detailDtoSchema } from '../shared/detail.js'
 import {
-  creatureRestrictionIssues,
   EQUIPMENT_SLOT_CODES,
   HAND_CONFLICT_MESSAGE,
   resolveHandOccupancy
@@ -17,7 +16,7 @@ import {
 import { diceExpressionDtoSchema } from '../shared/dice.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import { ATTACK_TRIGGER_CODES } from '../effects/effect.js'
-import { featureDtoSchema } from '../features/feature.js'
+import { featureDtoSchema, validateFeaturesHeldBy } from '../features/feature.js'
 import { proficiencyGrantDtoSchema } from '../grants/proficiency.js'
 import { senseRangeDtoSchema } from '../grants/sense.js'
 import { costDtoSchema } from './shared.js'
@@ -256,26 +255,6 @@ function validateCreatureAttackRolls(
   }
 }
 
-/** Nothing reads a Creature's own feature, option or On Use restrictions, so it may hold none. */
-function validateCreatureRestrictions(
-  creature: { features: z.infer<typeof featureDtoSchema>[] },
-  context: z.core.$RefinementCtx
-) {
-  creature.features.forEach((feature, featureIndex) => {
-    const issues = [
-      ...creatureRestrictionIssues(feature),
-      ...(feature.options ?? []).flatMap((option, optionIndex) =>
-        creatureRestrictionIssues(option).map(({ path, message }) => ({
-          path: ['options', optionIndex, ...path],
-          message
-        }))
-      )
-    ]
-    for (const { path, message } of issues)
-      context.addIssue({ code: 'custom', path: ['features', featureIndex, ...path], message })
-  })
-}
-
 /**
  * A versatile weapon attack authors one effect per grip, each its own action (D57 ruling 1): a
  * Feature or option whose effects name a grip for a trigger authors exactly one one-handed and one
@@ -439,7 +418,7 @@ const creatureAuthoredDtoSchemaBase = lazySchema(() =>
     z.superRefine(validateCreatureEquipmentLoadout),
     z.superRefine(validateCreatureWeaponAttacks),
     z.superRefine(validateCreatureActionReferences),
-    z.superRefine(validateCreatureRestrictions)
+    z.superRefine(validateFeaturesHeldBy('CREATURE'))
   )
 )
 
@@ -458,7 +437,7 @@ export const creatureAuthoringInputDtoSchema = lazySchema(() =>
       z.superRefine(validateCreatureEquipmentLoadout),
       z.superRefine(validateCreatureWeaponAttacks),
       z.superRefine(validateCreatureActionReferences),
-      z.superRefine(validateCreatureRestrictions)
+      z.superRefine(validateFeaturesHeldBy('CREATURE'))
     )
 )
 

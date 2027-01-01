@@ -1,8 +1,9 @@
 import type { FacetAuthored } from '@artificer-toolkit/shared/authored'
-import type {
-  NodeSubjectCode,
-  PredicateCode,
-  PredicatePayloadByCode
+import {
+  CONTEXT_SELECTION,
+  type NodeSubjectCode,
+  type PredicateCode,
+  type PredicatePayloadByCode
 } from '@artificer-toolkit/shared/core'
 import {
   SRD_DWARVEN_HERITAGE_ID,
@@ -186,7 +187,9 @@ export function sampleFacet(
             id: testUuid(0xfa12),
             order: 1,
             subject,
-            ...(subject !== 'CHARACTER' && { authoringModeKind: 'ALL' }),
+            ...(CONTEXT_SELECTION[subject] === 'ALL_OR_NAMED' && { authoringModeKind: 'ALL' }),
+            ...(subject === 'SUBCLASS' && { subclassIds: [SAMPLE_SUBCLASS_ID] }),
+            ...(subject === 'RESOURCE' && { resourceIds: [SAMPLE_RESOURCE_ID] }),
             ...(predicateCode && {
               conditions: [
                 {
@@ -216,8 +219,7 @@ export function sampleSelection(subject: NodeSubjectCode): FacetAuthored {
         ...context,
         authoringModeKind: 'SELECTED',
         ...(subject === 'SPELL' && { spellIds: [SAMPLE_SPELL.id] }),
-        ...(subject === 'EQUIPMENT' && { equipmentIds: [SAMPLE_WEAPON.id] }),
-        ...(subject === 'RESOURCE' && { resourceIds: [SAMPLE_RESOURCE_ID] })
+        ...(subject === 'EQUIPMENT' && { equipmentIds: [SAMPLE_WEAPON.id] })
       })) as FacetAuthored['groups'][number]['contexts']
     }))
   }

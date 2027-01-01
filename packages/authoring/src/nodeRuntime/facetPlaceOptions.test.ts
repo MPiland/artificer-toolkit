@@ -1,11 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
+import { sampleFacet } from '@artificer-toolkit/rules-runtime/testing/facetConditionSamples'
 import {
-  SAMPLE_SUBCLASS_ID,
-  sampleFacet
-} from '@artificer-toolkit/rules-runtime/testing/facetConditionSamples'
-import {
+  CONTEXT_SELECTION,
   facetPlaceEmptyContext,
   facetPlaceIssues,
   facetPlaceMapIds,
@@ -31,14 +29,12 @@ type FormPlace = keyof typeof FACET_PLACE_NODE_MAPS
 const places = Object.keys(FACET_PLACE_NODE_MAPS) as FormPlace[]
 const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
 
-/** The sample facet, of a chosen subclass where its subject is one: a specialization is one of its own. */
+/** The sample facet, with a condition to fill in where it has none. */
 function contextOf(subject: NodeSubjectCode, predicateCode?: PredicateCode) {
   const facet = JSON.parse(JSON.stringify(sampleFacet(subject, predicateCode))) as {
     groups: { contexts: Record<string, unknown>[] }[]
   }
   const context = facet.groups[0]!.contexts[0]!
-  if (subject === 'SUBCLASS')
-    Object.assign(context, { authoringModeKind: 'SELECTED', subclassIds: [SAMPLE_SUBCLASS_ID] })
   context.conditions ??= [{ kind: 'PREDICATE' }]
   return facet
 }
@@ -122,7 +118,10 @@ describe.each(places)('the restriction form of %s', (place) => {
 
   it.each(
     subjects.flatMap((subject) =>
-      (['ALL', 'SELECTED'] as const).map((mode) => [subject, mode] as const)
+      (CONTEXT_SELECTION[subject] === 'ALL_OR_NAMED'
+        ? (['ALL', 'SELECTED'] as const)
+        : [undefined]
+      ).map((mode) => [subject, mode] as const)
     )
   )(
     'asks for a condition of a %s context covering %s exactly where publication does',
@@ -134,6 +133,22 @@ describe.each(places)('the restriction form of %s', (place) => {
       const list = await conditionList(place, { subject, authoringModeKind })
       // A context with no conditions to offer (Resource) is narrowed by what it names alone.
       if (list) expect(list.required).toBe(refused)
+    }
+  )
+
+  it.each(subjects)(
+    'asks which %s a context covers only as its reader can tell',
+    async (subject) => {
+      const nodes = await visibleNodes(place, {
+        groups: [{ contexts: [{ subject, conditions: [] }] }]
+      })
+      const asked = nodes.map(({ path }) => String(path.at(-1)))
+      const selection = CONTEXT_SELECTION[subject]
+      expect(asked.includes('authoringModeKind')).toBe(selection === 'ALL_OR_NAMED')
+      // Only a context that always names its subject asks for it before a mode is picked.
+      expect(asked.filter((field) => field.endsWith('Ids'))).toHaveLength(
+        selection === 'NAMED' ? 1 : 0
+      )
     }
   )
 

@@ -1,3 +1,5 @@
+import { unreadFeatureParts, type FeatureHolder } from '@artificer-toolkit/shared/core'
+
 import { z, lazySchema } from '../zod.js'
 
 import { featureBaseDtoObject } from './base.js'
@@ -75,3 +77,14 @@ export const featuresPublicationSchema = lazySchema(() =>
     )
   })
 )
+
+/** Refuses on a Creature or a Vehicle the parts of its features that nothing reads for it. */
+export const validateFeaturesHeldBy =
+  (holder: FeatureHolder) =>
+  (
+    { features = [] }: { features?: z.infer<typeof featureDtoSchema>[] },
+    context: z.core.$RefinementCtx
+  ) => {
+    for (const { path, message } of unreadFeatureParts(holder, features))
+      context.addIssue({ code: 'custom', path: ['features', ...path], message })
+  }

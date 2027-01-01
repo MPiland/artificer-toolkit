@@ -2,6 +2,7 @@ import { buildNodeMap, type NodeMap } from '#utils'
 import type { FacetConditionAuthored, FacetContextAuthored } from '#authored'
 import {
   AUTHORING_MODE_KIND_OPTIONS,
+  CONTEXT_SELECTION,
   facetPlaceEmptyContext,
   getPredicateOptionsForSubject,
   NODE_SUBJECT_OPTIONS,
@@ -33,11 +34,15 @@ export function createFacetContextNodeMap<S extends NodeSubjectCode>(
           order: 3,
           requiredIf: true,
           hiddenBehavior: 'CLEAR',
-          showIf: and([
-            local.field(['subject']).eq(subject),
-            local.field(['authoringModeKind']).eq('SELECTED')
-          ])
+          showIf:
+            CONTEXT_SELECTION[subject] === 'NAMED'
+              ? local.field(['subject']).eq(subject)
+              : and([
+                  local.field(['subject']).eq(subject),
+                  local.field(['authoringModeKind']).eq('SELECTED')
+                ])
         }) as const
+      const withMode = subjects.filter((subject) => CONTEXT_SELECTION[subject] === 'ALL_OR_NAMED')
 
       map.set(
         'subject',
@@ -51,7 +56,7 @@ export function createFacetContextNodeMap<S extends NodeSubjectCode>(
           { order: 1, requiredIf: true }
         )
       )
-      if (subjects.some((subject) => subject !== 'CHARACTER'))
+      if (withMode.length > 0)
         map.set(
           'authoringModeKind',
           selectSingle(
@@ -65,10 +70,10 @@ export function createFacetContextNodeMap<S extends NodeSubjectCode>(
               order: 2,
               requiredIf: true,
               hiddenBehavior: 'CLEAR',
-              showIf: and([
-                not(local.field(['subject']).eq('CHARACTER')),
-                or([
-                  not(local.field(['subject']).empty()),
+              showIf: or([
+                ...withMode.map((subject) => local.field(['subject']).eq(subject)),
+                and([
+                  local.field(['subject']).empty(),
                   not(local.field(['authoringModeKind']).empty())
                 ])
               ])

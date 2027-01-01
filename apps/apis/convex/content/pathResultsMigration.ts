@@ -727,7 +727,8 @@ const removedValue = v.object({
   kind: v.union(
     v.literal('TYPED_XP'),
     v.literal('RETIRED_MODIFIER'),
-    v.literal('UNREAD_RESTRICTIONS')
+    v.literal('UNREAD_RESTRICTIONS'),
+    v.literal('UNREAD_GRANTS')
   ),
   text: v.string()
 })

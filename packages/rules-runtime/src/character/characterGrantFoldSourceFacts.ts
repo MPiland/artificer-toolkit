@@ -187,13 +187,7 @@ export function buildCharacterGrantFoldModifierFacts(
     ),
     scopeResourceIds: (grant.restrictions?.groups ?? [])
       .flatMap((group) => group.contexts)
-      .flatMap((context) =>
-        context.subject === 'RESOURCE' &&
-        context.authoringModeKind === 'SELECTED' &&
-        context.resourceIds.length > 0
-          ? [...context.resourceIds]
-          : []
-      ),
+      .flatMap((context) => (context.subject === 'RESOURCE' ? [...context.resourceIds] : [])),
     ...(grant.stacking === undefined ? {} : { stacking: grant.stacking })
   }))
 }

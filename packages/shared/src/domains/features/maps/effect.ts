@@ -1,4 +1,5 @@
 import type {
+  EffectAuthored,
   EffectPathAuthored,
   FeatureEffectAuthored,
   FeatureGrantedSpellCastAuthored,
@@ -60,13 +61,27 @@ const WEAPON_ATTACK_NODE_MAP = weaponAttack.define('featureWeaponAttack', ({ map
   )
 })
 
-const { useRestrictions: _useRestrictions, ...creaturePathNodes } = PATH_NODE_MAP.nodes
+const {
+  useRestrictions: _useRestrictions,
+  attackRestrictions,
+  saveRestrictions,
+  ...unrestrictedPathNodes
+} = PATH_NODE_MAP.nodes
 
 /** An Outcome Path of a Creature's action, whose use nothing restricts. */
 const CREATURE_PATH_NODE_MAP = buildNodeMap<EffectPathAuthored>().define(
   'creatureEffectPath',
   ({ map }) => {
-    map.merge(creaturePathNodes)
+    map.merge({ ...unrestrictedPathNodes, attackRestrictions, saveRestrictions })
+  },
+  PATH_NODE_MAP.authoring
+)
+
+/** An Outcome Path of a Vehicle's action, which nothing restricts. */
+const VEHICLE_PATH_NODE_MAP = buildNodeMap<EffectPathAuthored>().define(
+  'vehicleEffectPath',
+  ({ map }) => {
+    map.merge(unrestrictedPathNodes)
   },
   PATH_NODE_MAP.authoring
 )
@@ -121,6 +136,20 @@ export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
           { presentation: 'inline' }
         )
       )
+  },
+  EFFECT_NODE_MAP.authoring
+)
+
+/** A Vehicle's effect editor: the shared one without restrictions. */
+export const VEHICLE_EFFECT_NODE_MAP = buildNodeMap<EffectAuthored>().define(
+  'vehicleEffect',
+  ({ map, nodes }) => {
+    map.merge(effectNodes).set(
+      'paths',
+      nodes.groupArray(['paths'], 'Outcome Paths', () => VEHICLE_PATH_NODE_MAP, {
+        presentation: 'branch'
+      })
+    )
   },
   EFFECT_NODE_MAP.authoring
 )

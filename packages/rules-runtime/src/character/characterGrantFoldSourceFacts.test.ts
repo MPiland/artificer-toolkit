@@ -88,7 +88,6 @@ describe('character grant fold modifier facts', () => {
       id: 'font-resources',
       order: 0,
       subject: 'RESOURCE' as const,
-      authoringModeKind: 'SELECTED' as const,
       resourceIds
     })
     const fontOfInspiration = (resourceIds: string[]): CompiledModifierGrant => ({
