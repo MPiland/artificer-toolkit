@@ -165,8 +165,11 @@ export const ShortswordPlusOneDamageModifierDrawer: Story = {
       await drawerCanvas.findByRole('button', { name: /remove option/i })
     ).toBeInTheDocument()
     await expect(
-      await drawerCanvas.findByRole('button', { name: /remove condition/i })
+      await drawerCanvas.findByRole('button', { name: /remove context/i })
     ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(drawerCanvas.getByRole('button', { name: /remove requirement/i })).toBeVisible()
+    )
     await expect(drawerCanvas.getByRole('button', { name: /^cancel$/i })).toBeInTheDocument()
     await expect(drawerCanvas.getByRole('button', { name: /^save$/i })).toBeInTheDocument()
     await expect(drawerCanvas.queryByText('DAMAGE')).not.toBeInTheDocument()
