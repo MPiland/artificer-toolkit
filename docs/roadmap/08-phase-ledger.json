@@ -6993,7 +6993,7 @@
             },
             {
               "id": "RULES-9.T3",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.3"],
               "wsjf": {
                 "bv": 8,
@@ -7005,7 +7005,7 @@
             },
             {
               "id": "RULES-9.T4",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.3"],
               "wsjf": {
                 "bv": 5,
