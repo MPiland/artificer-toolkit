@@ -7,7 +7,7 @@ import {
 import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
 import {
   findScopeNode,
-  getScopeNodes,
+  getChosenName,
   hasContent,
   isBlockList,
   type CanvasBlock,
@@ -298,17 +298,13 @@ export function createCanvasResultsReader({
   }
 
   /** What an effect is called, on its box and beside its neighbours: its chosen value, else its kind. */
-  const nameOf = ({ group, id, mapId, title }: Visit) => {
-    const names = group?.authoring.part?.nameFields ?? []
-    const scope = getResolvedAuthoringScope(model, mapId, id)
-    for (const node of getScopeNodes(scope)) {
-      if (!names.includes(node.path.join('.')) || !('options' in node)) continue
-      const value = getAuthoringFieldValue(values, toAuthoringFieldName(id, node.path))
-      const chosen = node.options.find((option) => option.value === value)
-      if (chosen) return chosen.label
-    }
-    return title
-  }
+  const nameOf = ({ group, id, mapId, title }: Visit) =>
+    getChosenName(
+      getResolvedAuthoringScope(model, mapId, id),
+      values,
+      id,
+      group?.authoring.part?.nameFields
+    ) ?? title
 
   /** One block's effects, with its settings on them or over them. */
   const readBlock = ({

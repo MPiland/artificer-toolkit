@@ -214,6 +214,14 @@ describe('Authoring canvas summaries', () => {
     }
   )
 
+  it('calls each condition under a failed-by row by the condition chosen for it', async () => {
+    const graph = await boxes(drow)
+    const conditions = graph.filter(
+      (node) => /\.onFailure\.results\[\d+\]\./.test(node.id) && /\.outcomes\[\d+\]$/.test(node.id)
+    )
+    expect(conditions.map((node) => node.title)).toEqual(['Poisoned', 'Poisoned', 'Unconscious'])
+  })
+
   it('keeps a failed-by row with no margin yet under the name of its list', async () => {
     const creature = structuredClone(medusa) as unknown as Record<string, unknown>
     const path = 'features[0].effects[0].paths[0]'

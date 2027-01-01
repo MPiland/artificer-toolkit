@@ -15,6 +15,7 @@ import {
 import { isRecord } from '../utils/valueGuards'
 import {
   findScopeNode,
+  getChosenName,
   getOpenKey,
   getShutKey,
   hasContent,
@@ -198,6 +199,7 @@ export function buildAuthoringCanvasGraph({
           const items = rows.map((row, rowIndex) => {
             const id = `${fieldName}[${rowIndex}]`
             const restores = slot.soleChoice && rows.length === 2 ? slot.soleChoice : undefined
+            const scope = getResolvedAuthoringScope(model, node.childMapId, id)
             return {
               ...child,
               ...(ownNode && { parentId: fieldName, depth: depth + 2 }),
@@ -205,12 +207,10 @@ export function buildAuthoringCanvasGraph({
               mapId: node.childMapId,
               group: node,
               context: childContext,
-              title: getCollectionRowLabel(
-                node,
-                row,
-                rowIndex,
-                getResolvedAuthoringScope(model, node.childMapId, id)
-              ),
+              // An entry is called by the value its map names it by, as an effect's box is.
+              title:
+                getChosenName(scope, values, id, node.authoring.part?.nameFields) ??
+                getCollectionRowLabel(node, row, rowIndex, scope),
               removal: removeAction
                 ? { fieldName, rowIndex, restores, orderPath: slot.orderPath }
                 : undefined,

@@ -216,6 +216,22 @@ export function getScopeNodes(scope: NodeRuntimeResolveResponseDto | undefined) 
   )
 }
 
+/** What a part is called by: the value chosen in the first of its map's name fields that has one. */
+export function getChosenName(
+  scope: NodeRuntimeResolveResponseDto | undefined,
+  values: Record<string, unknown>,
+  id: string,
+  nameFields: readonly string[] = []
+) {
+  for (const node of getScopeNodes(scope)) {
+    if (!nameFields.includes(node.path.join('.')) || !('options' in node)) continue
+    const value = getAuthoringFieldValue(values, toAuthoringFieldName(id, node.path))
+    const chosen = node.options.find((option) => option.value === value)
+    if (chosen) return chosen.label
+  }
+  return undefined
+}
+
 /** Finds a node by its path from a resolved map's root, through any object groups on the way. */
 export function findScopeNode(
   model: NodeRuntimeResolveResponseDto,
