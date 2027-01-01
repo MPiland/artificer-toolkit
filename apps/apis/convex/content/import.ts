@@ -77,10 +77,11 @@ import {
   removedVocabularyIds
 } from './systemVocabulary'
 
+// Compares the canonical text itself: hashing both sides would only add time to a large document.
 function exact(actual: unknown, expected: unknown) {
   if (
-    checksumRuleDocument(jsonValueSchema.parse(actual)) !==
-    checksumRuleDocument(jsonValueSchema.parse(expected))
+    canonicalizeRuleDocument(jsonValueSchema.parse(actual)) !==
+    canonicalizeRuleDocument(jsonValueSchema.parse(expected))
   ) {
     throw new Error('Canonical content conflict.')
   }
