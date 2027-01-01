@@ -148,7 +148,7 @@ export const RACE_NODE_MAP = raceNode.define('race', ({ map, nodes, cond, data }
     )
     .set(
       'details',
-      groupArray(['details'], 'Details', () => RACE_DETAIL_NODE_MAP, {
+      groupArray(['details'], 'Extra Text', () => RACE_DETAIL_NODE_MAP, {
         presentation: 'inline',
         authoring: { ownNode: true },
         section: RACE_SECTIONS.traits,

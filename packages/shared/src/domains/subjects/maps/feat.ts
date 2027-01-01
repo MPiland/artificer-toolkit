@@ -50,7 +50,7 @@ export const FEAT_NODE_MAP = featNode.define('feat', ({ map, nodes }) => {
     )
     .set(
       'details',
-      groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, {
+      groupArray(['details'], 'Extra Text', () => DETAIL_NODE_MAP, {
         presentation: 'inline',
         authoring: { ownNode: true },
         section: FEAT_SECTIONS.basics,

@@ -169,7 +169,7 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       )
       .set(
         'details',
-        groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, {
+        groupArray(['details'], 'Extra Text', () => DETAIL_NODE_MAP, {
           description:
             'Named blocks of extra text shown with this feature, such as a table or a sidebar.',
           presentation: 'inline',
@@ -285,7 +285,7 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       )
       .set(
         'optionChoices',
-        groupArray(['optionChoices'], 'Option Choices', () => FEATURE_OPTION_CHOICE_NODE_MAP, {
+        groupArray(['optionChoices'], 'Choices', () => FEATURE_OPTION_CHOICE_NODE_MAP, {
           description: 'A choice the holder makes from a list of options when they gain this.',
           presentation: 'branch',
           section: FEATURE_SECTIONS.options,

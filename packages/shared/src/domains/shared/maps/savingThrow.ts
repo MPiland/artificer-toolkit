@@ -126,7 +126,7 @@ export const SAVING_THROW_NODE_MAP = savingThrow.define(
       )
       .set(
         'bonuses',
-        groupArray(['bonuses'], 'DC Bonuses', () => SAVING_THROW_DC_BONUS_NODE_MAP, {
+        groupArray(['bonuses'], 'Save DC Bonuses', () => SAVING_THROW_DC_BONUS_NODE_MAP, {
           presentation: 'inline',
           order: 4,
           showIf: or([

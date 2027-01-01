@@ -186,7 +186,7 @@ export const CLASS_SPELLCASTING_NODE_MAP = classSpellcastingNode.define(
       .set('order', number(['order'], 'Presentation Order'))
       .set(
         'details',
-        groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, { presentation: 'inline' })
+        groupArray(['details'], 'Extra Text', () => DETAIL_NODE_MAP, { presentation: 'inline' })
       )
       .set('magicName', text(['magicName'], 'Magic Name'))
       .set(
@@ -414,7 +414,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
     )
     .set(
       'details',
-      groupArray(['details'], 'Details', () => CLASS_DETAIL_NODE_MAP, {
+      groupArray(['details'], 'Extra Text', () => CLASS_DETAIL_NODE_MAP, {
         presentation: 'inline',
         authoring: { ownNode: true },
         section: CLASS_SECTIONS.classDetails,

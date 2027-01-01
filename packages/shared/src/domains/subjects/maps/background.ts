@@ -82,7 +82,7 @@ export const BACKGROUND_NODE_MAP: NodeMap<BackgroundAuthored> = background.defin
       )
       .set(
         'details',
-        groupArray(['details'], 'Details', () => BACKGROUND_DETAIL_NODE_MAP, {
+        groupArray(['details'], 'Extra Text', () => BACKGROUND_DETAIL_NODE_MAP, {
           presentation: 'inline',
           authoring: { ownNode: true },
           section: BACKGROUND_SECTIONS.details,

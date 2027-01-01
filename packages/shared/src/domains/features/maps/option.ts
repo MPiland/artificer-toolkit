@@ -117,7 +117,7 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
       )
       .set(
         'details',
-        groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, {
+        groupArray(['details'], 'Extra Text', () => DETAIL_NODE_MAP, {
           description:
             'Named blocks of extra text shown with this option, such as a table or a sidebar.',
           presentation: 'inline',

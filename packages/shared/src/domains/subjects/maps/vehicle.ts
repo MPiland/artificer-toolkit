@@ -176,7 +176,7 @@ export const VEHICLE_NODE_MAP = vehicleNode.define('vehicle', ({ map, nodes, dat
     )
     .set(
       'details',
-      groupArray(['details'], 'Details', () => VEHICLE_DETAIL_NODE_MAP, {
+      groupArray(['details'], 'Extra Text', () => VEHICLE_DETAIL_NODE_MAP, {
         presentation: 'inline',
         authoring: { ownNode: true },
         section: VEHICLE_SECTIONS.details,

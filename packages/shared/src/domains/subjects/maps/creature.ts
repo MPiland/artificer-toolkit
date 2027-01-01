@@ -344,7 +344,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
       )
       .set(
         'details',
-        groupArray(['details'], 'Details', () => CREATURE_DETAIL_NODE_MAP, {
+        groupArray(['details'], 'Extra Text', () => CREATURE_DETAIL_NODE_MAP, {
           presentation: 'inline',
           authoring: { ownNode: true },
           section: CREATURE_SECTIONS.details,
