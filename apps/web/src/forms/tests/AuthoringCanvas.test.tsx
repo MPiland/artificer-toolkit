@@ -413,7 +413,7 @@ describe('Authoring canvas', () => {
     await user.keyboard('condition{ArrowDown}{Enter}')
 
     const added = await screen.findByRole('group', {
-      name: /^condition.*, under On Save Failure$/i
+      name: /^(condition|prone|poisoned).*, under On Save Failure$/i
     })
     await waitFor(() => expect(added).toHaveFocus())
 
@@ -454,7 +454,9 @@ describe('Authoring canvas', () => {
       await user.click(option!)
     }
     const conditions = () =>
-      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+      screen.queryAllByRole('group', {
+        name: /^(condition|prone|poisoned).*, under On Save Failure$/i
+      })
     await addCondition()
     await waitFor(() => expect(conditions()).toHaveLength(1))
     await addCondition()
@@ -513,7 +515,9 @@ describe('Authoring canvas', () => {
       await user.click(condition!)
     }
     const conditions = () =>
-      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+      screen.queryAllByRole('group', {
+        name: /^(condition|prone|poisoned).*, under On Save Failure$/i
+      })
     const sharedTitle = () =>
       screen.getByRole('group', { name: /^Shared settings: /i }).getAttribute('aria-label')!
     const chooseCondition = async (index: number, option: RegExp) => {
@@ -591,7 +595,9 @@ describe('Authoring canvas', () => {
       await user.click(condition!)
     }
     const conditions = () =>
-      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+      screen.queryAllByRole('group', {
+        name: /^(condition|prone|poisoned).*, under On Save Failure$/i
+      })
     const sharedTitle = () =>
       screen.getByRole('group', { name: /^Shared settings: /i }).getAttribute('aria-label')!
     const chooseCondition = async (index: number, option: RegExp) => {
@@ -615,6 +621,8 @@ describe('Authoring canvas', () => {
     await waitFor(() =>
       expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Condition, under On Save Failure')
     )
+    // Its own box says so too, which is how three of a kind on one chain are told apart.
+    expect(screen.getByRole('group', { name: 'Prone, under On Save Failure' })).toBeInTheDocument()
 
     await chooseCondition(1, /^poisoned/i)
     // The tree is drawn again behind the choice, so the box is read once it says so.
@@ -622,6 +630,7 @@ describe('Authoring canvas', () => {
       expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Poisoned, under On Save Failure')
     )
 
+    expect(conditions()[1]).toHaveAccessibleName('Poisoned, under On Save Failure')
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^result settings/i }))
     const settings = within(added.getByRole('group', { name: 'Result settings' }))
@@ -649,7 +658,7 @@ describe('Authoring canvas', () => {
     })
 
     // Doing what it says joins the two.
-    await user.click(within(conditions()[1]!).getByRole('button', { name: /^remove condition/i }))
+    await user.click(within(conditions()[1]!).getByRole('button', { name: /^remove poisoned/i }))
     await user.click(await screen.findByRole('button', { name: 'Remove' }))
     await waitFor(() => expect(conditions()).toHaveLength(1))
     await addCondition()
@@ -665,7 +674,9 @@ describe('Authoring canvas', () => {
   it('adds, edits and reopens two result blocks with their own durations on one path', async () => {
     const first = await renderCanvas()
     const conditions = () =>
-      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+      screen.queryAllByRole('group', {
+        name: /^(condition|prone|poisoned).*, under On Save Failure$/i
+      })
     // A duration covers what lasts beside it, so the second condition needs a result of its own.
     const addCondition = async (index: number, name: RegExp, unit: RegExp) => {
       await first.user.click(

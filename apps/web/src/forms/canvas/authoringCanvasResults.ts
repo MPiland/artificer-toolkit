@@ -297,7 +297,7 @@ export function createCanvasResultsReader({
     }
   }
 
-  /** What an effect is called beside its neighbours: its chosen value, else its kind. */
+  /** What an effect is called, on its box and beside its neighbours: its chosen value, else its kind. */
   const nameOf = ({ group, id, mapId, title }: Visit) => {
     const names = group?.authoring.part?.nameFields ?? []
     const scope = getResolvedAuthoringScope(model, mapId, id)
@@ -395,6 +395,7 @@ export function createCanvasResultsReader({
       const offered = effects.length > 1 && others.length > 0
       return {
         ...effect,
+        title: nameOf(effect),
         parentId: underShared ? recordName : nodeId,
         parentRow: underShared ? SHARED_ROW_ID : rowId,
         depth: depth + (underShared ? 2 : 1),
@@ -442,7 +443,7 @@ export function createCanvasResultsReader({
             title: covered.size
               ? `Shared settings: ${placed
                   .filter((_, index) => covered.has(index))
-                  .map(nameOf)
+                  .map(({ title }) => title)
                   .join(', ')}`
               : 'Settings',
             isShared: true,
