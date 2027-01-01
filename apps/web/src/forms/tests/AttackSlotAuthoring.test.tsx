@@ -61,11 +61,18 @@ function FeatureEditor({
   const values = useStore(form.store, (state) => state.values)
   const [model, setModel] = useState(initialModel)
   useEffect(() => {
+    // Like the form's own resolve hook, only the newest values' answer is shown.
+    let superseded = false
     void resolveFixtureNodeRuntime({
       mapId: 'creatureFeature',
       values,
       ancestors: [creature]
-    }).then(setModel)
+    }).then((resolved) => {
+      if (!superseded) setModel(resolved)
+    })
+    return () => {
+      superseded = true
+    }
   }, [values])
 
   return (
@@ -117,13 +124,13 @@ describe('Authoring a Multiattack attack slot set (ATTACK-11.3)', () => {
 
     await user.click(await screen.findByRole('button', { name: /^add attack slots$/i }))
     await screen.findByRole('button', { name: /^add slots$/i })
-    await user.type(screen.getByRole('textbox', { name: /^attacks/i }), '1')
+    await user.type(await screen.findByRole('textbox', { name: /^attacks/i }), '1')
     await pick(user, /^filled by/i, 0, 'One of this Creature’s actions')
     await pick(user, /^action/i, 0, bite.label)
 
     await user.click(screen.getByRole('button', { name: /^add slots$/i }))
     await user.click(await screen.findByRole('button', { name: /^slot 2/i }))
-    await user.type(screen.getByRole('textbox', { name: /^attacks/i }), '1')
+    await user.type(await screen.findByRole('textbox', { name: /^attacks/i }), '1')
     await pick(user, /^filled by/i, 0, 'One of this Creature’s actions')
     await pick(user, /^action/i, 0, claws.label)
 

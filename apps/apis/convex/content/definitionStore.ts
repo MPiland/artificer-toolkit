@@ -7,6 +7,10 @@ import {
   type ReusableDefinitionCurrentDto,
   type ReusableDefinitionRootRecord
 } from '@artificer-toolkit/schema/shared/reusableDefinitions'
+import {
+  basicActionTimingDtoSchema,
+  type BasicActionTimingDto
+} from '@artificer-toolkit/schema/shared/basicActions'
 import { BASIC_ACTION_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/shared/reusableDefinitionIdentity'
 import type { ReusableDefinitionStore } from '@artificer-toolkit/authoring/reusableDefinitions'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
@@ -37,20 +41,24 @@ export async function readCurrentSourceDefinitions(
 }
 
 /**
- * The published basic actions an author may choose, as the stored identity and label only. Each row
- * passes the same source, ownership and publication checks as a full read, but its document is
- * not decoded: a choice never reads it, and decoding every document overran resolve's 1 s budget.
+ * The published basic actions: stored identity, label and when each can be taken. Each row passes
+ * the same source, ownership and publication checks as a full read, but only a basic action's
+ * document is opened, and only for its timing: validating every document overran resolve's 1 s budget.
  */
 export async function readCurrentSourceBasicActionChoices(
   ctx: QueryCtx,
   sources: readonly Doc<'contentSources'>[],
   actorUserId: string
-): Promise<{ id: string; label: string }[]> {
+): Promise<{ id: string; label: string; document: BasicActionTimingDto }[]> {
   return (await readPublishedSourceDefinitions(ctx, sources))
     .filter(([definition]) => definition.definitionFamilyKey === BASIC_ACTION_DEFINITION_FAMILY_KEY)
     .map(([definition, source]) => {
       assertStoredDefinitionRecord(definition, source, actorUserId)
-      return { id: definition.id, label: definition.label }
+      return {
+        id: definition.id,
+        label: definition.label,
+        document: basicActionTimingDtoSchema.parse(JSON.parse(definition.documentJson ?? 'null'))
+      }
     })
 }
 

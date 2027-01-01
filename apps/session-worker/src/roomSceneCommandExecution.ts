@@ -1,3 +1,4 @@
+import { LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE } from '@artificer-toolkit/schema/api/liveSessionCommands'
 import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api/liveSessionRoomAuthorization'
 import {
   liveSessionWebSocketServerMessageDtoSchema,
@@ -165,7 +166,7 @@ export async function executeSceneCommand(
       socket,
       commandId,
       'UNAVAILABLE',
-      'The presented Scene is not available yet; try again.',
+      LIVE_SESSION_SCENE_UNAVAILABLE_MESSAGE,
       current.sequence,
       correction()
     )
