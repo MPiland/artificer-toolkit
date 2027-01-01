@@ -386,29 +386,25 @@ export function prepareEncounterConcealmentEffect(
 }
 
 /**
- * Resistance to "the triggering damage type" becomes one resistance per damage type that triggered the
+ * Resistance to "the triggering damage type" becomes resistance to the damage types that triggered the
  * reaction; any other modifier stays as authored.
  */
 function bindTriggerDamageTypes(
   modifier: CharacterGrantFoldModifier,
   damageTypeIds: readonly string[]
-): CharacterGrantFoldModifier[] {
+): CharacterGrantFoldModifier {
   const { payload } = modifier
   if (
     payload === undefined ||
     !('damageTypeSource' in payload) ||
     payload.damageTypeSource !== 'TRIGGER'
   )
-    return [modifier]
+    return modifier
   if (damageTypeIds.length === 0)
     throw new EncounterActionEffectPlanError(
       'A resistance to the triggering damage type needs the damage that triggered the reaction.'
     )
-  return damageTypeIds.map((damageTypeId) => ({
-    ...modifier,
-    grantId: `${modifier.grantId}:${damageTypeId}`,
-    payload: { damageTypeId }
-  }))
+  return { ...modifier, payload: { damageTypeIds: [...damageTypeIds] } }
 }
 
 /**
@@ -774,7 +770,7 @@ export function prepareRecurringActiveEffect(
             {
               kind: 'MODIFIER_GRANT' as const,
               applyGrantOutcomeId: grantContribution.applyGrantOutcomeId,
-              modifiers: grantContribution.modifiers.flatMap((modifier) =>
+              modifiers: grantContribution.modifiers.map((modifier) =>
                 bindTriggerDamageTypes(
                   bindFacesScaling(modifier, input.sourceClassLevels ?? {}),
                   input.trigger?.damageTypeIds ?? []

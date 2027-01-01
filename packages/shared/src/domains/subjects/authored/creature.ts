@@ -7,7 +7,6 @@ import type {
 import type {
   CapacityAuthored,
   CostAuthored,
-  DamageDefenseAuthored,
   DetailAuthored,
   FeatureAuthored,
   ProficiencyGrantAuthored,
@@ -92,8 +91,6 @@ export interface CreatureAuthored extends CreatureBaseAuthored {
 
   senses: CreatureSenseAuthored[]
   passivePerception?: number
-  damageDefenses: DamageDefenseAuthored[]
-  conditionImmunities: string[]
   challengeRatingId?: string
   xp?: number
   npcProfile?: CreatureNpcProfile

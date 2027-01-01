@@ -28,7 +28,7 @@ function ancestryResistance(
     valueDomainCode: 'DAMAGE_RESISTANCE',
     domain: {},
     modifierKind: 'ADD_OPTION',
-    payload: { damageTypeId: damageTypeId(damageCode) },
+    payload: { damageTypeIds: [damageTypeId(damageCode)] },
     scope: 'GLOBAL',
     selectionKind: 'GRANTED',
     order: part,
@@ -100,19 +100,19 @@ function resistances(classEntry: { subclass?: string; specialization?: string })
 describe('a grant gated on the stored subclass specialization (SPELLS-31.T5k)', () => {
   it('holds the INCLUDE grant for the named specialization and drops the EXCLUDE one', () => {
     expect(resistances({ subclass: 'Draconic Bloodline', specialization: 'Red Dragon' })).toEqual([
-      { damageTypeId: damageTypeId('FIRE') }
+      { damageTypeIds: [damageTypeId('FIRE')] }
     ])
   })
 
   it('excludes it for another specialization and keeps the EXCLUDE grant', () => {
     expect(resistances({ subclass: 'Draconic Bloodline', specialization: 'Blue Dragon' })).toEqual([
-      { damageTypeId: damageTypeId('COLD') }
+      { damageTypeIds: [damageTypeId('COLD')] }
     ])
   })
 
   it('treats a subclass without a stored specialization as not the named one', () => {
     expect(resistances({ subclass: 'Draconic Bloodline' })).toEqual([
-      { damageTypeId: damageTypeId('COLD') }
+      { damageTypeIds: [damageTypeId('COLD')] }
     ])
   })
 })

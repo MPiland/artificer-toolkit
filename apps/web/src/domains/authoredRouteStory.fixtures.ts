@@ -371,8 +371,6 @@ const seedAcolyteCreature = {
   label: 'Acolyte',
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   userId: seedStoryUserId,
   systemId: seedStorySystemId,
   status: 'ACTIVE',

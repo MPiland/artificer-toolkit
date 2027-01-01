@@ -73,7 +73,6 @@ export function evaluateDnd5e2014EncounterActors(candidate: unknown): EncounterA
           rollMode: 'NORMAL' as const,
           contributors: []
         })),
-      targetProtection: actor.targetProtection,
       featureResources: actor.featureResources.map((feature) => {
         const maximum = resolveFeatureUseMaximum(feature.charge, actor.resourceAbilityScores)
         const used = maximum === null ? 0 : feature.used

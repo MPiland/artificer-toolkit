@@ -119,30 +119,90 @@ export function formerCastingTimeShape(value: JsonValue): JsonValue {
   }
 }
 
+const DEFENSE_KINDS: Record<string, string> = {
+  DAMAGE_VULNERABILITY: 'VULNERABILITY',
+  DAMAGE_RESISTANCE: 'RESISTANCE',
+  DAMAGE_IMMUNITY: 'IMMUNITY'
+}
+
+/** The list entries the modifiers of a stat block's defenses were, or null when one is another. */
+function listedDefenses(grants: JsonValue | undefined) {
+  const modifiers = isRecord(grants ?? null) ? (grants as JsonRecord).modifiers : undefined
+  if (!Array.isArray(modifiers) || modifiers.length === 0) return null
+  const damageDefenses: JsonRecord[] = []
+  const conditionImmunities: JsonValue[] = []
+  for (const modifier of modifiers) {
+    if (!isRecord(modifier) || !isRecord(modifier.payload ?? null)) return null
+    const payload = modifier.payload as JsonRecord
+    const kind = DEFENSE_KINDS[String(modifier.valueDomainCode)]
+    // The one restriction a list could hold: the attack traits that bypass the defense.
+    const traits = /"traits":(\[[^\]]*\])/.exec(JSON.stringify(modifier.restrictions ?? null))?.[1]
+    if (kind)
+      damageDefenses.push({
+        kind,
+        damageTypeIds: payload.damageTypeIds!,
+        ...(traits && { bypassedBy: JSON.parse(traits) as JsonValue })
+      })
+    else if (modifier.valueDomainCode === 'CONDITION_IMMUNITY' && !modifier.restrictions)
+      conditionImmunities.push(...(payload.conditionTypeIds as JsonValue[]))
+    else return null
+  }
+  return { damageDefenses, conditionImmunities }
+}
+
 /**
- * `value` with each stat block's damage defenses in the four lists it had before D245: plain ones by
- * kind, and those limited to some attacks in `qualifiedDamageDefenses`.
+ * `value` with each stat block's defenses in the lists it had before they were modifiers (D245): a
+ * Creature's from its undescribed feature that grants nothing else, a conjured creature's from its
+ * `grants`. `FOUR_LISTS` is the older shape: plain damage defenses by kind, and those limited to
+ * some attacks in `qualifiedDamageDefenses`.
  */
-export function formerDamageDefenseShape(value: JsonValue): JsonValue {
-  if (Array.isArray(value)) return value.map(formerDamageDefenseShape)
+export function formerDefenseShape(
+  value: JsonValue,
+  shape: 'ONE_LIST' | 'FOUR_LISTS' = 'FOUR_LISTS'
+): JsonValue {
+  if (Array.isArray(value)) return value.map((item) => formerDefenseShape(item, shape))
   if (!isRecord(value)) return value
-  const { damageDefenses, ...rest } = Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, formerDamageDefenseShape(child)])
+  const record = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, formerDefenseShape(child, shape)])
   )
-  if (!Array.isArray(damageDefenses)) return rest
-  const isLimited = (defense: JsonValue) => isRecord(defense) && defense.bypassedBy !== undefined
+  const { statBlock, ...rest } = record
+  if (isRecord(statBlock ?? null)) {
+    const { grants, ...block } = statBlock as JsonRecord
+    const listed = listedDefenses(grants)
+    return listed ? { ...rest, statBlock: { ...block, ...formerLists(listed, shape) } } : record
+  }
+  if (!Array.isArray(record.features) || !isRecord(record.abilityScores ?? null)) return record
+  const isDefenses = (feature: JsonValue) =>
+    isRecord(feature) && feature.description === '' && listedDefenses(feature.grants) !== null
+  const held = record.features.find(isDefenses)
+  return {
+    ...record,
+    features: record.features.filter((feature) => !isDefenses(feature)),
+    ...formerLists(
+      listedDefenses(isRecord(held ?? null) ? (held as JsonRecord).grants : undefined) ?? {
+        damageDefenses: [],
+        conditionImmunities: []
+      },
+      shape
+    )
+  }
+}
+
+function formerLists(
+  { damageDefenses, conditionImmunities }: NonNullable<ReturnType<typeof listedDefenses>>,
+  shape: 'ONE_LIST' | 'FOUR_LISTS'
+): JsonRecord {
+  if (shape === 'ONE_LIST') return { damageDefenses, conditionImmunities }
   const plain = (kind: string) =>
     damageDefenses.flatMap((defense) =>
-      isRecord(defense) && defense.kind === kind && !isLimited(defense)
-        ? (defense.damageTypeIds as string[])
-        : []
+      defense.kind === kind && !defense.bypassedBy ? (defense.damageTypeIds as string[]) : []
     )
   return {
-    ...rest,
     damageVulnerabilities: plain('VULNERABILITY'),
     damageResistances: plain('RESISTANCE'),
     damageImmunities: plain('IMMUNITY'),
-    qualifiedDamageDefenses: damageDefenses.filter(isLimited)
+    qualifiedDamageDefenses: damageDefenses.filter((defense) => defense.bypassedBy),
+    conditionImmunities
   }
 }
 
@@ -196,7 +256,13 @@ export const pathResultsMigrationPage = makeFunctionReference<
     store: number
     cursor: string | null
     write: boolean
-    damageTypes: { systemId: string; id: string; code: string; label: string }[]
+    defenseTypes: {
+      systemId: string
+      kind: 'DAMAGE_TYPE' | 'CONDITION_TYPE'
+      id: string
+      code: string
+      label: string
+    }[]
   },
   PathResultsPage
 >('content/pathResultsMigration:page')

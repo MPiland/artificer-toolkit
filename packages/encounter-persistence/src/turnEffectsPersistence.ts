@@ -168,12 +168,9 @@ export async function persistEncounterTurnEffects(
       execution.boundaryOrdinal !== boundary.ordinal ||
       execution.stage !== boundary.stage ||
       execution.targetActorId !== actor.id ||
-      !same(
-        execution.owner,
-        actor.kind === 'CHARACTER'
-          ? { kind: 'CHARACTER', characterId: actor.sourceId }
-          : { kind: 'ENCOUNTER_ACTOR' }
-      ) ||
+      (execution.owner.kind === 'CHARACTER'
+        ? actor.kind !== 'CHARACTER' || execution.owner.characterId !== actor.sourceId
+        : actor.kind === 'CHARACTER') ||
       execution.activeEffectId !== effect.id ||
       execution.damagerActorId !== (sourceActorIdOf(effect) ?? undefined) ||
       execution.createdOrdinal !== effect.createdOrdinal ||

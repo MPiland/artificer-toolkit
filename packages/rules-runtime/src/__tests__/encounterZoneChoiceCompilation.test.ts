@@ -197,7 +197,9 @@ describe('Fire Shield: a cast-time pick between shields that burn a melee attack
       expect(shield?.damageTypes).toEqual([{ kind: 'LITERAL', value: damageType(eruption) }])
       expect(shield?.grant).toEqual({
         initialRemaining: 100,
-        modifiers: [expect.objectContaining({ payload: { damageTypeId: damageType(resistance) } })]
+        modifiers: [
+          expect.objectContaining({ payload: { damageTypeIds: [damageType(resistance)] } })
+        ]
       })
     }
   })
@@ -229,7 +231,7 @@ describe('Fire Shield: a cast-time pick between shields that burn a melee attack
           throw new Error('The shield deals dice.')
         damage.diceConfig = '3d6'
         damage.damageTypeId = damageType('LIGHTNING')
-        grant.grants!.modifiers![0]!.payload = { damageTypeId: damageType('ACID') }
+        grant.grants!.modifiers![0]!.payload = { damageTypeIds: [damageType('ACID')] }
       })
     )
     expect(warm?.zone).toMatchObject({
@@ -246,7 +248,7 @@ describe('Fire Shield: a cast-time pick between shields that burn a melee attack
       damageTypes: [{ kind: 'LITERAL', value: damageType('LIGHTNING') }],
       grant: {
         initialRemaining: 100,
-        modifiers: [expect.objectContaining({ payload: { damageTypeId: damageType('ACID') } })]
+        modifiers: [expect.objectContaining({ payload: { damageTypeIds: [damageType('ACID')] } })]
       }
     })
   })

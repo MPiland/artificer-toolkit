@@ -26,10 +26,6 @@ export const wereboar: CreatureAuthored = {
   hitPoints: 78,
   details: [],
   senses: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 8,
@@ -233,6 +229,15 @@ export const wereboar: CreatureAuthored = {
         ]
       },
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WEREBOAR, 7, {
+      damageDefenses: [
+        S.damageDefense(
+          'IMMUNITY',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        )
+      ]
+    })
   ]
 }

@@ -1,6 +1,9 @@
 import type { AuthoredPublicationDocument } from '@artificer-toolkit/schema/api/authoredPublication'
 import type { EncounterActorRuleOutput } from '@artificer-toolkit/schema/api/encounterActorRules'
-import type { CharacterGrantFoldOutput } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
+import type {
+  CharacterGrantFoldOutput,
+  GrantSourceQualifier
+} from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type { ChargeUseDto } from '@artificer-toolkit/schema/shared/charge'
 import type { EncounterFeatureResourceReceiptDto } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import type { FailedSaveChoiceSourceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
@@ -11,9 +14,8 @@ import {
   holderStateSourceQualifier,
   sourceQualifierAdmits,
   type EncounterHolderState,
-  type GrantSource,
-  type SourceCreatureQualifier
-} from './encounterActiveGrants.js'
+  type GrantSource
+} from './grantRestrictions.js'
 import { findEncounterFeatureResource } from './encounterActorRuleOutput.js'
 import { snapshotFeatureDefinitions } from './encounterActorState.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
@@ -38,7 +40,7 @@ export type HeldFailedSaveSuccess = {
   source: FoldedModifier['source']
   sourceId: string
   /** What the grant requires of the effect the save is against; empty admits every source. */
-  sourceQualifier: SourceCreatureQualifier
+  sourceQualifier: GrantSourceQualifier
 }
 
 /** One source of a held grant with the uses it has now. */

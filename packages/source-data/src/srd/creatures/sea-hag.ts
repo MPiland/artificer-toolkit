@@ -24,8 +24,6 @@ export const seaHag: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 52,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 7,
     die: 8,

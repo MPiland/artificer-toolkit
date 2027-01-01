@@ -21,8 +21,6 @@ export const minotaur: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 76,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 9,
     die: 10,

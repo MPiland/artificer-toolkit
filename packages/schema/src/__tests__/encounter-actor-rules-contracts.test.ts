@@ -8,7 +8,6 @@ import {
 const actorId = '00000000-0000-4000-8000-000000000001'
 const dexterityId = '00000000-0000-4000-8000-000000000002'
 const charismaId = '00000000-0000-4000-8000-000000000003'
-const targetProtection = { status: 'NOT_NORMALIZED' as const }
 
 describe('Encounter actor rule contracts', () => {
   it('accepts raw actor facts and resolved resource state', () => {
@@ -19,7 +18,6 @@ describe('Encounter actor rule contracts', () => {
           actorId,
           abilityScores: { [dexterityId]: 14, [charismaId]: 18 },
           saveProficiencyBonuses: {},
-          targetProtection,
           featureResources: [
             {
               featureId: 'legendary-resistance',
@@ -44,7 +42,6 @@ describe('Encounter actor rule contracts', () => {
           {
             actorId,
             initiativeModifier: 2,
-            targetProtection,
             featureResources: [
               {
                 featureId: 'legendary-resistance',
@@ -67,7 +64,6 @@ describe('Encounter actor rule contracts', () => {
       actorId,
       abilityScores: {},
       saveProficiencyBonuses: {},
-      targetProtection,
       featureResources: [
         { featureId: 'feature-1', charge: null, used: 0 },
         { featureId: 'feature-1', charge: null, used: 0 }
@@ -94,7 +90,7 @@ describe('Encounter actor rule contracts', () => {
     expect(() =>
       encounterActorRuleInputSchema.parse({
         contractVersion: 1,
-        actors: [{ actorId, abilityScores: {}, targetProtection, featureResources: [] }]
+        actors: [{ actorId, abilityScores: {}, featureResources: [] }]
       })
     ).toThrow()
   })
@@ -111,7 +107,7 @@ describe('Encounter actor rule contracts', () => {
     }
     expect(
       encounterActorRuleOutputSchema.parse({
-        actors: [{ actorId, initiativeModifier: 0, targetProtection, featureResources: [finite] }]
+        actors: [{ actorId, initiativeModifier: 0, featureResources: [finite] }]
       })
     ).toMatchObject({ actors: [{ featureResources: [{ maximum: 0 }] }] })
     expect(() =>
@@ -120,7 +116,6 @@ describe('Encounter actor rule contracts', () => {
           {
             actorId,
             initiativeModifier: 0,
-            targetProtection,
             featureResources: [{ ...finite, reconciliationPolicy: null }]
           }
         ]
@@ -141,8 +136,8 @@ describe('Encounter actor rule contracts', () => {
     expect(() =>
       encounterActorRuleOutputSchema.parse({
         actors: [
-          { actorId, initiativeModifier: 0, targetProtection, featureResources: [resource] },
-          { actorId, initiativeModifier: 0, targetProtection, featureResources: [] }
+          { actorId, initiativeModifier: 0, featureResources: [resource] },
+          { actorId, initiativeModifier: 0, featureResources: [] }
         ]
       })
     ).toThrow(/duplicated/)
@@ -152,7 +147,6 @@ describe('Encounter actor rule contracts', () => {
           {
             actorId,
             initiativeModifier: 0,
-            targetProtection,
             featureResources: [resource, resource]
           }
         ]
@@ -172,7 +166,6 @@ describe('Encounter actor rule contracts', () => {
             actorId,
             initiativeModifier: 0,
             savingThrowDefinitions: [savingThrow, savingThrow],
-            targetProtection,
             featureResources: []
           }
         ]

@@ -25,10 +25,6 @@ export const weretiger: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 120,
   details: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 16,
     die: 8,
@@ -331,6 +327,15 @@ export const weretiger: CreatureAuthored = {
         }
       ],
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WERETIGER, 10, {
+      damageDefenses: [
+        S.damageDefense(
+          'IMMUNITY',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        )
+      ]
+    })
   ]
 }

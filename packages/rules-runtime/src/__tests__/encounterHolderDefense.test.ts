@@ -31,7 +31,7 @@ import {
   srdDefinitions,
   testUuid
 } from '../testing/dnd5eSrdEncounter.js'
-import { dodgeEffect, rageEffect } from './antitoxinEffectFixture.js'
+import { dodgeEffect, protectionFromEnergyEffect, rageEffect } from './antitoxinEffectFixture.js'
 import {
   SRD,
   evaluateSrdCharacter,
@@ -174,7 +174,7 @@ function characterHolder(
     targetDerivedFacts: { ...effectiveRulePolicyOutput },
     defenses: [],
     incomingDamage: { halved: false, saveForHalf: [], reductions: [] },
-    qualifiedDefenses: [],
+    sourceDefenses: [],
     conditionImmunityIds: [],
     sourceConditionImmunities: [],
     sourceSaves: [],
@@ -349,6 +349,62 @@ describe('holder-state predicate HOLDER_CONCENTRATION_COUNT (the double-Concentr
   })
 })
 
+describe("an active effect's damage defense that its holder's state decides (RULES-9.T10)", () => {
+  const FIRE = SRD_DAMAGE_TYPES.find((type) => type.code === 'FIRE')?.id ?? ''
+  /** Protection from Energy's resistance, held only while Dodge's own restrictions hold. */
+  const guardedResistance = (): ActiveRuleEffectRecord => {
+    const [restrictions] = dodge().definition.stateContributions.flatMap((contribution) =>
+      contribution.kind === 'MODIFIER_GRANT'
+        ? contribution.modifiers.map((modifier) => modifier.restrictions)
+        : []
+    )
+    if (!restrictions?.length) throw new Error('Dodge restricts its grants to the holder state.')
+    const effect = protectionFromEnergyEffect({
+      id: testUuid(0xd5a6),
+      holderActorId: HOLDER_ID,
+      energyLabel: 'Fire'
+    })
+    return {
+      ...effect,
+      definition: {
+        ...effect.definition,
+        stateContributions: effect.definition.stateContributions.map((contribution) =>
+          contribution.kind === 'MODIFIER_GRANT'
+            ? {
+                ...contribution,
+                modifiers: contribution.modifiers.map((modifier) => ({ ...modifier, restrictions }))
+              }
+            : contribution
+        )
+      }
+    }
+  }
+  const fighter = evaluateSrdCharacter({ classes: [{ label: 'Fighter', level: 1 }] })
+  const holders = {
+    Creature: (conditionIds: readonly string[]) =>
+      buildMovementTarget({
+        actor: srdCreatureActor({ id: HOLDER_ID, creature: ogre, conditionIds }),
+        activeEffects: [guardedResistance()],
+        gameSystemId: SRD_SYSTEM_ID,
+        campaignId: CAMPAIGN_ID,
+        characterFacts: null
+      }),
+    Character: (conditionIds: readonly string[]) =>
+      characterHolder(fighter, [guardedResistance()], conditionIds)
+  }
+
+  it.each(['Creature', 'Character'] as const)(
+    'gives a %s the defense only while the restriction holds',
+    async (kind) => {
+      expect(holders[kind]([]).defenses).toEqual([])
+      expect((await defend(holders[kind]([]))).defenses).toEqual([
+        { kind: 'RESISTANCE', damageTypeId: FIRE }
+      ])
+      expect((await defend(holders[kind]([srdCondition('Incapacitated')]))).defenses).toEqual([])
+    }
+  )
+})
+
 describe('holder-state predicates CAN_ACT and SPEED_ABOVE_ZERO', () => {
   const state = (conditionIds: readonly string[]) =>
     encounterHolderState({
@@ -411,9 +467,7 @@ describe('holder-state predicates CAN_ACT and SPEED_ABOVE_ZERO', () => {
               naturalArmorBonus: 1,
               abilityScores: scores,
               speeds,
-              senses: [],
-              damageDefenses: [],
-              conditionImmunities: []
+              senses: []
             },
             ruleFacts: creatureRuleFacts(scores)
           }

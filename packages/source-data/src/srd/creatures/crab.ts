@@ -20,8 +20,6 @@ export const crab: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 2,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 1,
     die: 4,

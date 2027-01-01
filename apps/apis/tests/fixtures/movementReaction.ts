@@ -1,3 +1,7 @@
+import {
+  defensesFeature,
+  type PrintedDamageDefenseRow
+} from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { createConvexEncounterStore } from '../../convex/lib/convexEncounterStore'
 import { readTestActor } from './storedActors'
 import { makeFunctionReference } from 'convex/server'
@@ -266,7 +270,7 @@ export async function setupCreatureReactionRun(
   legendarySaveTarget: boolean | { outcomeDice: true; stopOnFailedSave?: boolean } = false,
   authored: {
     maintainedRecurring?: boolean
-    damageDefenses?: CreatureAuthored['damageDefenses']
+    damageDefenses?: PrintedDamageDefenseRow[]
   } = {}
 ) {
   const stopOnFailedSave =
@@ -318,7 +322,12 @@ export async function setupCreatureReactionRun(
         ? creatureAuthoredDtoSchema.parse({
             ...plainWolf,
             id: crypto.randomUUID(),
-            damageDefenses: authored.damageDefenses
+            features: [
+              ...plainWolf.features,
+              defensesFeature(plainWolf.id, plainWolf.features.length + 1, {
+                damageDefenses: authored.damageDefenses
+              })
+            ]
           })
         : plainWolf
       : null

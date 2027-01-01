@@ -21,10 +21,6 @@ export const magmaMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['COLD']),
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 5,
     die: 6,
@@ -35,7 +31,6 @@ export const magmaMephit: CreatureAuthored = {
     S.grantedSkillProficiency(188, 1, 'STEALTH'),
     S.grantedLanguageProficiency(188, 2, 'IGNAN', 'TERRAN')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
@@ -241,6 +236,13 @@ export const magmaMephit: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.MAGMA_MEPHIT, 6, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['COLD']),
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

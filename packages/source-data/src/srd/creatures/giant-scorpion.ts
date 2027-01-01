@@ -21,8 +21,6 @@ export const giantScorpion: CreatureAuthored = {
   hitPoints: 52,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 7,
     die: 10,

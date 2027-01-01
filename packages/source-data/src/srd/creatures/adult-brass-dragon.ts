@@ -22,8 +22,6 @@ export const adultBrassDragon: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 172,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 15,
     die: 12,
@@ -509,6 +507,9 @@ export const adultBrassDragon: CreatureAuthored = {
         amount: 3
       },
       order: 10
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ADULT_BRASS_DRAGON, 11, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])]
+    })
   ]
 }

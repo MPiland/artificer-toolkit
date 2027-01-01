@@ -24,11 +24,6 @@ export const airElemental: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 90,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['LIGHTNING', 'THUNDER']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 12,
     die: 10,
@@ -36,16 +31,6 @@ export const airElemental: CreatureAuthored = {
   },
   speeds: [...S.walk(0), ...S.fly(90)],
   proficiencies: [S.grantedLanguageProficiency(6076, 1, 'AURAN')],
-  conditionImmunities: [
-    'exhaustion',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'poisoned',
-    'prone',
-    'restrained',
-    'unconscious'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
@@ -266,6 +251,23 @@ export const airElemental: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.AIR_ELEMENTAL, 5, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['LIGHTNING', 'THUNDER']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: [
+        'EXHAUSTION',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED',
+        'UNCONSCIOUS'
+      ]
+    })
   ]
 }

@@ -91,7 +91,7 @@ describe('EncounterEnemyStatBlock defenses', () => {
             {
               kind: 'IMMUNITY',
               damageTypeIds: [ids.bludgeoning, ids.piercing, ids.slashing],
-              bypassedBy: ['MAGICAL']
+              restriction: { constraint: 'EXCLUDE', traits: ['MAGICAL'] }
             }
           ],
           conditionImmunities: [ids.charmed]
@@ -113,7 +113,7 @@ describe('EncounterEnemyStatBlock defenses', () => {
             {
               kind: 'RESISTANCE',
               damageTypeIds: [ids.bludgeoning, ids.piercing, ids.slashing],
-              bypassedBy: ['MAGICAL', 'SILVERED']
+              restriction: { constraint: 'EXCLUDE', traits: ['MAGICAL', 'SILVERED'] }
             }
           ]
         })}

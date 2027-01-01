@@ -32,7 +32,6 @@ import {
   type ActorRelationshipModuleAuthored,
   type AttackSlotCondition,
   type CreatureSenseAuthored,
-  type DamageDefenseAuthored,
   type DamageDefenseBypassCode,
   type DamageDefenseKind,
   type EffectAuthored,
@@ -47,6 +46,10 @@ import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import { v5 as uuidv5 } from 'uuid'
 import { SRD_BASIC_ACTION_IDS } from '../basicActions.js'
 import { magicConditionImmunityGrant, magicSaveAdvantageGrants } from '../classes/mechanics.js'
+import {
+  defensesFeature as createDefensesFeature,
+  type PrintedDamageDefenseRow
+} from '../defenseGrants.js'
 import { CREATURE_IDS } from '../ids.js'
 import { SIZE_CODE, type SizeCode } from '../sizes.js'
 export { SPELL_IDS } from '../ids.js'
@@ -1060,12 +1063,29 @@ export function damageDefense(
   kind: DamageDefenseKind,
   damageTypeCodes: readonly string[],
   bypassedBy?: DamageDefenseBypassCode[]
-): DamageDefenseAuthored {
+): PrintedDamageDefenseRow {
   return {
     kind,
     damageTypeIds: damageTypeCodes.map(damageTypeId),
     ...(bypassedBy ? { bypassedBy } : {})
   }
+}
+
+/** The feature holding the damage defenses and condition immunities a Creature's stat block prints. */
+export function defensesFeature(
+  creatureId: string,
+  order: number,
+  printed: {
+    damageDefenses?: readonly PrintedDamageDefenseRow[]
+    conditionImmunities?: readonly SrdConditionCode[]
+  }
+) {
+  return createDefensesFeature(creatureId, order, {
+    damageDefenses: printed.damageDefenses,
+    conditionTypeIds: printed.conditionImmunities?.map((code) =>
+      vocabularyId(SRD_CONDITION_TYPES, code)
+    )
+  })
 }
 
 /**

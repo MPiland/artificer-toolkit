@@ -22,8 +22,6 @@ export const giantVulture: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 3,
     die: 10,

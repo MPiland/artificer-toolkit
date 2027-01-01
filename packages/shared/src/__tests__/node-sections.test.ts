@@ -266,7 +266,6 @@ describe('node map sections', () => {
     expect(resolveNodeMapSteps(CREATURE_NODE_MAP).map((step) => step.id)).toEqual([
       'basics',
       'stats',
-      'defenses',
       'details',
       'features',
       'equipment',

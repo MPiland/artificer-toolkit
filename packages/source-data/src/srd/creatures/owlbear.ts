@@ -20,8 +20,6 @@ export const owlbear: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 59,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 7,
     die: 10,

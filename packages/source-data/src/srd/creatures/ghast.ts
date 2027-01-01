@@ -21,10 +21,6 @@ export const ghast: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 36,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['NECROTIC']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 8,
     die: 8,
@@ -32,7 +28,6 @@ export const ghast: CreatureAuthored = {
   },
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(110, 1, 'COMMON')],
-  conditionImmunities: ['charmed', 'exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
@@ -197,6 +192,13 @@ export const ghast: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GHAST, 5, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['NECROTIC']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['CHARMED', 'EXHAUSTION', 'POISONED']
+    })
   ]
 }

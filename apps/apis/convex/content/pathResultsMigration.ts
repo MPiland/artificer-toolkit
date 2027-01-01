@@ -2,6 +2,7 @@ import { makeFunctionReference, type TableNamesInDataModel } from 'convex/server
 import { v, type Infer } from 'convex/values'
 import { readRunState } from '@artificer-toolkit/encounter-persistence/documents'
 import { readCharacterEffect } from '@artificer-toolkit/encounter-persistence/effectReads'
+import { modifierScopeCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformEncounterPolicy'
 import { authoredCatalogueMetadataSchema } from '@artificer-toolkit/schema/api/authoredCatalogue'
 import { authoredStoredCompilationSchema } from '@artificer-toolkit/schema/api/authoredPublication'
 import { acquiredEquipmentRulesSchema } from '@artificer-toolkit/schema/projections/acquiredEquipmentRules'
@@ -14,8 +15,9 @@ import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { activeRuleEffectLifecycleDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { reusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/reusableDefinitions'
+import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
-import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
+import { canonicalizeJson, checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { formatCastingTime } from '@artificer-toolkit/shared/subjects/core'
 import {
   canonicalizeRuleDocument,
@@ -42,12 +44,13 @@ import {
 } from './documents'
 import {
   convertPathResults,
+  convertPrintedStatBlock,
   convertStoredPathResults,
   isRecord,
   keptCastingActivations,
   restatedCastingTimes,
-  unmappedDamageDefenses,
-  type DamageTypeText
+  unmappedDefenses,
+  type DefenseText
 } from './pathResultsConversion'
 import { parsePublicationDocument } from './publicationDocumentRead'
 import { readStoredSourceFacts, writeSourceFacts } from './sourceFacts'
@@ -57,8 +60,8 @@ import { readSystem } from './systemDocuments'
  * RULES-4a and 4b (ADR 0043): rewrites every stored effect path to the `results` shape, and merges
  * repeated FIXED paths into one, with the one conversion in `pathResultsConversion`. The same
  * conversion states a spell's casting time as the book prints it (RULES-8, ADR 0044), and the report
- * lists each spell it restated. It also puts a stat block's damage defenses in one list (RULES-9,
- * D245), and the report lists each one stored as text that names no damage type.
+ * lists each spell it restated. It also makes a stat block's defenses
+ * modifiers (RULES-9, D245), and the report lists each one stored as text that names no type.
  *
  * `run` first reads every store and writes nothing; it then writes only when that pass refused no row. Each row is either already in the new shape, converted
  * with its checksums, counted as unconverted (a row nothing parses again) or refused by table, id
@@ -71,8 +74,8 @@ import { readSystem } from './systemDocuments'
 
 type Table = TableNamesInDataModel<DataModel>
 
-/** The mutation's context with every System's damage types, which a defense stored as text names. */
-type MigrationCtx = MutationCtx & Pick<DamageTypeText, 'damageTypes'>
+/** The mutation's context with every System's damage and condition types, which a defense stored as text names. */
+type MigrationCtx = MutationCtx & Pick<DefenseText, 'defenseTypes'>
 
 /** A row's outcome: nothing to do, a row nothing parses again, or the write that converts it. */
 type Plan = undefined | 'UNCONVERTED' | (() => Promise<unknown>)
@@ -162,7 +165,7 @@ async function convertedIdentity(ctx: MigrationCtx, versionId: string, checksum:
   if (!version || version.checksum !== checksum) return undefined
   const converted = checksumRuleDocument(
     convertPathResults(await readStoredAuthoredVersionDocument(ctx, version), {
-      damageTypes: ctx.damageTypes,
+      defenseTypes: ctx.defenseTypes,
       systemId: version.systemId
     })
   )
@@ -204,11 +207,25 @@ async function repinned(
   }
 }
 
+/** A converted Creature snapshot whose rule facts fold the modifiers its features have now. */
+function withRefoldedModifiers(snapshot: JsonValue, stored: JsonValue): JsonValue {
+  if (!isRecord(snapshot) || !isRecord(snapshot.ruleFacts) || same(snapshot, stored))
+    return snapshot
+  const creature = creatureAuthoredDtoSchema.parse(snapshot.payload)
+  const modifiers = modifierScopeCapabilityRegistry
+    .require(creature.systemId)
+    .creatureFeatureModifiers(creature)
+  // A stored snapshot is canonical JSON, which a carried form's lifecycle checksum reads as text.
+  return JSON.parse(
+    canonicalizeJson({ ...snapshot, ruleFacts: { ...snapshot.ruleFacts, modifiers } })
+  )
+}
+
 /** A stored Creature snapshot in the new shape: its own source pin and its Equipment pins. */
 async function convertedSnapshot(ctx: MigrationCtx, stored: JsonValue): Promise<JsonValue> {
   const snapshot = await repinned(
     ctx,
-    convertStoredPathResults(stored, ctx),
+    withRefoldedModifiers(convertStoredPathResults(stored, ctx), stored),
     'sourceVersionId',
     'sourceChecksum'
   )
@@ -310,7 +327,7 @@ function store<Name extends Table>(
             castingTimes,
             defenses: (stored, systemId) => {
               result.unmappedDefenses.push(
-                ...unmappedDamageDefenses(stored, { damageTypes: ctx.damageTypes, systemId }).map(
+                ...unmappedDefenses(stored, { defenseTypes: ctx.defenseTypes, systemId }).map(
                   (defense) => ({ table, id, ...defense })
                 )
               )
@@ -342,7 +359,7 @@ const stores = [
     report.defenses(stored, row.systemId)
     // No schema: a working draft may hold unfinished paths, and they are kept as they are.
     const payload = convertPathResults(stored, {
-      damageTypes: ctx.damageTypes,
+      defenseTypes: ctx.defenseTypes,
       systemId: row.systemId
     })
     const root = await ctx.db
@@ -386,12 +403,11 @@ const stores = [
   store('encounterBlueprints', 1, async (ctx, row, report) => {
     const stored: JsonValue = JSON.parse(row.setupJson)
     report.defenses(stored)
-    const setup = convertStoredPathResults(stored, ctx)
-    if (!isRecord(setup) || !Array.isArray(setup.snapshots))
+    if (!isRecord(stored) || !Array.isArray(stored.snapshots))
       throw new Error('Stored Encounter Blueprint setup is not readable.')
     const snapshots = []
-    for (const snapshot of setup.snapshots) snapshots.push(await convertedSnapshot(ctx, snapshot))
-    const converted = { ...setup, snapshots }
+    for (const snapshot of stored.snapshots) snapshots.push(await convertedSnapshot(ctx, snapshot))
+    const converted = { ...stored, snapshots }
     if (same(converted, stored)) return undefined
     const patch = {
       setupJson: JSON.stringify(converted),
@@ -519,8 +535,15 @@ const stores = [
       isRecord(actor) && typeof actor.systemId === 'string' ? actor.systemId : undefined
     const stored: JsonValue = JSON.parse(row.factsJson)
     report.defenses(stored, systemId)
-    const converted = convertStoredPathResults(stored, { damageTypes: ctx.damageTypes, systemId })
-    if (same(converted, stored)) return undefined
+    if (!isRecord(stored)) throw new Error('Stored Encounter source facts are not readable.')
+    const text = { defenseTypes: ctx.defenseTypes, systemId }
+    // Its stat block is what was printed, not one that grants: it keeps its defense lines.
+    const { statBlock = null, ...rest } = stored
+    const others = convertStoredPathResults(rest, text)
+    if (!isRecord(others)) throw new Error('Stored Encounter source facts are not readable.')
+    const converted = { ...others, statBlock: convertPrintedStatBlock(statBlock, text) }
+    if (checksumCanonicalJson(converted) === checksumCanonicalJson({ statBlock: null, ...stored }))
+      return undefined
     const facts = encounterSourceProjectionFactsSchema.parse(converted)
     const checksum = checksumCanonicalJson(facts)
     return async () => {
@@ -570,7 +593,7 @@ const stores = [
     if (!root) throw new Error('Stored authored version has no root.')
     if (root.ownerUserId === undefined) return undefined
     const stored = await readStoredAuthoredVersionDocument(ctx, row)
-    const text = { damageTypes: ctx.damageTypes, systemId: row.systemId }
+    const text = { defenseTypes: ctx.defenseTypes, systemId: row.systemId }
     report.castingTimes(stored)
     report.defenses(stored, row.systemId)
     const document = convertPathResults(stored, text)
@@ -652,18 +675,26 @@ const keptActivation = v.object({
   castingTime: v.string()
 })
 /**
- * A damage defense stored as text that names no damage type of its System, on the stat block
+ * A defense stored as text that names no damage or condition type of its System, on the stat block
  * `label`. The conversion leaves it out, and its author adds what it meant.
  */
 const unmappedDefense = v.object({
   table: v.string(),
   id: v.string(),
   label: v.string(),
-  kind: v.union(v.literal('VULNERABILITY'), v.literal('RESISTANCE'), v.literal('IMMUNITY')),
+  kind: v.union(
+    v.literal('VULNERABILITY'),
+    v.literal('RESISTANCE'),
+    v.literal('IMMUNITY'),
+    v.literal('CONDITION_IMMUNITY'),
+    /** An unfinished defense whose kind its author had not chosen. */
+    v.literal('NOT_CHOSEN')
+  ),
   text: v.string()
 })
-const damageType = v.object({
+const defenseType = v.object({
   systemId: v.string(),
+  kind: v.union(v.literal('DAMAGE_TYPE'), v.literal('CONDITION_TYPE')),
   id: v.string(),
   code: v.string(),
   label: v.string()
@@ -699,7 +730,7 @@ const report = v.object({
   /** The first kept activations; `keptActivationCount` counts them all. */
   keptActivations: v.array(keptActivation),
   unmappedDefenseCount: v.number(),
-  /** The first unmapped damage defenses; `unmappedDefenseCount` counts them all. */
+  /** The first unmapped defenses; `unmappedDefenseCount` counts them all. */
   unmappedDefenses: v.array(unmappedDefense)
 })
 
@@ -712,53 +743,61 @@ export const page = internalMutation({
     store: v.number(),
     cursor: v.union(v.string(), v.null()),
     write: v.boolean(),
-    damageTypes: v.array(damageType)
+    defenseTypes: v.array(defenseType)
   }),
   returns: () => pageResult,
   handler: async (ctx, args): Promise<Infer<typeof pageResult>> => {
     const target = stores[args.store]
     if (!target) throw new Error('Unknown path-results store.')
-    return target.page({ ...ctx, damageTypes: args.damageTypes }, args.cursor, args.write)
+    return target.page({ ...ctx, defenseTypes: args.defenseTypes }, args.cursor, args.write)
   }
 })
 
-/** The damage types of one System at a time: a System document can be large. */
-export const damageTypes = internalQuery({
+/** The damage and condition types of one System at a time: a System document can be large. */
+export const defenseTypes = internalQuery({
   args: () => ({ cursor: v.union(v.string(), v.null()) }),
   returns: () =>
     v.object({
-      damageTypes: v.array(damageType),
+      defenseTypes: v.array(defenseType),
       cursor: v.union(v.string(), v.null())
     }),
   handler: async (ctx, { cursor }) => {
     const systems = await ctx.db.query('systems').paginate({ cursor, numItems: 1 })
     return {
-      damageTypes: systems.page.flatMap((system) =>
-        readSystem(system).damageTypes.map(({ id, code, label }) => ({
-          systemId: system.id,
-          id,
-          code,
-          label
-        }))
-      ),
+      defenseTypes: systems.page.flatMap((system) => {
+        const { damageTypes, conditionTypes } = readSystem(system)
+        const stored =
+          (kind: Infer<typeof defenseType>['kind']) =>
+          ({ id, code, label }: { id: string; code: string; label: string }) => ({
+            systemId: system.id,
+            kind,
+            id,
+            code,
+            label
+          })
+        return [
+          ...damageTypes.map(stored('DAMAGE_TYPE')),
+          ...conditionTypes.map(stored('CONDITION_TYPE'))
+        ]
+      }),
       cursor: systems.isDone ? null : systems.continueCursor
     }
   }
 })
 
-const damageTypesReference = makeFunctionReference<
+const defenseTypesReference = makeFunctionReference<
   'query',
   { cursor: string | null },
-  { damageTypes: Infer<typeof damageType>[]; cursor: string | null }
->('content/pathResultsMigration:damageTypes')
+  { defenseTypes: Infer<typeof defenseType>[]; cursor: string | null }
+>('content/pathResultsMigration:defenseTypes')
 
-async function readDamageTypes(ctx: ActionCtx) {
-  const found: Infer<typeof damageType>[] = []
+async function readDefenseTypes(ctx: ActionCtx) {
+  const found: Infer<typeof defenseType>[] = []
   let cursor: string | null = null
   do {
-    const page: { damageTypes: Infer<typeof damageType>[]; cursor: string | null } =
-      await ctx.runQuery(damageTypesReference, { cursor })
-    found.push(...page.damageTypes)
+    const page: { defenseTypes: Infer<typeof defenseType>[]; cursor: string | null } =
+      await ctx.runQuery(defenseTypesReference, { cursor })
+    found.push(...page.defenseTypes)
     cursor = page.cursor
   } while (cursor !== null)
   return found
@@ -770,12 +809,12 @@ const pageReference = makeFunctionReference<
     store: number
     cursor: string | null
     write: boolean
-    damageTypes: Infer<typeof damageType>[]
+    defenseTypes: Infer<typeof defenseType>[]
   },
   Infer<typeof pageResult>
 >('content/pathResultsMigration:page')
 
-async function pass(ctx: ActionCtx, write: boolean, damageTypes: Infer<typeof damageType>[]) {
+async function pass(ctx: ActionCtx, write: boolean, defenseTypes: Infer<typeof defenseType>[]) {
   const result: Omit<Infer<typeof report>, 'written'> = {
     stores: [],
     refusalCount: 0,
@@ -795,7 +834,7 @@ async function pass(ctx: ActionCtx, write: boolean, damageTypes: Infer<typeof da
         store: index,
         cursor,
         write,
-        damageTypes
+        defenseTypes
       })
       count.current += rows.current
       count.converted += rows.converted
@@ -832,10 +871,10 @@ export const run = internalAction({
   args: { dryRun: v.boolean() },
   returns: report,
   handler: async (ctx, { dryRun }): Promise<Infer<typeof report>> => {
-    const damageTypes = await readDamageTypes(ctx)
-    const planned = await pass(ctx, false, damageTypes)
+    const defenseTypes = await readDefenseTypes(ctx)
+    const planned = await pass(ctx, false, defenseTypes)
     if (dryRun || planned.refusalCount > 0) return { ...planned, written: false }
-    await pass(ctx, true, damageTypes)
+    await pass(ctx, true, defenseTypes)
     return { ...planned, written: true }
   }
 })

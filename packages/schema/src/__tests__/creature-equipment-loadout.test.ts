@@ -34,8 +34,6 @@ function creature(loadout: unknown, features: unknown[] = []) {
     details: [],
     proficiencies: [],
     senses: [],
-    damageDefenses: [],
-    conditionImmunities: [],
     features,
     equipmentLoadout: loadout
   }

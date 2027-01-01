@@ -764,26 +764,17 @@ export type GrantedActionOption = {
 }
 
 export type ValueDomainOptionPayloadByDomain = {
-  /** A reaction's resistance may name the damage type that triggered it instead of a fixed one. */
-  DAMAGE_RESISTANCE:
-    | { damageTypeId: string; bypassedBy?: DamageDefenseBypassCode[] }
-    | { damageTypeSource: 'TRIGGER' }
-  /**
-   * `sourceEffectIds` limits the immunity to damage from actions owned by that authored content.
-   * `bypassedBy` limits a defense to attacks without any of those traits (nonmagical attacks).
-   */
-  DAMAGE_IMMUNITY: {
-    damageTypeId: string
-    sourceEffectIds?: string[]
-    bypassedBy?: DamageDefenseBypassCode[]
-  }
-  DAMAGE_VULNERABILITY: { damageTypeId: string }
+  /** A reaction's resistance may name the damage type that triggered it instead of fixed ones. */
+  DAMAGE_RESISTANCE: { damageTypeIds: string[] } | { damageTypeSource: 'TRIGGER' }
+  /** `sourceEffectIds` limits the immunity to damage from actions owned by that authored content. */
+  DAMAGE_IMMUNITY: { damageTypeIds: string[]; sourceEffectIds?: string[] }
+  DAMAGE_VULNERABILITY: { damageTypeIds: string[] }
 
   // An innate condition the holder always has.
   CONDITION: { conditionTypeId: string }
 
-  // Condition immunity: prevents a specific condition from being applied
-  CONDITION_IMMUNITY: { conditionTypeId: string }
+  // Condition immunity: prevents these conditions from being applied
+  CONDITION_IMMUNITY: { conditionTypeIds: string[] }
 
   // Spell school immunity: a spell of the school has no effect on the holder
   SPELL_SCHOOL_IMMUNITY: { magicSchoolId: string }

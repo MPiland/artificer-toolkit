@@ -124,9 +124,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
           "alignmentId": "<uuid:6>",
           "category": "BEAST",
           "challengeRatingId": "<uuid:7>",
-          "conditionImmunities": [],
           "creatureTypeId": "<uuid:8>",
-          "damageDefenses": [],
           "details": [],
           "features": [
             {

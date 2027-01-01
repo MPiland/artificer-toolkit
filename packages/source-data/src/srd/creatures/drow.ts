@@ -24,8 +24,6 @@ export const drow: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 13,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 3,
     die: 8,

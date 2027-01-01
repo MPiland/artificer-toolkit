@@ -22,8 +22,6 @@ export const youngCopperDragon: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 119,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
-  conditionImmunities: [],
   hitDice: {
     count: 14,
     die: 10,
@@ -354,6 +352,9 @@ export const youngCopperDragon: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.YOUNG_COPPER_DRAGON, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])]
+    })
   ]
 }

@@ -22,23 +22,12 @@ export const swarmOfQuippers: CreatureAuthored = {
   hitPoints: 28,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 8,
     die: 8,
     modifier: -8
   },
   speeds: [...S.walk(0), ...S.swim(40)],
-  conditionImmunities: [
-    'charmed',
-    'frightened',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'prone',
-    'restrained',
-    'stunned'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1,
@@ -82,6 +71,19 @@ export const swarmOfQuippers: CreatureAuthored = {
         })
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SWARM_OF_QUIPPERS, 5, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
+      conditionImmunities: [
+        'CHARMED',
+        'FRIGHTENED',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'PRONE',
+        'RESTRAINED',
+        'STUNNED'
+      ]
+    })
   ]
 }

@@ -23,8 +23,6 @@ export const berserker: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 9,
     die: 8,

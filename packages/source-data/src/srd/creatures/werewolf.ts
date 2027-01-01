@@ -24,10 +24,6 @@ export const werewolf: CreatureAuthored = {
   hitPoints: 58,
   details: [],
   senses: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 9,
     die: 8,
@@ -403,6 +399,15 @@ export const werewolf: CreatureAuthored = {
         }
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WEREWOLF, 8, {
+      damageDefenses: [
+        S.damageDefense(
+          'IMMUNITY',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        )
+      ]
+    })
   ]
 }

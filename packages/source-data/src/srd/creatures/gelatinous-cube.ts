@@ -23,14 +23,12 @@ export const gelatinousCube: CreatureAuthored = {
   hitPoints: 84,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
   hitDice: {
     count: 8,
     die: 10,
     modifier: 40
   },
   speeds: [...S.walk(15)],
-  conditionImmunities: ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'prone'],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_2,
@@ -217,6 +215,9 @@ export const gelatinousCube: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GELATINOUS_CUBE, 6, {
+      conditionImmunities: ['BLINDED', 'CHARMED', 'DEAFENED', 'EXHAUSTION', 'FRIGHTENED', 'PRONE']
+    })
   ]
 }

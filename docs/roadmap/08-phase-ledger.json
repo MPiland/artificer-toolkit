@@ -6944,8 +6944,14 @@
             {
               "id": "RULES-9.7",
               "text": "A creature's damage resistances, immunities and vulnerabilities are modifiers on a feature, as they are for a Character, and a restriction on the attack (magical, silvered, adamantine) limits them. The same modifier and restriction work for homebrew Characters. This replaces the separate list of RULES-9.4.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/srdCreatureDefenses.test.ts",
+                "packages/rules-runtime/src/__tests__/homebrewDefenseRestriction.test.ts",
+                "apps/session-worker/test/nativeRoomDefenseRestriction.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterHolderDefense.test.ts",
+                "Merged m979 (2e5e8be1b)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D245): \"Then it would just work the same as for characters and use restrictions that restrict against the weapon property - if we don't have that set up, we should set it up because it could be something that's homebrewed for players as well.\""
               ]
@@ -6953,8 +6959,13 @@
             {
               "id": "RULES-9.8",
               "text": "A creature's condition immunities are modifiers on a feature, as they are for a Character. The stat block still prints its condition immunities line, and a summoned creature keeps the immunities its author gave it.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/srdCreatureDefenses.test.ts",
+                "packages/rules-runtime/src/__tests__/grantedDefenses.test.ts",
+                "packages/rules-runtime/src/__tests__/spellSummonFormCreature.test.ts",
+                "Merged m979 (2e5e8be1b)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D245): \"Yes immunities, vulnerabilities, and resistances should all be in features\""
               ]
@@ -7029,7 +7040,7 @@
             },
             {
               "id": "RULES-9.T6",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.5"],
               "wsjf": {
                 "bv": 8,
@@ -7053,7 +7064,7 @@
             },
             {
               "id": "RULES-9.T8",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.6"],
               "wsjf": {
                 "bv": 5,
@@ -7077,7 +7088,7 @@
             },
             {
               "id": "RULES-9.T10",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.7", "RULES-9.8"],
               "wsjf": {
                 "bv": 8,
@@ -7089,7 +7100,7 @@
             },
             {
               "id": "RULES-9.T11",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.3"],
               "wsjf": {
                 "bv": 5,
@@ -7097,7 +7108,7 @@
                 "rr": 5,
                 "size": 8
               },
-              "text": "Offer the same choice, to Creatures and Characters, on saves it misses today: repeat saves at turn start and end, zones and auras, Concentration, damage-triggered saves and death saves."
+              "text": "Offer the same choice, to Creatures and Characters, on saves it misses today: repeat saves at turn start and end, zones and auras, Concentration, damage-triggered saves and death saves. First, as its own slice: a turn save whose Character or Creature changed while it waited can be cancelled by the GM, who then ends the turn again, instead of blocking the Encounter."
             }
           ]
         },

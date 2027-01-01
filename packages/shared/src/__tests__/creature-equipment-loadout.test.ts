@@ -10,8 +10,6 @@ function creature(): CreatureAuthored {
     details: [],
     proficiencies: [],
     senses: [],
-    damageDefenses: [],
-    conditionImmunities: [],
     userId: 'user',
     systemId: 'system',
     category: 'MONSTER',

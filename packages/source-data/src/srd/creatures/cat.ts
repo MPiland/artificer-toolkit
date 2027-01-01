@@ -21,8 +21,6 @@ export const cat: CreatureAuthored = {
   hitPoints: 2,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 1,
     die: 4,

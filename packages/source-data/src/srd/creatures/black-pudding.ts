@@ -30,14 +30,12 @@ export const blackPudding: CreatureAuthored = {
   hitPoints: 85,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID', 'COLD', 'LIGHTNING', 'SLASHING'])],
   hitDice: {
     count: 10,
     die: 10,
     modifier: 30
   },
   speeds: [...S.walk(20), ...S.climb(20)],
-  conditionImmunities: ['blinded', 'charmed', 'deafened', 'exhaustion', 'frightened', 'prone'],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_4,
@@ -301,6 +299,10 @@ export const blackPudding: CreatureAuthored = {
       description:
         "Split. When a pudding that is Medium or larger is subjected to lightning or slashing damage, it splits into two new puddings if it has at least 10 hit points. Each new pudding has hit points equal to half the original pudding's, rounded down. New puddings are one size smaller than the original pudding.",
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.BLACK_PUDDING, 6, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['ACID', 'COLD', 'LIGHTNING', 'SLASHING'])],
+      conditionImmunities: ['BLINDED', 'CHARMED', 'DEAFENED', 'EXHAUSTION', 'FRIGHTENED', 'PRONE']
+    })
   ]
 }

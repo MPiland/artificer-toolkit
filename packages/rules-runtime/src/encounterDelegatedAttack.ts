@@ -2,7 +2,7 @@ import type { CharacterGrantFoldOutput } from '@artificer-toolkit/schema/api/cha
 import { delegatedAttackPayloadDtoSchema } from '@artificer-toolkit/schema/grants/modifier'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { holderStateRestrictionsHold } from './encounterActiveGrants.js'
+import { holderStateRestrictionsHold } from './grantRestrictions.js'
 
 /**
  * Whether `delegate` makes an attack in place of one of `holder`'s Attack action (DELEGATED_ATTACK,

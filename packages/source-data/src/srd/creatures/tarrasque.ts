@@ -24,10 +24,6 @@ export const tarrasque: CreatureAuthored = {
   naturalArmorBonus: 15,
   hitPoints: 676,
   details: [],
-  damageDefenses: [
-    S.damageDefense('IMMUNITY', ['FIRE', 'POISON']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
   hitDice: {
     count: 33,
     die: 20,
@@ -35,7 +31,6 @@ export const tarrasque: CreatureAuthored = {
   },
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSaveProficiency(268, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA')],
-  conditionImmunities: ['charmed', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.blindsight(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_30,
@@ -451,6 +446,13 @@ export const tarrasque: CreatureAuthored = {
         'Magic Resistance. The tarrasque has advantage on saving throws against spells and other magical effects.',
       grants: S.magicResistanceGrants(268, 901),
       order: 11
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.TARRASQUE, 12, {
+      damageDefenses: [
+        S.damageDefense('IMMUNITY', ['FIRE', 'POISON']),
+        S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ],
+      conditionImmunities: ['CHARMED', 'FRIGHTENED', 'PARALYZED', 'POISONED']
+    })
   ]
 }

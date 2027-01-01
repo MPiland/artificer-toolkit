@@ -23,8 +23,6 @@ export const medusa: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 127,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 17,
     die: 8,

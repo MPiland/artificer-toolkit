@@ -1,3 +1,4 @@
+import { isPrintedAsDefenses } from '@artificer-toolkit/shared/core'
 import { readSpatialEffect } from '@artificer-toolkit/encounter-persistence/spatialEffectStore'
 import {
   characterActor,
@@ -391,7 +392,10 @@ describe('a warm Fire Shield answers an opportunity attack’s melee hit (SPELLS
 const fireImmuneWolf: CreatureAuthored = {
   ...plainWolf,
   id: testUuid(0x2257),
-  damageDefenses: srdByLabel(SRD.creatures, 'Ancient Red Dragon').damageDefenses
+  features: [
+    ...plainWolf.features,
+    ...srdByLabel(SRD.creatures, 'Ancient Red Dragon').features.filter(isPrintedAsDefenses)
+  ]
 }
 const OGRE_ID = testUuid(0x2258)
 const ogre = srdByLabel(SRD.creatures, 'Ogre')

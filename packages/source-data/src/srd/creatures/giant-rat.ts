@@ -22,8 +22,6 @@ export const giantRat: CreatureAuthored = {
   hitPoints: 7,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 6,

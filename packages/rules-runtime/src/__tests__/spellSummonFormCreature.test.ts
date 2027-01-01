@@ -1,3 +1,5 @@
+import { printedDefenses } from '@artificer-toolkit/shared/core'
+import { defenseGrants } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { describe, expect, it } from 'vitest'
 import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { animateObjects } from '@artificer-toolkit/source-data/srd/spells/animate-objects.js'
@@ -47,18 +49,30 @@ describe('summonFormCreature (QUALITY-15.T3x2)', () => {
     })
   })
 
-  it('keeps the damage defenses its stat block prints', () => {
+  it('has the damage defenses and condition immunities its stat block grants', () => {
     const form = forms[0]!
-    const damageDefenses = [
-      {
-        kind: 'IMMUNITY' as const,
-        damageTypeIds: [SRD_VOCABULARY.document.damageTypes[0]!.id],
-        bypassedBy: ['MAGICAL' as const]
-      }
-    ]
-    expect(
-      build({ ...form, statBlock: { ...form.statBlock, damageDefenses } }).damageDefenses
-    ).toEqual(damageDefenses)
+    const { damageTypes, conditionTypes } = SRD_VOCABULARY.document
+    const damageTypeId = damageTypes[0]!.id
+    const conditionTypeId = conditionTypes[0]!.id
+    const modifiers = defenseGrants(form.id, {
+      damageDefenses: [
+        { kind: 'RESISTANCE', damageTypeIds: [damageTypeId] },
+        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId], bypassedBy: ['MAGICAL'] }
+      ],
+      conditionTypeIds: [conditionTypeId]
+    })
+    const { features } = build({ ...form, statBlock: { ...form.statBlock, grants: { modifiers } } })
+    expect(printedDefenses(features)).toEqual({
+      damageDefenses: [
+        { kind: 'RESISTANCE', damageTypeIds: [damageTypeId] },
+        {
+          kind: 'IMMUNITY',
+          damageTypeIds: [damageTypeId],
+          restriction: { constraint: 'EXCLUDE', traits: ['MAGICAL'] }
+        }
+      ],
+      conditionImmunities: [conditionTypeId]
+    })
   })
 
   it('carries the immutable source provenance creature actions are discovered from', () => {

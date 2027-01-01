@@ -23,8 +23,6 @@ export const merrow: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 45,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 6,
     die: 10,

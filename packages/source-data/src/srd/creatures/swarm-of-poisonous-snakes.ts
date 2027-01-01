@@ -22,23 +22,12 @@ export const swarmOfPoisonousSnakes: CreatureAuthored = {
   hitPoints: 36,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 8,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(30), ...S.swim(30)],
-  conditionImmunities: [
-    'charmed',
-    'frightened',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'prone',
-    'restrained',
-    'stunned'
-  ],
   senses: [S.blindsight(10)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
@@ -77,6 +66,19 @@ export const swarmOfPoisonousSnakes: CreatureAuthored = {
         })
       ],
       order: 2
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SWARM_OF_POISONOUS_SNAKES, 3, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
+      conditionImmunities: [
+        'CHARMED',
+        'FRIGHTENED',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'PRONE',
+        'RESTRAINED',
+        'STUNNED'
+      ]
+    })
   ]
 }

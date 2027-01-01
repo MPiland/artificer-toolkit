@@ -21,8 +21,6 @@ export const roper: CreatureAuthored = {
   naturalArmorBonus: 11,
   hitPoints: 93,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 11,
     die: 10,

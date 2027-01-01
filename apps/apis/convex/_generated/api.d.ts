@@ -3180,7 +3180,7 @@ export declare const api: {
               label: string;
             }>;
             defenses: Array<{
-              damageTypeId: string;
+              damageTypeIds: Array<string>;
               kind: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
               label: string;
               value: string;
@@ -4734,7 +4734,7 @@ export declare const api: {
             characterId: string;
             defenses: Array<{
               adjustmentId?: string;
-              damageTypeId: string;
+              damageTypeIds: Array<string>;
               kind: "IMMUNITY" | "RESISTANCE" | "VULNERABILITY";
               label: string;
               sourceLabel: string;
@@ -15741,7 +15741,7 @@ export declare const api: {
             characterId: string;
             defenses: Array<{
               adjustmentId?: string;
-              damageTypeId: string;
+              damageTypeIds: Array<string>;
               kind: "IMMUNITY" | "RESISTANCE" | "VULNERABILITY";
               label: string;
               sourceLabel: string;
@@ -18237,7 +18237,7 @@ export declare const api: {
               label: string;
             }>;
             defenses: Array<{
-              damageTypeId: string;
+              damageTypeIds: Array<string>;
               kind: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
               label: string;
               value: string;
@@ -20463,7 +20463,7 @@ export declare const api: {
                   levelled?: boolean;
                 }>;
                 defenses: Array<{
-                  damageTypeId: string;
+                  damageTypeIds: Array<string>;
                   kind: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
                   label: string;
                   value: string;
@@ -22209,7 +22209,7 @@ export declare const api: {
               };
               reference: {
                 defenses: Array<{
-                  damageTypeId: string;
+                  damageTypeIds: Array<string>;
                   kind: "RESISTANCE" | "IMMUNITY" | "VULNERABILITY";
                   label: string;
                   value: string;
@@ -296244,9 +296244,12 @@ export declare const api: {
                     armorClass: number | null;
                     conditionImmunities: Array<string>;
                     damageDefenses: Array<{
-                      bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                       damageTypeIds: Array<string>;
                       kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+                      restriction?: {
+                        constraint: "INCLUDE" | "EXCLUDE";
+                        traits: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                      };
                     }>;
                     senses: Array<{
                       qualifier?: string;
@@ -298642,9 +298645,12 @@ export declare const api: {
                     armorClass: number | null;
                     conditionImmunities: Array<string>;
                     damageDefenses: Array<{
-                      bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                       damageTypeIds: Array<string>;
                       kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+                      restriction?: {
+                        constraint: "INCLUDE" | "EXCLUDE";
+                        traits: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                      };
                     }>;
                     senses: Array<{
                       qualifier?: string;
@@ -300264,9 +300270,12 @@ export declare const api: {
                 armorClass: number | null;
                 conditionImmunities: Array<string>;
                 damageDefenses: Array<{
-                  bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                   damageTypeIds: Array<string>;
                   kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+                  restriction?: {
+                    constraint: "INCLUDE" | "EXCLUDE";
+                    traits: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                  };
                 }>;
                 senses: Array<{
                   qualifier?: string;
@@ -300720,9 +300729,12 @@ export declare const api: {
                     armorClass: number | null;
                     conditionImmunities: Array<string>;
                     damageDefenses: Array<{
-                      bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                       damageTypeIds: Array<string>;
                       kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+                      restriction?: {
+                        constraint: "INCLUDE" | "EXCLUDE";
+                        traits: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                      };
                     }>;
                     senses: Array<{
                       qualifier?: string;
@@ -302051,9 +302063,12 @@ export declare const api: {
               armorClass: number | null;
               conditionImmunities: Array<string>;
               damageDefenses: Array<{
-                bypassedBy?: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
                 damageTypeIds: Array<string>;
                 kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+                restriction?: {
+                  constraint: "INCLUDE" | "EXCLUDE";
+                  traits: Array<"MAGICAL" | "SILVERED" | "ADAMANTINE">;
+                };
               }>;
               senses: Array<{
                 qualifier?: string;
@@ -309787,15 +309802,16 @@ export declare const internal: {
       >;
     };
     pathResultsMigration: {
-      damageTypes: FunctionReference<
+      defenseTypes: FunctionReference<
         "query",
         "internal",
         { cursor: string | null },
         {
           cursor: string | null;
-          damageTypes: Array<{
+          defenseTypes: Array<{
             code: string;
             id: string;
+            kind: "DAMAGE_TYPE" | "CONDITION_TYPE";
             label: string;
             systemId: string;
           }>;
@@ -309806,9 +309822,10 @@ export declare const internal: {
         "internal",
         {
           cursor: string | null;
-          damageTypes: Array<{
+          defenseTypes: Array<{
             code: string;
             id: string;
+            kind: "DAMAGE_TYPE" | "CONDITION_TYPE";
             label: string;
             systemId: string;
           }>;
@@ -309843,7 +309860,12 @@ export declare const internal: {
           unconverted: number;
           unmappedDefenses: Array<{
             id: string;
-            kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+            kind:
+              | "VULNERABILITY"
+              | "RESISTANCE"
+              | "IMMUNITY"
+              | "CONDITION_IMMUNITY"
+              | "NOT_CHOSEN";
             label: string;
             table: string;
             text: string;
@@ -309888,7 +309910,12 @@ export declare const internal: {
           unmappedDefenseCount: number;
           unmappedDefenses: Array<{
             id: string;
-            kind: "VULNERABILITY" | "RESISTANCE" | "IMMUNITY";
+            kind:
+              | "VULNERABILITY"
+              | "RESISTANCE"
+              | "IMMUNITY"
+              | "CONDITION_IMMUNITY"
+              | "NOT_CHOSEN";
             label: string;
             table: string;
             text: string;

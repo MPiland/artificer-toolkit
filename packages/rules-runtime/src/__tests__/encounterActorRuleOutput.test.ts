@@ -12,7 +12,6 @@ import {
 const ACTOR_ID = '00000000-0000-4000-8000-0000000aa001'
 const FIRST_ABILITY = '00000000-0000-4000-8000-0000000aa101'
 const SECOND_ABILITY = '00000000-0000-4000-8000-0000000aa102'
-const protection = { status: 'NOT_NORMALIZED' } as const
 
 const facts = encounterActorRuleInputSchema.parse({
   contractVersion: 1,
@@ -22,7 +21,6 @@ const facts = encounterActorRuleInputSchema.parse({
       abilityScores: { [FIRST_ABILITY]: 2, [SECOND_ABILITY]: 1 },
       checkTotals: {},
       saveProficiencyBonuses: {},
-      targetProtection: protection,
       featureResources: []
     }
   ]
@@ -42,7 +40,6 @@ function output(savingThrowAbilityIds?: readonly string[]) {
             contributors: []
           }))
         }),
-        targetProtection: protection,
         featureResources: []
       }
     ]

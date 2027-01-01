@@ -21,23 +21,12 @@ export const animatedArmor: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
   hitDice: {
     count: 6,
     die: 8,
     modifier: 6
   },
   speeds: [...S.walk(25)],
-  conditionImmunities: [
-    'blinded',
-    'charmed',
-    'deafened',
-    'exhaustion',
-    'frightened',
-    'paralyzed',
-    'petrified',
-    'poisoned'
-  ],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_1,
@@ -133,6 +122,19 @@ export const animatedArmor: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ANIMATED_ARMOR, 5, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON', 'PSYCHIC'])],
+      conditionImmunities: [
+        'BLINDED',
+        'CHARMED',
+        'DEAFENED',
+        'EXHAUSTION',
+        'FRIGHTENED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED'
+      ]
+    })
   ]
 }

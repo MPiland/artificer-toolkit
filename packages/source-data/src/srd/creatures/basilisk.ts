@@ -21,8 +21,6 @@ export const basilisk: CreatureAuthored = {
   hitPoints: 52,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 8,
     die: 8,

@@ -22,8 +22,6 @@ export const mastiff: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 1,
     die: 8,

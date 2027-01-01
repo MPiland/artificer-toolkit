@@ -22,17 +22,12 @@ export const minotaurSkeleton: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 9,
     die: 10,
     modifier: 18
   },
   speeds: [...S.walk(40)],
-  conditionImmunities: ['exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_2,
@@ -197,6 +192,13 @@ export const minotaurSkeleton: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.MINOTAUR_SKELETON, 5, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['EXHAUSTION', 'POISONED']
+    })
   ]
 }

@@ -1,3 +1,5 @@
+import { conditionTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { makeFunctionReference } from 'convex/server'
 import { describe, expect, it } from 'vitest'
 import { damageTypeId } from '@artificer-toolkit/source-data/srd/creatures/shared.js'
@@ -195,13 +197,19 @@ describe('native Creature publication', () => {
       label: 'Homebrew Warhorse',
       payload: {
         ...draft.payload,
-        damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: ['poison'] }]
+        features: [
+          defensesFeature(draft.subjectId, 1, {
+            damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: ['poison'] }]
+          })
+        ]
       }
     })
 
     await expect(
       first.caller.mutation(publish, creaturePublicationInput(saved))
-    ).rejects.toMatchObject(invalidAt(['damageDefenses', 0, 'damageTypeIds', 0]))
+    ).rejects.toMatchObject(
+      invalidAt(['features', 0, 'grants', 'modifiers', 0, 'payload', 'damageTypeIds', 0])
+    )
   })
 
   it('refuses to publish a Creature attack that does not define exactly one ATTACK roll', async () => {
@@ -739,15 +747,19 @@ describe('native Creature publication', () => {
     const { first } = await fixture()
     const draft = await copyDraft(first.caller)
     const copied = creatureAuthoredDtoSchema.parse(draft.payload)
-    const damageDefenses = [
-      { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('RADIANT')] },
-      {
-        kind: 'RESISTANCE',
-        damageTypeIds: [damageTypeId('PIERCING'), damageTypeId('SLASHING')],
-        bypassedBy: ['MAGICAL']
-      },
-      { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] }
-    ]
+    const defenses = defensesFeature(draft.subjectId, copied.features.length + 1, {
+      damageDefenses: [
+        { kind: 'VULNERABILITY', damageTypeIds: [damageTypeId('RADIANT')] },
+        {
+          kind: 'RESISTANCE',
+          damageTypeIds: [damageTypeId('PIERCING'), damageTypeId('SLASHING')],
+          bypassedBy: ['MAGICAL']
+        },
+        { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('POISON')] }
+      ],
+      conditionTypeIds: [conditionTypeId('CHARMED')]
+    })
+    const features = [...copied.features, defenses]
     const beast = await first.caller.mutation(api.content.drafts.save, {
       subjectKind: 'CREATURE',
       subjectId: draft.subjectId,
@@ -758,8 +770,7 @@ describe('native Creature publication', () => {
         category: 'BEAST',
         naturalArmorBonus: 2,
         hitPoints: 24,
-        damageDefenses,
-        conditionImmunities: ['charmed'],
+        features,
         carryingCapacity: { amount: 540, unit: 'POUNDS' },
         logisticsNotes: ['Stable-fed', { value: 'Pack trained' }],
         mountProfile: {
@@ -779,8 +790,7 @@ describe('native Creature publication', () => {
       category: 'BEAST',
       naturalArmorBonus: 2,
       hitPoints: 24,
-      damageDefenses,
-      conditionImmunities: ['charmed'],
+      features,
       carryingCapacity: { amount: 540, unit: 'POUNDS' },
       logisticsNotes: ['Stable-fed', 'Pack trained'],
       mountProfile: expect.objectContaining({

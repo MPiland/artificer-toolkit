@@ -34,8 +34,10 @@ describe('the resistance an Absorb Elements reaction leaves', () => {
       triggerDamageTypeCodes: ['COLD']
     })
 
-    expect(payloads(effect)).toContainEqual({ damageTypeId: srdDamageTypeId('COLD') })
-    expect(payloads(effect)).not.toContainEqual({ damageTypeId: srdDamageTypeId('FIRE') })
+    expect(payloads(effect)).toContainEqual({ damageTypeIds: [srdDamageTypeId('COLD')] })
+    expect(payloads(effect)).not.toContainEqual({
+      damageTypeIds: expect.arrayContaining([srdDamageTypeId('FIRE')])
+    })
   })
 
   it('resists each type a hit dealt that the spell names', () => {
@@ -45,12 +47,9 @@ describe('the resistance an Absorb Elements reaction leaves', () => {
       triggerDamageTypeCodes: ['FIRE', 'COLD']
     })
 
-    expect(payloads(effect)).toEqual(
-      expect.arrayContaining([
-        { damageTypeId: srdDamageTypeId('FIRE') },
-        { damageTypeId: srdDamageTypeId('COLD') }
-      ])
-    )
+    expect(payloads(effect)).toContainEqual({
+      damageTypeIds: [srdDamageTypeId('FIRE'), srdDamageTypeId('COLD')]
+    })
   })
 
   it('refuses to plan a resistance when no damage triggered the reaction', () => {

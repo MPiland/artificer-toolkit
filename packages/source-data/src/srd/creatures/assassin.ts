@@ -24,8 +24,6 @@ export const assassin: CreatureAuthored = {
   hitPoints: 78,
   details: [],
   senses: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['POISON'])],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 8,
@@ -227,6 +225,9 @@ export const assassin: CreatureAuthored = {
         }
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ASSASSIN, 8, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['POISON'])]
+    })
   ]
 }

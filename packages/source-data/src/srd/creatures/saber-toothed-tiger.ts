@@ -21,8 +21,6 @@ export const saberToothedTiger: CreatureAuthored = {
   hitPoints: 52,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 7,
     die: 10,

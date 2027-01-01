@@ -21,10 +21,6 @@ export const invisibleStalker: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 104,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 16,
     die: 8,
@@ -34,16 +30,6 @@ export const invisibleStalker: CreatureAuthored = {
   proficiencies: [
     S.grantedSkillExpertise(174, 4, 'PERCEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(174, 2, 'AURAN')
-  ],
-  conditionImmunities: [
-    'exhaustion',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'poisoned',
-    'prone',
-    'restrained',
-    'unconscious'
   ],
   senses: [S.darkvision(60)],
   passivePerception: 18,
@@ -149,6 +135,22 @@ export const invisibleStalker: CreatureAuthored = {
         }
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.INVISIBLE_STALKER, 6, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: [
+        'EXHAUSTION',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED',
+        'UNCONSCIOUS'
+      ]
+    })
   ]
 }

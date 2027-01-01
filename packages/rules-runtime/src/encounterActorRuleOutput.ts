@@ -50,13 +50,6 @@ function requireExactActorResourceIdentity(
         'Encounter actor rule output actor order does not match input facts.'
       )
     }
-    if (
-      JSON.stringify(outputActor.targetProtection) !== JSON.stringify(factActor.targetProtection)
-    ) {
-      throw new EncounterValidationError(
-        `Encounter actor "${factActor.actorId}" target protections do not match input facts.`
-      )
-    }
     // A System without saving throws reports none; one with them reports one per ability score.
     const expectedSavingThrowIds = Object.keys(factActor.abilityScores).sort()
     const actualSavingThrowIds = outputActor.savingThrowDefinitions?.map(

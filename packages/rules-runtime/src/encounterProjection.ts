@@ -19,9 +19,9 @@ import type {
   EncounterProjectionCharacterStates,
   EncounterProjectionInput
 } from '@artificer-toolkit/schema/projections/encounterProjectionInput'
-import { damageDefenseDtoSchema } from '@artificer-toolkit/schema/shared/damageDefense'
 import { creatureSenseDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { speedDtoSchema } from '@artificer-toolkit/schema/shared/speed'
+import { isPrintedAsDefenses, printedDefenses } from '@artificer-toolkit/shared/core'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 
 import { snapshotCreatureEquipmentItems } from './encounterCreatureEquipmentSources.js'
@@ -93,12 +93,6 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
-function stringValues(value: unknown): string[] {
-  return Array.isArray(value)
-    ? value.filter((item): item is string => typeof item === 'string')
-    : []
-}
-
 /** One creature's hit points as its snapshot holds them; a group's pool is this times its count. */
 export function snapshotCreatureHitPoints(actor: { snapshot: unknown }): number {
   const payload = isRecord(actor.snapshot) ? actor.snapshot.payload : undefined
@@ -153,15 +147,14 @@ export function snapshotStatBlock(actor: {
     speeds: Array.isArray(payload.speeds)
       ? payload.speeds.map((entry) => speedDtoSchema.parse(entry))
       : [],
-    senses: snapshotCreatureSenses(actor),
-    damageDefenses: Array.isArray(payload.damageDefenses)
-      ? payload.damageDefenses.flatMap((entry) => {
-          const parsed = damageDefenseDtoSchema.safeParse(entry)
-          return parsed.success ? [parsed.data] : []
-        })
-      : [],
-    conditionImmunities: stringValues(payload.conditionImmunities)
+    senses: snapshotCreatureSenses(actor)
   }
+}
+
+/** A stat block as the GM reads it: with the defense lines its features' modifiers print. */
+function printedStatBlock(actor: Parameters<typeof snapshotStatBlock>[0]) {
+  const statBlock = snapshotStatBlock(actor)
+  return statBlock && { ...statBlock, ...printedDefenses(snapshotFeatureDefinitions(actor)) }
 }
 
 function currentActorIdForProjection(
@@ -200,7 +193,7 @@ export function characterFormStatBlock(
 ) {
   return actor.form === null
     ? null
-    : snapshotStatBlock({
+    : printedStatBlock({
         kind: 'CREATURE',
         systemId: actor.systemId,
         snapshot: actor.form.snapshot
@@ -255,15 +248,18 @@ export function projectEncounterActorFacts(
       }),
       source: null
     }
-  const statBlock = snapshotStatBlock(actor)
+  const statBlock = printedStatBlock(actor)
   const attacks = creatureFeatureAttacks(actor)
-  const features = snapshotFeatureDefinitions(actor).map((feature) =>
-    encounterFeatureReferenceDtoSchema.parse({
-      ...feature,
-      resource: null,
-      attacks: attacks.get(feature.id)
-    })
-  )
+  // The defense lines print a feature that only grants defenses, so the list leaves it out.
+  const features = snapshotFeatureDefinitions(actor)
+    .filter((feature) => !isPrintedAsDefenses(feature))
+    .map((feature) =>
+      encounterFeatureReferenceDtoSchema.parse({
+        ...feature,
+        resource: null,
+        attacks: attacks.get(feature.id)
+      })
+    )
   const equipment =
     statBlock === null
       ? []

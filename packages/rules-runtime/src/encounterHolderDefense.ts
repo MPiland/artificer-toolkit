@@ -6,6 +6,7 @@ import {
 } from '@artificer-toolkit/shared/core'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import {
+  activeEffectGrants,
   encounterAttackAgainstContributors,
   encounterSourceConditionImmunities,
   encounterSourceSaves,
@@ -14,15 +15,13 @@ import {
   hasFeatureSourceRestrictedGrants,
   hasEncounterDefensiveGrants,
   hasFeatureHolderStateConditionImmunities,
-  hasFeatureHolderStateDefenses,
   hasFeatureHolderStateSkillGrants,
   hasFeatureAttacksAgainstGrants,
-  holderStateRestrictionsHold,
   withActiveGrantSpeeds,
-  withHolderStateDefenses,
-  withHolderStateGrantSaves,
-  type EncounterHolderState
+  withHolderStateGrantSaves
 } from './encounterActiveGrants.js'
+import { holderStateRestrictionsHold, type EncounterHolderState } from './grantRestrictions.js'
+import { foldedGrant, hasHolderStateDefenses, withHolderStateDefenses } from './grantedDefenses.js'
 import { snapshotCreatureTypeId } from './encounterActorState.js'
 import { encounterActorCannotAct } from './encounterBasicActions.js'
 import {
@@ -170,6 +169,13 @@ function featureGrants(target: MovementTarget) {
   return target.effectiveRulePolicyOutput?.grantFold ?? { modifiers: target.featureModifiers }
 }
 
+/** Every modifier the target holds: a Character's fold has its active effects' too. */
+function defenseGrants(target: MovementTarget) {
+  return target.effectiveRulePolicyOutput
+    ? target.effectiveRulePolicyOutput.grantFold.modifiers.map(foldedGrant)
+    : [...target.featureModifiers.map(foldedGrant), ...activeEffectGrants(target.activeEffects)]
+}
+
 function hasHolderDefenseGrants(gameSystemId: string, target: MovementTarget): boolean {
   return (
     hasEncounterDefensiveGrants(target.activeEffects) ||
@@ -177,7 +183,7 @@ function hasHolderDefenseGrants(gameSystemId: string, target: MovementTarget): b
     hasFeatureHolderStateSkillGrants(target.effectiveRulePolicyOutput?.grantFold ?? null) ||
     hasFeatureSourceRestrictedGrants(featureGrants(target)) ||
     hasFeatureHolderStateConditionImmunities(featureGrants(target)) ||
-    hasFeatureHolderStateDefenses(featureGrants(target)) ||
+    hasHolderStateDefenses(defenseGrants(target)) ||
     hasFailedSaveSuccessGrants(featureGrants(target)) ||
     hasEffectSourceRestrictedGrants(target.activeEffects) ||
     sourceSightSaveGrants(gameSystemId, target).length > 0
@@ -195,7 +201,7 @@ export function withHolderDefenseGrants<T extends MovementTarget>(
   return {
     ...target,
     holderState,
-    defenses: withHolderStateDefenses(target.defenses, featureGrants(target), holderState),
+    ...withHolderStateDefenses(target, defenseGrants(target), holderState),
     attackAgainstContributors: encounterAttackAgainstContributors({
       holderActorId: target.actor.id,
       effects: target.activeEffects,
