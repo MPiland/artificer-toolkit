@@ -16,6 +16,8 @@ export const pathSelectionSource = (isFailedSave: ConditionIfExpr) => ({
 /** What every Failed By row says of its margin, whatever results it holds. */
 export const FAILED_BY_FIELD = {
   label: 'Failed By (Or More)',
+  /** How a row reads by its margin: "Failed by 5 or more". */
+  summaryPattern: 'Failed by {failedBy} or more',
   meta: {
     description: 'How far the save fell short of its DC. A roll of 10 against DC 15 failed by 5.',
     constraints: { minimum: 1, maximum: 30 },
@@ -54,5 +56,5 @@ export const failedByTierRowNodeMap = (
           groupArray(['resultBlocks'], 'Result', resultBlocks, { ...RESULT_BLOCK_LIST_GROUP })
         )
     },
-    { part: RESULT_BRANCH_PART }
+    { part: RESULT_BRANCH_PART, summaryPattern: FAILED_BY_FIELD.summaryPattern }
   )

@@ -7,7 +7,8 @@ import { richHtmlToPlainText } from '#app/lib/richText'
 import { pluralizeLabel } from '#app/lib/pluralizeLabel'
 import {
   getCollectionPresentation,
-  getCollectionRowName
+  getCollectionRowName,
+  ROW_SUMMARY_FIELDS
 } from '../rendering/collectionPresentation'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
@@ -160,17 +161,29 @@ function readRow(
     isRecord(value) &&
     getAuthoringFieldValue(value, toAuthoringFieldName(undefined, turn.path)) ===
       turn.authoring.negates
-  const written = list.authoring.collection.summaryPattern
-  // The entry already conveys what is quiet, what turns it, and what its title is read from.
+  const { rowSummary, summaryPattern: written } = list.authoring.collection
+  const unsaid = [
+    ...((rowSummary && ROW_SUMMARY_FIELDS[rowSummary]) ?? []),
+    ...(list.authoring.part?.quietFields ?? [])
+  ]
+  // The entry already conveys what is quiet, what turns it, what its title is read from, and what
+  // is drawn as a part of its own.
   const read = written
     ? fillSummaryPattern(
         written,
         entries,
         entries.filter(
           ({ node, text }) =>
-            !(node.kind === 'INPUT' && node.authoring.quiet) && node !== turn && text !== title
-        )
+            !(node.kind === 'INPUT' && node.authoring.quiet) &&
+            !(node.kind === 'GROUP' && node.authoring.part) &&
+            !unsaid.includes(node.path.join('.')) &&
+            node !== turn &&
+            text !== title
+        ),
+        (entry) => isSaidBy(title, entry)
       )
+        // A part left out at the end of the line leaves no separator behind.
+        .replace(/[\s,]+$/, '')
     : ''
   return { entries, turn, isNegated, read }
 }
@@ -317,12 +330,14 @@ export function summarizeFirstRow(
  * left out instead while a field it names is blank, or holds the value named after its "!".
  * "{min..max}" reads two bounds as one range and needs only one of them. Lines separated by "|" are
  * tried in turn. A line that does not name every one of `mustName` is passed over, so that it never
- * hides a value. A plus before a number below zero reads as a minus.
+ * hides a value. A bracketed part is also left out where `isSaid` holds for a value it names, which
+ * the line is then read beside. A plus before a number below zero reads as a minus.
  */
 function fillSummaryPattern(
   pattern: string,
   entries: readonly SummarizedEntry[],
-  mustName: readonly SummarizedEntry[] = []
+  mustName: readonly SummarizedEntry[] = [],
+  isSaid: (entry: SummarizedEntry) => boolean = () => false
 ) {
   const held = new Map(entries.map((entry) => [entry.node.path.join('.'), entry]))
   for (const line of pattern.split('|')) {
@@ -336,7 +351,10 @@ function fillSummaryPattern(
         (_, path: string, upper?: string, unit?: string, unsaid?: string) => {
           const entry = held.get(path)
           named.add(entry)
-          let said = entry && String(entry.value) !== unsaid ? entry.text : ''
+          let said =
+            entry && String(entry.value) !== unsaid && !(isOptional && isSaid(entry))
+              ? entry.text
+              : ''
           if (upper) {
             const most = held.get(upper)
             named.add(most)

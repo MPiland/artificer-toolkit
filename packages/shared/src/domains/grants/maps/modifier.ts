@@ -1250,6 +1250,8 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
   {
     collection: {
       rowSummary: 'modifier'
-    }
+    },
+    // What the modifier affects, beside the kind its row is called by.
+    summaryPattern: '[{scope!GLOBAL}, ][{domain}, ][{payload}, ][{restrictions}]'
   }
 )

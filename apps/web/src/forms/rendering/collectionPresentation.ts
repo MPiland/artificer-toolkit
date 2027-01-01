@@ -290,6 +290,14 @@ function findObjectAction<TType extends NodeRuntimeObjectActionDto['type']>(
   )
 }
 
+/**
+ * The fields a row summary puts together into a row's label, where the label is more than one
+ * field's own text. A line read beside that label need not say them again.
+ */
+export const ROW_SUMMARY_FIELDS: Partial<Record<NonNullable<RowSummary>, readonly string[]>> = {
+  modifier: ['modifierKind', 'valueDomainCode']
+}
+
 function getRowSummaryLabel(
   summary: RowSummary,
   row: unknown,

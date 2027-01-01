@@ -1,11 +1,14 @@
 import { describe, expect, it } from 'vitest'
 import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/adult-black-dragon.js'
+import { drow } from '@artificer-toolkit/source-data/srd/creatures/drow.js'
+import { medusa } from '@artificer-toolkit/source-data/srd/creatures/medusa.js'
+import { vampire } from '@artificer-toolkit/source-data/srd/creatures/vampire.js'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { buildAuthoringCanvasGraph } from '../canvas/authoringCanvasGraph'
 import { getScopeNodes } from '../canvas/authoringCanvasModel'
 import { summarizeAuthoringValue } from '../canvas/summarizeAuthoringValue'
-import { getAuthoringFieldValue } from '../utils/pathUtils'
+import { getAuthoringFieldValue, setAuthoringFieldValue } from '../utils/pathUtils'
 
 describe('Authoring canvas summaries', () => {
   const dragon = async (change?: (creature: typeof adultBlackDragon) => void) => {
@@ -155,5 +158,75 @@ describe('Authoring canvas summaries', () => {
       ['Language proficiency', 'Common, Draconic'],
       ['Proficiency', undefined]
     ])
+  })
+
+  /** The rows and title of each box of an SRD creature, everything open. */
+  const boxes = async (creature: object) => {
+    const values = structuredClone(creature) as Record<string, unknown>
+    const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values })
+    return buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Creature', openAll: true })
+  }
+
+  it('says beside a modifier what it affects, leaving out what its kind already says', async () => {
+    const graph = await boxes(vampire)
+    const grantsOf = (label: string) => {
+      const index = vampire.features!.findIndex((feature) => feature.label === label)
+      return graph
+        .find((node) => node.id === `features[${index}].grants`)!
+        .rows.filter((row) => row.id.includes('.modifiers['))
+        .map((row) => [row.label, row.value])
+    }
+    expect(grantsOf('Defenses')).toEqual([
+      ['Damage Resistance Add', 'Necrotic'],
+      ['Damage Resistance Add', 'Bludgeoning, Piercing, Slashing, Source Trait: not Magical']
+    ])
+    // The value a roll influence is called by is not said twice.
+    expect(grantsOf('Sunlight Hypersensitivity').slice(0, 2)).toEqual([
+      ['Attack Rolls Disadvantage', 'Melee, Holder in Bright Light'],
+      ['Attack Rolls Disadvantage', 'Ranged, Holder in Bright Light']
+    ])
+    expect(grantsOf('Legendary Resistance (3/Day)')).toEqual([
+      ['Turn a failed save into a success Enable', undefined]
+    ])
+  })
+
+  it.each([
+    ['a follow-up save', drow, /\.onFailure$/],
+    ['a path', medusa, /\.paths\[0\]$/]
+  ])(
+    'calls each failed-by row of %s by its margin, on its row and its box',
+    async (_, creature, holder) => {
+      const graph = await boxes(creature)
+      const box = graph.find(
+        (node) => holder.test(node.id) && node.rows.some((row) => row.label.startsWith('Failed by'))
+      )!
+      const rows = box.rows.filter((row) => row.id.startsWith(`${box.id}.results[`))
+      expect(rows.map((row) => row.label)).toEqual(['Failed by 1 or more', 'Failed by 5 or more'])
+      expect(rows.map((row) => graph.find((node) => node.id === row.id)?.title)).toEqual([
+        'Failed by 1 or more',
+        'Failed by 5 or more'
+      ])
+      // The way to one more row stays under them.
+      expect(box.rows.find((row) => row.id === `${box.id}.results`)).toMatchObject({
+        label: 'Failed Save Result',
+        slot: { fieldName: `${box.id}.results` }
+      })
+    }
+  )
+
+  it('keeps a failed-by row with no margin yet under the name of its list', async () => {
+    const creature = structuredClone(medusa) as unknown as Record<string, unknown>
+    const path = 'features[0].effects[0].paths[0]'
+    const values = setAuthoringFieldValue(creature, `${path}.results[1].failedBy`, undefined)
+    const model = await resolveFixtureNodeRuntime({ mapId: 'creature', values })
+    const graph = buildAuthoringCanvasGraph({
+      model,
+      values,
+      rootKindLabel: 'Creature',
+      openAll: true
+    })
+    expect(graph.find((node) => node.id === `${path}.results[1]`)?.title).toBe(
+      'Failed Save Result 2'
+    )
   })
 })

@@ -106,7 +106,10 @@ const followUpSaveFailedByRowNodeMap = (outcomes: Outcomes): NodeMap<RowNode> =>
         .set('failedBy', number(['failedBy'], FAILED_BY_FIELD.label, FAILED_BY_FIELD.meta))
       map.merge(bandNodes(outcomes))
     },
-    { part: RESULT_BRANCH_PART }
+    {
+      part: RESULT_BRANCH_PART,
+      summaryPattern: FAILED_BY_FIELD.summaryPattern + '[, {gate}]'
+    }
   )
 
 /** A failure is a branch that may also pick its result by how much an immediate save failed by. */

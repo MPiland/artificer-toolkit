@@ -217,15 +217,17 @@ export function buildAuthoringCanvasGraph({
               entry: addAction && removeAction ? { slot, index: rowIndex } : undefined
             }
           })
-          const { join, oneEachOf, ordering } = node.authoring.collection
+          const { join, oneEachOf, ordering, summaryPattern } = node.authoring.collection
           // A list the author arranges has a row for each item, which is what gets dragged.
           const arranged = ordering.mode === 'manual' ? ordering : undefined
-          // Entries drawn apart, or arranged, have a row each.
+          // Entries that read by a line of their own are told from each other by it.
+          const lined = apart || Boolean(summaryPattern)
+          // Entries drawn apart, arranged, or read by their line have a row each.
           const entries: DraftRow[] =
-            apart || arranged
+            lined || arranged
               ? items.map((item, index) => {
                   const open = !apart || isOpen(item.id, rows.length === 1)
-                  const said = apart
+                  const said = lined
                     ? summarizeRow(node, rows[index], item.id, model, item.title, itemLabel)
                     : ''
                   // An entry with no name of its own is called by what is set in it.
@@ -277,7 +279,7 @@ export function buildAuthoringCanvasGraph({
               plain: entries.length > 0 || undefined,
               slot: addAction ? { ...slot, label: itemLabel } : undefined
             },
-            children: apart || arranged ? [] : items
+            children: lined || arranged ? [] : items
           }
           const listed = (addAction && !full) || !entries.length ? [...entries, adding] : entries
           if (!ownNode) draft.rows.push(...listed)
