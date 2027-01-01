@@ -505,28 +505,23 @@ function facetContextFor<S extends NodeSubjectCode, C extends z.ZodMiniType>(
   condition: C
 ) {
   const base = facetContextBaseShape(subject, condition)
-  if (CONTEXT_SELECTION[subject] === 'NONE') return z.object(base)
-  if (CONTEXT_SELECTION[subject] === 'NAMED')
-    return z.object({ ...base, ...subjectSelectionShapes()[subject] })
+  const named = { ...base, ...subjectSelectionShapes()[subject] }
   const mode = authoringModeKindSchema._zod.def.entries
-  return z.union([
-    z.object({ ...base, authoringModeKind: z.literal(mode.ALL) }),
-    z.object({
-      ...base,
-      authoringModeKind: z.literal(mode.SELECTED),
-      ...subjectSelectionShapes()[subject]
-    })
-  ])
+  return {
+    NONE: z.object(base),
+    NAMED: z.object(named),
+    ALL_OR_NAMED: z.union([
+      z.object({ ...base, authoringModeKind: z.literal(mode.ALL) }),
+      z.object({ ...named, authoringModeKind: z.literal(mode.SELECTED) })
+    ])
+  }[CONTEXT_SELECTION[subject]]
 }
 
 function subjectFacetSchemaFor<S extends NodeSubjectCode, C extends z.ZodMiniType>(
   subject: S,
   condition: C
-): SubjectFacetSchemas[S] {
-  return {
-    body: facetBodyFor(subject, condition),
-    context: facetContextFor(subject, condition)
-  } as unknown as SubjectFacetSchemas[S]
+) {
+  return { body: facetBodyFor(subject, condition), context: facetContextFor(subject, condition) }
 }
 
 type SubjectFacetSchemas = {
@@ -539,7 +534,7 @@ type SubjectFacetSchemas = {
 /**
  * The facet schemas of every subject, mirroring the shared `FacetContextAuthored` /
  * `FacetBodyAuthored`: a context's conditions are the predicates of its own subject plus EXISTS hops
- * to the subjects it relates to (`RELATIONS`), and every selection states its authoring mode.
+ * to the subjects it relates to (`RELATIONS`).
  */
 const subjectFacetSchemas = lazySchemaParts((): SubjectFacetSchemas => {
   const characterCondition = z.union([
@@ -575,8 +570,8 @@ const facetGroupSchema = lazySchema(() =>
  * A facet is OR-groups of AND-contexts; each context is typed by its subject exactly as the shared
  * `FacetAuthored`. Invariant: an EXISTS hop, every selectable predicate and a context that may
  * cover all of its subject state their `authoringModeKind` (ALL or SELECTED) explicitly, a SELECTED
- * one carries its ids, and conditions
- * are limited to the predicates and relations of the context's subject. Nesting is bounded by
+ * one carries its ids, and conditions are limited to the predicates and relations of the context's
+ * subject. Nesting is bounded by
  * `AUTHORED_LIMITS.facetNestingDepth`.
  */
 export const facetDtoSchema: z.ZodMiniType<FacetDto> = lazySchema(() =>

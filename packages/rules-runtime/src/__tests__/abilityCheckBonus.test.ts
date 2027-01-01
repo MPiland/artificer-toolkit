@@ -87,11 +87,6 @@ describe('Jack of All Trades under a Sheet proficiency override (RULES-10)', () 
       adjustments: [
         {
           id: testUuid(0xfd10),
-          characterId: 'srd-character',
-          createdBy: 'player',
-          updatedBy: 'player',
-          createdAt: '2027-01-01T00:00:00.000Z',
-          updatedAt: '2027-01-01T00:00:00.000Z',
           field: 'PROFICIENCY_OVERRIDE',
           value,
           ...target
