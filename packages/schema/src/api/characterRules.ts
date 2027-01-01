@@ -642,7 +642,6 @@ const eligibilityConditionSchema = lazySchema(() =>
         'LANGUAGE_PROFICIENCY',
         'SKILL_PROFICIENCY',
         'EQUIPMENT_EQUIPPED',
-        'SKILL_SCORE',
         'SAVING_THROW_ABILITY_BONUS',
         'WHILE_SOURCE_CARRIED',
         'WHILE_SOURCE_EQUIPPED',

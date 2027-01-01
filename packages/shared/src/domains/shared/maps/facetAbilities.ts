@@ -24,35 +24,7 @@ export function createFacetAbilitySource(
       kind: 'ALLOW',
       by: condition((c) =>
         c
-          .if(predicateCode.eq('SPELLCASTING_ABILITY'))
-          .then((o) =>
-            o.condition((c2) =>
-              c2
-                .if(owner.field(['subject']).eq('CLASS'))
-                .then((o2) =>
-                  o2.mapValues('class_spellcasting', {
-                    whereColumn: 'class_id',
-                    valueColumn: 'ability_code',
-                    input: selection.id(['classIds'])
-                  })
-                )
-                .elseIf(
-                  or([
-                    owner.field(['subject']).eq('SUBCLASS'),
-                    owner.field(['relationCode']).eq('SUBCLASS')
-                  ])
-                )
-                .then((o2) =>
-                  o2.mapValues('class_spellcasting', {
-                    whereColumn: 'class_id',
-                    valueColumn: 'ability_code',
-                    input: selection.id(['subclassIds'])
-                  })
-                )
-                .end()
-            )
-          )
-          .elseIf(predicateCode.eq('SAVE_ABILITY_PROFICIENCY'))
+          .if(predicateCode.eq('SAVE_ABILITY_PROFICIENCY'))
           .then((o) =>
             o.condition((c2) =>
               c2

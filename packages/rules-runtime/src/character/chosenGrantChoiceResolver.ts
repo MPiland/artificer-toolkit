@@ -588,9 +588,6 @@ export function matchesSpellFilter(
           case 'RITUAL':
             matches = spell.attributes?.includes('RITUAL') ?? false
             break
-          case 'SAVING_THROW_DC':
-            matches = false
-            break
         }
 
         return condition.constraint === 'EXCLUDE' ? !matches : matches

@@ -163,8 +163,7 @@ describe('node map inventory', () => {
   it('uses multi-value facet controls and traverses skill proficiency data', () => {
     const conditionMap = collectNodeMaps([FACET_NODE_MAP]).get('facetCondition')
 
-    expect(conditionMap?.nodes.predicateRangeKind).toMatchObject({ type: 'SELECT_MULTI' })
-    expect(conditionMap?.nodes.predicateDurationKind).toMatchObject({ type: 'SELECT_MULTI' })
+    expect(conditionMap?.nodes.predicateDamageTypeIds).toMatchObject({ type: 'SELECT_MULTI' })
     const skillRelationship = JSON.stringify(conditionMap?.nodes.predicateSkillIds)
     expect(skillRelationship).toContain('proficiency_grant_skills')
     expect(skillRelationship).toContain('skill_id')

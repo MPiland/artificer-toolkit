@@ -159,12 +159,6 @@ function conditionFacts(condition: FacetConditionAuthored<'CHARACTER'>): Eligibi
           requiredProperties: [...(condition.properties ?? [])]
         })
       ]
-    case 'SKILL_SCORE':
-      return [
-        predicate(condition, 'SKILL_SCORE', {
-          requiredIds: condition.authoringModeKind === 'SELECTED' ? [...condition.skillIds] : []
-        })
-      ]
     case 'SAVING_THROW_ABILITY_BONUS':
       return [
         predicate(condition, 'SAVING_THROW_ABILITY_BONUS', {

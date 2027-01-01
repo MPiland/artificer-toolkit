@@ -1375,23 +1375,32 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
   })
 
   it('leaves the same words alone where another field holds them', () => {
-    const kept = feature({
+    const kept = feature(modifier('RANGE', 'BONUS'), {
       ...armor,
       payload: { valueKind: 'PROFICIENCY_BONUS' },
-      restrictions: { groups: [{ conditions: [{ predicateCode: 'DURATION' }] }] }
+      restrictions: { groups: [{ conditions: [{ predicateCode: 'DAMAGE_TYPE' }] }] }
     })
     expect(convertPathResults(kept)).toEqual(kept)
     expect(removedValues(kept)).toEqual([])
   })
 
-  it('refuses a condition it cannot drop without widening what it limits', () => {
+  it.each([
+    'CREATURE_IS_MOUNT',
+    'DURATION',
+    'RANGE',
+    'SAVING_THROW_ABILITY',
+    'SAVING_THROW_DC',
+    'SKILL_SCORE',
+    'SPELLCASTING',
+    'SPELLCASTING_ABILITY'
+  ])('refuses a %s condition it cannot drop without widening what it limits', (predicateCode) => {
     expect(() =>
       convertPathResults(
         feature({
           ...armor,
-          restrictions: { groups: [{ conditions: [{ predicateCode: 'CREATURE_IS_MOUNT' }] }] }
+          restrictions: { groups: [{ conditions: [{ predicateCode }] }] }
         })
       )
-    ).toThrow('CREATURE_IS_MOUNT, which nothing ever checked')
+    ).toThrow(`${predicateCode}, which nothing ever checked`)
   })
 })

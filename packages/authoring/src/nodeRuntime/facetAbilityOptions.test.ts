@@ -85,16 +85,4 @@ describe('facet ability controls', () => {
       { type: 'SELECT_SINGLE', offered: [ABILITY_CODE.WISDOM] }
     ])
   })
-
-  it('keeps a list control where the schema stores a list', async () => {
-    expect(await abilityControls(ofClass, 'SPELLCASTING_ABILITY')).toEqual([
-      { type: 'SELECT_MULTI', offered: [ABILITY_CODE.INTELLIGENCE] }
-    ])
-  })
-
-  it('offers a Character saving throw condition a list of every System ability', async () => {
-    expect(await abilityControls(ofCharacter, 'SAVING_THROW_ABILITY')).toEqual([
-      { type: 'SELECT_MULTI', offered: EVERY_ABILITY }
-    ])
-  })
 })

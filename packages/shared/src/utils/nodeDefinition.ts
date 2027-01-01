@@ -210,13 +210,6 @@ export type ConditionIfLeaf =
       value: readonly unknown[]
     }
   | { kind: 'PREDICATE'; from: 'LOCAL'; path: ShallowPath; op: 'empty' }
-  | {
-      kind: 'PREDICATE'
-      from: 'LOCAL'
-      path: ShallowPath
-      op: 'onlyValues'
-      value: readonly unknown[]
-    }
   | { kind: 'PREDICATE'; from: 'PARENT'; path: ShallowPath; op: CmpOp; value: unknown }
   | {
       kind: 'PREDICATE'
@@ -226,13 +219,6 @@ export type ConditionIfLeaf =
       value: readonly unknown[]
     }
   | { kind: 'PREDICATE'; from: 'PARENT'; path: ShallowPath; op: 'empty' }
-  | {
-      kind: 'PREDICATE'
-      from: 'PARENT'
-      path: ShallowPath
-      op: 'onlyValues'
-      value: readonly unknown[]
-    }
   | {
       kind: 'PREDICATE'
       from: 'ANCESTOR'
@@ -250,14 +236,6 @@ export type ConditionIfLeaf =
       value: readonly unknown[]
     }
   | { kind: 'PREDICATE'; from: 'ANCESTOR'; up: number; path: ShallowPath; op: 'empty' }
-  | {
-      kind: 'PREDICATE'
-      from: 'ANCESTOR'
-      up: number
-      path: ShallowPath
-      op: 'onlyValues'
-      value: readonly unknown[]
-    }
 
 export type ConditionIfExpr =
   | ConditionIfLeaf
@@ -273,7 +251,6 @@ type FieldHandle<TScope extends object, P extends ShallowPath> = {
   lte(value: ValueAtPath<TScope, P>): ConditionIfExpr
   contains(value: readonly ContainsArg<ValueAtPath<TScope, P>>[]): ConditionIfExpr
   empty(): ConditionIfExpr
-  onlyValues(value: readonly ContainsArg<ValueAtPath<TScope, P>>[]): ConditionIfExpr
 }
 
 type HasAuthoringMode = { authoringModeKind?: 'ALL' | 'SELECTED' }
@@ -340,11 +317,7 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
     empty: () =>
       up === undefined
         ? ({ kind: 'PREDICATE', from, path, op: 'empty' } as ConditionIfLeaf)
-        : ({ kind: 'PREDICATE', from, up, path, op: 'empty' } as ConditionIfLeaf),
-    onlyValues: (value) =>
-      up === undefined
-        ? ({ kind: 'PREDICATE', from, path, op: 'onlyValues', value } as ConditionIfLeaf)
-        : ({ kind: 'PREDICATE', from, up, path, op: 'onlyValues', value } as ConditionIfLeaf)
+        : ({ kind: 'PREDICATE', from, up, path, op: 'empty' } as ConditionIfLeaf)
   })
 
   const MODE_SELECTED: HasAuthoringMode['authoringModeKind'] = 'SELECTED'

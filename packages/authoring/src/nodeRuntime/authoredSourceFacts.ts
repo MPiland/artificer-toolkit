@@ -24,7 +24,6 @@ type Subject = {
 }[AuthoredDocumentVersion['subjectKind']]
 type EffectFacts = {
   id: string
-  invocation: { kind?: string; range?: { rangeKind: string } }
   paths: readonly EffectPathAuthored[]
 }
 type ProficiencyGrantFacts = { proficiencies?: readonly ProficiencyGrantAuthored[] }
@@ -60,17 +59,14 @@ export const authoredSourceKindsByTable: Readonly<
   class_proficiency_grants: ['CLASS'],
   class_resources: ['CLASS'],
   class_specializations: ['CLASS'],
-  class_spellcasting: ['CLASS'],
   classes: ['CLASS'],
   conditions: effectSubjectKinds,
   creatures: ['CREATURE'],
   damages: effectSubjectKinds,
-  effect_invocations: effectSubjectKinds,
   effect_path_result_blocks: effectSubjectKinds,
   effect_paths: effectSubjectKinds,
   effect_result_block_outcomes: effectSubjectKinds,
   effects: effectSubjectKinds.filter((kind) => kind !== 'VEHICLE'),
-  effect_result_blocks: effectSubjectKinds,
   equipment: ['EQUIPMENT'],
   equipment_effects: ['EQUIPMENT'],
   equipment_features: ['EQUIPMENT'],
@@ -117,7 +113,6 @@ export const authoredRootKeyColumns: Readonly<
   class_proficiency_grants: { id: 'class_id' },
   class_resources: { id: 'class_id' },
   class_specializations: { id: 'class_id' },
-  class_spellcasting: { id: 'class_id' },
   effects: { id: 'document_id' },
   classes: { id: 'id', category: 'category', rootRow: true },
   creatures: { id: 'id', rootRow: true },
@@ -238,11 +233,6 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
   }
 
   const addEffect = (effect: EffectFacts) => {
-    if (effect.invocation.range)
-      add('effect_invocations', {
-        effect_id: effect.id,
-        range_kind: effect.invocation.range.rangeKind
-      })
     for (const path of effect.paths) {
       add('effect_paths', { effect_id: effect.id, id: path.id })
       // A choice option, a roll table row and a hit point tier each hold their own blocks.
@@ -252,11 +242,6 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
           : path.results.flatMap((result) => ('resultBlocks' in result ? result.resultBlocks : []))
       for (const resultBlock of resultBlocks) {
         add('effect_path_result_blocks', { path_id: path.id, result_block_id: resultBlock.id })
-        if (resultBlock.duration)
-          add('effect_result_blocks', {
-            id: resultBlock.id,
-            duration_kind: resultBlock.duration.durationKind
-          })
         addResultBlock(resultBlock)
       }
     }
@@ -361,8 +346,6 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       })
       for (const feature of document.features ?? [])
         addFeature(feature, { table: 'class_features', key: 'class_id', id: document.id })
-      const ability = document.spellcasting?.ability
-      if (ability) add('class_spellcasting', { class_id: document.id, ability_code: ability })
       if (document.resources) {
         add('class_resources', {
           class_id: document.id,

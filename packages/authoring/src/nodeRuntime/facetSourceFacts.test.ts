@@ -73,12 +73,12 @@ const predicate = (predicateCode: string) => ({
 describe('facet filters read from stored source facts', () => {
   const ofClass = { subject: 'CLASS', classIds: ['homebrew-class'] }
 
-  it.each([
-    ['SPELLCASTING_ABILITY', ofClass, 'predicateAbilities', [ABILITY_CODE.INTELLIGENCE]],
-    ['SAVE_ABILITY_PROFICIENCY', ofClass, 'predicateSingleAbility', [ABILITY_CODE.WISDOM]]
-  ])('offers what %s can match for %o', async (code, context, nodeId, held) => {
-    expect(await offered(context, predicate(code), nodeId)).toEqual(held)
-  })
+  it.each([['SAVE_ABILITY_PROFICIENCY', ofClass, 'predicateSingleAbility', [ABILITY_CODE.WISDOM]]])(
+    'offers what %s can match for %o',
+    async (code, context, nodeId, held) => {
+      expect(await offered(context, predicate(code), nodeId)).toEqual(held)
+    }
+  )
 
   it('offers the proficiency kinds a selected background grants', async () => {
     const ofBackground = { subject: 'BACKGROUND', backgroundIds: ['homebrew-background'] }

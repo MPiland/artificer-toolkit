@@ -1248,7 +1248,8 @@ amount its rating leaves to the author (0 or 10 at challenge rating 0). The repo
 that was not what the rating gives, by table, id, creature, kind and text. The same list holds each modifier the run
 removes because its value domain or kind left the format: publication always refused it and nothing applied it. A row with
 a restriction on a condition nothing evaluated (charge limit or reset kind, creature category, mount, companion, vehicle
-category or size) is refused, since dropping the condition would widen what it limits; its author removes the condition.
+category or size, range, duration, spellcasting, spellcasting ability, saving throw ability, saving throw DC, or skill
+score, which was never compared with a score) is refused, since dropping the condition would widen what it limits; its author removes the condition.
 
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;

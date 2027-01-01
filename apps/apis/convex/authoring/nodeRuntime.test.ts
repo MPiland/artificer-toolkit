@@ -361,7 +361,7 @@ describe('native Convex authoring resolver', () => {
       values: {
         kind: 'PREDICATE',
         constraint: 'INCLUDE',
-        predicateCode: 'SPELLCASTING',
+        predicateCode: 'RITUAL',
         relationCode: 'FEATURE',
         featureIds: ['stale-feature'],
         authoringModeKind: 'ALL'

@@ -19,7 +19,6 @@ export const nodeRuntimeSourceManifest = {
   class_proficiency_grants: ['class_id', 'proficiency_grant_id', 'proficiency_kind'],
   class_resources: ['class_id', 'id', 'label'],
   class_specializations: ['class_id', 'id', 'label'],
-  class_spellcasting: ['ability_code', 'class_id'],
   classes: ['category', 'id', 'label', 'parent_class_id'],
   condition_types: ['description', 'id', 'label'],
   conditions: ['condition_type_id', 'id'],
@@ -31,11 +30,9 @@ export const nodeRuntimeSourceManifest = {
   effect_consume_events: ['description', 'id', 'label'],
   effect_end_events: ['description', 'id', 'label'],
   effects: ['document_id', 'id', 'label'],
-  effect_invocations: ['effect_id', 'range_kind'],
   effect_path_result_blocks: ['path_id', 'result_block_id'],
   effect_paths: ['effect_id', 'id'],
   effect_result_block_outcomes: ['outcome_id', 'result_block_id'],
-  effect_result_blocks: ['duration_kind', 'id'],
   equipment: ['category', 'id', 'label'],
   equipment_effects: ['effect_id', 'equipment_id'],
   equipment_features: ['equipment_id', 'feature_id'],
@@ -118,7 +115,7 @@ export function isNodeRuntimeSourceColumn(table: NodeRuntimeSourceTable, column:
  * different rows from the same document; an older or absent version is re-derived by the seed
  * (canonical rows) and `content/sourceMigrations` (all rows), never treated as a conflict.
  */
-export const AUTHORED_SOURCE_FACTS_VERSION = 9
+export const AUTHORED_SOURCE_FACTS_VERSION = 10
 
 // Server-derived, checksum-bound option metadata on a cohesive authored root. These
 // source keys adapt the existing resolver, not independent editable SQL-style tables.

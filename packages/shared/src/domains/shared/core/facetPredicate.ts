@@ -2,11 +2,8 @@ import type {
   ActivationCode,
   CoreMeta,
   DamageDefenseBypassCode,
-  DurationKind,
   EquipmentCategoryCode,
   EquipmentPropertyCode,
-  LengthUnitCode,
-  RangeKind,
   ScalingAmountKind
 } from '#core'
 import { valuesOf, type EmptyObject, type Selectable } from '#utils'
@@ -21,26 +18,6 @@ export type OwnerKind = keyof typeof OWNER_KIND
 
 export type PredicatePayloadByCode = {
   SUBCLASS_SPECIALIZATION: Selectable<{ specializationIds: string[] }>
-  SPELLCASTING: EmptyObject
-  RANGE:
-    | Selectable<{ rangeKind: Exclude<RangeKind, 'DISTANCE'>[] }>
-    | Selectable<
-        { rangeKind: Extract<RangeKind, 'DISTANCE'>[] },
-        {
-          min: number
-          max?: number
-          unit: LengthUnitCode
-        }
-      >
-  DURATION:
-    | Selectable<{ durationKind: Extract<DurationKind, 'INSTANTANEOUS'>[] }>
-    | Selectable<
-        { durationKind: Exclude<DurationKind, 'INSTANTANEOUS'>[] },
-        {
-          min: number
-          max?: number
-        }
-      >
   CONCENTRATION: EmptyObject
   RITUAL: EmptyObject
   SIZE: Selectable<{ sizes: string[] }>
@@ -52,13 +29,7 @@ export type PredicatePayloadByCode = {
     optionIds: string[]
   }
   MAGIC_SCHOOL: Selectable<{ magicSchoolIds: string[] }>
-  SPELLCASTING_ABILITY: Selectable<{ abilities: string[] }>
   SPELL_LEVEL: {
-    min: number
-    max?: number
-  }
-  SAVING_THROW_ABILITY: Selectable<{ abilities: string[] }>
-  SAVING_THROW_DC: {
     min: number
     max?: number
   }
@@ -199,7 +170,6 @@ export type PredicatePayloadByCode = {
     heritageIds: string[]
   }>
   SKILL_PROFICIENCY: Selectable<{ skillIds: string[] }, { level: ScalingAmountKind }>
-  SKILL_SCORE: Selectable<{ skillIds: string[] }>
   ABILITY_SCORE: Selectable<{ abilities: string }, { min: number; max?: number }>
   SAVING_THROW_ABILITY_BONUS: Selectable<{ abilities: string }, { min: number; max?: number }>
   WHILE_SOURCE_CARRIED: EmptyObject
@@ -219,12 +189,8 @@ type SelectablePredicateCode = {
 
 export const SELECTABLE_PREDICATE_CODES = [
   'SUBCLASS_SPECIALIZATION',
-  'RANGE',
-  'DURATION',
   'SIZE',
   'MAGIC_SCHOOL',
-  'SPELLCASTING_ABILITY',
-  'SAVING_THROW_ABILITY',
   'EQUIPMENT_PROPERTY',
   'ATTACK_ACTION_OTHER_WEAPON',
   'EQUIPMENT_PROFICIENCY',
@@ -236,7 +202,6 @@ export const SELECTABLE_PREDICATE_CODES = [
   'CONDITION_TYPE',
   'HERITAGE',
   'SKILL_PROFICIENCY',
-  'SKILL_SCORE',
   'ABILITY_SCORE',
   'SAVING_THROW_ABILITY_BONUS',
   'CREATURE_TYPE',
@@ -261,27 +226,6 @@ export const PREDICATE_REGISTRY = {
     label: 'Subclass Specialization',
     description: 'Narrows selection to subclass-defined specialization choice.',
     subjects: ['SUBCLASS']
-  },
-
-  SPELLCASTING: {
-    code: 'SPELLCASTING',
-    label: 'Spellcasting',
-    description: 'Narrows to spellcasting classes.',
-    subjects: ['CLASS', 'SUBCLASS']
-  },
-
-  RANGE: {
-    code: 'RANGE',
-    label: 'Range',
-    description: 'Narrows selection to range(s).',
-    subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
-  },
-
-  DURATION: {
-    code: 'DURATION',
-    label: 'Duration',
-    description: 'Narrows selection to duration(s).',
-    subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
   },
 
   CONCENTRATION: {
@@ -312,31 +256,10 @@ export const PREDICATE_REGISTRY = {
     subjects: ['SPELL']
   },
 
-  SPELLCASTING_ABILITY: {
-    code: 'SPELLCASTING_ABILITY',
-    label: 'Spellcasting ability',
-    description: 'Narrows selection to spellcastinga abilities.',
-    subjects: ['CLASS', 'SUBCLASS']
-  },
-
   SPELL_LEVEL: {
     code: 'SPELL_LEVEL',
     label: 'Spell Level',
     description: 'Narrows selection to spell level.',
-    subjects: ['SPELL']
-  },
-
-  SAVING_THROW_ABILITY: {
-    code: 'SAVING_THROW_ABILITY',
-    label: 'Saving Throw Ability',
-    description: 'Narrows selection to saving throw ability.',
-    subjects: ['CHARACTER']
-  },
-
-  SAVING_THROW_DC: {
-    code: 'SAVING_THROW_DC',
-    label: 'Saving Throw DC',
-    description: 'Narrows selection to saving throw DC.',
     subjects: ['SPELL']
   },
 
@@ -612,13 +535,6 @@ export const PREDICATE_REGISTRY = {
     code: 'EQUIPMENT_EQUIPPED',
     label: 'Equipment Equipped',
     description: 'Requires specific equipment to be equipped.',
-    subjects: ['CHARACTER']
-  },
-
-  SKILL_SCORE: {
-    code: 'SKILL_SCORE',
-    label: 'Skill Score',
-    description: 'Requires a minimum or maximum skill bonus.',
     subjects: ['CHARACTER']
   },
 

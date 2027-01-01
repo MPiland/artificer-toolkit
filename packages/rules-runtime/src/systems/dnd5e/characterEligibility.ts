@@ -93,8 +93,6 @@ export function evaluateDnd5eCharacterEligibility(
                   equipment.properties.includes(property)
                 )
             )
-          case 'SKILL_SCORE':
-            return selected(derived.skills.map((skill) => skill.skillId))
           case 'SAVING_THROW_ABILITY_BONUS':
             return condition.authoringMode === 'ALL'
               ? derived.savingThrows.length > 0
