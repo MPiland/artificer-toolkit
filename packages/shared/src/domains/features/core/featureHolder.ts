@@ -17,6 +17,10 @@ const GRANT_LABELS = {
  * restrictions of its effects' paths. Its own Restrictions, and its options' Restrictions and grants,
  * are read for neither. The authoring maps offer, and publication accepts, exactly this.
  *
+ * `offersActions` is the one switch for what its features do in play: while it is off, no authoring
+ * form shows their effects, options, option choices, charges or attributes (which turn charges on),
+ * and what is stored stays (D250).
+ *
  * A Creature's own Proficiencies and Senses are its stat block's, never a feature's. A Vehicle's
  * features are read as text.
  */
@@ -24,12 +28,18 @@ export const FEATURE_HOLDERS = {
   CREATURE: {
     label: 'Creature',
     grants: ['modifiers', 'spells', 'spellSlots'],
-    pathPlaces: ['ATTACK_PATH', 'SAVE_PATH']
+    pathPlaces: ['ATTACK_PATH', 'SAVE_PATH'],
+    offersActions: true
   },
-  VEHICLE: { label: 'Vehicle', grants: [], pathPlaces: [] }
+  VEHICLE: { label: 'Vehicle', grants: [], pathPlaces: [], offersActions: false }
 } as const satisfies Record<
   string,
-  { label: string; grants: readonly FeatureGrantKey[]; pathPlaces: readonly FacetPlace[] }
+  {
+    label: string
+    grants: readonly FeatureGrantKey[]
+    pathPlaces: readonly FacetPlace[]
+    offersActions: boolean
+  }
 >
 
 export type FeatureHolder = keyof typeof FEATURE_HOLDERS
