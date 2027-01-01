@@ -1,4 +1,4 @@
-import type { FeatureAuthored } from '#authored'
+import type { FeatureAuthored, OptionAuthored } from '#authored'
 import { type CompiledFeatureBase, compileFeatureBase } from '#compilers'
 import { compileSuccess, unwrapCompileResult, type CompileResult } from '#utils'
 
@@ -8,17 +8,26 @@ export interface CompiledFeatureOptionChoice {
   replaceCount?: number | null // int
 }
 
+/** An option as compiled: Builder reads its restrictions, which name only the Character. */
+export type CompiledFeatureOption = Omit<CompiledFeatureBase, 'restrictions'> &
+  Pick<OptionAuthored, 'restrictions'>
+
 export type CompiledFeature = CompiledFeatureBase & {
   section?: FeatureAuthored['section']
   optionChoices?: CompiledFeatureOptionChoice[]
-  options?: CompiledFeatureBase[]
+  options?: CompiledFeatureOption[]
   availableAtLevel?: number
 }
 
 export function compileFeatureResult(authored: FeatureAuthored): CompileResult<CompiledFeature> {
   const base = compileFeatureBase(authored)
 
-  const options = authored.options?.length ? authored.options.map(compileFeatureBase) : undefined
+  const options = authored.options?.length
+    ? authored.options.map((option) => ({
+        ...compileFeatureBase(option),
+        restrictions: option.restrictions
+      }))
+    : undefined
 
   return compileSuccess({
     ...base,

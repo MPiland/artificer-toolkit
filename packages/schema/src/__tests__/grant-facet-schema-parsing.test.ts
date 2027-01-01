@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { featureDtoSchema } from '../features/feature.js'
+import { featureOptionDtoSchema } from '../features/option.js'
 import { facetDtoSchema } from '../shared/facet.js'
 import { featGrantDtoSchema } from '../grants/feat.js'
 import { modifierGrantDtoSchema } from '../grants/modifier.js'
@@ -812,6 +813,29 @@ describe('grant and facet schema parsing', () => {
         .success
     ).toBe(true)
     expect(facetDtoSchema.safeParse(facetWithContext(spellContext)).success).toBe(false)
+  })
+
+  it('takes only Character contexts on a Feature option, and names any other', () => {
+    const option = (subject: string) => ({
+      id: 'option-1',
+      label: 'Armored Mind',
+      description: '',
+      order: 0,
+      restrictions: {
+        id: 'option-facet',
+        groups: [
+          {
+            id: 'group-1',
+            order: 0,
+            contexts: [{ id: 'context-1', order: 0, subject, authoringModeKind: 'ALL' }]
+          }
+        ]
+      }
+    })
+    expect(featureOptionDtoSchema.safeParse(option('CHARACTER')).success).toBe(true)
+    expect(() => featureOptionDtoSchema.parse(option('EQUIPMENT'))).toThrow(
+      /EQUIPMENT context cannot be used here; use CHARACTER/
+    )
   })
 
   it('rejects selected grant targets that omit their required ids', () => {

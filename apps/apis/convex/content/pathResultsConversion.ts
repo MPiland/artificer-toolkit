@@ -891,16 +891,19 @@ const isRetiredModifier = (record: { [key: string]: JsonValue }) =>
   RETIRED_VALUE_DOMAINS.includes(record.valueDomainCode ?? null) ||
   RETIRED_MODIFIER_KINDS.includes(record.modifierKind ?? null)
 
-/** The facet conditions nothing evaluated, now out of the format. */
+/** The facet conditions no longer in the format: nothing evaluated them, or nearly nothing did. */
 const RETIRED_PREDICATES: readonly JsonValue[] = [
+  'ARMOR_CLASS',
   'CHARGE_LIMIT_KIND',
   'CHARGE_RESET_KIND',
+  'CONDITION_TYPE',
   'CREATURE_CATEGORY',
   'CREATURE_IS_COMPANION',
   'CREATURE_IS_MOUNT',
   'DURATION',
   'RANGE',
   'SAVING_THROW_ABILITY',
+  'SAVING_THROW_ABILITY_BONUS',
   'SAVING_THROW_DC',
   'SKILL_SCORE',
   'SPELLCASTING',
@@ -908,6 +911,24 @@ const RETIRED_PREDICATES: readonly JsonValue[] = [
   'VEHICLE_CATEGORY',
   'VEHICLE_SIZE'
 ]
+
+const recordsOf = (value: JsonValue | undefined) => listOf(value).filter(isRecord)
+
+/**
+ * Refuses a Feature option restricted by anything but the Character: Builder never read such a
+ * context, so it offered the option to everyone (RULES-10).
+ */
+function refuseUnreadOptionContexts(options: JsonValue | undefined) {
+  for (const option of recordsOf(options))
+    for (const group of recordsOf(
+      isRecord(option.restrictions) ? option.restrictions.groups : undefined
+    ))
+      for (const { subject } of recordsOf(group.contexts))
+        if (typeof subject === 'string' && subject !== 'CHARACTER')
+          throw new Error(
+            `The option "${String(option.label)}" has a ${subject} restriction, which was never read when the option was offered. Restrict it by the Character first.`
+          )
+}
 
 /**
  * `value` without the modifiers and conditions no longer in the format (RULES-10). A modifier that
@@ -922,8 +943,9 @@ function withoutRetiredOptions(value: JsonValue): JsonValue {
   if (!isRecord(value)) return value
   if (RETIRED_PREDICATES.includes(value.predicateCode ?? null))
     throw new Error(
-      `A restriction asks for ${String(value.predicateCode)}, which nothing ever checked. Remove that condition first.`
+      `A restriction asks for ${String(value.predicateCode)}, which is no longer a condition. Remove it first.`
     )
+  refuseUnreadOptionContexts(value.options)
   return Object.fromEntries(
     Object.entries(value).map(([key, child]) => [key, withoutRetiredOptions(child)])
   )

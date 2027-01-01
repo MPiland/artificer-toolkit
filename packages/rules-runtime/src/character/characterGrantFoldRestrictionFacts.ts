@@ -217,8 +217,6 @@ function normalizeCondition(
         ...baseCondition(condition, 'SIZE'),
         requiredIds: condition.authoringModeKind === 'SELECTED' ? [...condition.sizes] : []
       }
-    case 'SAVING_THROW_ABILITY_BONUS':
-      return baseCondition(condition, 'UNAVAILABLE')
     default: {
       const unhandled: never = condition
       return baseCondition(unhandled, 'UNAVAILABLE')

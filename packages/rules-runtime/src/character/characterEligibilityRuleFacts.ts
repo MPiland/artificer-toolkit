@@ -159,15 +159,6 @@ function conditionFacts(condition: FacetConditionAuthored<'CHARACTER'>): Eligibi
           requiredProperties: [...(condition.properties ?? [])]
         })
       ]
-    case 'SAVING_THROW_ABILITY_BONUS':
-      return [
-        predicate(condition, 'SAVING_THROW_ABILITY_BONUS', {
-          abilityId: condition.authoringModeKind === 'SELECTED' ? condition.abilities : null,
-          requiredIds: condition.authoringModeKind === 'SELECTED' ? [condition.abilities] : [],
-          min: condition.min ?? null,
-          max: condition.max ?? null
-        })
-      ]
     case 'WHILE_SOURCE_CARRIED':
     case 'WHILE_SOURCE_EQUIPPED':
     case 'WHILE_SOURCE_ATTUNED':
@@ -179,7 +170,7 @@ function conditionFacts(condition: FacetConditionAuthored<'CHARACTER'>): Eligibi
 
 export function compileCharacterEligibilityRuleFacts(params: {
   evaluationId: string
-  facet: FacetAuthored | FacetAuthored<'CHARACTER'> | undefined
+  facet: FacetAuthored<'CHARACTER'> | undefined
   sourceState?: SourceState
 }): EligibilityFacet {
   return {
@@ -187,10 +178,8 @@ export function compileCharacterEligibilityRuleFacts(params: {
     sourceState: params.sourceState ?? { carried: false, equipped: false, attuned: false },
     groups: (params.facet?.groups ?? []).map((group) => ({
       groupId: group.id,
-      conditions: group.contexts.flatMap((facetContext) =>
-        facetContext.subject === 'CHARACTER'
-          ? (facetContext.conditions ?? []).flatMap(conditionFacts)
-          : []
+      conditions: group.contexts.flatMap(({ conditions }) =>
+        (conditions ?? []).flatMap(conditionFacts)
       )
     }))
   }

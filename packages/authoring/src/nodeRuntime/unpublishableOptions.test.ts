@@ -33,3 +33,20 @@ describe('modifier choices publication would always refuse', () => {
     }
   )
 })
+
+describe('Feature option restrictions', () => {
+  it('offers only the Character, the one context Builder reads', async () => {
+    const model = await resolveNodeRuntime(reader, {
+      mapId: 'option',
+      systemId: srdSystemRecord.id,
+      values: { restrictions: { groups: [{ contexts: [{}] }] } }
+    })
+    const subjects = model.scopes
+      .flatMap((scope) => scope.steps.flatMap((step) => step.sections))
+      .flatMap((section) => section.nodes)
+      .filter((node) => node.path.at(-1) === 'subject')
+    expect(
+      subjects.map((node) => 'options' in node && node.options.map(({ value }) => value))
+    ).toEqual([['CHARACTER']])
+  })
+})

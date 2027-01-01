@@ -254,25 +254,12 @@ const predicatePayloadSchemas = lazySchemaParts(
           }
         )
       ),
-      ARMOR_CLASS: z.object({
-        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ARMOR_CLASS),
-        min: z.number(),
-        max: z.optional(z.number())
-      }),
       DAMAGE_TYPE: z.intersection(
         z.object({
           predicateCode: z.literal(predicateCodeSchema._zod.def.entries.DAMAGE_TYPE)
         }),
         selectableSchema({
           damageTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
-        })
-      ),
-      CONDITION_TYPE: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CONDITION_TYPE)
-        }),
-        selectableSchema({
-          conditionTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
         })
       ),
       CAN_CAST_SPELL: z.object({
@@ -352,20 +339,6 @@ const predicatePayloadSchemas = lazySchemaParts(
       ABILITY_SCORE: z.intersection(
         z.object({
           predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ABILITY_SCORE)
-        }),
-        selectableSchema(
-          {
-            abilities: systemCoreCodeSchema
-          },
-          {
-            min: z.number(),
-            max: z.optional(z.number())
-          }
-        )
-      ),
-      SAVING_THROW_ABILITY_BONUS: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.SAVING_THROW_ABILITY_BONUS)
         }),
         selectableSchema(
           {
@@ -531,7 +504,12 @@ function facetContextBaseShape<S extends NodeSubjectCode, C extends z.ZodMiniTyp
   return {
     id: authoredIdentifierSchema,
     order: z.number(),
-    subject: z.literal(subject),
+    subject: z.literal(subject, {
+      error: ({ input }) =>
+        typeof input === 'string'
+          ? `A ${input} context cannot be used here; use ${subject}.`
+          : undefined
+    }),
     conditions: z.optional(authoredNestedCollectionSchema(condition))
   }
 }

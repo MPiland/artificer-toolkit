@@ -548,11 +548,7 @@ function createFacetPredicateNodeMap(
           order: 3,
           requiredIf: true,
           showIf: and([
-            or([
-              predicateCode.eq('SAVE_ABILITY_PROFICIENCY'),
-              predicateCode.eq('ABILITY_SCORE'),
-              predicateCode.eq('SAVING_THROW_ABILITY_BONUS')
-            ]),
+            or([predicateCode.eq('SAVE_ABILITY_PROFICIENCY'), predicateCode.eq('ABILITY_SCORE')]),
             local.field(['authoringModeKind']).eq('SELECTED')
           ])
         })
@@ -1160,98 +1156,6 @@ function createFacetPredicateNodeMap(
             requiredIf: true,
             showIf: and([
               predicateCode.eq('DAMAGE_TYPE'),
-              local.field(['authoringModeKind']).eq('SELECTED')
-            ])
-          }
-        )
-      )
-      .set(
-        'conditionTypeIds',
-        selectMulti(
-          ['conditionTypeIds'],
-          'Condition Types',
-          {
-            kind: 'DATA',
-            relationship: chain((s) =>
-              s
-                .condition((c) =>
-                  c
-                    .if(
-                      or([
-                        p.field(['subject']).eq('FEATURE'),
-                        p.field(['relationCode']).eq('FEATURE')
-                      ])
-                    )
-                    .then((o) =>
-                      o.mapValues('feature_effects', {
-                        whereColumn: 'feature_id',
-                        valueColumn: 'effect_id',
-                        input: p.id(['featureIds'])
-                      })
-                    )
-                    .elseIf(p.field(['subject']).eq('FEAT'))
-                    .then((o) =>
-                      o.mapValues('feat_effects', {
-                        whereColumn: 'feat_id',
-                        valueColumn: 'effect_id',
-                        input: p.id(['featIds'])
-                      })
-                    )
-                    .elseIf(p.field(['subject']).eq('SPELL'))
-                    .then((o) =>
-                      o.mapValues('spell_effects', {
-                        whereColumn: 'spell_id',
-                        valueColumn: 'effect_id',
-                        input: p.id(['spellIds'])
-                      })
-                    )
-                    .elseIf(
-                      or([
-                        p.field(['subject']).eq('OPTION'),
-                        p.field(['relationCode']).eq('OPTION')
-                      ])
-                    )
-                    .then((o) =>
-                      o.mapValues('option_effects', {
-                        whereColumn: 'option_id',
-                        valueColumn: 'effect_id',
-                        input: p.id(['optionIds'])
-                      })
-                    )
-                    .elseIf(p.field(['subject']).eq('EQUIPMENT'))
-                    .then((o) =>
-                      o.mapValues('equipment_effects', {
-                        whereColumn: 'equipment_id',
-                        valueColumn: 'effect_id',
-                        input: p.id(['equipmentIds'])
-                      })
-                    )
-                    .end()
-                )
-                .mapValues('effect_paths', {
-                  whereColumn: 'effect_id',
-                  valueColumn: 'id'
-                })
-                .mapValues('effect_path_result_blocks', {
-                  whereColumn: 'path_id',
-                  valueColumn: 'result_block_id'
-                })
-                .mapValues('effect_result_block_outcomes', {
-                  whereColumn: 'result_block_id',
-                  valueColumn: 'outcome_id'
-                })
-                .mapValues('conditions', {
-                  whereColumn: 'id',
-                  valueColumn: 'condition_type_id'
-                })
-                .end()
-            )
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: and([
-              predicateCode.eq('CONDITION_TYPE'),
               local.field(['authoringModeKind']).eq('SELECTED')
             ])
           }

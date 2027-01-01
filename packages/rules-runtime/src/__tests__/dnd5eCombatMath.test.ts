@@ -1208,11 +1208,11 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
               subject: 'CHARACTER',
               conditions: [
                 {
-                  id: 'save-bonus',
+                  id: 'any-ability',
                   order: 0,
                   kind: 'PREDICATE',
                   constraint: 'EXCLUDE',
-                  predicateCode: 'SAVING_THROW_ABILITY_BONUS',
+                  predicateCode: 'ABILITY_SCORE',
                   authoringModeKind: 'ALL',
                   min: 1
                 }
@@ -1249,7 +1249,7 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
       ...character.facts,
       grantFoldFacts: { ...character.facts.grantFoldFacts, background: source }
     })
-    expect(group!.conditions.find(({ conditionId }) => conditionId === 'save-bonus')!.kind).toBe(
+    expect(group!.conditions.find(({ conditionId }) => conditionId === 'any-ability')!.kind).toBe(
       'UNAVAILABLE'
     )
     expect(output.derivedStats.armorClass.effective).toBe(10)

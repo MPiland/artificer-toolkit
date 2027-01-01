@@ -21,7 +21,6 @@ export const nodeRuntimeSourceManifest = {
   class_specializations: ['class_id', 'id', 'label'],
   classes: ['category', 'id', 'label', 'parent_class_id'],
   condition_types: ['description', 'id', 'label'],
-  conditions: ['condition_type_id', 'id'],
   creature_types: ['description', 'id', 'label'],
   creatures: ['id', 'label'],
   currencies: ['code', 'description', 'id', 'label', 'short'],
@@ -115,7 +114,7 @@ export function isNodeRuntimeSourceColumn(table: NodeRuntimeSourceTable, column:
  * different rows from the same document; an older or absent version is re-derived by the seed
  * (canonical rows) and `content/sourceMigrations` (all rows), never treated as a conflict.
  */
-export const AUTHORED_SOURCE_FACTS_VERSION = 10
+export const AUTHORED_SOURCE_FACTS_VERSION = 11
 
 // Server-derived, checksum-bound option metadata on a cohesive authored root. These
 // source keys adapt the existing resolver, not independent editable SQL-style tables.

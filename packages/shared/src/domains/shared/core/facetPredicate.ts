@@ -113,12 +113,7 @@ export type PredicatePayloadByCode = {
       properties?: EquipmentPropertyCode[]
     }
   >
-  ARMOR_CLASS: {
-    min: number
-    max?: number
-  }
   DAMAGE_TYPE: Selectable<{ damageTypeIds: string[] }>
-  CONDITION_TYPE: Selectable<{ conditionTypeIds: string[] }>
   CAN_CAST_SPELL: EmptyObject
   CAN_ACT: EmptyObject
   SPEED_ABOVE_ZERO: EmptyObject
@@ -171,7 +166,6 @@ export type PredicatePayloadByCode = {
   }>
   SKILL_PROFICIENCY: Selectable<{ skillIds: string[] }, { level: ScalingAmountKind }>
   ABILITY_SCORE: Selectable<{ abilities: string }, { min: number; max?: number }>
-  SAVING_THROW_ABILITY_BONUS: Selectable<{ abilities: string }, { min: number; max?: number }>
   WHILE_SOURCE_CARRIED: EmptyObject
   WHILE_SOURCE_EQUIPPED: EmptyObject
   WHILE_SOURCE_ATTUNED: EmptyObject
@@ -199,11 +193,9 @@ export const SELECTABLE_PREDICATE_CODES = [
   'LANGUAGE_PROFICIENCY',
   'EQUIPMENT_EQUIPPED',
   'DAMAGE_TYPE',
-  'CONDITION_TYPE',
   'HERITAGE',
   'SKILL_PROFICIENCY',
   'ABILITY_SCORE',
-  'SAVING_THROW_ABILITY_BONUS',
   'CREATURE_TYPE',
   'SOURCE_CREATURE_TYPE',
   'SOURCE_TRAIT',
@@ -366,24 +358,10 @@ export const PREDICATE_REGISTRY = {
     subjects: ['EQUIPMENT']
   },
 
-  ARMOR_CLASS: {
-    code: 'ARMOR_CLASS',
-    label: 'Armor Class',
-    description: 'Narrows selection to armor class within a range.',
-    subjects: ['EQUIPMENT']
-  },
-
   DAMAGE_TYPE: {
     code: 'DAMAGE_TYPE',
     label: 'Damage Type',
     description: 'Narrows selection to damage type.',
-    subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
-  },
-
-  CONDITION_TYPE: {
-    code: 'CONDITION_TYPE',
-    label: 'Condition',
-    description: 'Narrows selection to condition type.',
     subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
   },
 
@@ -542,13 +520,6 @@ export const PREDICATE_REGISTRY = {
     code: 'ABILITY_SCORE',
     label: 'Ability Score',
     description: 'Requires a minimum or maximum ability score.',
-    subjects: ['CHARACTER']
-  },
-
-  SAVING_THROW_ABILITY_BONUS: {
-    code: 'SAVING_THROW_ABILITY_BONUS',
-    label: 'Saving Throw Ability Bonus',
-    description: 'Ability bonus score of the character.',
     subjects: ['CHARACTER']
   },
 

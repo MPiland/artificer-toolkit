@@ -1385,10 +1385,13 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
   })
 
   it.each([
+    'ARMOR_CLASS',
+    'CONDITION_TYPE',
     'CREATURE_IS_MOUNT',
     'DURATION',
     'RANGE',
     'SAVING_THROW_ABILITY',
+    'SAVING_THROW_ABILITY_BONUS',
     'SAVING_THROW_DC',
     'SKILL_SCORE',
     'SPELLCASTING',
@@ -1401,6 +1404,17 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
           restrictions: { groups: [{ conditions: [{ predicateCode }] }] }
         })
       )
-    ).toThrow(`${predicateCode}, which nothing ever checked`)
+    ).toThrow(`${predicateCode}, which is no longer a condition`)
+  })
+
+  it('refuses a Feature option restricted by what Builder never read', () => {
+    const restrictedTo = (subject: string): JsonValue => ({
+      label: 'Invocations',
+      options: [{ label: 'Armored Mind', restrictions: { groups: [{ contexts: [{ subject }] }] } }]
+    })
+    expect(() => convertPathResults(restrictedTo('EQUIPMENT'))).toThrow(
+      'The option "Armored Mind" has a EQUIPMENT restriction'
+    )
+    expect(convertPathResults(restrictedTo('CHARACTER'))).toEqual(restrictedTo('CHARACTER'))
   })
 })

@@ -60,7 +60,6 @@ export const authoredSourceKindsByTable: Readonly<
   class_resources: ['CLASS'],
   class_specializations: ['CLASS'],
   classes: ['CLASS'],
-  conditions: effectSubjectKinds,
   creatures: ['CREATURE'],
   damages: effectSubjectKinds,
   effect_path_result_blocks: effectSubjectKinds,
@@ -225,8 +224,6 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
         result_block_id: resultBlock.id,
         outcome_id: outcome.id
       })
-      if (outcome.effectKind === 'CONDITION')
-        add('conditions', { id: outcome.id, condition_type_id: outcome.conditionId })
       if (outcome.effectKind === 'DAMAGE')
         add('damages', { id: outcome.id, damage_type_id: outcome.damageTypeId ?? null })
     }

@@ -71,7 +71,7 @@ const ofCharacter = { subject: 'CHARACTER' }
 const ofClass = { subject: 'CLASS', classIds: ['homebrew-class'] }
 
 describe('facet ability controls', () => {
-  it.each(['ABILITY_SCORE', 'SAVE_ABILITY_PROFICIENCY', 'SAVING_THROW_ABILITY_BONUS'])(
+  it.each(['ABILITY_SCORE', 'SAVE_ABILITY_PROFICIENCY'])(
     'offers a Character %s condition one of every System ability',
     async (predicateCode) => {
       expect(await abilityControls(ofCharacter, predicateCode)).toEqual([

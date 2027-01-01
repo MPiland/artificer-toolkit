@@ -1,12 +1,10 @@
 /** Predicates whose Min and Max amounts are plain numbers. */
 export const NUMERIC_PREDICATE_CODES = [
   'SPELL_LEVEL',
-  'ARMOR_CLASS',
   'HOLDER_CONCENTRATION_COUNT',
   'CHARACTER_LEVEL',
   'CLASS_LEVEL',
-  'ABILITY_SCORE',
-  'SAVING_THROW_ABILITY_BONUS'
+  'ABILITY_SCORE'
 ] as const
 
 /** Proficiency predicates that compare a proficiency level. */
