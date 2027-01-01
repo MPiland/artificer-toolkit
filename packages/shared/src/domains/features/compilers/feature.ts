@@ -9,10 +9,10 @@ export interface CompiledFeatureOptionChoice {
 }
 
 /** An option as compiled: Builder reads its restrictions, which name only the Character. */
-export type CompiledFeatureOption = Omit<CompiledFeatureBase, 'restrictions'> &
-  Pick<OptionAuthored, 'restrictions'>
+export type CompiledFeatureOption = CompiledFeatureBase & Pick<OptionAuthored, 'restrictions'>
 
 export type CompiledFeature = CompiledFeatureBase & {
+  restrictions?: FeatureAuthored['restrictions']
   section?: FeatureAuthored['section']
   optionChoices?: CompiledFeatureOptionChoice[]
   options?: CompiledFeatureOption[]
@@ -31,6 +31,7 @@ export function compileFeatureResult(authored: FeatureAuthored): CompileResult<C
 
   return compileSuccess({
     ...base,
+    restrictions: authored.restrictions,
     section: authored.section,
     optionChoices: authored.optionChoices,
     options,
