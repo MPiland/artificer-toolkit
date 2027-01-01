@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
+import { SRD_MAP_IDS } from '#test/srdMapIds'
 import { buildAuthoringCanvasGraph } from '../canvas/authoringCanvasGraph'
 import { isSameOrInside } from '../canvas/authoringCanvasModel'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
@@ -14,17 +15,6 @@ import { findMissingRequiredFields } from '../validation/authoringProgress'
 import { isRecord } from '../utils/valueGuards'
 
 type Values = Record<string, unknown>
-
-const MAP_IDS = {
-  backgrounds: 'background',
-  classes: 'class',
-  creatures: 'creature',
-  equipment: 'equipment',
-  feats: 'feat',
-  races: 'race',
-  spells: 'spell',
-  vehicles: 'vehicle'
-} satisfies Record<keyof typeof srdBaselineContent.subjects, string>
 
 /** Every field the node maps ask an author for in a record, as the Advanced form walks them. */
 function* askedFields(
@@ -82,8 +72,8 @@ describe('Authoring canvas over every SRD record', () => {
     const undrawn = new Map<string, string>()
     const stated = new Set<string>()
     let asks = 0
-    for (const [collection, mapId] of Object.entries(MAP_IDS)) {
-      for (const record of srdBaselineContent.subjects[collection as keyof typeof MAP_IDS]) {
+    for (const [collection, mapId] of Object.entries(SRD_MAP_IDS)) {
+      for (const record of srdBaselineContent.subjects[collection as keyof typeof SRD_MAP_IDS]) {
         const values = structuredClone(record) as unknown as Values
         const model = await resolveFixtureNodeRuntime({ mapId, values })
         const entries = new Set<string>()
@@ -148,8 +138,8 @@ describe('Authoring canvas over every SRD record', () => {
     const RECORDS_PER_SHAPE = 2
     const tried = new Map<string, number>()
     const unreachable: string[] = []
-    for (const [collection, mapId] of Object.entries(MAP_IDS)) {
-      for (const record of srdBaselineContent.subjects[collection as keyof typeof MAP_IDS]) {
+    for (const [collection, mapId] of Object.entries(SRD_MAP_IDS)) {
+      for (const record of srdBaselineContent.subjects[collection as keyof typeof SRD_MAP_IDS]) {
         const stored = structuredClone(record) as unknown as Values
         const model = await resolveFixtureNodeRuntime({ mapId, values: stored })
         const groups = new Map<string, string>()

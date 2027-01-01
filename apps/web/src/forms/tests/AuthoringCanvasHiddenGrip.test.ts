@@ -23,7 +23,11 @@ describe("a feature attack's grip", () => {
   })
 
   it('is cleared when the trigger stops being a weapon attack, which publication refuses a grip on', async () => {
-    const changed = setAuthoringFieldValue(stored, `${effect}.invocation.triggerCode`, 'SAVE')
+    const changed = setAuthoringFieldValue(
+      stored,
+      `${effect}.invocation.triggerCode`,
+      'SAVING_THROW'
+    )
     const normalized = await normalizeFixtureNodeRuntimeValues({
       mapId: 'creature',
       values: changed
