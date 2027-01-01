@@ -149,12 +149,13 @@ core-code table (`systemCoreCodeTables`). Only `requireAuthoredAbilities` (rules
 score for every System ability. `keyedNodeMaps.test.ts` proves the expansion for a second System
 and SRD parity.
 
-Values the System decides (RULES-10, D246): a select node with `derivesOnlyOption: true` treats a lone
-option as its value. The resolver always reads that node's full options. With one it returns
-`derived: true`, drops `required` and lists the path in `clearPaths`, so the control shows the value
-and no document stores it. With several it returns `derived: false` and the author must choose:
-ingress refuses a blank one (`BlankChoiceError`, a field issue at publication). With none the node is
-hidden. A creature's XP uses it over `challenge_rating_xp`, one row for each amount in a System
+Values the System fills in (RULES-10, D246): a number select with `overridableDefault: true` takes its
+options as the System's own values, and the author may give any other. The resolver always reads that
+node's full options. With one, a blank control shows it, and normalization takes an equal value off, so
+a document stores only the author's own amount and an untouched one keeps following the System. With
+several the author must give a value: ingress refuses a blank one (`BlankChoiceError`, a field issue at
+publication). With none the node is hidden and cleared. An edit that changes the options clears the
+author's value, after the usual question. A creature's XP uses it over `challenge_rating_xp`, one row for each amount in a System
 challenge rating's `xpChoices`, so the System data alone says which ratings leave a choice.
 
 ## Frontend contract

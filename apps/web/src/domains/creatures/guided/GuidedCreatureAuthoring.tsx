@@ -3,12 +3,14 @@ import { Alert, Stack, Text } from '@mantine/core'
 import { useSelector } from '@tanstack/react-form'
 import type { FeatureDto } from '@artificer-toolkit/schema/features/feature'
 import { withForm } from '#forms/app-form/AppForm'
-import { DerivedValue } from '#forms/fields/AppFormFields'
 import { GuidedAuthoringFrame } from '#forms/guided/GuidedAuthoringFrame'
 import { AuthoringArtworkControl } from '#forms/AuthoringArtworkControl'
 import { GuidedFeatureAccordion } from '#forms/guided/GuidedFeatureAccordion'
 import type { GuidedDomainAuthoringProps } from '#forms/guided/guidedAuthoring.types'
 import { GuidedSummaryRow } from '#forms/guided/GuidedSummaryRow'
+import { LabelHelp } from '#forms/rendering/LabelHelp'
+import { StructuralChangeConfirmationModal } from '#forms/rendering/StructuralChangeConfirmationModal'
+import { useStructuralChangeGuard } from '#forms/rendering/useStructuralChangeGuard'
 import { AppMultiSelect } from '#ui/primitives/Select'
 import * as styles from '#forms/guided/guidedAuthoring.css'
 import {
@@ -48,6 +50,11 @@ export const GuidedCreatureAuthoring = withForm({
     const xpOptions = (
       system.challengeRatings.find(({ id }) => id === draft.challengeRatingId)?.xpChoices ?? []
     ).map((xp) => ({ label: xp.toLocaleString('en-US'), value: String(xp) }))
+    const ratingChange = useStructuralChangeGuard({
+      form,
+      rootMapId: session.mapId,
+      rootSystemId: session.systemId
+    })
     const categoryLocked = session.mode === 'edit'
 
     useEffect(() => {
@@ -138,29 +145,42 @@ export const GuidedCreatureAuthoring = withForm({
             <form.AppField name={guidedField('creature', 'hitPoints')}>
               {(field) => <field.NumberField label='Hit Points' minimum={1} required />}
             </form.AppField>
-            <form.AppField
-              name={guidedField('creature', 'challengeRatingId')}
-              // Chosen XP belongs to the rating it was chosen for.
-              listeners={{
-                onChange: () => form.setFieldValue(guidedField('creature', 'xp'), undefined)
-              }}
-            >
+            <form.AppField name={guidedField('creature', 'challengeRatingId')}>
               {(field) => (
                 <field.SelectField
+                  changePending={ratingChange.blocked}
                   data={system.challengeRatings.map(toSelectOption)}
                   label='Challenge rating'
+                  onChangeRequest={(nextValue, commit) =>
+                    ratingChange.request({
+                      commit,
+                      fieldName: field.name,
+                      label: 'Challenge rating',
+                      nextValue
+                    })
+                  }
                 />
               )}
             </form.AppField>
-            {xpOptions.length > 1 ? (
-              <form.AppField name={guidedField('creature', 'xp')}>
-                {(field) => <field.NumberSelectField data={xpOptions} label='XP' required />}
-              </form.AppField>
-            ) : (
-              xpOptions.map(({ label, value }) => (
-                <DerivedValue key={value} label='XP' value={label} />
-              ))
-            )}
+            <StructuralChangeConfirmationModal guard={ratingChange} />
+            {xpOptions.length ? (
+              <LabelHelp
+                help='Filled in from the challenge rating. Type a different amount to use your own.'
+                label='XP'
+                required={xpOptions.length > 1}
+              >
+                <form.AppField name={guidedField('creature', 'xp')}>
+                  {(field) => (
+                    <field.OverridableNumberField
+                      data={xpOptions}
+                      label='XP'
+                      minimum={0}
+                      required={xpOptions.length > 1}
+                    />
+                  )}
+                </form.AppField>
+              </LabelHelp>
+            ) : null}
             <form.AppField name={guidedField('creature', 'passivePerception')}>
               {(field) => <field.NumberField label='Passive Perception' minimum={0} />}
             </form.AppField>

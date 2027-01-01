@@ -397,7 +397,7 @@ const creatureAuthoredDtoObject = lazySchema(() =>
     senses: creatureSensesSchema,
     passivePerception: z.optional(z.number()),
     challengeRatingId: z.optional(authoredIdentifierSchema),
-    xp: z.optional(z.number()),
+    xp: z.optional(z.number().check(z.int()).check(z.nonnegative())),
     npcProfile: z.optional(creatureNpcProfileDtoSchema),
     cost: z.optional(costDtoSchema),
     carryingCapacity: z.optional(

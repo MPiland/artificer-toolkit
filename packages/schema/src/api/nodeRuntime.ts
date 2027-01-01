@@ -348,10 +348,10 @@ const selectInputSchemas = lazySchemaParts(() =>
       /** The value a blank control means; the control does not offer it. */
       blankMeans: z.optional(z.string()),
       /**
-       * Set on a control whose lone option is its value: true shows that option, which no document
-       * stores; false means several are left and the author must choose.
+       * The author may give a value that is not an option. A blank control shows a lone option, which
+       * no document stores; with several the author must give a value.
        */
-      derived: z.optional(z.boolean()),
+      overridableDefault: z.optional(z.boolean()),
       constraints: z.optional(nodeRuntimeInputConstraintsDtoSchema),
       authoring: nodeRuntimeInputAuthoringDtoSchema
     })

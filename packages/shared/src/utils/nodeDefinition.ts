@@ -1309,10 +1309,11 @@ export type NodeInput<NLocal extends object> =
        */
       blankMeans?: string
       /**
-       * A lone option is the value: the control shows it, and no document stores it. With several the
-       * author must choose one; with none the control is hidden.
+       * The options are the System's own values, and the author may give another. A blank control
+       * shows a lone option, and no document stores it. With several the author must give a value;
+       * with none the control is hidden. An edit that changes the options clears the author's value.
        */
-      derivesOnlyOption?: boolean
+      overridableDefault?: boolean
     })
 
 export type NodeGroupObject<NLocal extends object, K extends ObjectGroupKey<NLocal>> = Pick<
@@ -1445,7 +1446,7 @@ export type NodeBuilder<NLocal extends object> = {
     path: ScalarInputPathFor<NLocal, number>,
     label: string,
     source: NodeSelectSource,
-    meta?: NodeMetaSpec & { derivesOnlyOption?: boolean }
+    meta?: NodeMetaSpec & { overridableDefault?: boolean }
   ): NodeInput<NLocal>
   selectMulti(
     path: MultiSelectInputPathFor<NLocal>,
@@ -1560,7 +1561,7 @@ function createNodeBuilder<NLocal extends object>(): NodeBuilder<NLocal> {
       path,
       label,
       source,
-      derivesOnlyOption: meta?.derivesOnlyOption,
+      overridableDefault: meta?.overridableDefault,
       description: meta?.description,
       order: meta?.order,
       section: meta?.section,

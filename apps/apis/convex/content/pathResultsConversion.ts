@@ -855,26 +855,25 @@ const XP_BY_CHALLENGE_RATING = new Map<string, readonly number[]>(
   SRD_CHALLENGE_RATINGS.map(({ id, xpChoices }) => [id, xpChoices])
 )
 
-/** A creature's typed XP and the amounts its challenge rating is worth; undefined for anything else. */
+/** A creature's typed XP and the amounts its challenge rating gives; undefined for anything else. */
 function typedXp(record: { [key: string]: JsonValue }) {
   if (!isRecord(record.abilityScores) || typeof record.xp !== 'number') return undefined
-  const ratingXp = XP_BY_CHALLENGE_RATING.get(String(record.challengeRatingId)) ?? []
-  return { xp: record.xp, ratingXp }
+  return { xp: record.xp, ratingXp: XP_BY_CHALLENGE_RATING.get(String(record.challengeRatingId)) }
 }
 
 /**
- * `value` with no creature stating the XP its challenge rating decides (RULES-10). An amount stays
- * only where the rating is worth several and it is one of them. `removedValues` reports each other
- * amount this leaves out.
+ * `value` with no creature stating the XP its challenge rating fills in (RULES-10). Any other amount
+ * is its author's own and stays, unless the creature has no rating, where no form offers XP;
+ * `removedValues` reports that one.
  */
 function withoutTypedXp(value: JsonValue): JsonValue {
   if (Array.isArray(value)) return value.map(withoutTypedXp)
   if (!isRecord(value)) return value
   const typed = typedXp(value)
-  const isChoice = typed && typed.ratingXp.length > 1 && typed.ratingXp.includes(typed.xp)
+  const isFilledIn = typed?.ratingXp?.length === 1 && typed.ratingXp[0] === typed.xp
   return Object.fromEntries(
     Object.entries(value)
-      .filter(([key]) => key !== 'xp' || !typed || isChoice)
+      .filter(([key]) => key !== 'xp' || !typed || (typed.ratingXp && !isFilledIn))
       .map(([key, child]) => [key, withoutTypedXp(child)])
   )
 }
@@ -1185,12 +1184,12 @@ export function removedValues(
               }
             ]
     ),
-    ...(typed && !typed.ratingXp.includes(typed.xp)
+    ...(typed && !typed.ratingXp
       ? [
           {
             label: holder,
             kind: 'TYPED_XP' as const,
-            text: `${typed.xp} XP; its challenge rating gives ${typed.ratingXp.join(' or ') || 'none'}`
+            text: `${typed.xp} XP; it has no challenge rating`
           }
         ]
       : []),
