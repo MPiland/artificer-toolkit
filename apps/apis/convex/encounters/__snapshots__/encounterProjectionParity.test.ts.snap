@@ -219,7 +219,6 @@ exports[`Encounter projections built on read > applies an action mechanics batch
           ],
           "systemId": "<uuid:22>",
           "userId": "<uuid:23>",
-          "xp": 50,
         },
         "ruleFacts": {
           "abilityScores": {

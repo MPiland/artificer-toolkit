@@ -247,7 +247,6 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
           ],
           "systemId": "<uuid:22>",
           "userId": "<uuid:23>",
-          "xp": 50,
         },
         "ruleFacts": {
           "abilityScores": {
