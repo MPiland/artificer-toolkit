@@ -1,7 +1,7 @@
 import { ConvexHttpClient } from 'convex/browser'
 import { makeFunctionReference } from 'convex/server'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { retryRefusedQueries } from './refusedQueryRetry'
+import { retryRefusedQueries } from './refusedQueryRetry.js'
 
 const query = makeFunctionReference<'query', Record<string, never>, string>('example:read')
 const mutation = makeFunctionReference<'mutation', Record<string, never>, string>('example:write')
