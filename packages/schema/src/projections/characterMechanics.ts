@@ -504,10 +504,12 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
         z.strictObject({
           compiledEntryId: serverUuidIdentityDtoSchema,
           frozenGraphNodeId: z.string().check(z.regex(/^[a-z][a-z0-9_-]{0,79}$/)),
-          /** Target turns this effect lasts; null shares the plan's. */
-          initialRemaining: z.nullable(
-            z.number().check(z.int()).check(z.gte(1)).check(z.lte(MAX_ACTIVE_EFFECT_TURNS))
-          ),
+          /** Target turns this effect lasts. */
+          initialRemaining: z
+            .number()
+            .check(z.int())
+            .check(z.gte(1))
+            .check(z.lte(MAX_ACTIVE_EFFECT_TURNS)),
           /**
            * The effect it lasts only while (D172): the plan's own effect (`'PRIMARY'`) or an earlier
            * rider, by index; null for its own lifetime.

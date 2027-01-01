@@ -247,7 +247,7 @@ export function prepareEncounterActionEffectPlans(input: {
                 compiledEntryId: rider.compiledEntryId,
                 frozenGraphNodeId: rider.frozenGraphNodeId,
                 conditionContributions: rider.conditionContributions,
-                initialRemaining: rider.initialRemaining ?? plan!.initialRemaining,
+                initialRemaining: rider.initialRemaining,
                 lifecycle: { endTriggers: rider.lifecycle.endTriggers },
                 marginRiders: []
               }

@@ -330,7 +330,7 @@ export interface CharacterRuleActionActiveEffectPlan {
   marginRiders: readonly {
     compiledEntryId: string
     frozenGraphNodeId: string
-    initialRemaining: number | null
+    initialRemaining: number
     endsWith: null | 'PRIMARY' | number
     conditionContributions: readonly {
       conditionId: string
