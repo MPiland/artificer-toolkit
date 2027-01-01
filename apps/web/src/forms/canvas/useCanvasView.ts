@@ -9,7 +9,7 @@ import {
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 
 /** A box to bring into view, and the field in it to give the focus to. */
-export type CanvasFocus = { nodeId: string; fieldName?: string }
+type CanvasFocus = { nodeId: string; fieldName?: string }
 
 /**
  * Where the tree is drawn and what of it is in view: each box's measured size and place, the first
