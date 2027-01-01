@@ -7219,7 +7219,7 @@
           "tasks": [
             {
               "id": "RULES-10.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-10.1"],
               "wsjf": {
                 "bv": 5,
@@ -7243,7 +7243,7 @@
             },
             {
               "id": "RULES-10.T3",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-10.3"],
               "wsjf": {
                 "bv": 3,
@@ -7300,6 +7300,47 @@
                 "size": 3
               },
               "text": "Delete unoffered modifier kinds and fields, unused options and duplicate option lists after proving each is unused."
+            }
+          ]
+        },
+        {
+          "id": "RULES-11",
+          "title": "A restriction can ask for a target's condition",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2027-01-01, D247), on a new \"target has condition\" restriction: \"Yes, agreed\"."
+          ],
+          "acs": [
+            {
+              "id": "RULES-11.1",
+              "text": "A restriction can ask that the target of an attack or a saving throw has a chosen condition, so an author can write \"extra damage against a poisoned target\".",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2027-01-01, D247), on a new \"target has condition\" restriction: \"Yes, agreed\"."
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 5,
+            "tc": 3,
+            "rr": 2,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "RULES-11.T1",
+              "status": "TODO",
+              "closes": ["RULES-11.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 2,
+                "size": 3
+              },
+              "text": "Add the condition to the restriction registry for attack and save result paths, read the target conditions the encounter already knows, and prove both outcomes in play."
             }
           ]
         }
@@ -7886,6 +7927,47 @@
               },
               "text": "Reuse MediaImageControl (profile CHARACTER_PORTRAIT, the same lookup/attach target as CharacterSheetHero) on CharacterBasicsStep, labelled optional; verify the portrait upload path accepts a draft-only Character (characters row and owner check) and fix it at the source if not. UX: a design pass against DESIGN.md (impeccable), with the portrait placed organically beside Name and Advancement on wide screens and stacked on mobile, read-only when the Builder is read-only. Real-code tests for the draft-only upload and the step, a Storybook story, and a UAT scenario under docs/validation/uat/BUILDER.",
               "note": "Today the only portrait control is the Sheet hero, so a draft-only Character cannot get a portrait until its first commit. Sequence after UAT round 1, before launch."
+            }
+          ]
+        },
+        {
+          "id": "BUILDER-7",
+          "title": "Feat prerequisites are enforced",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2027-01-01, D247), on showing and enforcing feat prerequisites: \"Yes, agreed. This should work as intended.\""
+          ],
+          "acs": [
+            {
+              "id": "BUILDER-7.1",
+              "text": "The Builder shows a feat's prerequisite and blocks the feat until it is met.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2027-01-01, D247), on showing and enforcing feat prerequisites: \"Yes, agreed. This should work as intended.\""
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 5,
+            "rr": 3,
+            "size": 3
+          },
+          "tasks": [
+            {
+              "id": "BUILDER-7.T1",
+              "status": "TODO",
+              "closes": ["BUILDER-7.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Read prerequisites with the eligibility check feature options use, show an unmet one on the feat choice, refuse it on commit, and offer only the restrictions that check reads."
             }
           ]
         }
