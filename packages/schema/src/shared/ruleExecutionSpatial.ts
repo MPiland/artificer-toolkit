@@ -12,6 +12,7 @@ import {
   spatialPointDtoSchema
 } from './spatialFacts.js'
 import { serverRuleExecutionD20PolicyDtoSchema } from './ruleExecutionEvidence.js'
+import { effectFailedSaveChoiceDtoSchema } from './ruleExecutionFailedSaveChoice.js'
 import { d20RolledAddedDiceDtoSchema } from './d20AddedDice.js'
 import {
   ruleExecutionCapabilityKeySchema as capabilityKeySchema,
@@ -83,8 +84,13 @@ const spatialCandidateEvidenceFields = lazySchemaParts(() => ({
   effect: spatialEffectCurrentnessPinDtoSchema,
   target: spatialTargetCurrentnessPinDtoSchema,
   d20Policy: z.nullable(z.lazy(() => serverRuleExecutionD20PolicyDtoSchema)),
-  /** The resolved d20 of a candidate now answering its damage dice (a placed zone's failed entry save). */
-  diceStage: z.nullable(resolvedD20StageDtoSchema)
+  /**
+   * The resolved d20 of a candidate now answering its damage dice (a placed zone's failed entry save),
+   * or its failed save's choice.
+   */
+  diceStage: z.nullable(resolvedD20StageDtoSchema),
+  /** Present when the save failed on its dice and its creature was asked to succeed instead. */
+  failedSaveChoice: z.optional(z.lazy(() => effectFailedSaveChoiceDtoSchema))
 }))
 
 const refineSpatialCandidateEffect = (

@@ -210,6 +210,7 @@ async function stagedPlan(
       tokens: sceneTokens,
       actorIdByTokenId: sceneBindings
     }),
+    discoverFailedSave: async () => null,
     loadTarget,
     createRuntime: async () => runtime,
     definitions: srdDefinitions,

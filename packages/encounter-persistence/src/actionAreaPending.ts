@@ -40,6 +40,7 @@ import {
   removeEncounterAreaTargetFromSnapshot,
   resealEncounterAreaTargets
 } from '@artificer-toolkit/rules-runtime/encounterAreaPending'
+import { failedSaveChoiceSummaryOptions } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
 import {
   noEncounterRollModeReasons,
   type EncounterRollModeReasons
@@ -49,8 +50,7 @@ import {
   castPendingContinues,
   heldActionContinues,
   projectNativeActionPending,
-  sameGate,
-  failedSaveChoiceSummaryOptions
+  sameGate
 } from './actionPending.js'
 import { readPendingSnapshot } from './pendingSnapshots.js'
 import {

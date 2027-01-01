@@ -68,12 +68,14 @@ export async function settleActionTargetOutcome(
     ...input.sourceMutation,
     ...(pool
       ? {
-          characterFailedSaveSpend: {
-            owner: pool.owner,
-            chargeId: pool.chargeId,
-            cost: pool.cost,
-            maximum: pool.beforeUsed + pool.beforeRemaining
-          }
+          characterFailedSaveSpends: [
+            {
+              owner: pool.owner,
+              chargeId: pool.chargeId,
+              cost: pool.cost,
+              maximum: pool.beforeUsed + pool.beforeRemaining
+            }
+          ]
         }
       : {})
   })
@@ -82,7 +84,8 @@ export async function settleActionTargetOutcome(
       checksumCanonicalJson(batch.applications) ||
     checksumCanonicalJson(mechanics.targetTransition) !==
       checksumCanonicalJson(batch.targetTransition) ||
-    checksumCanonicalJson(mechanics.failedSavePoolConsumption) !== checksumCanonicalJson(pool) ||
+    checksumCanonicalJson(mechanics.failedSavePoolConsumptions) !==
+      checksumCanonicalJson(pool ? [pool] : []) ||
     (batch.kind === 'CHARACTER_MECHANICS_BATCH' &&
       batch.targetCharacterStreamVersion !== mechanics.characterStreamVersion)
   )

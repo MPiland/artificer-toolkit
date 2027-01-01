@@ -73,7 +73,7 @@ export type FailedSaveChoiceOptionDto = z.infer<typeof failedSaveChoiceOptionDto
 
 /**
  * What a failed save is offered, pinned when it is offered: every source with a use left, and, for a
- * Character, its Sheet version and the offered pools' recorded usage then (null when a pool had no usage
+ * Character, its Sheet's version, its play state's checksum and the offered pools' recorded usage then (null when a pool had no usage
  * row), which tell a use spent since from any other change.
  */
 export const encounterFailedSaveChoicePinDtoSchema = lazySchema(() =>
@@ -86,6 +86,7 @@ export const encounterFailedSaveChoicePinDtoSchema = lazySchema(() =>
     character: z.nullable(
       z.strictObject({
         streamVersion: nonNegativeIntegerSchema,
+        stateChecksum: checksumSchema,
         pools: z
           .array(
             z.strictObject({
@@ -165,6 +166,62 @@ const failedSaveChoiceDecisionDtoSchema = lazySchema(() =>
   z.strictObject(failedSaveChoiceDecisionFields())
 )
 export type FailedSaveChoiceDecisionDto = z.infer<typeof failedSaveChoiceDecisionDtoSchema>
+
+/** The use a choice spends with the outcome it selected; `owner` is the Sheet pool's, null for a Creature's own Feature. */
+const failedSaveSpendDtoSchema = lazySchema(() =>
+  z.strictObject({
+    source: failedSaveChoiceSourceDtoSchema,
+    cost: positiveIntegerSchema,
+    maximum: positiveIntegerSchema,
+    owner: z.nullable(characterResourceUsageOwnerSchema)
+  })
+)
+export type FailedSaveSpendDto = z.infer<typeof failedSaveSpendDtoSchema>
+
+const effectFailedSaveDecisionDtoSchema = lazySchema(() =>
+  z
+    .strictObject({
+      ...failedSaveChoiceDecisionFields(),
+      spend: z.nullable(failedSaveSpendDtoSchema)
+    })
+    .check(
+      z.superRefine(({ selection, chosen, spend }, context) => {
+        if (
+          (selection === 'DECLINE') !== (chosen === null) ||
+          (selection === 'USE') !== (spend !== null) ||
+          (spend !== null &&
+            (spend.cost !== chosen?.cost ||
+              checksumRuleDocument(spend.source) !== checksumRuleDocument(chosen.source) ||
+              (spend.source.kind === 'CHARACTER_POOL') !== (spend.owner !== null)))
+        )
+          context.addIssue({ code: 'custom', message: 'Failed-save decision is invalid.' })
+      })
+    )
+)
+type EffectFailedSaveDecisionDto = z.infer<typeof effectFailedSaveDecisionDtoSchema>
+
+/**
+ * What a creature was offered when it failed the save of an effect that caught it. The choice waits
+ * while `decision` is null; the save's own d20 is kept beside it, so a decision runs the save again on
+ * the same dice.
+ */
+export type EffectFailedSaveChoiceDto = {
+  pin: EncounterFailedSaveChoicePinDto
+  decision: EffectFailedSaveDecisionDto | null
+}
+export const effectFailedSaveChoiceDtoSchema: z.ZodMiniType<EffectFailedSaveChoiceDto> = lazySchema(
+  () =>
+    z
+      .strictObject({
+        pin: encounterFailedSaveChoicePinDtoSchema,
+        decision: z.nullable(effectFailedSaveDecisionDtoSchema)
+      })
+      .check(
+        z.superRefine(({ pin }, context) =>
+          validateEncounterFailedSaveChoicePin(pin, context, ['pin'])
+        )
+      )
+)
 
 /** The use a choice spent on its Character's own Sheet: the pool, its owner and its uses before and after. */
 export const failedSavePoolConsumptionDtoSchema = lazySchema(() =>

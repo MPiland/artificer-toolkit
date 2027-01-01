@@ -13,6 +13,10 @@ import {
   deriveEncounterCharacterMechanicsEventCommandId,
   targetTransitionChecksum
 } from '@artificer-toolkit/rules-runtime/encounterCharacterMechanicsBatch'
+import {
+  failedSavesOf,
+  failedSaveSpendsOf
+} from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import { turnEndGateChildEffect } from '@artificer-toolkit/rules-runtime/encounterEffectTurnEndGate'
 import type { CharacterRuleActionApplication } from '@artificer-toolkit/rules-runtime/characterRuleActionSystemAdapter'
 import type {
@@ -47,6 +51,7 @@ import type { EncounterMechanicsBatchInput } from '@artificer-toolkit/rules-runt
 import type { DamagedRaise } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
 import { readRunActors } from './documents.js'
 import { createActiveRuleEffectStore, listActorRuleEffects } from './effectStore.js'
+import { characterFailedSaveSpends, settleCreatureFailedSaveSpends } from './failedSaveSpends.js'
 import type { EncounterMechanicsBatchResult } from './mechanicsBatchPersistence.js'
 import type { EncounterCharacterWriteTransaction } from './ports.js'
 
@@ -321,6 +326,7 @@ export async function persistEncounterTurnEffects(
         throw new Error('Live Session Character changed.')
       beforeStreamVersion = row.play.streamVersion
     }
+    const failedSaveSpends = failedSaveSpendsOf(failedSavesOf(own), actor.id)
     const applied = await applyMechanics({
       encounterId: state.id,
       targetActorId: actor.id,
@@ -342,7 +348,8 @@ export async function persistEncounterTurnEffects(
       effectiveMaximumHitPoints: first.targetTransition.before.maximumHitPoints,
       effectiveScalarValues: first.targetTransition.before.scalarValues,
       retainedConditionIds,
-      forceVersionAdvance: actor.kind === 'CHARACTER'
+      forceVersionAdvance: actor.kind === 'CHARACTER',
+      ...characterFailedSaveSpends(failedSaveSpends)
     })
     let applicationOrdinal = 0
     const expectedApplications = own.flatMap((execution) =>
@@ -358,7 +365,13 @@ export async function persistEncounterTurnEffects(
       (beforeStreamVersion !== null && applied.characterStreamVersion !== beforeStreamVersion + 1)
     )
       throw new Error('Turn effect settlement differs from its plan.')
-    updatedActors.push(applied.updatedActor)
+    updatedActors.push(
+      await settleCreatureFailedSaveSpends(ctx, {
+        encounterId: state.id,
+        creature: applied.updatedActor,
+        spends: failedSaveSpends
+      })
+    )
     const transition = {
       targetActorId: actor.id,
       before: applied.targetTransition.before,

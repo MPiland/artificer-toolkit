@@ -3,12 +3,17 @@ import {
   noEncounterRollModeReasons,
   type EncounterRollModeReasons
 } from './encounterRollModeReasons.js'
-import { spatialPendingRollerActorId } from './encounterSpatialPendingRoller.js'
+import { failedSaveChoiceSummaryOptions } from './encounterFailedSaveChoice.js'
+import {
+  awaitsFailedSaveChoice,
+  spatialPendingRollerActorId
+} from './encounterSpatialPendingRoller.js'
 import { rollModeCapabilityRegistry } from './platformPolicyModules.js'
 import {
   pendingEncounterRuleOccurrenceSummaryDtoSchema,
   type PendingEncounterRuleOccurrenceSummaryDto
 } from '@artificer-toolkit/schema/shared/encounterRuleOccurrence'
+import type { EffectFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import {
   requireServerKernelRuleExecutionPendingSnapshot,
   type ServerKernelRuleExecutionPendingSnapshotDto,
@@ -41,9 +46,8 @@ export function turnPendingActorId(pending: ServerRuleExecutionPendingSnapshotDt
   switch (context.kind) {
     case 'ENCOUNTER_TURN_ACTIVE_EFFECTS':
       return spatialPendingRollerActorId({
-        candidate: context.currentCandidate,
-        d20Policy: context.currentCandidate.d20Policy,
-        diceStage: context.currentCandidate.diceStage
+        ...context.currentCandidate,
+        candidate: context.currentCandidate
       })
     case 'ENCOUNTER_TURN_ZONE_EFFECTS':
       return spatialPendingRollerActorId(context.currentCandidate)
@@ -231,6 +235,19 @@ export function projectNativeLegendaryPending(input: {
   )
 }
 
+/** The choice a failed save of an effect or zone waits on, as its creature's controllers read it. */
+export const projectEffectFailedSaveChoice = (
+  occurrence: { occurrenceId: string; occurrenceVersion: number; encounterVersion: number },
+  { pin }: EffectFailedSaveChoiceDto
+) =>
+  pendingEncounterRuleOccurrenceSummaryDtoSchema.parse({
+    ...occurrence,
+    kind: 'FAILED_SAVE_CHOICE',
+    targetActorId: pin.targetActorId,
+    options: failedSaveChoiceSummaryOptions(pin),
+    allowedResponses: ['DECLINE', 'OPTION']
+  })
+
 export function projectNativeTurnPending(
   input: Parameters<typeof projectNativeLegendaryPending>[0]
 ) {
@@ -247,12 +264,14 @@ export function projectNativeTurnPending(
       input.snapshot.occurrenceId !== input.occurrenceId
     )
       throw new Error('Turn effect evidence is unavailable.')
-    const identity = {
+    const occurrence = {
       occurrenceId: input.occurrenceId,
       occurrenceVersion: input.occurrenceVersion,
-      encounterVersion: input.encounterVersion,
-      rollerActorId: turnPendingActorId(input.snapshot)
+      encounterVersion: input.encounterVersion
     }
+    if (awaitsFailedSaveChoice(candidate))
+      return projectEffectFailedSaveChoice(occurrence, candidate.failedSaveChoice)
+    const identity = { ...occurrence, rollerActorId: turnPendingActorId(input.snapshot) }
     const { request } = input.snapshot
     return pendingEncounterRuleOccurrenceSummaryDtoSchema.parse(
       !candidate.d20Policy || candidate.diceStage

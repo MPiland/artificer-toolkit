@@ -54,8 +54,8 @@ export type EncounterMechanicsBatchResult = {
   itemDegradationTransition: EncounterMechanicsBatchPlan['itemDegradationTransition']
   /** The "until healed" grants a heal in this batch ended: the action's undo gives them back. */
   endedGrants: ActiveRuleEffectRecord[]
-  /** The use a turned failed save spent on its Character's own Sheet; null when it spent none there. */
-  failedSavePoolConsumption: EncounterMechanicsBatchPlan['failedSavePoolConsumption']
+  /** The uses turned failed saves spent on their Character's own Sheet, in order. */
+  failedSavePoolConsumptions: EncounterMechanicsBatchPlan['failedSavePoolConsumptions']
 }
 
 function validateInput(input: EncounterMechanicsBatchInput): EncounterMechanicsBatchInput {
@@ -282,7 +282,7 @@ export async function persistEncounterMechanicsBatchPlan<CharacterSources>(
       itemReleaseTransition: plan.itemReleaseTransition,
       itemDrawTransition: plan.itemDrawTransition,
       itemDegradationTransition: null,
-      failedSavePoolConsumption: null,
+      failedSavePoolConsumptions: [],
       endedGrants: [
         ...(await spendDamageInterceptions(ctx, target, plan.receiptApplications)),
         ...(await endGrantsOnRegain(ctx, target, plan.targetTransition))
@@ -360,7 +360,7 @@ export async function persistEncounterMechanicsBatchPlan<CharacterSources>(
     itemReleaseTransition: plan.itemReleaseTransition,
     itemDrawTransition: plan.itemDrawTransition,
     itemDegradationTransition: plan.itemDegradationTransition,
-    failedSavePoolConsumption: plan.failedSavePoolConsumption,
+    failedSavePoolConsumptions: plan.failedSavePoolConsumptions,
     endedGrants: [
       ...(await spendDamageInterceptions(ctx, target, plan.receiptApplications)),
       ...(await endGrantsOnRegain(ctx, target, plan.targetTransition))

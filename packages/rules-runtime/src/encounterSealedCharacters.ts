@@ -1,8 +1,13 @@
 import type { ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
+import type {
+  EffectFailedSaveChoiceDto,
+  EncounterFailedSaveChoicePinDto
+} from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { StoredRuleExecutionResultDto } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import type { TurnCoordinatorRootDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
 import { movementPendingDamageSave } from '@artificer-toolkit/schema/shared/ruleExecutionSpatialPendingContexts'
 
+import { failedSavesOf, turnRootFailedSaves } from './encounterEffectFailedSave.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 
 type PendingContext = ServerRuleExecutionPendingSnapshotDto['applicationContext']
@@ -194,6 +199,67 @@ export function encounterSealedCharacters(
   for (const character of sealedInOrder(snapshot.applicationContext))
     if (!first.has(character.actorId)) first.set(character.actorId, character)
   return [...first.values()]
+}
+
+/** What the waiting turn asked its creatures about their failed saves, in the order it asked. */
+function askedFailedSaves(context: PendingContext): EffectFailedSaveChoiceDto[] {
+  switch (context.kind) {
+    case 'ENCOUNTER_TURN_ACTIVE_EFFECTS':
+      return [
+        ...turnRootFailedSaves(context.root),
+        ...failedSavesOf([...context.completedExecutions, context.currentCandidate])
+      ]
+    case 'ENCOUNTER_TURN_ZONE_EFFECTS':
+      return [
+        ...turnRootFailedSaves(context.root),
+        ...failedSavesOf([
+          ...context.completedExecutions.map(({ candidate }) => candidate),
+          context.currentCandidate
+        ])
+      ]
+    case 'ENCOUNTER_TURN_DEATH_SAVE':
+    case 'ENCOUNTER_INITIATIVE':
+    case 'ENCOUNTER_INITIATIVE_DECLARATION':
+    case 'ENCOUNTER_TURN_RECHARGE':
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE':
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE':
+      return turnRootFailedSaves(context.root)
+    default:
+      return []
+  }
+}
+
+export type OfferedCharacter = NonNullable<EncounterFailedSaveChoicePinDto['character']>
+
+/**
+ * The Sheet version and the pools each Character was first offered for its failed saves, and its play
+ * state at its last offer. A use spent from one of those pools while a decision waits is no change to
+ * what the decision was sealed against.
+ */
+export function encounterOfferedCharacters(
+  snapshot: Pick<ServerRuleExecutionPendingSnapshotDto, 'applicationContext'>
+): ReadonlyMap<string, OfferedCharacter> {
+  const offered = new Map<string, OfferedCharacter>()
+  for (const { pin } of askedFailedSaves(snapshot.applicationContext)) {
+    if (!pin.character) continue
+    const first = offered.get(pin.targetActorId)
+    offered.set(
+      pin.targetActorId,
+      first
+        ? {
+            streamVersion: first.streamVersion,
+            stateChecksum: pin.character.stateChecksum,
+            pools: [
+              ...first.pools,
+              ...pin.character.pools.filter(
+                ({ poolId }) => !first.pools.some((pool) => pool.poolId === poolId)
+              )
+            ]
+          }
+        : pin.character
+    )
+  }
+  return offered
 }
 
 /** Whether a Character is no longer the one a decision was sealed against. */

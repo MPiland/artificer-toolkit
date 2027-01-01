@@ -16,6 +16,10 @@ import {
   nativeConcentrationDamageApplications,
   zoneEffectDamage
 } from '@artificer-toolkit/rules-runtime/encounterConcentrationDamage'
+import {
+  failedSavesOf,
+  turnRootFailedSaves
+} from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import { delegatedLegendaryOption } from '@artificer-toolkit/rules-runtime/encounterTurnLegendaryAction'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
@@ -212,7 +216,13 @@ export async function persistEncounterTurnCommit(
     occurrenceId: input.occurrenceId,
     rootCommandId: root.rootCommandId,
     commandType: root.commandType,
-    occurredAt: input.occurredAt
+    occurredAt: input.occurredAt,
+    offeredActorIds: new Set(
+      [
+        ...turnRootFailedSaves({ ...root, incomingTurn: input.incomingTurn }),
+        ...failedSavesOf(input.incomingZoneTurn?.executions.map(({ candidate }) => candidate) ?? [])
+      ].flatMap(({ pin }) => (pin.character ? [pin.targetActorId] : []))
+    )
   }
   const zoneCallbacks = {
     applyMechanics: callbacks.applyMechanics,

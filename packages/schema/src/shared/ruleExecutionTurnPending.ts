@@ -15,6 +15,7 @@ import {
   type InitiativeBeforePinDto
 } from './ruleExecutionInitiative.js'
 import { MAX_ACTIVE_RULE_EFFECTS_PER_OWNER } from './activeRuleEffects.js'
+import { effectFailedSaveChoiceDtoSchema } from './ruleExecutionFailedSaveChoice.js'
 import {
   spatialTurnExecutionDtoSchema,
   turnEffectExecutionDtoSchema,
@@ -85,8 +86,9 @@ const turnEffectPendingCandidateDtoSchema = lazySchema(() =>
     /** Who rolls the effect's damage dice (ADR 0034 decision 3); null for a sourceless effect. */
     sourceActorId: z.nullable(uuidSchema),
     d20Policy: z.nullable(z.lazy(() => serverRuleExecutionD20PolicyDtoSchema)),
-    /** The resolved save of a candidate now answering its damage dice. */
-    diceStage: z.nullable(resolvedD20StageDtoSchema)
+    /** The resolved save of a candidate now answering its damage dice, or its failed save's choice. */
+    diceStage: z.nullable(resolvedD20StageDtoSchema),
+    failedSaveChoice: z.optional(effectFailedSaveChoiceDtoSchema)
   })
 )
 

@@ -3,7 +3,7 @@ import type { EncounterFailedSaveChoicePinDto } from '@artificer-toolkit/schema/
 import type { ServerRuleExecutionPendingApplicationContextDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingApplication'
 
 import type { AreaPlanBase, AreaPrepared, MovementTargets } from './nativeAreaPreparation.js'
-import { characterPoolLabels } from './nativeCharacterPools.js'
+import { targetPoolLabels } from './nativeCharacterPools.js'
 
 /**
  * Looks up, once its save has failed, what the prepared action's target may turn it into a success
@@ -15,15 +15,12 @@ export function discoverNativeFailedSaveChoice(
   { answering = false }: { answering?: boolean } = {}
 ) {
   const { targetFacts } = prepared
-  const { characterFacts } = targetFacts
   return async () =>
     discoverEncounterFailedSaveChoiceCandidate({
       target: targetFacts,
       actorRules: prepared.actorRules,
       saveSource: prepared.effectSource,
-      poolLabel: characterFacts
-        ? characterPoolLabels(characterFacts, targetFacts.activeEffects)
-        : () => undefined,
+      poolLabel: targetPoolLabels(targetFacts),
       encounter: input.state,
       answering,
       definitions: {

@@ -235,6 +235,7 @@ describe('a passive zone whose source is defeated (SPELLS-20 T6b, D144)', () => 
       actors,
       boundary: SOURCE_START,
       loadScene: async () => ({ effects: zones, tokens, actorIdByTokenId }),
+      discoverFailedSave: async () => null,
       loadTarget: async (actorId) =>
         srdCreatureTarget(actors.find((actor) => actor.id === actorId)!),
       createRuntime: async () => runtime,

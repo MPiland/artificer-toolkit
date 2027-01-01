@@ -5,7 +5,7 @@ import {
   type ResolveEncounterActionInputDto
 } from '@artificer-toolkit/schema/api/encounterRuleCommands'
 import { d20AddedDiceTotal } from '@artificer-toolkit/schema/shared/d20AddedDice'
-import type { EncounterFailedSaveChoicePinDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
+import { failedSaveChoiceSummaryOptions } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
 import type { ServerRuleExecutionPendingApplicationContextDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingApplication'
 import type { ServerKernelRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import { isDamageRollWindow } from '@artificer-toolkit/schema/shared/ruleExecutionDamageRollWindow'
@@ -378,12 +378,6 @@ export function offeredDecisionOptionIds(context: {
       return []
   }
 }
-
-/** The sources a failed save is offered, as the prompt that asks for one names them. */
-export const failedSaveChoiceSummaryOptions = ({
-  options
-}: Pick<EncounterFailedSaveChoicePinDto, 'options'>) =>
-  options.map(({ useOptionId, label, remaining }) => ({ optionId: useOptionId, label, remaining }))
 
 /**
  * The pending summary one viewer reads. The campaign owner sees the d20's true mode and reasons;

@@ -1,0 +1,416 @@
+import { readPendingSnapshot } from '@artificer-toolkit/encounter-persistence/pendingSnapshots'
+import { featureChargeUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
+import {
+  characterActor,
+  creatureFeature,
+  srdCreatureActor
+} from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import { projectNativeTurnPending } from '@artificer-toolkit/rules-runtime/encounterTurnPending'
+import { failedSaveSuccessGrant } from '@artificer-toolkit/rules-runtime/testing/failedSaveSuccess'
+import { plannedTimedCondition } from '@artificer-toolkit/rules-runtime/testing/plannedTimedCondition'
+import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
+import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
+import { phantasmalKiller } from '@artificer-toolkit/source-data/srd/spells/phantasmal-killer.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { runInDurableObject } from 'cloudflare:test'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { RoomEncounterStore } from '../src/roomEncounterStore.js'
+import { testUuid } from '../src/testing/liveCaptureFixture.js'
+import { legendaryWolf } from '../src/testing/movementPlannerFixture.js'
+import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
+import { actionRoom } from './actionRoomFixture.js'
+import { closeTrackedSockets } from './liveRoomFixture.js'
+
+/**
+ * RULES-9.T11: a save a turn itself asks for, from an effect the creature holds or a zone it stands in,
+ * is offered the same choice as an action's save when it fails.
+ */
+
+const WOLF = testUuid(0x3e00)
+const HERO = testUuid(0x3e01)
+const HERO_CHARACTER = testUuid(0x3e02)
+const FIRST_EFFECT = testUuid(0x3e03)
+const SECOND_EFFECT = testUuid(0x3e04)
+const START = { x: 150, y: 150 }
+
+afterEach(closeTrackedSockets)
+
+/** A homebrew class feature whose uses turn failed saves into successes. */
+const willFeature = (part: number, label: string, amount: number): ClassFeature => ({
+  id: testUuid(part),
+  label,
+  description: 'When you fail a saving throw, you can succeed instead.',
+  availableAtLevel: 1,
+  order: part,
+  attributes: ['LIMITED_USE'],
+  charges: {
+    id: testUuid(part + 1),
+    limitKind: 'FIXED_AMOUNT',
+    scalingKind: 'NONE',
+    resetKind: 'LONG_REST',
+    amount
+  },
+  grants: { modifiers: [failedSaveSuccessGrant(testUuid(part + 2))] }
+})
+const ironWill = willFeature(0x3e10, 'Iron Will', 2)
+
+const hero = () => ({
+  ...characterActor({ id: HERO, characterId: HERO_CHARACTER }),
+  disposition: 'FRIENDLY' as const,
+  snapshot: { kind: 'CHARACTER' as const, id: HERO_CHARACTER, systemId: srdSystemRecord.id }
+})
+const wolf = () => srdCreatureActor({ id: WOLF, creature: legendaryWolf })
+
+type ActionRoom = Awaited<ReturnType<typeof actionRoom>>
+
+/** The first actor holds `effectIds`, each of whose Wisdom saves at its turn end costs it 4d10 when failed. */
+const frightened = (
+  actors: Parameters<typeof actionRoom>[0]['actors'],
+  effectIds: readonly string[],
+  config: Partial<Parameters<typeof actionRoom>[0]> = {}
+) =>
+  actionRoom({
+    actors,
+    characterClassFeatures: [ironWill],
+    playerControlledActorIds: [HERO],
+    ...(actors[0]!.id === WOLF
+      ? { ownerFeatureId: creatureFeature(legendaryWolf, 'Bite').id }
+      : { characterAction: () => true }),
+    fallbackRoll: 0,
+    seed: async ({ effects, encounterId, occurredAt }) => {
+      for (const id of effectIds) {
+        const planned = plannedTimedCondition({
+          encounterId,
+          sourceActorId: actors[1]!.id,
+          holderActorId: actors[0]!.id,
+          spell: phantasmalKiller,
+          lifetimeScope: 'ENCOUNTER'
+        })
+        await effects.create({
+          id,
+          owner: { kind: 'ENCOUNTER_ACTOR', encounterId, targetActorId: actors[0]!.id },
+          definition: planned.definition,
+          lifecycle: planned.lifecycle,
+          occurredAt
+        })
+      }
+    },
+    ...config
+  })
+
+function stored({ room }: ActionRoom) {
+  return runInDurableObject(room.base.stub, async (_instance, context) => {
+    const store = new RoomEncounterStore(context.storage)
+    const [run] = store.documents('encounterRuns')
+    if (!run) throw new Error('The room holds no Run.')
+    const occurrence = store
+      .documents('encounterRuleOccurrences')
+      .find(({ state }) => state === 'PENDING')
+    const play = store
+      .documents('characterPlayStates')
+      .find(({ characterId }) => characterId === HERO_CHARACTER)
+    const creature = store.documents('encounterRunActors').find(({ id }) => id === WOLF)
+    return {
+      version: run.version,
+      currentActorId: (JSON.parse(run.stateJson) as { currentActorId: string }).currentActorId,
+      occurrence,
+      snapshot: occurrence ? await readPendingSnapshot({ db: store.store }, occurrence) : null,
+      sheet: play && {
+        version: play.streamVersion,
+        hitPoints: readCharacterPlay(play).hitpoints.current,
+        used: readCharacterPlay(play).resourceUsage.map(({ used }) => used)
+      },
+      creature:
+        creature &&
+        (JSON.parse(creature.stateJson) as {
+          currentHitPoints: number
+          resources: Record<string, unknown>
+        }),
+      effectIds: [
+        ...store.documents('characterActiveRuleEffects'),
+        ...store.documents('encounterActiveRuleEffects')
+      ].map(({ id }) => id)
+    }
+  })
+}
+
+const committed = (answer: { type: string }) =>
+  expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+
+/** The decision the turn waits on, as its controller reads it. */
+async function waitingDecision(room: ActionRoom) {
+  const { version, occurrence, snapshot } = await stored(room)
+  if (!occurrence || !snapshot) throw new Error('The turn waits on no decision.')
+  return {
+    encounterVersion: version,
+    occurrence,
+    pending: projectNativeTurnPending({
+      gameSystemId: srdSystemRecord.id,
+      snapshot,
+      occurrenceId: occurrence.id,
+      occurrenceVersion: occurrence.version,
+      encounterVersion: version
+    })
+  }
+}
+
+type Decision = Awaited<ReturnType<typeof waitingDecision>>
+
+const answerCommand = (
+  { room }: ActionRoom,
+  { encounterVersion, occurrence }: Decision,
+  resolution: Record<string, unknown>
+) => ({
+  type: 'RESOLVE_RULE_OCCURRENCE',
+  encounterId: room.encounterId,
+  commandId: crypto.randomUUID(),
+  expectedVersion: encounterVersion,
+  correlationId: null,
+  occurrenceId: occurrence.id,
+  expectedOccurrenceVersion: occurrence.version,
+  resolution
+})
+const answer = (room: ActionRoom, decision: Decision, resolution: Record<string, unknown>) =>
+  room.send(answerCommand(room, decision, resolution))
+
+/** Rolls `face` for the die the Run waits on. */
+async function roll(room: ActionRoom, face: number) {
+  const decision = await waitingDecision(room)
+  const { pending } = decision
+  if (pending.kind !== 'D20_EVIDENCE') throw new Error(`Expected a save, got ${pending.kind}.`)
+  committed(
+    await answer(room, decision, {
+      kind: 'ENTER_DICE',
+      requestId: pending.request.requestId,
+      rawFaces: [face],
+      rollMode: pending.request.rollMode
+    })
+  )
+}
+
+async function offer(room: ActionRoom) {
+  const decision = await waitingDecision(room)
+  const { pending } = decision
+  if (pending.kind !== 'FAILED_SAVE_CHOICE')
+    throw new Error(`Expected the failed-save choice, got ${pending.kind}.`)
+  return { decision, pending, use: { kind: 'OPTION', optionId: pending.options[0]!.optionId } }
+}
+
+/** A use spent, or hit points lost, by hand on the Character's Sheet. */
+async function onSheet({ room }: ActionRoom, version: number, command: Record<string, unknown>) {
+  const commandId = crypto.randomUUID()
+  committed(
+    await room.send(commandId, {
+      scope: 'CHARACTER_SHEET',
+      characterId: HERO_CHARACTER,
+      encounterId: room.encounterId,
+      command: { ...command, commandId, expectedVersion: version }
+    })
+  )
+}
+
+describe('a save an effect asks for at its holder’s turn end', () => {
+  it('is offered to a Character’s player, who succeeds and spends the use', async () => {
+    const room = await frightened([hero(), wolf()], [FIRST_EFFECT])
+    const before = await stored(room)
+    await room.advanceTurn()
+    await roll(room, 1)
+
+    const { decision, pending, use } = await offer(room)
+    expect(pending).toMatchObject({
+      targetActorId: HERO,
+      options: [{ label: 'Iron Will', remaining: 2 }]
+    })
+    expect((await stored(room)).sheet).toEqual(before.sheet)
+    committed(await room.sendAsPlayer(answerCommand(room, decision, use)))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.currentActorId).toBe(WOLF)
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [1] })
+    // A success ends the spell.
+    expect(after.effectIds).not.toContain(FIRST_EFFECT)
+  }, 60_000)
+
+  it('goes on as the failure it was, dice and all, when the use is kept', async () => {
+    const room = await frightened([hero(), wolf()], [FIRST_EFFECT], {
+      autoRoll: 'GAME_MASTER'
+    })
+    const before = await stored(room)
+    await room.advanceTurn()
+    if ((await waitingDecision(room)).pending.kind === 'D20_EVIDENCE') await roll(room, 1)
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet!.used).toEqual([])
+    expect(before.sheet!.hitPoints - after.sheet!.hitPoints).toBe(4)
+    expect(after.effectIds).toContain(FIRST_EFFECT)
+  }, 60_000)
+
+  it('asks about each failed save of the turn, counting the uses the earlier ones took', async () => {
+    const room = await frightened([hero(), wolf()], [FIRST_EFFECT, SECOND_EFFECT])
+    const before = await stored(room)
+    await room.advanceTurn()
+    await roll(room, 1)
+    const first = await offer(room)
+    committed(await answer(room, first.decision, first.use))
+    await roll(room, 1)
+    const second = await offer(room)
+    expect(second.pending.options).toMatchObject([{ label: 'Iron Will', remaining: 1 }])
+    committed(await answer(room, second.decision, second.use))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [2] })
+  }, 60_000)
+
+  it('spends a Creature’s own charge', async () => {
+    const room = await frightened([wolf(), hero()], [FIRST_EFFECT])
+    const before = await stored(room)
+    await room.advanceTurn()
+    await roll(room, 1)
+    const { decision, pending, use } = await offer(room)
+    expect(pending.targetActorId).toBe(WOLF)
+    committed(await answer(room, decision, use))
+
+    const after = await stored(room)
+    const resistance = creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)')
+    expect(featureChargeUsed(after.creature!, resistance.id)).toBe(1)
+    expect(after.creature!.currentHitPoints).toBe(before.creature!.currentHitPoints)
+    expect(after.effectIds).not.toContain(FIRST_EFFECT)
+  }, 60_000)
+})
+
+/** The SRD Caltrops, asking whoever ends its turn in them for the save. */
+function turnEndCaltrops(): EquipmentAuthored {
+  const equipment = structuredClone(caltropsBagOf20)
+  const path = equipment.effects?.[0]?.paths[0]
+  const outcome = path?.selectionKind === 'FIXED' ? path.results[0]!.outcomes[0] : undefined
+  const component =
+    outcome?.effectKind === 'MANIFEST' && outcome.manifestKind === 'ZONE'
+      ? outcome.components?.[0]
+      : undefined
+  if (!component) throw new Error('Caltrops must author one zone component.')
+  component.interactionKinds = ['END_TURN_IN_SPACE']
+  return equipment
+}
+
+describe('a save a zone asks for at its occupant’s turn end', () => {
+  /** The Character stands in the caltrops it spread and fails their save; its held effect may ask first. */
+  async function inCaltrops(effectIds: readonly string[] = []) {
+    const caltrops = turnEndCaltrops()
+    const room = await frightened([hero(), wolf()], effectIds, {
+      positions: { [HERO]: START, [WOLF]: START },
+      characterEquipment: [caltrops],
+      characterAction: ({ label }) => label === caltrops.label
+    })
+    const { answer: spread } = await room.startAreaAction(START)
+    committed(spread)
+    await room.advanceTurn()
+    await roll(room, 1)
+    return room
+  }
+
+  it('is offered, and a success leaves the occupant unhurt for one use', async () => {
+    const room = await inCaltrops()
+    const before = await stored(room)
+    expect(before.snapshot?.applicationContext.kind).toBe('ENCOUNTER_TURN_ZONE_EFFECTS')
+    const { decision, pending, use } = await offer(room)
+    expect(pending).toMatchObject({ targetActorId: HERO, options: [{ remaining: 2 }] })
+    committed(await room.sendAsPlayer(answerCommand(room, decision, use)))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [1] })
+  }, 60_000)
+
+  it('hurts the occupant that keeps its use', async () => {
+    const room = await inCaltrops()
+    const before = await stored(room)
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet!.used).toEqual([])
+    expect(after.sheet!.hitPoints).toBe(before.sheet!.hitPoints - 1)
+  }, 60_000)
+
+  it('counts the use an effect’s save took earlier in the same turn', async () => {
+    const room = await inCaltrops([FIRST_EFFECT])
+    const before = await stored(room)
+    const first = await offer(room)
+    committed(await answer(room, first.decision, first.use))
+    await roll(room, 1)
+    const second = await offer(room)
+    expect(second.pending.options).toMatchObject([{ label: 'Iron Will', remaining: 1 }])
+    committed(await answer(room, second.decision, second.use))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [2] })
+  }, 60_000)
+})
+
+describe('a Character’s Sheet changed while its turn waits on the choice', () => {
+  async function waiting() {
+    const room = await frightened([hero(), wolf()], [FIRST_EFFECT])
+    await room.advanceTurn()
+    await roll(room, 1)
+    const { snapshot, sheet } = await stored(room)
+    const context = snapshot?.applicationContext
+    if (context?.kind !== 'ENCOUNTER_TURN_ACTIVE_EFFECTS') throw new Error('No effect waits.')
+    const source = context.currentCandidate.failedSaveChoice?.pin.options[0]!.source
+    if (source?.kind !== 'CHARACTER_POOL') throw new Error('No pool was offered.')
+    return { room, version: sheet!.version, poolId: source.poolId }
+  }
+
+  it('takes the answer after a use went elsewhere, and spends what is left', async () => {
+    const { room, version, poolId } = await waiting()
+    await onSheet(room, version, { type: 'USE_RESOURCE', resourceGrantId: poolId, amount: 1 })
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet!.used).toEqual([2])
+    expect(after.effectIds).not.toContain(FIRST_EFFECT)
+  }, 60_000)
+
+  it('lets the failure stand when the last use is gone', async () => {
+    const { room, version, poolId } = await waiting()
+    await onSheet(room, version, { type: 'USE_RESOURCE', resourceGrantId: poolId, amount: 2 })
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    const { snapshot } = await stored(room)
+    // The failure asks for its damage dice now.
+    expect(snapshot?.applicationContext).toMatchObject({
+      currentCandidate: {
+        failedSaveChoice: { decision: { selection: 'UNAVAILABLE', spend: null } }
+      }
+    })
+  }, 60_000)
+
+  it('refuses the answer once anything else changed, and the GM can cancel', async () => {
+    const { room, version } = await waiting()
+    await onSheet(room, version, { type: 'ADJUST_HIT_POINTS', mode: 'DAMAGE', amount: 1 })
+    const { decision, use } = await offer(room)
+    expect(await room.sendAsPlayer(answerCommand(room, decision, use))).toMatchObject({
+      reason: 'DECISION_STALE'
+    })
+    expect(await answer(room, decision, use)).toMatchObject({ reason: 'DECISION_STALE' })
+    const { version: runVersion, occurrence } = await stored(room)
+    committed(
+      await room.send({
+        type: 'VOID_RULE_OCCURRENCE',
+        encounterId: room.room.encounterId,
+        commandId: crypto.randomUUID(),
+        expectedVersion: runVersion,
+        occurrenceId: occurrence!.id,
+        expectedOccurrenceVersion: occurrence!.version
+      })
+    )
+    expect((await stored(room)).occurrence).toBeUndefined()
+  }, 60_000)
+})

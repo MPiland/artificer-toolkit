@@ -50,6 +50,7 @@ export function encounterFailedSaveChoicePin(
     })),
     character: character && {
       streamVersion: character.streamVersion,
+      stateChecksum: character.stateChecksum,
       pools: offered.flatMap(({ source }) =>
         source.kind === 'CHARACTER_POOL'
           ? [
@@ -70,6 +71,12 @@ export function encounterFailedSaveChoicePin(
     useOutput: lifecycle.useOutput
   })
 }
+
+/** The sources a failed save is offered, as the prompt that asks for one names them. */
+export const failedSaveChoiceSummaryOptions = ({
+  options
+}: Pick<EncounterFailedSaveChoicePinDto, 'options'>) =>
+  options.map(({ useOptionId, label, remaining }) => ({ optionId: useOptionId, label, remaining }))
 
 /**
  * Whether an offer is answered by the creature and the definitions it was sealed against. Its sources'
@@ -164,11 +171,15 @@ export async function holdForFailedSaveChoice(input: {
   }
 }
 
-/** The binding whose saves of the policy's ability succeed, whatever their dice and the target's conditions. */
-export function succeedingSaveBinding(
-  binding: NativeActionBaseInput['binding'],
-  { savingThrowAbilityDefinitionId: ability }: ServerRuleExecutionD20PolicyDto
-): NativeActionBaseInput['binding'] {
+/** The binding whose saves of the failed save's ability succeed, whatever their dice and the target's conditions. */
+export function succeedingSaveBinding<
+  Binding extends Pick<NativeActionBaseInput['binding'], 'conditionOutcomeRules'>
+>(
+  binding: Binding,
+  {
+    savingThrowAbilityDefinitionId: ability
+  }: Pick<ServerRuleExecutionD20PolicyDto, 'savingThrowAbilityDefinitionId'>
+): Binding {
   if (ability === undefined) throw new Error('The failed save names no ability.')
   const rules = binding.conditionOutcomeRules
   return {
@@ -184,7 +195,7 @@ export function succeedingSaveBinding(
 }
 
 /** Starts the sealed two-option choice; nothing is published until a decision settles it. */
-async function openEncounterFailedSaveChoice(input: {
+export async function openEncounterFailedSaveChoice(input: {
   runtime: RulesRuntimeService
   occurrenceId: string
   candidate: EncounterFailedSaveChoiceCandidate
@@ -282,8 +293,7 @@ export async function decideEncounterFailedSaveChoice(input: {
     input.targetStateChecksum !== offer.targetStateChecksum ||
     checksumRuleDocument(boundary.execution) !== offer.originalExecutionChecksum ||
     (!offer.followUp &&
-      checksumRuleDocument(boundary.d20Policy) !== checksumRuleDocument(offer.d20)) ||
-    !answersFailedSaveChoicePin(offer.pin, input.candidate)
+      checksumRuleDocument(boundary.d20Policy) !== checksumRuleDocument(offer.d20))
   )
     throw new Error('The failed-save choice evidence is stale.')
   requireFailedSave({
@@ -291,16 +301,19 @@ export async function decideEncounterFailedSaveChoice(input: {
     d20: boundary.d20,
     followUp: offer.followUp ?? null
   })
-  const choice = await openEncounterFailedSaveChoice({
-    runtime: input.runtime,
-    occurrenceId: input.occurrenceId,
-    candidate: input.candidate
-  })
-  return settleEncounterFailedSaveChoice({
-    runtime: input.runtime,
-    candidate: input.candidate,
-    pin: offer.pin,
-    continuation: choice.continuation,
-    selection: input.selection
-  })
+  return decideFailedSaveChoicePin({ ...input, pin: offer.pin })
+}
+
+/** Settles a creature's decision against what it was offered, its uses read as they are now. */
+export async function decideFailedSaveChoicePin(input: {
+  runtime: RulesRuntimeService
+  occurrenceId: string
+  pin: EncounterFailedSaveChoicePinDto
+  candidate: EncounterFailedSaveChoiceCandidate
+  selection: EncounterSealedChoiceSelection
+}): Promise<FailedSaveChoiceDecisionDto> {
+  if (!answersFailedSaveChoicePin(input.pin, input.candidate))
+    throw new Error('The failed-save choice evidence is stale.')
+  const choice = await openEncounterFailedSaveChoice(input)
+  return settleEncounterFailedSaveChoice({ ...input, continuation: choice.continuation })
 }

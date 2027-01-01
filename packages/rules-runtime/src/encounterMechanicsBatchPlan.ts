@@ -112,11 +112,11 @@ export type EncounterMechanicsBatchInput = {
   effectiveScalarValues?: Readonly<Record<string, number>>
   characterResourceConsumption?: NativeCharacterActionResourceConsumption
   /**
-   * The Sheet pool this Character's choice to turn a failed save into a success spends with the
-   * outcome, after everything else the outcome spends. A pool with too little left by then is not
-   * spent: the choice stands.
+   * The Sheet pools this Character's choices to turn failed saves into successes spend with the
+   * outcome, in order, after everything else the outcome spends. A pool with too little left by then is
+   * not spent: the choice stands.
    */
-  characterFailedSaveSpend?: CharacterFailedSaveSpend
+  characterFailedSaveSpends?: readonly CharacterFailedSaveSpend[]
   /** The empty pools this Character's initiative restores raise; applied after any spend. */
   characterResourceRestores?: readonly CharacterResourceRestore[]
   /** A single-use item this Assisted action used up; recorded as play usage, never as a structure edit. */
@@ -187,8 +187,8 @@ export type EncounterMechanicsBatchPlan = {
   itemDrawTransition: SourceItemDrawDto | null
   /** The worn item the outcome corroded (`degradeItem`); null when it corroded none. */
   itemDegradationTransition: CharacterItemDegradationReceiptDto | null
-  /** What `characterFailedSaveSpend` spent; null when it spent nothing. */
-  failedSavePoolConsumption: FailedSavePoolConsumptionDto | null
+  /** What `characterFailedSaveSpends` spent, in order. */
+  failedSavePoolConsumptions: FailedSavePoolConsumptionDto[]
   stateChanged: boolean
   shouldAdvance: boolean
   characterUpdate: {
@@ -217,7 +217,7 @@ export function planEncounterMechanicsBatch(input: {
       throw new Error('Encounter non-Character actors have no Character stream version.')
     if (batch.characterResourceConsumption !== undefined)
       throw new Error('Encounter non-Character actors cannot use Character resources.')
-    if (batch.characterFailedSaveSpend !== undefined)
+    if (batch.characterFailedSaveSpends !== undefined)
       throw new Error('Encounter non-Character actors cannot spend Character resources.')
     if (batch.characterResourceRestores !== undefined)
       throw new Error('Encounter non-Character actors cannot restore Character resources.')
@@ -362,7 +362,7 @@ export function planEncounterMechanicsBatch(input: {
               afterStateChecksum: handMoved.afterStateChecksum
             }
           : null,
-      failedSavePoolConsumption: null,
+      failedSavePoolConsumptions: [],
       stateChanged:
         folded.stateChanged ||
         folded.afterAbsence !== actor.absence ||
@@ -644,16 +644,17 @@ export function planEncounterMechanicsBatch(input: {
       throw new Error('Encounter Character resource usage is stale.')
     nextResourceUsage = withPoolUsed(nextResourceUsage, { owner, used: afterUsed }, usageStamp)
   }
-  const failedSaveSpend = batch.characterFailedSaveSpend
-  const failedSavePoolConsumption = failedSaveSpend
-    ? failedSavePoolReceipt(failedSaveSpend, nextResourceUsage)
-    : null
-  if (failedSavePoolConsumption)
+  const failedSavePoolConsumptions: FailedSavePoolConsumptionDto[] = []
+  for (const spend of batch.characterFailedSaveSpends ?? []) {
+    const receipt = failedSavePoolReceipt(spend, nextResourceUsage)
+    if (!receipt) continue
+    failedSavePoolConsumptions.push(receipt)
     nextResourceUsage = withPoolUsed(
       nextResourceUsage,
-      { owner: failedSavePoolConsumption.owner, used: failedSavePoolConsumption.afterUsed },
+      { owner: receipt.owner, used: receipt.afterUsed },
       usageStamp
     )
+  }
   const existingConditionIds = new Set(ownConditionIds)
   const nextConditionIds = new Set(folded.afterOwnConditionIds)
   // D63: dropping to 0 adds the System's 0 hit point condition and regaining any removes it. It
@@ -687,7 +688,7 @@ export function planEncounterMechanicsBatch(input: {
     resourceConsumption !== undefined ||
     batch.characterResourceRestores !== undefined ||
     interceptionCharges.length > 0 ||
-    failedSavePoolConsumption !== null ||
+    failedSavePoolConsumptions.length > 0 ||
     itemConsumption !== undefined ||
     itemDegradationTransition !== null
   const sheetHitPointsChanged =
@@ -757,7 +758,7 @@ export function planEncounterMechanicsBatch(input: {
           afterStateChecksum: checksumRuleDocument(equippedCharacter.state.equipment)
         }
       : null,
-    failedSavePoolConsumption,
+    failedSavePoolConsumptions,
     stateChanged:
       folded.stateChanged ||
       conditionStateChanged ||

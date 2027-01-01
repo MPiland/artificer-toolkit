@@ -234,7 +234,7 @@ describe('Creature mechanics batch plan', () => {
       itemDegradationTransition: null,
       itemDrawTransition: null,
       itemReleaseTransition: null,
-      failedSavePoolConsumption: null,
+      failedSavePoolConsumptions: [],
       stateChanged: true,
       shouldAdvance: false,
       characterUpdate: null

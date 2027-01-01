@@ -5,7 +5,10 @@ import {
   type ServerPublishedRuleDefinitionDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import { dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/encounterLifecycle'
-import type { FailedSaveChoiceRecordDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
+import type {
+  FailedSaveChoiceRecordDto,
+  FailedSaveSpendDto
+} from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { ReusableDefinitionCurrentDto } from '@artificer-toolkit/schema/shared/reusableDefinitions'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
@@ -18,8 +21,12 @@ export interface EncounterFailedSaveChoiceCandidate {
   targetActorId: string
   /** Every source held against this save, with the uses it has now. */
   uses: readonly FailedSaveSuccessUse[]
-  /** The Character's Sheet version and its pools' recorded usage; null for a Creature. */
-  character: { streamVersion: number; usedByPoolId: ReadonlyMap<string, number> } | null
+  /** The Character's Sheet version, its play state and its pools' recorded usage; null for a Creature. */
+  character: {
+    streamVersion: number
+    stateChecksum: string
+    usedByPoolId: ReadonlyMap<string, number>
+  } | null
   lifecycle: FailedSaveChoiceRecordDto['lifecycle']
   choiceGraph: ServerPublishedRuleDefinitionDto
 }
@@ -111,13 +118,20 @@ export async function discoverEncounterFailedSaveChoiceCandidate(
     encounter: Pick<EncounterRunState, 'gameSystemId'>
     definitions: CurrentReusableDefinitionSource
     answering?: boolean
+    /** The uses earlier saves of the same turn or move already took, which its end spends. */
+    spent?: readonly FailedSaveSpendDto[]
   }
 ): Promise<EncounterFailedSaveChoiceCandidate | null> {
   const { target, encounter } = input
   // A System without Legendary policy publishes no lifecycle for it.
   const adapter = legendaryActionEligibilityCapabilityRegistry.find(encounter.gameSystemId)
   if (!adapter) return null
-  const uses = failedSaveSuccessUses(input)
+  const uses = failedSaveSuccessUses(input).map((use) => ({
+    ...use,
+    used: (input.spent ?? [])
+      .filter(({ source }) => checksumRuleDocument(source) === checksumRuleDocument(use.source))
+      .reduce((used, { cost }) => used + cost, use.used)
+  }))
   if (!input.answering && !uses.some(hasFailedSaveUseLeft)) return null
   const facts = target.characterFacts
   return {
@@ -125,6 +139,7 @@ export async function discoverEncounterFailedSaveChoiceCandidate(
     uses,
     character: facts && {
       streamVersion: facts.active.play.streamVersion,
+      stateChecksum: checksumRuleDocument(facts.character.state),
       usedByPoolId: new Map(
         (facts.ruleEvaluation.facts.resourceUsageFacts ?? []).map(({ poolId, rawUsed }) => [
           poolId,

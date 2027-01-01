@@ -3,6 +3,7 @@ import { createCharacterResourceOwnerKey } from '@artificer-toolkit/shared/chara
 import type { EncounterFailedSaveChoicePinDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import { resourceOwner } from '@artificer-toolkit/rules-runtime/character/characterNativeActionResources'
 import { prepareCharacterSheetFromContext } from '@artificer-toolkit/rules-runtime/character/sheetPreparation'
+import type { MovementTarget } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import { withPoolUsed } from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
 
 import type { PreparedLiveCharacterSheet } from './nativeCharacterRules.js'
@@ -22,6 +23,13 @@ export function characterPoolLabels(
       ])
     )).get(poolId)
 }
+
+/** Names the Sheet pools of the creature that failed a save; a Creature has none. */
+export const targetPoolLabels = ({
+  characterFacts,
+  activeEffects
+}: Pick<MovementTarget<PreparedLiveCharacterSheet>, 'characterFacts' | 'activeEffects'>) =>
+  characterFacts ? characterPoolLabels(characterFacts, activeEffects) : () => undefined
 
 /**
  * The Character as its failed save was offered its pools: their uses and the Sheet version as the offer
