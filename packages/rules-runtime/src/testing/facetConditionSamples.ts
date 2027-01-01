@@ -4,7 +4,11 @@ import type {
   PredicateCode,
   PredicatePayloadByCode
 } from '@artificer-toolkit/shared/core'
-import { SRD_LANGUAGES, SRD_SKILLS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_DWARVEN_HERITAGE_ID,
+  SRD_LANGUAGES,
+  SRD_SKILLS
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { SRD, srdByLabel } from './dnd5eSrdCharacter.js'
 import { testUuid } from './dnd5eSrdEncounter.js'
@@ -24,7 +28,7 @@ export const SAMPLE_WEAPON = srdByLabel(SRD.equipment, 'Dagger')
 export const SAMPLE_SUBCLASS_ID = bloodline.id
 export const SAMPLE_SPECIALIZATION_ID = srdByLabel(specializations, 'Red Dragon').id
 export const SAMPLE_OPTION = { feature: metamagic, option: metamagic.options![0]! }
-export const SAMPLE_HERITAGE_ID = srdByLabel(SRD.races, 'Dwarf').heritageIds![0]!
+export const SAMPLE_HERITAGE_ID = SRD_DWARVEN_HERITAGE_ID
 
 /** One payload of every facet condition, each met by one world: the guard tests make that world. */
 export const FACET_CONDITION_SAMPLES: {
