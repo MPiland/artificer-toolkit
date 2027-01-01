@@ -19,7 +19,7 @@ import {
 import type { ActiveRuleEffectDefinitionDto } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
-import { sourceWithSpellCastTraits, type GrantSource } from './encounterActiveGrants.js'
+import { sourceWithSpellCastTraits } from './encounterActiveGrants.js'
 import { buildEncounterActorRuleFacts } from './encounterActorRuleFacts.js'
 import { featureChargeUsed, withFeatureChargeUsed } from './encounterActorState.js'
 import { reconcileEncounterActorRuleOutput } from './encounterActorRuleOutput.js'
@@ -38,6 +38,7 @@ import type { CharacterMovementFacts, MovementTarget } from './encounterMovement
 import type { EncounterSealedChoiceSelection } from './encounterSealedChoice.js'
 import type { SpatialD20Roll } from './encounterSpatialCandidateExecution.js'
 import { evaluateInstalledEncounterActors } from './platformEncounterPolicy.js'
+import type { GrantSource } from './grantRestrictions.js'
 import type { CurrentReusableDefinitionSource } from './ruleCapabilityStateService.js'
 import {
   executeTargetBoundActiveRuleEffectWithPause,
