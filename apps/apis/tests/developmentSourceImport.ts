@@ -2,9 +2,10 @@ import assert from 'node:assert/strict'
 import { ConvexHttpClient } from 'convex/browser'
 import { makeFunctionReference } from 'convex/server'
 import { developmentTarget } from './developmentTarget'
+import { proofFetch } from './proofFetch'
 
 const { mode, selector, deploymentUrl } = developmentTarget(process.env)
-const client = new ConvexHttpClient(deploymentUrl.origin)
+const client = new ConvexHttpClient(deploymentUrl.origin, { fetch: proofFetch })
 const denied = /Could not find public function/
 
 for (const name of ['bootstrap', 'importSubjects', 'importDefinitions']) {

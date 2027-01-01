@@ -7,6 +7,7 @@ import {
   type LiveSessionTransientCaptureInput
 } from '@artificer-toolkit/schema/api/liveSessionTransient'
 import { httpAction, type ActionCtx } from '../_generated/server'
+import { isStoppedByConvex } from './stateHttp'
 
 const capture = makeFunctionReference<
   'query',
@@ -62,8 +63,8 @@ function transientQueryHttp<Input, Output>(
         headers: { ...noStore, 'Content-Type': 'application/json' },
         status: 200
       })
-    } catch {
-      return textResponse('Live Session capture unavailable.', 409)
+    } catch (error) {
+      return textResponse('Live Session capture unavailable.', isStoppedByConvex(error) ? 503 : 409)
     }
   })
 }

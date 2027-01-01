@@ -6,6 +6,7 @@ import type { CharacterListPage } from '@artificer-toolkit/schema/api/characterL
 import { ConvexHttpClient } from 'convex/browser'
 import { developmentCli } from '../../../../../apis/tests/developmentCli'
 import { developmentTarget } from '../../../../../apis/tests/developmentTarget'
+import { proofFetch } from '../../../../../apis/tests/proofFetch'
 
 export type E2ECharacterCleanup = {
   captureRoute(page: Page): void
@@ -56,7 +57,10 @@ export function createE2ECharacterCleanup(): {
       const userId = requireEnvironment('CONVEX_E2E_USER_ID')
       const targetEnvironment = developmentTarget(process.env)
       const token = await fetchConvexToken(targetEnvironment.siteUrl, session)
-      const client = new ConvexHttpClient(targetEnvironment.deploymentUrl.origin, { logger: false })
+      const client = new ConvexHttpClient(targetEnvironment.deploymentUrl.origin, {
+        fetch: proofFetch,
+        logger: false
+      })
       client.setAuth(token)
       const identity = await client.query(api.account.identity, {})
       assert.equal(identity.userId, userId, 'Cleanup session must belong to the fixture account.')

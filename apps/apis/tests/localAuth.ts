@@ -4,6 +4,7 @@ import { createServer } from 'node:http'
 import { ConvexHttpClient } from 'convex/browser'
 import { api } from '../convex/_generated/api.js'
 import { generateValidUsername } from './fixtures/generatedUsername'
+import { proofFetch } from './proofFetch'
 
 function localUrl(value: string | undefined): URL {
   assert.ok(value, 'Load the isolated local Convex environment.')
@@ -92,7 +93,7 @@ async function authenticatedClient(session: string) {
     !('email' in claims) && !('name' in claims),
     'JWTs must not carry unnecessary profile data.'
   )
-  const client = new ConvexHttpClient(deployment.origin)
+  const client = new ConvexHttpClient(deployment.origin, { fetch: proofFetch })
   client.setAuth(jwt)
   return client
 }
@@ -103,7 +104,7 @@ await new Promise<void>((resolve, reject) => {
 })
 
 try {
-  const publicClient = new ConvexHttpClient(deployment.origin)
+  const publicClient = new ConvexHttpClient(deployment.origin, { fetch: proofFetch })
   assert.equal(
     (await publicClient.query(api.application.featureFlags, {})).publicSignUpEnabled,
     true
