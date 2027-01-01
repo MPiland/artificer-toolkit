@@ -45,7 +45,8 @@ export function decodeSrdManifestText(encoded: string): string {
   return brotliDecompressSync(Buffer.from(encoded, 'base64')).toString('utf8')
 }
 
-function prepared(): SrdImportManifest {
+/** The embedded SRD corpus, parsed and checked against its own checksum. */
+export function preparedSrdManifest(): SrdImportManifest {
   const encoded = srdManifestBrotliBase64
   if (cachedManifest?.encoded === encoded) return cachedManifest.manifest
   const parsed = JSON.parse(decodeSrdManifestText(encoded)) as unknown
@@ -198,9 +199,10 @@ async function auditPrepared(
   }
 }
 
-// Removal is not supported: the seed refuses a stored record missing from the corpus before it
-// writes any subject or definition, rather than leave it stale.
-async function storedChecksums(
+// The seed removes nothing: it refuses a stored record missing from the corpus before it writes any
+// subject or definition, rather than leave it stale. `content/retiredDefinitions:run` removes
+// definitions, after a person confirms each one; nothing removes a subject.
+export async function storedChecksums(
   readPage: (cursor: string | null) => Promise<SourceImportAuditPageDto>
 ) {
   const stored = new Map<string, string>()
@@ -216,12 +218,13 @@ async function storedChecksums(
 function requireNoneRemoved(
   kind: string,
   stored: ReadonlyMap<string, string>,
-  expected: ReadonlyMap<string, unknown>
+  expected: ReadonlyMap<string, unknown>,
+  remedy = ''
 ) {
   const removed = [...stored.keys()].filter((id) => !expected.has(id))
   if (removed.length)
     throw new Error(
-      `Canonical ${kind} were removed from the corpus, which the seed cannot apply: ${removed.join(', ')}.`
+      `Canonical ${kind} were removed from the corpus, which the seed cannot apply: ${removed.join(', ')}.${remedy}`
     )
 }
 
@@ -247,7 +250,7 @@ export const seed = internalAction({
   args: {},
   returns: zodToConvex(sourceImportSeedResultDtoSchema),
   handler: async (ctx): Promise<SourceImportSeedResultDto> => {
-    const manifest = prepared()
+    const manifest = preparedSrdManifest()
     const counts = await ctx.runMutation(internal.content.import.bootstrap, {
       systems: manifest.systems,
       contentSource: manifest.contentSource,
@@ -262,7 +265,8 @@ export const seed = internalAction({
           paginationOpts: { numItems: 10, cursor }
         })
       ),
-      new Map(manifest.definitions.map((definition) => [definition.id, definition]))
+      new Map(manifest.definitions.map((definition) => [definition.id, definition])),
+      ' Remove them with content/retiredDefinitions:run first.'
     )
     // A replaced parent leaves the dependents a later batch replaces to that batch, whose import
     // compiles them against the current parent: their stored documents may predate its schema.
@@ -328,5 +332,6 @@ export const seed = internalAction({
 export const audit = internalAction({
   args: {},
   returns: zodToConvex(sourceImportAuditDtoSchema),
-  handler: async (ctx): Promise<SourceImportAuditDto> => await auditPrepared(ctx, prepared())
+  handler: async (ctx): Promise<SourceImportAuditDto> =>
+    await auditPrepared(ctx, preparedSrdManifest())
 })

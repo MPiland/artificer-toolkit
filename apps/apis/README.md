@@ -696,6 +696,11 @@ appends the next `systemVocabularySnapshots` version (earlier versions stay). Ch
 identity (code, kind, System, family key, content source) is "Canonical content conflict.". A System
 replace that drops a vocabulary entry id stored data may name is refused with the ids; a Definition
 removed from the corpus fails the seed before any subject or definition write, naming its ids.
+`content/retiredDefinitions:run` removes those definitions first. It is a step of its own, because a person
+confirms each one, and it precedes the seed, because the seed's audit requires exactly the corpus. Without
+arguments it lists each with every stored row that names it, found as text in every table; with
+`confirmedIds` it removes them together, and refuses while anything but a canonical record the seed will
+write again names one. It reads and deletes ownerless definitions only.
 `liveBackendValidation.mjs` proves replacement on an ephemeral backend (`replace`/`reseed` steps) and
 times each mutation.
 
