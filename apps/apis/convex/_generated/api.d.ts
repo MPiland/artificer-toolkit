@@ -308827,9 +308827,6 @@ export declare const internal: {
               condition_types?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              conditions?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               creature_types?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308997,7 +308994,6 @@ export declare const internal: {
               | "class_specializations"
               | "classes"
               | "condition_types"
-              | "conditions"
               | "creature_types"
               | "creatures"
               | "currencies"
