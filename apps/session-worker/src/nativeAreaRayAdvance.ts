@@ -1,3 +1,4 @@
+import { encounterHitTarget } from '@artificer-toolkit/rules-runtime/encounterHitCarry'
 import type { EncounterEvidenceAnswer } from '@artificer-toolkit/rules-runtime/encounterEvidenceAnswer'
 import {
   advanceEncounterListAttacks,
@@ -449,7 +450,7 @@ export async function advanceAreaRay(
       {
         actorId: sealed.actorId,
         occurrenceId: sealed.snapshot.occurrenceId,
-        binding: ray.binding,
+        ...encounterHitTarget(ray),
         attackSight: prepared.attackSight,
         rolls: null,
         host: async (actionSource) => {

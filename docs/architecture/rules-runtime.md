@@ -1102,8 +1102,12 @@ targeting allows repeated targets, then rolls: a list that names each creature o
 every creature gets the same heal, and `executeEncounterActorsAction` builds one occurrence per entry
 (`encounterChosenActorEntries`). **Projectiles (current, SPELLS-26):** when the targeting allows repeated targets, each
 entry is one projectile (Magic Missile's dart): it rolls on its own tape, resolves as its own child with its own
-occurrence, lands on the hit points the creature's earlier entries left (the executor and the room chain the
-binding and the prepared facts per creature), and carries its own concentration check. The slot is spent with the
+occurrence, lands on the hit points the creature's earlier entries left (`createEncounterHitCarry` for the
+executors, `advanceAreaPrepared` for the room's plan), and carries its own concentration check. An earlier
+entry is carried as it settles, not as its action reads it: a damage interception that held the creature up, and the
+use it spent, are already counted when the next entry lands (`interceptionsAfterSettling`, RULES-9.T4a). Every
+executor that may hit a creature again (chosen creatures, an attack list, an area's collisions) carries its hits this
+way. The slot is spent with the
 caster's first entry only; the transport allows a repeated id and leaves the rule to the action. `rollsPerTarget`
 travels from the room to persistence so every projectile gets a roll card. A shaped list needs `scene.point`; the room prepares the point as a point area
 (`prepareAreaScene`, so range and sight warnings are the area's) and refuses a chosen creature outside the

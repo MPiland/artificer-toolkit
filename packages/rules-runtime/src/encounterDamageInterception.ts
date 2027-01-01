@@ -57,6 +57,8 @@ export type HeldDamageInterception = {
     used: number
     amount: number
   }
+  /** The uses an effect-held interception's effect has left; a feature-held one has none. */
+  uses?: number
   /** The holder's save die for the save this interception asks, rolled before the blow lands. */
   saveRoll?: InterceptionSaveRoll
   dropToHitPoints: number
@@ -95,6 +97,7 @@ export function heldDamageInterceptions(
             const payload = damageInterceptionPayloadDtoSchema.parse(modifier.payload)
             return {
               effectId: effect.id,
+              uses: effect.lifecycle.remainingUses,
               dropToHitPoints: payload.dropToHitPoints,
               negatesKill: payload.negatesKill,
               ...(payload.save && { save: payload.save }),
@@ -297,6 +300,8 @@ export function interceptionChargeReceipt(
 
 type InterceptionReceiptApplication = {
   kind: string
+  interceptedBy?: string
+  negatedBy?: string
   interceptionSaves?: readonly DamageInterceptionSaveDto[]
   interceptionCharge?: DamageInterceptionChargeDto
 }
@@ -312,6 +317,45 @@ export function interceptionChargesSpent(
     ...(interceptionSaves ?? []).flatMap(({ charge }) => (charge ? [charge] : [])),
     ...(interceptionCharge ? [interceptionCharge] : [])
   ])
+}
+
+/**
+ * Whose interception each use a batch spent was, one entry a use: every failed save that still spent
+ * its use, then the interception that held the damage or negated the kill.
+ */
+export function interceptionUsesSpent(
+  applications: readonly InterceptionReceiptApplication[]
+): string[] {
+  return applications.flatMap(({ interceptionSaves, interceptedBy, negatedBy }) => [
+    ...(interceptionSaves ?? []).flatMap(({ effectId, spent }) => (spent ? [effectId] : [])),
+    ...(interceptedBy === undefined ? [] : [interceptedBy]),
+    ...(negatedBy === undefined ? [] : [negatedBy])
+  ])
+}
+
+/**
+ * The interceptions a holder has once `applications` settled, for its next outcome of the same
+ * command: each spent use is taken off its effect or its feature's charge, one with none left is gone,
+ * and a feature with no charge is held every time.
+ */
+export function interceptionsAfterSettling(
+  interceptions: readonly HeldDamageInterception[],
+  applications: readonly InterceptionReceiptApplication[]
+): HeldDamageInterception[] {
+  const spentIds = interceptionUsesSpent(applications)
+  return interceptions.flatMap((interception) => {
+    const { charge, uses } = interception
+    const spent = spentIds.filter((id) => id === interception.effectId).length
+    if (spent === 0) return [interception]
+    if (charge) {
+      const used = charge.used + spent * charge.cost
+      return charge.amount - used < charge.cost
+        ? []
+        : [{ ...interception, charge: { ...charge, used } }]
+    }
+    if (uses === undefined) return [interception]
+    return uses > spent ? [{ ...interception, uses: uses - spent }] : []
+  })
 }
 
 /**

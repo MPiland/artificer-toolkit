@@ -14,6 +14,7 @@ import {
   readCampaignClockForEffects,
   prepareNativeIncomingDamageGrantTriggers
 } from '@artificer-toolkit/rules-runtime/encounterActionEffects'
+import { interceptionsAfterSettling } from '@artificer-toolkit/rules-runtime/encounterDamageInterception'
 import { effectsAfterEnding } from '@artificer-toolkit/rules-runtime/encounterEffectOnEnd'
 import {
   buildEncounterJoinedMaintenanceTransition,
@@ -38,14 +39,16 @@ import type { prepareAreaCommitMaintenance } from './nativeAreaCommitMaintenance
 
 /**
  * The prepared action against a creature as its next entry in the same list finds it: the hit points
- * and Character record its earlier entry's plan left.
+ * and Character record its earlier entry's plan left, and what may still keep it up. Its rules are read
+ * again, so a feature's charge counts every use the plan spent; an effect's uses and a save's die are
+ * not in them and come from the earlier entry.
  */
 function advanceAreaPrepared(
   prepared: AreaPrepared,
   plan: ReturnType<typeof planNativeEncounterActionMechanics>['targetPlan'],
   occurredAt: string
 ): AreaPrepared {
-  const targetFacts = projectEncounterActionTarget({
+  const projected = projectEncounterActionTarget({
     target: prepared.targetFacts,
     actor: plan.updatedActor,
     plan,
@@ -53,6 +56,17 @@ function advanceAreaPrepared(
     gameSystemId: prepared.state.gameSystemId,
     occurredAt
   })
+  const unspent = interceptionsAfterSettling(
+    prepared.targetFacts.damageInterceptions,
+    plan.receiptApplications
+  )
+  const targetFacts = {
+    ...projected,
+    damageInterceptions: projected.damageInterceptions.flatMap((interception) => {
+      const left = unspent.find(({ effectId }) => effectId === interception.effectId)
+      return left ? [{ ...left, ...(interception.charge && { charge: interception.charge }) }] : []
+    })
+  }
   return {
     ...prepared,
     target: plan.updatedActor,

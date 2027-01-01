@@ -4,6 +4,7 @@ import {
   offerConsequenceRolls,
   withDeathSaveFacts
 } from '@artificer-toolkit/rules-runtime/encounterConsequenceRolls'
+import { interceptionUsesSpent } from '@artificer-toolkit/rules-runtime/encounterDamageInterception'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
 import { effectiveHitPointMaximum } from '@artificer-toolkit/rules-runtime/character/activeEffectGrantTotals'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
@@ -153,18 +154,7 @@ async function spendDamageInterceptions<CharacterSources>(
   target: Awaited<ReturnType<typeof readEncounterMechanicsBatchTarget>>,
   receiptApplications: EncounterMechanicsBatchPlan['receiptApplications']
 ) {
-  const namedIds = receiptApplications.flatMap((application) =>
-    application.kind === 'DAMAGE'
-      ? [
-          ...(application.interceptionSaves ?? []).flatMap(({ effectId, spent }) =>
-            spent ? [effectId] : []
-          ),
-          ...(application.interceptedBy === undefined ? [] : [application.interceptedBy])
-        ]
-      : application.kind === 'KILL_NEGATED'
-        ? [application.negatedBy]
-        : []
-  )
+  const namedIds = interceptionUsesSpent(receiptApplications)
   if (!namedIds.length) return []
   const held = await createActiveRuleEffectStore(ctx).list(
     turnEffectOwner(target.actor, target.state.id)

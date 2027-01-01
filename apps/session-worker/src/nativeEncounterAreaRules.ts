@@ -1,3 +1,4 @@
+import { encounterHitTarget } from '@artificer-toolkit/rules-runtime/encounterHitCarry'
 import {
   type RemoveAreaTargetInputDto,
   type ResolveEncounterActionInputDto,
@@ -312,7 +313,7 @@ export async function planNativeLiveEncounterAreaAction(input: AreaPlanInput) {
       rollsPerTarget: false,
       targets: reached.map(({ actor, prepared }) => ({
         actorId: actor.id,
-        binding: prepared.binding
+        ...encounterHitTarget(prepared)
       }))
     })
     return completeAreaCommit({

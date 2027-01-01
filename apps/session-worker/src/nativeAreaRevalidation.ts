@@ -1,3 +1,4 @@
+import { encounterHitTarget } from '@artificer-toolkit/rules-runtime/encounterHitCarry'
 import type { ServerAggregateChoicePendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { EncounterEvidenceAnswer } from '@artificer-toolkit/rules-runtime/encounterEvidenceAnswer'
@@ -321,6 +322,7 @@ export function sealedListAttack(
   return {
     actorId: sealed.actorId,
     occurrenceId: sealed.snapshot.occurrenceId,
+    ...encounterHitTarget(prepared),
     binding: withChildDice(prepared.binding),
     ...(testBinding && { testBinding: withChildDice(testBinding) }),
     attackSight: prepared.attackSight,

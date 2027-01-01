@@ -6,7 +6,6 @@ import {
 } from '@artificer-toolkit/shared/vtt/spatial'
 import { type ScenePoint } from '@artificer-toolkit/shared/vtt/scene'
 
-import type { CharacterHitPointOutcomeApplication } from './characterRuleActionSystemAdapter.js'
 import { encounterActorBody } from './encounterActorBody.js'
 import { advanceNativeActionGraphs } from './encounterActionAdvance.js'
 import {
@@ -19,6 +18,7 @@ import type { EncounterActionAutoRoll } from './encounterActionRequest.js'
 import type { EncounterActionWindowAnswer } from './encounterActionSaveWindow.js'
 import type { EncounterEvidenceAnswer } from './encounterEvidenceAnswer.js'
 import type { EncounterFailedSaveChoiceCandidate } from './encounterFailedSaveDiscovery.js'
+import { createEncounterHitCarry, type EncounterHitTarget } from './encounterHitCarry.js'
 import { nextRollInt } from './random.js'
 
 type NativeActionInput = Parameters<typeof prepareNativeActionTest>[0]
@@ -246,29 +246,6 @@ export function createFrozenRollTape(
 }
 
 /**
- * The binding a creature's next entry finds it with: the hit points its latest hit point outcome
- * left it, or the binding it had when it has none.
- */
-export function bindingAfterHitPoints<Binding extends object>(
-  binding: Binding,
-  applications: readonly object[]
-): Binding {
-  const last = applications
-    .filter(
-      (application): application is CharacterHitPointOutcomeApplication =>
-        'afterCurrentHitPoints' in application
-    )
-    .pop()
-  return last
-    ? {
-        ...binding,
-        currentHitPoints: last.afterCurrentHitPoints,
-        temporaryHitPoints: last.afterTemporaryHitPoints
-      }
-    : binding
-}
-
-/**
  * Settles the whole action once every save is answered: each creature takes the outcome its own roll
  * selected, with its own resistance, immunity and vulnerability. A point area (`rollsPerTarget`
  * false) rolls its damage once and freezes it across the creatures; a save settled on its own rolls
@@ -345,15 +322,13 @@ type EncounterListAttackSource = Pick<
  * One attack roll of a list its caster rolls one at a time (a ray): the creature it is aimed at and
  * how its sealed roll advances.
  */
-type EncounterListAttack = Pick<
-  EncounterAreaTarget,
-  'actorId' | 'occurrenceId' | 'binding' | 'attackSight'
-> & {
-  /** The facts an answered roll was made against, when a reaction's child action changed them since (D219). */
-  testBinding?: EncounterAreaTarget['binding']
-  /** The roll tape kept with an earlier answer, replayed; null for the ray advanced now, which rolls. */
-  rolls: readonly EncounterFrozenRoll[] | null
-} & (
+type EncounterListAttack = Pick<EncounterAreaTarget, 'actorId' | 'occurrenceId' | 'attackSight'> &
+  EncounterHitTarget & {
+    /** The facts an answered roll was made against, when a reaction's child action changed them since (D219). */
+    testBinding?: EncounterAreaTarget['binding']
+    /** The roll tape kept with an earlier answer, replayed; null for the ray advanced now, which rolls. */
+    rolls: readonly EncounterFrozenRoll[] | null
+  } & (
     | {
         /**
          * The sealed roll resumed with its answer, or rebuilt from the rolled d20 or the hit a reaction
@@ -388,11 +363,11 @@ export async function advanceEncounterListAttacks(
   input: AreaActionSource & { attacks: readonly EncounterListAttack[] }
 ) {
   const random = input.random ?? nextRollInt
-  const bindings = new Map<string, EncounterAreaTarget['binding']>()
+  const hits = createEncounterHitCarry()
   const settled = []
   for (const [index, attack] of input.attacks.entries()) {
     const rolls = [...(attack.rolls ?? [])]
-    const binding = bindings.get(attack.actorId) ?? attack.binding
+    const { binding } = hits.next(attack.actorId, attack)
     const source: EncounterListAttackSource = {
       runtime: input.runtime,
       adapter: input.adapter,
@@ -424,7 +399,7 @@ export async function advanceEncounterListAttacks(
     }
     if (attack.rolls && rolls.length !== attack.rolls.length)
       throw new Error('A kept ray is never rolled again.')
-    bindings.set(attack.actorId, bindingAfterHitPoints(binding, result.applications))
+    hits.land(attack.actorId, attack, result.applications)
     settled.push({
       actorId: attack.actorId,
       occurrenceId: attack.occurrenceId,

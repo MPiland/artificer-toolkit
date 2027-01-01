@@ -19,10 +19,11 @@ import { type EncounterRunActorState } from '@artificer-toolkit/schema/projectio
 import { damageRowHits } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { encounterAreaFailedSaveChoiceAudits } from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
+import { settleEncounterAreaAction } from '@artificer-toolkit/rules-runtime/encounterAreaActionExecution'
 import {
-  bindingAfterHitPoints,
-  settleEncounterAreaAction
-} from '@artificer-toolkit/rules-runtime/encounterAreaActionExecution'
+  createEncounterHitCarry,
+  encounterHitTarget
+} from '@artificer-toolkit/rules-runtime/encounterHitCarry'
 import {
   collisionDamageCapability,
   collisionDamageDiceConfig
@@ -119,14 +120,12 @@ async function settleForcedMovementCollisions(args: {
     }))
   })
   if (owed) return none
-  const bindings = new Map<string, AreaPrepared['binding']>()
+  const hits = createEncounterHitCarry()
   for (const [index, { actor, target }] of args.kept.entries())
-    bindings.set(
+    hits.land(
       actor.id,
-      bindingAfterHitPoints(
-        bindings.get(actor.id) ?? target.prepared.binding,
-        args.settled[index]!.complete.applications
-      )
+      encounterHitTarget(target.prepared),
+      args.settled[index]!.complete.applications
     )
   const priorActorIds = [...args.caughtActorIds]
   for (const { targetActorId, feet } of landings) {
@@ -158,7 +157,7 @@ async function settleForcedMovementCollisions(args: {
     )
     if (prepared.plan.kind !== 'SINGLE_GRAPH')
       throw new Error('A forced-movement collision is one damage graph.')
-    const binding = bindings.get(mover.id) ?? prepared.binding
+    const unhit = encounterHitTarget(prepared)
     const [settled] = await executeEncounterActorsAction({
       runtime: input.runtime,
       random: input.random,
@@ -167,15 +166,16 @@ async function settleForcedMovementCollisions(args: {
       occurrenceId: areaOccurrenceId,
       rollsPerTarget: true,
       priorActorIds,
-      targets: [{ actorId: mover.id, binding }]
+      targets: [{ actorId: mover.id, ...hits.next(mover.id, unhit) }]
     })
-    bindings.set(mover.id, bindingAfterHitPoints(binding, settled!.complete.applications))
+    hits.land(mover.id, unhit, settled!.complete.applications)
     priorActorIds.push(mover.id)
     none.kept.push({ actor: mover, target: { prepared } })
     none.settled.push(settled!)
   }
   for (const [index, entry] of args.struck.entries.entries()) {
     const { actor, target, sealed } = entry
+    const unhit = encounterHitTarget(target.prepared)
     const [settledSave] = await settleEncounterAreaAction({
       runtime: input.runtime,
       random: input.random,
@@ -187,7 +187,7 @@ async function settleForcedMovementCollisions(args: {
           actorId: actor.id,
           occurrenceId: sealed.snapshot.occurrenceId,
           binding: target.prepared.binding,
-          currentBinding: bindings.get(actor.id),
+          currentBinding: hits.next(actor.id, unhit).binding,
           attackSight: target.prepared.attackSight,
           autoRoll: { SOURCE: false, TARGET: false },
           discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, target.prepared)
@@ -197,13 +197,7 @@ async function settleForcedMovementCollisions(args: {
       failedSaveChoice: args.audits,
       rollsPerTarget: true
     })
-    bindings.set(
-      actor.id,
-      bindingAfterHitPoints(
-        bindings.get(actor.id) ?? target.prepared.binding,
-        settledSave!.complete.applications
-      )
-    )
+    hits.land(actor.id, unhit, settledSave!.complete.applications)
     none.struck.kept.push(entry)
     none.struck.settled.push(settledSave!)
   }

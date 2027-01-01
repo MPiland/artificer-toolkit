@@ -1,14 +1,13 @@
 import { advanceNativeActionGraphs } from './encounterActionAdvance.js'
-import { bindingAfterHitPoints, createFrozenRollTape } from './encounterAreaActionExecution.js'
+import { createFrozenRollTape } from './encounterAreaActionExecution.js'
 import { encounterChosenActorEntries } from './encounterAreaPending.js'
+import { createEncounterHitCarry, type EncounterHitTarget } from './encounterHitCarry.js'
 import { nextRollInt } from './random.js'
 
 type ActorsActionSource = Pick<
   Parameters<typeof advanceNativeActionGraphs>[0],
   'runtime' | 'adapter' | 'plan' | 'occurrenceId'
 > & { random?: (maximum: number) => number }
-
-type ActorsBinding = Parameters<typeof advanceNativeActionGraphs>[0]['binding']
 
 /**
  * Resolves a list of chosen creatures in one go: the action's single graph runs on each entry under
@@ -21,7 +20,7 @@ type ActorsBinding = Parameters<typeof advanceNativeActionGraphs>[0]['binding']
 export async function executeEncounterActorsAction(
   input: ActorsActionSource & {
     rollsPerTarget: boolean
-    targets: readonly { actorId: string; binding: ActorsBinding }[]
+    targets: readonly (EncounterHitTarget & { actorId: string })[]
     /** The creatures an earlier run of this cast already named, so a creature named again takes its next ordinal. */
     priorActorIds?: readonly string[]
   }
@@ -33,22 +32,21 @@ export async function executeEncounterActorsAction(
   ]).slice(prior.length)
   const random = input.random ?? nextRollInt
   const sharedRolls = createFrozenRollTape(random)
-  const bindings = new Map<string, ActorsBinding>()
+  const hits = createEncounterHitCarry()
   const settled = []
   for (const [index, target] of input.targets.entries()) {
     const { occurrenceId } = entries[index]!
-    const binding = bindings.get(target.actorId) ?? target.binding
     const result = await advanceNativeActionGraphs({
       ...input,
       occurrenceId,
-      binding,
+      binding: hits.next(target.actorId, target).binding,
       autoRoll: { SOURCE: true, TARGET: false },
       afterTest: async () => undefined,
       random: input.rollsPerTarget ? createFrozenRollTape(random)() : sharedRolls()
     })
     if (result.kind !== 'COMPLETE')
       throw new Error('A chosen-creature outcome cannot ask for evidence beyond its dice.')
-    bindings.set(target.actorId, bindingAfterHitPoints(binding, result.applications))
+    hits.land(target.actorId, target, result.applications)
     settled.push({ actorId: target.actorId, occurrenceId, complete: result })
   }
   return settled
