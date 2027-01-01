@@ -44,9 +44,7 @@ export type CompiledFeatureBase = {
 }
 
 /** What a Feature and an option compile alike; each holds restrictions of its own kind. */
-export function compileFeatureBase(
-  authored: Omit<FeatureBaseAuthored, 'restrictions'>
-): CompiledFeatureBase {
+export function compileFeatureBase(authored: FeatureBaseAuthored): CompiledFeatureBase {
   const charges = authored.charges ? compileChargeUse(authored.charges) : undefined
 
   const effects = authored.effects?.length
