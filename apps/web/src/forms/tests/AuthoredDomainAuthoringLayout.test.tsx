@@ -921,11 +921,11 @@ describe('non-character authored domain layout coverage', () => {
     const choice = await screen.findByRole('combobox', { name: /^XP/ })
     expect(choice).toHaveValue('')
     let verify = () => {}
-    convexMocks.query.mockImplementationOnce(async (...request) => {
+    convexMocks.query.mockImplementationOnce(async (reference, input) => {
       await new Promise<void>((resolve) => {
         verify = resolve
       })
-      return resolveNormalization(...request)
+      return resolveNormalization(reference, input)
     })
     await user.click(choice)
     await user.click(await screen.findByRole('option', { name: '10' }))
