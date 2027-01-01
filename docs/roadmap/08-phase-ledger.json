@@ -6872,8 +6872,15 @@
             {
               "id": "RULES-9.1",
               "text": "A limited use can come back on a recharge roll: the author chooses the lowest roll that restores it, and the creature rolls at the start of its turn.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/encounterRecharge.test.ts",
+                "packages/rules-runtime/src/__tests__/characterTurnResets.test.ts",
+                "packages/authoring/src/nodeRuntime/characterTurnResetAuthoringParity.test.ts",
+                "apps/session-worker/test/nativeRoomCharacterTurnResets.test.ts",
+                "Merged m976 (2c825dafa)",
+                "Merged m977 (31b9af07c)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
               ]
@@ -6942,6 +6949,15 @@
               "origin": [
                 "User decision (2026-12-31, D245): \"Then it would just work the same as for characters and use restrictions that restrict against the weapon property - if we don't have that set up, we should set it up because it could be something that's homebrewed for players as well.\""
               ]
+            },
+            {
+              "id": "RULES-9.8",
+              "text": "A creature's condition immunities are modifiers on a feature, as they are for a Character. The stat block still prints its condition immunities line, and a summoned creature keeps the immunities its author gave it.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D245): \"Yes immunities, vulnerabilities, and resistances should all be in features\""
+              ]
             }
           ],
           "wsjf": {
@@ -6977,7 +6993,7 @@
             },
             {
               "id": "RULES-9.T3",
-              "status": "TODO",
+              "status": "DONE",
               "closes": ["RULES-9.3"],
               "wsjf": {
                 "bv": 8,
@@ -6989,15 +7005,15 @@
             },
             {
               "id": "RULES-9.T4",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.3"],
               "wsjf": {
                 "bv": 5,
                 "tc": 3,
                 "rr": 3,
-                "size": 3
+                "size": 8
               },
-              "text": "Offer the same modifier to a player whose Character fails a save, so homebrew Characters, items and features can use it."
+              "text": "Offer the modifier to a player whose Character fails an action, area or follow-up save, with a choice between sources and the use spent on the Sheet, so homebrew Characters, items and features can use it. Creatures with several sources, scaled uses or restrictions work too."
             },
             {
               "id": "RULES-9.T5",
@@ -7049,7 +7065,7 @@
             },
             {
               "id": "RULES-9.T9",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.1"],
               "wsjf": {
                 "bv": 5,
@@ -7061,15 +7077,27 @@
             },
             {
               "id": "RULES-9.T10",
-              "status": "TODO",
-              "closes": ["RULES-9.7"],
+              "status": "IN_PROGRESS",
+              "closes": ["RULES-9.7", "RULES-9.8"],
               "wsjf": {
                 "bv": 8,
                 "tc": 5,
                 "rr": 5,
+                "size": 13
+              },
+              "text": "Damage defenses become feature modifiers on creatures and summoned stat blocks: creature features' defense modifiers take effect, the attack restriction applies to defenses, the stat block lines are read from the modifiers, and the damageDefenses list and the modifier's bypassedBy field are removed with SRD data and stored content converted. Condition immunities move to feature modifiers in the same conversion."
+            },
+            {
+              "id": "RULES-9.T11",
+              "status": "TODO",
+              "closes": ["RULES-9.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 5,
                 "size": 8
               },
-              "text": "Damage defenses become feature modifiers on creatures and summoned stat blocks: creature features' defense modifiers take effect, the attack restriction applies to defenses, the stat block lines are read from the modifiers, and the damageDefenses list and the modifier's bypassedBy field are removed with SRD data and stored content converted."
+              "text": "Offer the same choice, to Creatures and Characters, on saves it misses today: repeat saves at turn start and end, zones and auras, Concentration, damage-triggered saves and death saves."
             }
           ]
         },
