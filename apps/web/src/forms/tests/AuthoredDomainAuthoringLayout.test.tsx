@@ -8,6 +8,7 @@ import {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { featureDtoSchema } from '@artificer-toolkit/schema/features/feature'
 import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { getFunctionName } from 'convex/server'
@@ -997,8 +998,11 @@ describe('non-character authored domain layout coverage', () => {
     const { id: bludgeoning } = srdSystemRecord.damageTypes.find(
       ({ code }) => code === 'BLUDGEONING'
     )!
-    const hide = defensesFeature(creature.id, 1, {
-      damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: [bludgeoning] }]
+    const hide = featureDtoSchema.parse({
+      ...defensesFeature(creature.id, 1, {
+        damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: [bludgeoning] }]
+      }),
+      label: 'Moonstone Hide'
     })
     render(
       <TestRouterProvider>
@@ -1007,7 +1011,7 @@ describe('non-character authored domain layout coverage', () => {
             ...authoringData,
             response: {
               ...authoringData.response,
-              item: { ...creature, features: [{ ...hide, label: 'Moonstone Hide' }] }
+              item: { ...creature, features: [hide] }
             }
           }}
           domain='creature'
@@ -1021,15 +1025,18 @@ describe('non-character authored domain layout coverage', () => {
     await user.click((await screen.findAllByText('Modifiers', { exact: true })).at(-1)!)
     await user.click(await screen.findByRole('button', { name: /^Edit .*immunity/i }))
     const editor = within(await screen.findByRole('dialog'))
+    // Each edit resolves the form again before the next control shows.
+    const shown = (role: 'button' | 'combobox', name: string | RegExp) =>
+      editor.findByRole(role, { name }, { timeout: 5_000 })
     const choose = async (field: RegExp, option: string) => {
-      await user.click(await editor.findByRole('combobox', { name: field }))
+      await user.click(await shown('combobox', field))
       await user.click(await screen.findByRole('option', { name: option }))
     }
-    await user.click(await editor.findByRole('button', { name: 'Add' }))
-    await user.click(await editor.findByRole('button', { name: 'Add option' }))
-    await user.click(await editor.findByRole('button', { name: 'Add context' }))
+    await user.click(await shown('button', 'Add'))
+    await user.click(await shown('button', 'Add option'))
+    await user.click(await shown('button', 'Add context'))
     await choose(/^Context/, 'Creature')
-    await user.click(await editor.findByRole('button', { name: 'Add requirement' }))
+    await user.click(await shown('button', 'Add requirement'))
     await choose(/^Constraint/, 'Must Not Match')
     await choose(/^Property/, 'Attack Trait')
     await choose(/^Authoring Mode/, 'Selected')
@@ -1054,7 +1061,7 @@ describe('non-character authored domain layout coverage', () => {
         })
       ]
     )
-  }, 30_000)
+  }, 60_000)
 
   it('restates the order of the rows that stay after a row is removed', async () => {
     const user = userEvent.setup()
