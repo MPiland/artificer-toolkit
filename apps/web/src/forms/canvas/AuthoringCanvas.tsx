@@ -24,9 +24,11 @@ import {
   type AuthoringSubmitGate
 } from '../layout/AuthoringFormContext'
 import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
+import { AuthoringCanvasIssues } from './AuthoringCanvasIssues'
 import { AuthoringCanvasOutline } from './AuthoringCanvasOutline'
 import { listCanvasOutline, listsCanvasEntries } from './listCanvasOutline'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
+import { describeIssuePath } from '../rendering/authoringIssueLabel'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import { ShortRows } from '../rendering/shortRows'
 import { StructuralChangeConfirmationModal } from '../rendering/StructuralChangeConfirmationModal'
@@ -191,6 +193,7 @@ const AuthoringCanvasTree = withForm({
     const [menuId, setMenuId] = useState<string>()
     const [failedNames, setFailedNames] = useRowStableKeys(values, readValues)
     const [asksRepeated, setAsksRepeated] = useState(false)
+    const [listsIssues, setListsIssues] = useState(false)
 
     const openedRecords = new Set(
       [...expanded].flatMap((key) => (key.startsWith(SHARED) ? [key.slice(SHARED.length)] : []))
@@ -367,28 +370,40 @@ const AuthoringCanvasTree = withForm({
         return next
       })
 
+    /** Where a value is with everything open: the box publication refused, or the field's own. */
+    const locate = (whole: readonly CanvasNode[], fieldName: string, refused: boolean) => {
+      const box = refused ? locateRefusedBox(whole, fieldName) : undefined
+      // A refused field says so itself: its box is opened to it and it is given the focus.
+      const place = box ? undefined : locateCanvasField(whole, fieldName)
+      const node = box ?? place?.node
+      return node && { field: place?.field, node }
+    }
+    /** Opens the way to a value and brings it into view. */
+    const show = (whole: readonly CanvasNode[], fieldName: string, refused: boolean) => {
+      const place = locate(whole, fieldName, refused)
+      if (!place) return
+      const { field, node } = place
+      reveal(whole, [node.id])
+      if (field) {
+        const opensItself = field.node.kind === 'GROUP' || field.node.type === 'RICH_TEXT'
+        const keys = [
+          ...getGroupKeysHolding(node, field.fieldName),
+          ...(opensItself ? [field.fieldName] : [])
+        ]
+        setExpanded((current) => new Set([...current, ...keys]))
+      }
+      setSelectedId(node.id)
+      setFocus({ nodeId: node.id, fieldName: field ? fieldName : undefined })
+    }
+    const openWhole = () =>
+      buildAuthoringCanvasGraph({ model, openAll: true, recordModels, rootKindLabel, values })
+
     // Publication refused the values: the first thing it named is brought into view.
     useEffect(() => {
       const [issue] = validationIssues
       if (!issue) return
-      const whole = buildAuthoringCanvasGraph({
-        model,
-        openAll: true,
-        recordModels,
-        rootKindLabel,
-        values
-      })
-      const fieldName = toAuthoringFieldName(undefined, issue.path)
-      const box = locateRefusedBox(whole, fieldName)
-      // A refused field says so itself: its box is opened to it and it is given the focus.
-      const place = box ? undefined : locateCanvasField(whole, fieldName)
-      const target = box ?? place?.node
-      if (!target) return
-      reveal(whole, [target.id])
-      if (place?.field)
-        setExpanded((keys) => new Set([...keys, ...getGroupKeysHolding(place.node, fieldName)]))
-      setSelectedId(target.id)
-      setFocus({ nodeId: target.id, fieldName: place?.field ? fieldName : undefined })
+      setListsIssues(true)
+      show(openWhole(), toAuthoringFieldName(undefined, issue.path), true)
     }, [validationIssues])
 
     /**
@@ -414,6 +429,7 @@ const AuthoringCanvasTree = withForm({
         const stillMissing = listMissing(currentModel, current)
         const [first] = stillMissing
         setFailedNames(() => stillMissing.map((entry) => entry.fieldName))
+        if (first) setListsIssues(true)
         const currentGraph = buildAuthoringCanvasGraph({
           model: currentModel,
           openAll: true,
@@ -425,6 +441,7 @@ const AuthoringCanvasTree = withForm({
           const refused = findRepeatedRecord(currentGraph, current)
           setAsksRepeated(Boolean(refused))
           if (!refused) return true
+          setListsIssues(true)
           reveal(currentGraph, [refused.nodeId])
           setSelectedId(refused.nodeId)
           setFocus({ nodeId: refused.nodeId })
@@ -506,6 +523,47 @@ const AuthoringCanvasTree = withForm({
         })
         .reverse()
     )
+    const isRefused =
+      missing.some((entry) => failedNames.has(entry.fieldName)) ||
+      Boolean(repeated) ||
+      validationIssues.length > 0
+    // Every entry is named by its box with everything open, so it is only worked out to be read.
+    const listIssues = () => {
+      const whole = openWhole()
+      return [
+        ...missing.map(({ fieldName, invalid, label }) => ({
+          key: fieldName,
+          place: locate(whole, fieldName, false)?.node.title,
+          // The field says what is wrong with it; the list says where it is.
+          text: invalid ? `${label}: check the value` : label,
+          onShow: () => show(openWhole(), fieldName, false)
+        })),
+        ...(repeated
+          ? [
+              {
+                key: `repeated ${repeated.nodeId}`,
+                place: nodesById.get(repeated.nodeId)?.title,
+                text: repeated.message,
+                onShow: () => {
+                  setSelectedId(repeated.nodeId)
+                  setFocus({ nodeId: repeated.nodeId })
+                }
+              }
+            ]
+          : []),
+        ...validationIssues.map((issue, index) => {
+          const fieldName = toAuthoringFieldName(undefined, issue.path)
+          const place = locate(whole, fieldName, true)
+          return {
+            key: `refused ${index}`,
+            place: describeIssuePath(model, issue.path) || place?.node.title,
+            text: issue.message,
+            // What no box holds is still read here.
+            onShow: place ? () => show(openWhole(), fieldName, true) : undefined
+          }
+        })
+      ]
+    }
     const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => {
       const nodeRemoval = readOnly ? undefined : node.removal
       // A box asks for its empty fields once the author has moved on past it, or tried to activate.
@@ -729,6 +787,13 @@ const AuthoringCanvasTree = withForm({
                   <span className={styles.barKind}>{rootKindLabel}</span>
                 </>
               ) : null}
+              <AuthoringCanvasIssues
+                count={missing.length + (repeated ? 1 : 0) + validationIssues.length}
+                failed={isRefused}
+                issues={listsIssues ? listIssues() : []}
+                opened={listsIssues}
+                onToggle={() => setListsIssues((lists) => !lists)}
+              />
               <VisuallyHidden role='status'>
                 {missing[0] && failedNames.has(missing[0].fieldName)
                   ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`

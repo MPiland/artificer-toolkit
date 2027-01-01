@@ -1,0 +1,83 @@
+import { Popover } from '@mantine/core'
+import { ChevronDown } from 'lucide-react'
+import * as styles from './AuthoringCanvas.css'
+
+type AuthoringCanvasIssue = {
+  key: string
+  /** The box it is in, when one holds it. */
+  place?: string
+  text: string
+  /** Brings it into view. Left out for an issue no box holds, which is only read here. */
+  onShow?: () => void
+}
+
+/**
+ * What still stands between the record and activation, counted in the bar and listed on request.
+ * Every entry is here whether or not its box is on screen, and leads to its box when it has one.
+ */
+export function AuthoringCanvasIssues({
+  count,
+  failed,
+  issues,
+  onToggle,
+  opened
+}: {
+  count: number
+  /** Activation was refused: the list says why, in the colour of a refusal. */
+  failed: boolean
+  /** Read only while the list is open. */
+  issues: readonly AuthoringCanvasIssue[]
+  onToggle: () => void
+  opened: boolean
+}) {
+  if (count === 0) return <span className={styles.barProgress}>Nothing required is left</span>
+  const title = failed ? `${count} to fix` : `${count} to fill in`
+
+  return (
+    <Popover
+      opened={opened}
+      position='bottom-start'
+      closeOnClickOutside={false}
+      closeOnEscape={false}
+      trapFocus={false}
+      withinPortal={false}
+      shadow='md'
+    >
+      <Popover.Target>
+        <button
+          type='button'
+          className={styles.barIssues}
+          data-failed={failed}
+          aria-expanded={opened}
+          onClick={onToggle}
+        >
+          {title}
+          <ChevronDown size={14} aria-hidden='true' data-open={opened} />
+        </button>
+      </Popover.Target>
+      <Popover.Dropdown className={styles.issues} aria-label={title} role='region'>
+        <ul className={styles.issueList}>
+          {issues.map(({ key, onShow, place, text }) => {
+            const line = (
+              <>
+                {place ? <span className={styles.issuePlace}>{place}</span> : null}
+                <span>{text}</span>
+              </>
+            )
+            return (
+              <li key={key}>
+                {onShow ? (
+                  <button type='button' className={styles.issue} onClick={onShow}>
+                    {line}
+                  </button>
+                ) : (
+                  <p className={styles.issue}>{line}</p>
+                )}
+              </li>
+            )
+          })}
+        </ul>
+      </Popover.Dropdown>
+    </Popover>
+  )
+}

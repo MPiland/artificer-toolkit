@@ -89,6 +89,102 @@ export const barAction = style({
   }
 })
 
+/** How much is left before activation, said at the start of the bar. */
+export const barProgress = style({
+  '@layer': {
+    [app]: {
+      marginInlineEnd: 'auto',
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      color: foundationVars.color.text.secondary
+    }
+  }
+})
+
+export const barIssues = style({
+  '@layer': {
+    [app]: {
+      display: 'inline-flex',
+      alignItems: 'center',
+      gap: foundationVars.space[2],
+      minBlockSize: '2.25rem',
+      marginInlineEnd: 'auto',
+      padding: `0 ${foundationVars.space[3]}`,
+      border: `1px solid ${foundationVars.color.accent.solid}`,
+      borderRadius: foundationVars.radius.sm,
+      background: 'transparent',
+      color: foundationVars.color.text.primary,
+      font: 'inherit',
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      cursor: 'pointer',
+      selectors: {
+        '&[data-failed="true"]': {
+          borderColor: foundationVars.color.status.danger,
+          color: foundationVars.color.status.danger
+        },
+        '&:focus-visible': {
+          outline: `2px solid ${foundationVars.color.accent.tertiarySolid}`,
+          outlineOffset: '2px'
+        }
+      }
+    }
+  }
+})
+
+globalStyle(`${barIssues} svg[data-open="true"]`, {
+  '@layer': { [app]: { transform: 'rotate(180deg)' } }
+})
+
+export const issues = style({
+  '@layer': {
+    [app]: {
+      inlineSize: 'min(26rem, 80vw)',
+      maxBlockSize: 'min(24rem, 60vh)',
+      padding: foundationVars.space[1],
+      overflowY: 'auto'
+    }
+  }
+})
+
+export const issueList = style({
+  '@layer': { [app]: { margin: 0, padding: 0, listStyle: 'none' } }
+})
+
+export const issue = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flexDirection: 'column',
+      inlineSize: '100%',
+      margin: 0,
+      padding: `${foundationVars.space[2]} ${foundationVars.space[3]}`,
+      border: 0,
+      borderRadius: foundationVars.radius.sm,
+      background: 'transparent',
+      color: foundationVars.color.text.primary,
+      font: 'inherit',
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      textAlign: 'start',
+      selectors: {
+        'button&': { cursor: 'pointer' },
+        'button&:hover': { backgroundColor: foundationVars.color.authoring.header },
+        '&:focus-visible': {
+          outline: `2px solid ${foundationVars.color.accent.tertiarySolid}`,
+          outlineOffset: '-2px'
+        }
+      }
+    }
+  }
+})
+
+export const issuePlace = style({
+  '@layer': {
+    [app]: {
+      fontSize: foundationVars.typography.caption.fontSize,
+      color: foundationVars.color.text.secondary
+    }
+  }
+})
+
 export const canvas = style({
   '@layer': {
     [app]: { position: 'relative', flex: 1, minBlockSize: 0, overflow: 'hidden' }
