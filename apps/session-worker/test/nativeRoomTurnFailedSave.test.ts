@@ -263,12 +263,14 @@ async function answerEmptied(room: ActionRoom) {
   committed(answered)
   // A walk's answer sends its Scene change first, then the Encounter result.
   const gone = await vi.waitFor(() => {
-    const result = room.room.base.messages.findLast(
-      (message) =>
-        message.type === 'COMMAND_COMMITTED' &&
-        message.commandId === answered.commandId &&
-        message.delta?.scope === 'ENCOUNTER'
-    )
+    const result = room.room.base.messages
+
+      .find(
+        (message) =>
+          message.type === 'COMMAND_COMMITTED' &&
+          message.commandId === answered.commandId &&
+          message.delta?.scope === 'ENCOUNTER'
+      )
     if (result?.type !== 'COMMAND_COMMITTED' || result.delta?.scope !== 'ENCOUNTER')
       throw new Error('The room has not sent the Encounter result.')
     return result.delta.result.failedSaveUseGone

@@ -639,7 +639,8 @@ describe('a creature one area action makes save twice', () => {
           grants: {
             modifiers: [
               ...oldSoldier.grants!.modifiers!,
-              ...creatureFeature(halfOrc, 'Relentless Endurance').grants!.modifiers!
+              ...halfOrc.features!.find(({ label }) => label === 'Relentless Endurance')!.grants!
+                .modifiers!
             ]
           }
         }

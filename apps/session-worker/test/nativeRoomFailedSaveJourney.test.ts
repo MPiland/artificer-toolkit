@@ -194,5 +194,5 @@ it('lets a player answer an action’s and a turn’s failed save, and gives bac
   await player.shows({ hitPoints: hitPoints - 5, used: 1 })
   const { state } = await player.session()
   expect(state.pending).toBeNull()
-  expect(state.encounter.currentActorId).toBe(WOLF)
+  expect(state.encounter?.currentActorId).toBe(WOLF)
 }, 60_000)
