@@ -28,7 +28,9 @@ const PATH_LIFECYCLE_HOLDER_END_NODE_MAP: NodeMap<NonNullable<PathLifecycleAutho
 
     map.set(
       'activation',
-      selectSingle(['activation'], 'Action Cost', inlineOptions(ACTIVATION_OPTIONS), { requiredIf: true })
+      selectSingle(['activation'], 'Action Cost', inlineOptions(ACTIVATION_OPTIONS), {
+        requiredIf: true
+      })
     )
   })
 

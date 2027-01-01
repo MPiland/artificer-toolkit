@@ -711,19 +711,19 @@ describe('non-character authored domain layout coverage', () => {
 
     await user.click(components)
     await user.keyboard('{Backspace}')
-    const confirmation = await screen.findByRole('dialog', { name: /clear hidden values/i })
+    const confirmation = await screen.findByRole('dialog', { name: /clear these values/i })
     expect(screen.getByText('Material Description')).toBeInTheDocument()
 
     await user.click(within(confirmation).getByRole('button', { name: /^cancel$/i }))
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /clear hidden values/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: /clear these values/i })).not.toBeInTheDocument()
     })
     expect(screen.getAllByText('a tiny ball of bat guano and sulfur').length).toBeGreaterThan(0)
 
     await user.click(components)
     await user.keyboard('{Backspace}')
     await user.click(
-      within(await screen.findByRole('dialog', { name: /clear hidden values/i })).getByRole(
+      within(await screen.findByRole('dialog', { name: /clear these values/i })).getByRole(
         'button',
         { name: /clear and continue/i }
       )
@@ -765,7 +765,7 @@ describe('non-character authored domain layout coverage', () => {
     await user.keyboard('{Backspace}')
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /clear hidden values/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: /clear these values/i })).not.toBeInTheDocument()
       expect(screen.queryByText('Material Description')).not.toBeInTheDocument()
     })
   })
@@ -965,7 +965,7 @@ describe('non-character authored domain layout coverage', () => {
     const chooseRated = async () => {
       await user.click(rating)
       await user.click(await screen.findByRole('option', { name: rated!.label }))
-      return screen.findByRole('dialog', { name: 'Clear hidden values?' })
+      return screen.findByRole('dialog', { name: 'Clear these values?' })
     }
 
     const refused = await chooseRated()
