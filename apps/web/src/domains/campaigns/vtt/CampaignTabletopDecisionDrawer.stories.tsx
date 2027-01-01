@@ -11,7 +11,11 @@ import { pendingEncounterRuleOccurrenceSummaryDtoSchema } from '@artificer-toolk
 import { offeredRollModes } from '../../../test/offeredRollModes'
 import { validated } from '../../../test/validatedFixture'
 import { CampaignTabletopDecisionDrawer } from './CampaignTabletopDecisionDrawer'
-import { tabletopGmEncounter } from './CampaignTabletop.stories.fixtures'
+import {
+  createTabletopCampaign,
+  tabletopCurrentUserId,
+  tabletopGmEncounter
+} from './CampaignTabletop.stories.fixtures'
 import { reachByKeyboard } from './CampaignTabletop.stories.keyboard'
 
 const occurrenceId = '77777777-7777-4777-8777-777777777790'
@@ -267,7 +271,14 @@ const failedSavePending = validated(pendingEncounterRuleOccurrenceSummaryDtoSche
 
 // A failed save the player may turn into a success: a modal that opens itself and can be set aside.
 export const FailedSave: Story = {
-  args: { actsFor: () => true, canVoid: false, pending: failedSavePending },
+  args: {
+    canVoid: false,
+    pending: failedSavePending,
+    viewer: {
+      campaign: createTabletopCampaign('PLAYER'),
+      currentUserId: tabletopCurrentUserId
+    }
+  },
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
@@ -289,7 +300,10 @@ export const FailedSave: Story = {
 
 export const GmFailedSave: Story = {
   args: {
-    actsFor: () => true,
+    viewer: {
+      campaign: createTabletopCampaign('OWNER'),
+      currentUserId: tabletopCurrentUserId
+    },
     pending: {
       ...failedSavePending,
       targetActorId: tabletopGmEncounter.actors[1]!.id,

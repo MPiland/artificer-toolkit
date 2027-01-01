@@ -2,10 +2,12 @@ import { ActionIcon, Button, Drawer, Indicator, Stack, Text, Tooltip } from '@ma
 import { useDisclosure } from '@mantine/hooks'
 import { CircleHelp } from 'lucide-react'
 import { useRef, useState, type ComponentProps } from 'react'
+import type { CampaignDetailDto } from '@artificer-toolkit/schema/api/campaignCore'
 import type {
   EncounterCommandResultDto,
   PendingEncounterRuleOccurrenceSummaryDto
 } from '@artificer-toolkit/schema/api/encounters'
+import { foundationVars } from '#css/foundations.css'
 import { CampaignTabletopDecisionContent, DecisionTitle } from './CampaignTabletopDecisionContent'
 import {
   decisionAnswererId,
@@ -17,6 +19,7 @@ import {
   type LegendaryAreaAim
 } from './CampaignTabletopDecisionDrawer.model'
 import { CampaignTabletopDecisionModal } from './CampaignTabletopDecisionModal'
+import { answersForEncounterActor } from './encounterActorControl'
 import { useDecisionModal } from './useDecisionModal'
 
 type ContentProps = ComponentProps<typeof CampaignTabletopDecisionContent>
@@ -26,31 +29,36 @@ type ContentProps = ComponentProps<typeof CampaignTabletopDecisionContent>
  * where they are, the side panel for one that needs the map in view.
  */
 export function CampaignTabletopDecisionDrawer({
-  actsFor,
   aim = NO_AREA_AIM,
   pending,
   skipped,
+  viewer,
+  canVoid = viewer?.campaign.role === 'OWNER',
   onResolve,
   ...content
-}: Pick<
-  ContentProps,
-  'canVoid' | 'connected' | 'encounter' | 'latestRoll' | 'submitting' | 'onResolve'
-> & {
-  /** Whether this viewer is the one who answers for an actor; their modal opens by itself. */
-  actsFor?: (actorId: string) => boolean
+}: Pick<ContentProps, 'connected' | 'encounter' | 'latestRoll' | 'submitting' | 'onResolve'> & {
   /** What a Legendary option needs to have its area aimed on the map; absent away from the stage. */
   aim?: LegendaryAreaAim
   pending: PendingEncounterRuleOccurrenceSummaryDto | null
   /** Set once the GM skipped this decision after it was shown (D39); closing it dismisses it. */
   skipped: { onDismiss: () => void } | null
+  /** Whether the viewer is the GM; told by `viewer` where there is one. */
+  canVoid?: boolean
+  /** Who is looking: a modal opens by itself only for the one who answers. */
+  viewer?: { campaign: CampaignDetailDto; currentUserId: string }
 }) {
   const decisionKey = pending && `${pending.occurrenceId}:${pending.occurrenceVersion}`
   // The other choices that need no map move to the modal with the quick choices' own slice.
   const inModal = pending?.kind === 'FAILED_SAVE_CHOICE' && !decisionNeedsMap(pending)
+  const { actors } = content.encounter
   const answererId = pending && decisionAnswererId(pending)
+  const answerer = actors.find(({ id }) => id === answererId)
   const modal = useDecisionModal({
     decisionKey: inModal ? decisionKey : null,
-    opensItself: answererId !== null && (actsFor?.(answererId) ?? false)
+    opensItself:
+      viewer !== undefined &&
+      answerer !== undefined &&
+      answersForEncounterActor(viewer.campaign, viewer.currentUserId, answerer, actors)
   })
   const badge = useRef<HTMLButtonElement>(null)
   const [useGone, setUseGone] = useState<{ heading: DecisionHeading; label: string } | null>(null)
@@ -73,7 +81,7 @@ export function CampaignTabletopDecisionDrawer({
       setUseGone({
         heading: decisionHeading(
           pending,
-          content.canVoid,
+          canVoid,
           command.type === 'RESOLVE_RULE_OCCURRENCE' &&
             command.resolution.kind === 'AREA_FAILED_SAVE_CHOICE'
             ? command.resolution.actorId
@@ -90,7 +98,7 @@ export function CampaignTabletopDecisionDrawer({
     modal.setAside()
   }
 
-  const heading = pending && decisionHeading(pending, content.canVoid)
+  const heading = pending && decisionHeading(pending, canVoid)
   return (
     <>
       {pending && heading ? (
@@ -127,6 +135,7 @@ export function CampaignTabletopDecisionDrawer({
         >
           <CampaignTabletopDecisionContent
             {...content}
+            canVoid={canVoid}
             aim={aim}
             opened={modal.opened}
             pending={pending}
@@ -157,6 +166,7 @@ export function CampaignTabletopDecisionDrawer({
         >
           <CampaignTabletopDecisionContent
             {...content}
+            canVoid={canVoid}
             aim={aim}
             opened={panelOpened}
             pending={pending}
@@ -169,13 +179,17 @@ export function CampaignTabletopDecisionDrawer({
         {useGone ? (
           <Stack gap='sm'>
             <div>
-              <DecisionTitle actors={content.encounter.actors} heading={useGone.heading} />
+              <DecisionTitle actors={actors} heading={useGone.heading} />
             </div>
             <Text size='sm'>
-              {useGone.label} has no uses left, so {content.canVoid ? 'the' : 'your'} save still
-              fails. Nothing was spent.
+              {useGone.label} has no uses left, so {canVoid ? 'the' : 'your'} save still fails.
+              Nothing was spent.
             </Text>
-            <Button variant='default' onClick={() => setUseGone(null)}>
+            <Button
+              c={foundationVars.color.text.primary}
+              variant='default'
+              onClick={() => setUseGone(null)}
+            >
               OK
             </Button>
           </Stack>

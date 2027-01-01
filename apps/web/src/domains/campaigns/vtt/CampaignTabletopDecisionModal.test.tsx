@@ -10,7 +10,11 @@ import { pendingEncounterRuleOccurrenceSummaryDtoSchema } from '@artificer-toolk
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
 import { validated } from '../../../test/validatedFixture'
 import { CampaignTabletopDecisionDrawer } from './CampaignTabletopDecisionDrawer'
-import { tabletopGmEncounter } from './CampaignTabletop.stories.fixtures'
+import {
+  createTabletopCampaign,
+  tabletopCurrentUserId,
+  tabletopGmEncounter
+} from './CampaignTabletop.stories.fixtures'
 
 vi.mock('#app/settings/useGmRollVisibilityPreference', () => ({
   useGmRollVisibilityPreference: () => ({
@@ -43,6 +47,16 @@ const resolved = (failedSaveUseGone: string | null = null): EncounterCommandResu
     failedSaveUseGone
   })
 
+/** The Character's player, and a GM who is not that player. */
+const player = {
+  campaign: createTabletopCampaign('PLAYER'),
+  currentUserId: tabletopCurrentUserId
+}
+const gm = {
+  campaign: createTabletopCampaign('OWNER'),
+  currentUserId: '12121212-1212-4121-8121-121212121299'
+}
+
 type Props = Parameters<typeof CampaignTabletopDecisionDrawer>[0]
 
 /** The decision beside a chat field and a map, as the stage shows it; `show` is a new pending decision. */
@@ -57,7 +71,7 @@ function renderDecision(props: Partial<Props> = {}) {
         <input aria-label='Chat message' />
         <button type='button'>Map</button>
         <CampaignTabletopDecisionDrawer
-          actsFor={() => true}
+          viewer={player}
           canVoid={false}
           connected
           encounter={tabletopGmEncounter}
@@ -147,24 +161,31 @@ describe('the failed-save modal', () => {
     expect(await dialog()).toBeVisible()
   })
 
-  it('waits behind the badge for a viewer someone else answers for', async () => {
-    const actsFor = vi.fn(() => false)
-    const { user } = renderDecision({
-      actsFor,
+  it('opens for the GM only when no player answers for the creature', async () => {
+    renderDecision({
       canVoid: true,
-      pending: { ...failedSave, targetActorId: warden!.id }
+      pending: { ...failedSave, targetActorId: warden!.id },
+      viewer: gm
     })
-    expect(actsFor).toHaveBeenCalledWith(warden!.id)
-    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-
-    await user.click(badge())
     const modal = within(await dialog())
     expect(modal.getByText('Wisdom save failed')).toBeVisible()
     expect(modal.getByText(warden!.label)).toBeVisible()
   })
 
+  it('waits behind the GM’s badge while a player answers', async () => {
+    const { user } = renderDecision({ canVoid: true, viewer: gm })
+    expect(badge()).toHaveTextContent('Wisdom save failed')
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+
+    await user.click(badge())
+    expect(within(await dialog()).getByText(hero!.label)).toBeVisible()
+  })
   it('lets the GM cancel the action, and says when a save must be answered instead', async () => {
-    const { onResolve, user } = renderDecision({ canVoid: true })
+    const { onResolve, user } = renderDecision({
+      canVoid: true,
+      pending: { ...failedSave, targetActorId: warden!.id },
+      viewer: gm
+    })
     const modal = within(await dialog())
     await user.hover(modal.getByRole('button', { name: 'What Cancel the action does' }))
     expect(await screen.findByText(/has to be answered instead/)).toBeInTheDocument()
