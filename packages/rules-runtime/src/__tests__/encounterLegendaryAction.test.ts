@@ -587,7 +587,12 @@ describe('Legendary Action choices offered at the end of a turn', () => {
 
 describe('Legendary Action pool refresh', () => {
   function stage(actorId: string, actors: readonly EncounterRunActorState[]) {
-    return stageTurnStartChargeResets({ actorId, actors, actorRules: srdActorRules(actors) })
+    return stageTurnStartChargeResets({
+      actorId,
+      actors,
+      actorRules: srdActorRules(actors),
+      characterPools: null
+    })
   }
 
   it('regains every spent Legendary Action at the start of the owner’s own turn', () => {
@@ -740,7 +745,8 @@ describe('Legendary Action turn window', () => {
         state: srdEncounterState({ actors: input.actors, currentActorId: WOLF_ID }),
         root: prepared.root,
         actors: prepared.actors,
-        definitions: srdDefinitions
+        definitions: srdDefinitions,
+        readCharacterPools: async () => null
       }))
     }
   }

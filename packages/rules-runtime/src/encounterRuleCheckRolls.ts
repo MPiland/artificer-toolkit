@@ -283,8 +283,9 @@ export function deathSaveRollRecord(input: {
 }
 
 /**
- * The roll-log record of one Recharge d6 an entering creature rolled at its turn start. The caller
- * scopes `occurrenceId` per Feature so one turn's several Recharge cards keep distinct ids.
+ * The roll-log record of one Recharge d6 an entering actor rolled at its turn start, named by the
+ * Feature or Character pool it is for. The caller scopes `occurrenceId` per roll so one turn's
+ * several Recharge cards keep distinct ids.
  */
 export function rechargeRollRecord(input: {
   occurrenceId: string

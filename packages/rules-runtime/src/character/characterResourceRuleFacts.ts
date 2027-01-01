@@ -29,6 +29,18 @@ function ownedCharge(charge: CompiledChargeUse | undefined): CompiledCharge | un
   return charge && charge.limitKind !== 'SOURCE_CHARGES' ? charge : undefined
 }
 
+/** A pool's reset as its charge states it, with the roll a recharge roll reset asks for. */
+function baseReset(
+  charge: Pick<CompiledCharge, 'resetKind' | 'rechargeMinimumRoll'>
+): Pick<CharacterResourcePoolCandidate, 'baseResetKind' | 'baseRechargeMinimumRoll'> {
+  return {
+    baseResetKind: charge.resetKind,
+    ...(charge.rechargeMinimumRoll === undefined
+      ? {}
+      : { baseRechargeMinimumRoll: charge.rechargeMinimumRoll })
+  }
+}
+
 function appendCharge(
   chargeCalculations: ResourceFacts['chargeCalculations'],
   charge: CompiledCharge,
@@ -83,7 +95,7 @@ function appendAuthoredResource(
     activeSourceLevel,
     resourceDefinitionId: resource.id,
     chargeCalculationId: poolId,
-    baseResetKind: resource.charges.resetKind
+    ...baseReset(resource.charges)
   }
   appendCandidate(
     facts.resourcePoolCandidates,
@@ -188,7 +200,7 @@ export function buildCharacterResourceRuleFacts(params: {
           chargeId: charge.id,
           resourceDefinitionId: charge.id,
           chargeCalculationId: poolId,
-          baseResetKind: charge.resetKind
+          ...baseReset(charge)
         },
         charge,
         sourceLevel
@@ -233,7 +245,7 @@ export function buildCharacterResourceRuleFacts(params: {
           chargeId: charge.id,
           resourceDefinitionId: charge.id,
           chargeCalculationId: poolId,
-          baseResetKind: charge.resetKind
+          ...baseReset(charge)
         },
         charge,
         { sourceLevel: { kind: 'CHARACTER_LEVEL' } }
@@ -261,7 +273,7 @@ export function buildCharacterResourceRuleFacts(params: {
           chargeId: featureCharge.id,
           resourceDefinitionId: featureCharge.id,
           chargeCalculationId: featurePoolId,
-          baseResetKind: featureCharge.resetKind
+          ...baseReset(featureCharge)
         },
         featureCharge,
         { sourceLevel: { kind: 'CHARACTER_LEVEL' } }
@@ -292,7 +304,7 @@ export function buildCharacterResourceRuleFacts(params: {
           chargeId: charge.id,
           resourceDefinitionId: charge.id,
           chargeCalculationId: poolId,
-          baseResetKind: charge.resetKind
+          ...baseReset(charge)
         },
         charge,
         { sourceLevel: { kind: 'CHARACTER_LEVEL' } }
@@ -326,7 +338,7 @@ export function buildCharacterResourceRuleFacts(params: {
         chargeId: charge.id,
         resourceDefinitionId: charge.id,
         chargeCalculationId: poolId,
-        baseResetKind: charge.resetKind
+        ...baseReset(charge)
       },
       charge,
       {

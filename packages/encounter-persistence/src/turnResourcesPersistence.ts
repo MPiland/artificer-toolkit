@@ -527,15 +527,24 @@ export async function persistEncounterTurnResources(
   if (chargeResets.length) {
     if (
       !enteringId ||
-      chargeResets.some(
-        (entry, index) => entry.actorId !== enteringId || entry.ordinal !== index
-      ) ||
-      new Set(chargeResets.map((entry) => entry.ownerFeatureId)).size !== chargeResets.length
+      chargeResets.some((entry, index) => entry.actorId !== enteringId || entry.ordinal !== index)
     )
       throw new Error('Live Session start-of-turn charge reset owner is stale.')
-    const actor = await readActor(enteringId)
-    const [reset] = applyStagedTurnStartChargeResets({ actors: [actor], resets: chargeResets })
-    await writeActor(actor, encounterRunActorStateSchema.parse(reset))
+    // A Character's pools are written once every stage that plans against its stream version has
+    // committed (persistEncounterCharacterTurnResets).
+    const featureResets = chargeResets.flatMap((entry) =>
+      'ownerFeatureId' in entry ? [entry] : []
+    )
+    if (featureResets.length) {
+      if (
+        featureResets.length !== chargeResets.length ||
+        new Set(featureResets.map((entry) => entry.ownerFeatureId)).size !== featureResets.length
+      )
+        throw new Error('Live Session start-of-turn charge reset owner is stale.')
+      const actor = await readActor(enteringId)
+      const [reset] = applyStagedTurnStartChargeResets({ actors: [actor], resets: featureResets })
+      await writeActor(actor, encounterRunActorStateSchema.parse(reset))
+    }
   }
 
   if (economyRefreshes.length) {
@@ -591,7 +600,6 @@ export async function persistEncounterTurnResources(
     if (recharge.selectionChecksum !== checksumCanonicalJson({ candidates }))
       throw new Error('Live Session Recharge selection is stale.')
     let actor = await readActor(enteringId)
-    if (actor.kind !== 'CREATURE') throw new Error('Live Session Recharge owner is unavailable.')
     const appCarded = await readAppCardedDice(ctx, {
       occurrenceId,
       answers: turnSystemRollAnswers(root.resolutionCommands, 'SYSTEM_ROLL'),
@@ -599,20 +607,26 @@ export async function persistEncounterTurnResources(
     })
     for (const execution of recharge.executions) {
       const candidate = execution.candidate
-      const feature = snapshotFeatureDefinitions(actor).find(
-        (entry) => entry.id === candidate.featureId
-      )
+      // A Character's pool is read where it is written (persistEncounterCharacterTurnResets).
+      const feature =
+        'poolId' in candidate
+          ? null
+          : snapshotFeatureDefinitions(actor).find((entry) => entry.id === candidate.featureId)
       const charge = feature?.charges
+      const cardLabel = 'poolId' in candidate ? candidate.label : feature?.label
       if (
-        !feature ||
-        !charge ||
-        !('resetKind' in charge) ||
-        charge.resetKind !== 'RECHARGE_ROLL' ||
-        charge.rechargeMinimumRoll !== candidate.policy.minimumRoll ||
-        checksumRuleDocument(feature) !== candidate.featureVersionChecksum ||
-        featureChargeUsed(actor, feature.id) !== candidate.beforeUsed ||
+        !cardLabel ||
+        actor.kind !== ('poolId' in candidate ? 'CHARACTER' : 'CREATURE') ||
         execution.beforeUsed !== candidate.beforeUsed ||
-        execution.afterUsed !== (execution.recharged ? 0 : candidate.beforeUsed)
+        execution.afterUsed !== (execution.recharged ? 0 : candidate.beforeUsed) ||
+        (!('poolId' in candidate) &&
+          (!feature ||
+            !charge ||
+            !('resetKind' in charge) ||
+            charge.resetKind !== 'RECHARGE_ROLL' ||
+            charge.rechargeMinimumRoll !== candidate.policy.minimumRoll ||
+            checksumRuleDocument(feature) !== candidate.featureVersionChecksum ||
+            featureChargeUsed(actor, feature.id) !== candidate.beforeUsed))
       )
         throw new Error('Live Session Recharge resource is stale.')
       const adapter = rechargeRollCapabilityRegistry.require(state.gameSystemId)
@@ -626,19 +640,21 @@ export async function persistEncounterTurnResources(
         !ruleGraphDefinitionDtoSchema.safeParse(graph.document).success
       )
         throw new Error('Live Session Recharge policy is stale.')
-      const next = encounterRunActorStateSchema.parse({
-        ...actor,
-        resources: withFeatureChargeUsed(actor, feature.id, execution.afterUsed)
-      })
-      await writeActor(actor, next)
-      actor = await readActor(enteringId)
+      if (feature) {
+        const next = encounterRunActorStateSchema.parse({
+          ...actor,
+          resources: withFeatureChargeUsed(actor, feature.id, execution.afterUsed)
+        })
+        await writeActor(actor, next)
+        actor = await readActor(enteringId)
+      }
       // The d6 posts one card, unless the app's own attempt for it already did.
       if (appCarded.has(execution.ordinal)) continue
       const system = await ctx.ports.requireSystem(state.gameSystemId)
       const roll = rechargeRollRecord({
         occurrenceId: `${occurrenceId}:recharge:${execution.ordinal}`,
         rawDie: execution.rawDie,
-        featureLabel: feature.label,
+        featureLabel: cardLabel,
         rollerLabel: actor.label,
         ruleset: { systemId: system.id, code: system.rulesetCode, version: system.rulesetVersion },
         createdAt: occurredAt

@@ -36,6 +36,7 @@ import {
   persistEncounterIdleTurnCheck,
   type EncounterIdleTurnCharacterRules
 } from './grantTickPersistence.js'
+import { persistEncounterCharacterTurnResets } from './characterTurnResetPersistence.js'
 import { persistEncounterInitiativeRollCards } from './initiativeRollCards.js'
 import {
   persistEncounterInitiativeRestores,
@@ -380,7 +381,19 @@ export async function persistEncounterTurnCommit(
       turnActorId: root.proposedTerminalTransition.currentActorId
     })
   }
-  // After every stage that plans against a Character's stream version: the raise advances it.
+  // After every stage that plans against a Character's stream version: each restore advances it.
+  await persistEncounterCharacterTurnResets(
+    ctx,
+    {
+      state,
+      campaign,
+      actors: durableActors,
+      root,
+      occurrenceId: input.occurrenceId,
+      occurredAt: input.occurredAt
+    },
+    callbacks
+  )
   if (root.initiative)
     await persistEncounterInitiativeRestores(
       ctx,

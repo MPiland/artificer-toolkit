@@ -2,6 +2,7 @@ import { z, lazySchema } from '../zod.js'
 
 import { characterMechanicSourceSchema } from './characterGrantFoldRules.js'
 import { characterResourcePoolIdentitySchema } from '../shared/characterResourceIdentity.js'
+import { chargeRechargeMinimumRollSchema } from '../shared/charge.js'
 import { chargeResetKindSchema } from '../shared/enums.js'
 
 const boundedIdentitySchema = lazySchema(() =>
@@ -22,7 +23,9 @@ const resourcePoolCommonSchema = lazySchema(() =>
     resourceDefinitionId: boundedIdentitySchema,
     chargeId: boundedIdentitySchema,
     chargeCalculationId: characterResourcePoolIdentitySchema,
-    baseResetKind: chargeResetKindSchema
+    baseResetKind: chargeResetKindSchema,
+    /** The lowest restoring d6 roll of a pool whose base reset is a recharge roll. */
+    baseRechargeMinimumRoll: z.optional(chargeRechargeMinimumRollSchema)
   })
 )
 
@@ -159,6 +162,8 @@ const resourceOutputCommonSchema = lazySchema(() =>
     baseContribution: z.nullable(characterResourceChargeContributionSchema),
     bonusContributions: z.array(characterResourceChargeContributionSchema),
     resetKind: chargeResetKindSchema,
+    /** Present exactly when the pool resets on a recharge roll: the lowest d6 roll that restores it. */
+    rechargeMinimumRoll: z.optional(chargeRechargeMinimumRollSchema),
     resetResolution: characterResourceResetResolutionSchema
   })
 )

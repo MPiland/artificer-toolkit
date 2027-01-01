@@ -227,7 +227,7 @@ export const turnCoordinatorRootDtoSchema: z.ZodMiniType<TurnCoordinatorRootDto>
           z.superRefine((entries, context) => {
             const identities = new Set<string>()
             for (const [index, entry] of entries.entries()) {
-              const identity = `${entry.actorId}:${entry.ownerFeatureId}:${entry.chargeId}`
+              const identity = `${entry.actorId}:${'poolId' in entry ? entry.poolId : entry.ownerFeatureId}:${entry.chargeId}`
               if (entry.ordinal !== index || identities.has(identity)) {
                 context.addIssue({
                   code: 'custom',
@@ -455,12 +455,12 @@ export const turnRechargePendingContextDtoSchema = lazySchema(() =>
               message: 'Recharge candidates must belong to the entering current actor.'
             })
           }
-          const identity = `${candidate.actorId}:${candidate.featureId}`
+          const identity = `${candidate.actorId}:${'poolId' in candidate ? candidate.poolId : candidate.featureId}`
           if (identities.has(identity)) {
             context.addIssue({
               code: 'custom',
               path,
-              message: 'Recharge candidates must have unique actor and Feature identities.'
+              message: 'Recharge candidates must have unique actor and Feature or pool identities.'
             })
           }
           identities.add(identity)
