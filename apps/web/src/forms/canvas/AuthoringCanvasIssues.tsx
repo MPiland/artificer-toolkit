@@ -30,8 +30,10 @@ export function AuthoringCanvasIssues({
   onToggle: () => void
   opened: boolean
 }) {
-  if (count === 0) return <span className={styles.barProgress}>Nothing required is left</span>
-  const title = failed ? `${count} to fix` : `${count} to fill in`
+  if (count === 0) return <span className={styles.barProgress}>All required fields filled in</span>
+  const title = failed
+    ? `${count} ${count === 1 ? 'problem' : 'problems'} to fix`
+    : `${count} ${count === 1 ? 'field' : 'fields'} still needed`
 
   return (
     <Popover

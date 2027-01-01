@@ -3,6 +3,7 @@ import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { AuthoredValidationIssueDto } from '@artificer-toolkit/schema/api/content'
+import { AuthoringCanvasIssues } from '#forms/canvas/AuthoringCanvasIssues'
 import { AuthoringCanvasHarness } from '#test/AuthoringCanvasHarness'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 
@@ -18,12 +19,46 @@ const canvas = (refusedWith: AuthoredValidationIssueDto[] = []) => (
 )
 
 describe('what is left on the canvas before activation', () => {
+  it.each([
+    [1, false, '1 field still needed'],
+    [2, false, '2 fields still needed'],
+    [1, true, '1 problem to fix'],
+    [2, true, '2 problems to fix']
+  ])('says %i left (refused: %s) as "%s"', (count, failed, words) => {
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasIssues
+          count={count}
+          failed={failed}
+          issues={[]}
+          onToggle={() => {}}
+          opened={false}
+        />
+      </TestRouterProvider>
+    )
+    expect(screen.getByRole('button', { name: words })).toBeInTheDocument()
+  })
+
+  it('says so when every required field is filled in', () => {
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasIssues
+          count={0}
+          failed={false}
+          issues={[]}
+          onToggle={() => {}}
+          opened={false}
+        />
+      </TestRouterProvider>
+    )
+    expect(screen.getByText('All required fields filled in')).toBeInTheDocument()
+  })
   it('counts what is required, lists it, and leads to a field in a closed part', async () => {
     const user = userEvent.setup()
     render(canvas())
     await screen.findByRole('group', { name: 'Gloomstalker' }, { timeout: 20_000 })
 
-    const count = screen.getByRole('button', { name: /^\d+ to fill in$/ })
+    const count = screen.getByRole('button', { name: /^\d+ fields still needed$/ })
     expect(count).toHaveAttribute('aria-expanded', 'false')
     expect(count).toHaveAttribute('data-failed', 'false')
     const left = Number(count.textContent!.match(/\d+/)![0])
@@ -52,19 +87,23 @@ describe('what is left on the canvas before activation', () => {
     )
     await screen.findAllByRole('group', undefined, { timeout: 20_000 })
     const before = Number(
-      screen.getByRole('button', { name: /^\d+ to fill in$/ }).textContent!.match(/\d+/)![0]
+      screen
+        .getByRole('button', { name: /^\d+ fields still needed$/ })
+        .textContent!.match(/\d+/)![0]
     )
 
     await user.click(screen.getByRole('button', { name: 'Activate' }))
 
-    const count = await screen.findByRole('button', { name: `${before} to fix` })
+    const count = await screen.findByRole('button', { name: `${before} problems to fix` })
     expect(count).toHaveAttribute('data-failed', 'true')
     const list = screen.getByRole('region', { name: count.textContent! })
     expect(within(list).getByRole('button', { name: /Name$/ })).toBeInTheDocument()
 
     await user.type(screen.getByRole('textbox', { name: /^name/i }), 'Gloomstalker')
 
-    expect(await screen.findByRole('button', { name: `${before - 1} to fix` })).toBeInTheDocument()
+    expect(
+      await screen.findByRole('button', { name: `${before - 1} problems to fix` })
+    ).toBeInTheDocument()
     expect(within(list).queryByRole('button', { name: /Name$/ })).toBeNull()
   }, 120_000)
 
@@ -73,7 +112,9 @@ describe('what is left on the canvas before activation', () => {
     const view = render(canvas())
     await screen.findByRole('group', { name: 'Gloomstalker' }, { timeout: 20_000 })
     const left = Number(
-      screen.getByRole('button', { name: /^\d+ to fill in$/ }).textContent!.match(/\d+/)![0]
+      screen
+        .getByRole('button', { name: /^\d+ fields still needed$/ })
+        .textContent!.match(/\d+/)![0]
     )
 
     view.rerender(
@@ -87,7 +128,7 @@ describe('what is left on the canvas before activation', () => {
       ])
     )
 
-    const count = await screen.findByRole('button', { name: `${left + 2} to fix` })
+    const count = await screen.findByRole('button', { name: `${left + 2} problems to fix` })
     const list = screen.getByRole('region', { name: count.textContent! })
     expect(within(list).getByText('A creature needs a size.')).toBeInTheDocument()
     // Nothing on the canvas is named by this path, and a box says one refusal at a time: the list
