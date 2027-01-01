@@ -2271,7 +2271,7 @@ envelope change outside T5. The `BEFORE`-phase `DAMAGED` and `KILLED` are raised
 damage, and `HARMFUL_ACTION_AIMED` where the incoming gate is decided. Zone contact events are raised per contact
 where the Scene geometry reports it (`encounterZoneContacts.ts`).
 
-### Turning a failed save into a success (current, D104, D245, RULES-9.T4a)
+### Turning a failed save into a success (current, D104, D245, RULES-9.T4a, T11)
 
 A creature has the choice when something it holds grants the `FAILED_SAVE_SUCCESS` `ENABLE` modifier with
 Global scope and has a use left. A Creature's source is its Feature, with that Feature's charge. A Character's
@@ -2303,8 +2303,20 @@ own, one an effect applies, one outside the Global scope, one on a Creature or i
 whose restriction a failed save cannot read, such as the attacking weapon. The rule reads restrictions through
 the same normalizer as play.
 
-Not covered: saves at a turn's start or end, in zones, for Concentration and after damage, and death saves
-(RULES-9.T4b); the saves that keep a creature at 1 Hit Point or test its morale (see
+The save of a held effect at a turn's start or end, and of a zone at a turn's edge or as a creature walks
+through it, offers the same choice. `advanceEffect` (`encounterEffectAdvance.ts`) stops after the failed d20 and
+before any of the failure's dice, automatic ones included. The waiting candidate keeps the save's policy and d20
+and a `failedSaveChoice`: its pin, and no decision yet. The answer runs the save again from its start on the same
+faces, as it failed or with that ability forced to succeed, and the settled execution keeps the decision, so a
+replay and the commit read the same result. Uses are counted on the creature as it is now plus those its earlier
+saves in the same turn or move took (`failedSaveSpendsOf`). They are spent when the turn commits, or with the
+contacts a move settles: a Character's as `characterFailedSaveSpends` of its mechanics batch, a Creature's through
+`settleCreatureFailedSaveSpends`. While a decision waits, the turn or move is planned with the Character as it was
+offered its pools (`encounterOfferedCharacters`), so a use spent elsewhere leaves the answer valid.
+
+Not covered: saves for Concentration and after damage, and death saves (RULES-9.T4b); a zone a creature is pushed
+into by an action, and the zone around a creature it strikes, which settle inside that action on automatic dice;
+the saves that keep a creature at 1 Hit Point or test its morale (see
 [future enhancements](../roadmap/future-enhancements.md)); and a save rolled on the Sheet outside an Encounter,
 which raises no prompt. The decision is [D104](../releases/v0.1.0-decisions.md).
 

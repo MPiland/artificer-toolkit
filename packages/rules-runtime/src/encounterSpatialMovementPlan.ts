@@ -36,7 +36,9 @@ type SpatialExecution = Pick<
   MovementSpatialExecution,
   'ordinal' | 'targetTransition' | 'applications'
 > & {
-  candidate: { candidate: { targetActorId: string; sourceActorId: string | null } }
+  candidate: Pick<MovementSpatialExecution['candidate'], 'failedSaveChoice'> & {
+    candidate: { targetActorId: string; sourceActorId: string | null }
+  }
 }
 
 /**

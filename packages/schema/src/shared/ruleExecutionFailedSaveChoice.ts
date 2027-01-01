@@ -73,8 +73,8 @@ export type FailedSaveChoiceOptionDto = z.infer<typeof failedSaveChoiceOptionDto
 
 /**
  * What a failed save is offered, pinned when it is offered: every source with a use left, and, for a
- * Character, its Sheet's version, its play state's checksum and the offered pools' recorded usage then (null when a pool had no usage
- * row), which tell a use spent since from any other change.
+ * Character, its Sheet's version, its play state's checksum and the offered pools' recorded usage then
+ * (null when a pool had no usage row), which tell a use spent since from any other change.
  */
 export const encounterFailedSaveChoicePinDtoSchema = lazySchema(() =>
   z.strictObject({

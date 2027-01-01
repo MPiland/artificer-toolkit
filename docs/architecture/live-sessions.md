@@ -281,7 +281,8 @@ the GM (`NOT_ACTOR_CONTROLLER` otherwise).
   `DECISION_STALE` and a message its player can act on, and a GM void, which the rule above would
   refuse or decline, cancels it (`readStaleDecision` in
   [roomStaleDecision.ts](../../apps/session-worker/src/roomStaleDecision.ts), with the pins from
-  `encounterSealedCharacters`). While every pin still matches, the rule above holds unchanged.
+  `encounterSealedCharacters`). A use spent from a Sheet pool that a failed save was offered is no such
+  change. While every pin still matches, the rule above holds unchanged.
   Cancelling writes nothing else. A turn change had persisted nothing, so the GM ends the turn (or
   starts the Encounter) again and every save of it is rolled again. A move keeps the steps and
   contacts already committed, and its token stays where the walk paused. A damage save leaves the
