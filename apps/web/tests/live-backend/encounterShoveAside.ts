@@ -161,7 +161,9 @@ export async function verifyEncounterShoveAsideBrowser(
           throw new Error('The board did not submit RESOLVE_RULE_OCCURRENCE.')
         submitted.push(result.command.type)
         await expect(instruction).toHaveCount(0)
-        await expect(pendingDecision).toHaveCount(0)
+        await expect(
+          owner.getByRole('button', { name: 'Open pending decision', exact: true })
+        ).toHaveCount(0)
         await owner.screenshot({
           fullPage: true,
           path: input.evidenceDirectory + '/shove-aside-landed.png'

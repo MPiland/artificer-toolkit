@@ -94,7 +94,9 @@ Optional Campaign settings (frozen into each Encounter): **ammunition tracking**
 - **Look at the map**, Esc or a click outside sets the window aside without answering. The button in the header brings it back; the next decision opens by itself again.
 - Choices that need the map, such as an area's saves, a Legendary Action or a new target, open from the header button in a side panel.
 
-### Reactions- A reaction prompt appears when a creature that can react is hit by an attack (Shield, Uncanny Dodge, Deflect Missiles), takes damage (Absorb Elements), sees a spell cast (Counterspell), or is left by a moving creature (opportunity attack; see [Moving tokens](#moving-tokens)).
+### Reactions
+
+- A reaction prompt appears when a creature that can react is hit by an attack (Shield, Uncanny Dodge, Deflect Missiles), takes damage (Absorb Elements), sees a spell cast (Counterspell), or is left by a moving creature (opportunity attack; see [Moving tokens](#moving-tokens)).
 - The reacting creature's controller answers **Use** or **Decline** (the GM for monsters; the GM can answer for anyone). The attacker's player cannot answer for someone else.
 - Until the prompt is answered, the hit or cast is held and nothing is applied. A prompt declines itself after the Campaign's **Reaction time (seconds)** (default 5, from 3 to 15), and at once if the player is marked away. Setting it aside does not stop the time, which the header button keeps showing. Enter takes the first reaction. The GM can also skip it.
 - You get one reaction per round. Dead, unconscious and incapacitated creatures are not offered one.
