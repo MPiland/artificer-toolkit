@@ -225,7 +225,8 @@ const AuthoringCanvasTree = withForm({
         values
       })
     // Which results a list can hold comes from resolving a blank record of its own.
-    const resultSlots = read().flatMap((node) =>
+    const unread = read()
+    const resultSlots = unread.flatMap((node) =>
       node.rows.flatMap((row) => {
         const slot = row.result?.records ?? row.slot
         return slot?.group.authoring.part?.applies ? [slot] : []
@@ -252,7 +253,8 @@ const AuthoringCanvasTree = withForm({
         return data ? [[slot.fieldName, data] as const] : []
       })
     )
-    const graph = read(recordModels)
+    // Without one there is nothing more to read into the tree.
+    const graph = recordModels.size ? read(recordModels) : unread
     const positions = layoutAuthoringCanvas(graph, sizes)
     const missing = listMissing(model, values)
     const isMeasured = graph.every((node) => sizes[node.id])
@@ -634,6 +636,18 @@ const AuthoringCanvasTree = withForm({
 
     const nodesById = new Map(graph.map((node) => [node.id, node]))
     const followedIds = new Set(graph.map((node) => node.parentId))
+    // Read once for the whole tree, instead of once for each row and box.
+    const ledToBy = new Map<string, string[]>()
+    for (const { id, parentId, parentRow } of graph) {
+      if (parentId === undefined) continue
+      const key = `${parentId} ${parentRow}`
+      ledToBy.set(key, [...(ledToBy.get(key) ?? []), id])
+    }
+    const missingIn = new Map<string, typeof missing>()
+    for (const entry of missing) {
+      const id = locateCanvasField(graph, entry.fieldName)?.node.id
+      if (id !== undefined) missingIn.set(id, [...(missingIn.get(id) ?? []), entry])
+    }
     // A node is named by the result it follows, which shared settings in between do not change.
     const parentTitleOf = (node: CanvasNode): string | undefined => {
       const parent = node.parentId === undefined ? undefined : nodesById.get(node.parentId)
@@ -656,10 +670,8 @@ const AuthoringCanvasTree = withForm({
       const nodeRemoval = node.removal
       // A box asks for its empty fields once the author has moved on past it, or tried to activate.
       const isAsking = followedIds.has(node.id) || failedNames.size > 0
-      const nodeMissing = missing.filter(
-        (entry) =>
-          (isAsking || entry.invalid) &&
-          locateCanvasField(graph, entry.fieldName)?.node.id === node.id
+      const nodeMissing = (missingIn.get(node.id) ?? []).filter(
+        (entry) => isAsking || entry.invalid
       )
       const hasOpenField =
         node.isDetail ||
@@ -692,9 +704,7 @@ const AuthoringCanvasTree = withForm({
         const menuKey = `${node.id} ${row.id}`
         const { choice, slot, toggle } = row
         const rowRemoval = row.removal
-        const leadsTo = graph.flatMap((child) =>
-          child.parentId === node.id && child.parentRow === row.id ? [child.id] : []
-        )
+        const leadsTo = ledToBy.get(`${node.id} ${row.id}`) ?? []
         return {
           id: row.id,
           label: row.label,
