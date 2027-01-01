@@ -1,0 +1,351 @@
+import { runInDurableObject } from 'cloudflare:test'
+import {
+  characterActor,
+  creatureFeature,
+  srdCreatureActor
+} from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
+import { failedSaveSuccessGrant } from '@artificer-toolkit/rules-runtime/testing/failedSaveSuccess'
+import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import { afterEach, describe, expect, it } from 'vitest'
+
+import { RoomEncounterStore } from '../src/roomEncounterStore.js'
+import { testUuid } from '../src/testing/liveCaptureFixture.js'
+import { legendaryWolf } from '../src/testing/movementPlannerFixture.js'
+import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
+import { actionRoom, biteWolf, fireballWolf } from './actionRoomFixture.js'
+import { answerAllSaves, areaReceipts } from './areaRoomReads.js'
+import { closeTrackedSockets } from './liveRoomFixture.js'
+import {
+  readPendingActionDecision,
+  readPendingFailedSavePin,
+  readRoomHistory
+} from './roomHistoryReads.js'
+
+/**
+ * RULES-9.T4a: a Character that fails a save is asked whether to spend a use of what it has, and the
+ * use comes off its own Sheet, through the public commands of the real local room.
+ */
+
+const WOLF_ID = testUuid(0x3b00)
+const HERO_ID = testUuid(0x3b01)
+const HERO_CHARACTER_ID = testUuid(0x3b02)
+const ALLY_ID = testUuid(0x3b03)
+const ALLY_CHARACTER_ID = testUuid(0x3b04)
+const RESISTER_ID = testUuid(0x3b05)
+
+afterEach(closeTrackedSockets)
+
+/** A homebrew class feature with its own uses that turns a failed save into a success. */
+const willFeature = (part: number, label: string, amount: number): ClassFeature => ({
+  id: testUuid(part),
+  label,
+  description: 'When you fail a saving throw, you can succeed instead.',
+  availableAtLevel: 1,
+  order: part,
+  attributes: ['LIMITED_USE'],
+  charges: {
+    id: testUuid(part + 1),
+    limitKind: 'FIXED_AMOUNT',
+    scalingKind: 'NONE',
+    resetKind: 'LONG_REST',
+    amount
+  },
+  grants: { modifiers: [failedSaveSuccessGrant(testUuid(part + 2))] }
+})
+const ironWill = willFeature(0x3b10, 'Iron Will', 1)
+const oldSoldier = willFeature(0x3b20, 'Old Soldier', 2)
+
+const character = (id: string, characterId: string) => ({
+  ...characterActor({ id, characterId }),
+  snapshot: { kind: 'CHARACTER' as const, id: characterId, systemId: srdSystemRecord.id }
+})
+
+const saveBite = biteWolf('SAVE')
+
+/** A Wolf whose Bite forces a DC 10 Dexterity save on a Character whose class has both features. */
+const biteRoom = (classFeatures: readonly ClassFeature[] = [ironWill, oldSoldier]) =>
+  actionRoom({
+    actors: [
+      srdCreatureActor({ id: WOLF_ID, creature: saveBite }),
+      character(HERO_ID, HERO_CHARACTER_ID)
+    ],
+    characterClassFeatures: classFeatures,
+    playerControlledActorIds: [HERO_ID],
+    ownerFeatureId: creatureFeature(saveBite, 'Bite').id
+  })
+type Room = Awaited<ReturnType<typeof actionRoom>>
+
+/** The Bite at the Character, whose natural 1 fails the save. */
+async function failedBite(room: Room) {
+  expect((await room.startAction(HERO_ID)).answer.type).toBe('COMMAND_COMMITTED')
+  const decision = await room.pendingDecision()
+  if (decision.pending.kind !== 'D20_EVIDENCE') throw new Error('Expected the save prompt.')
+  const { request } = decision.pending
+  const answer = await room.resolve(decision, {
+    kind: 'ENTER_DICE',
+    requestId: request.requestId,
+    rawFaces: [1],
+    rollMode: request.rollMode
+  })
+  expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+}
+
+async function offered(room: Room) {
+  const decision = await room.pendingDecision()
+  const { pending } = decision
+  if (pending.kind !== 'FAILED_SAVE_CHOICE')
+    throw new Error(`Expected the failed-save choice, got ${pending.kind}.`)
+  return {
+    decision,
+    options: pending.options,
+    use: (label: string) => ({
+      kind: 'OPTION' as const,
+      optionId: pending.options.find((option) => option.label === label)!.optionId
+    })
+  }
+}
+
+function sheetOf(room: Room, characterId = HERO_CHARACTER_ID) {
+  return runInDurableObject(room.room.base.stub, (_instance, context) => {
+    const play = new RoomEncounterStore(context.storage)
+      .documents('characterPlayStates')
+      .find((row) => row.characterId === characterId)
+    if (!play) throw new Error('Missing room Character play state.')
+    const state = readCharacterPlay(play)
+    return {
+      streamVersion: play.streamVersion,
+      hitPoints: state.hitpoints.current,
+      used: Object.fromEntries(
+        state.resourceUsage.flatMap(({ owner, used }) => {
+          const feature = [ironWill, oldSoldier].find(
+            ({ charges }) => owner.kind === 'AUTHORED_SOURCE' && owner.chargeId === charges?.id
+          )
+          return feature && used > 0 ? [[feature.label, used]] : []
+        })
+      )
+    }
+  })
+}
+
+/** A change made by hand on the Character's Sheet while the room waits. */
+async function onSheet(room: Room, command: Record<string, unknown>) {
+  const commandId = crypto.randomUUID()
+  const answer = await room.room.send(commandId, {
+    scope: 'CHARACTER_SHEET',
+    characterId: HERO_CHARACTER_ID,
+    encounterId: room.room.encounterId,
+    command: { ...command, commandId, expectedVersion: (await sheetOf(room)).streamVersion }
+  } as Parameters<Room['room']['send']>[1])
+  expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+}
+
+/** The pool of `feature`, which is its resource's id on the Sheet. */
+async function poolOf(room: Room, feature: ClassFeature) {
+  const pin = await readPendingFailedSavePin(room.room.base.stub)
+  const source = pin.options.find(({ label }) => label === feature.label)?.source
+  if (source?.kind !== 'CHARACTER_POOL') throw new Error('The feature is not offered.')
+  return source.poolId
+}
+
+async function outcomes(room: Room) {
+  const { children } = areaReceipts(await readRoomHistory(room.room.base.stub))
+  return new Map(children.map(({ outputs }) => [outputs.targetActorId, outputs]))
+}
+
+const lost = (
+  batch: Awaited<ReturnType<typeof outcomes>> extends Map<string, infer T> ? T : never
+) => batch.targetTransition.before.currentHitPoints - batch.targetTransition.after.currentHitPoints
+
+describe('a Character that fails a single-target save', () => {
+  it('is offered each source with its uses, and nothing is applied or spent yet', async () => {
+    const room = await biteRoom()
+    const before = await sheetOf(room)
+    await failedBite(room)
+    const { options } = await offered(room)
+    expect(options.map(({ label, remaining }) => ({ label, remaining }))).toEqual([
+      { label: 'Iron Will', remaining: 1 },
+      { label: 'Old Soldier', remaining: 2 }
+    ])
+    expect(await sheetOf(room)).toEqual(before)
+  })
+
+  it('spends the source its player picks, succeeds, and gives the use back on undo', async () => {
+    const room = await biteRoom()
+    const before = await sheetOf(room)
+    await failedBite(room)
+    const choice = await offered(room)
+    const answer = await room.sendAsPlayer(
+      room.resolveCommand(choice.decision, choice.use('Old Soldier'))
+    )
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+
+    const batch = (await outcomes(room)).get(HERO_ID)!
+    expect(lost(batch)).toBe(0)
+    expect(batch).toMatchObject({
+      kind: 'CHARACTER_MECHANICS_BATCH',
+      failedSaveChoice: { selection: 'USE', spent: true, chosen: { label: 'Old Soldier' } },
+      targetPoolConsumption: { cost: 1, beforeUsed: 0, afterUsed: 1, afterRemaining: 1 }
+    })
+    expect((await sheetOf(room)).used).toEqual({ 'Old Soldier': 1 })
+
+    const undone = await room.send({
+      type: 'REVERT_LAST_ACTION',
+      encounterId: room.room.encounterId,
+      commandId: crypto.randomUUID(),
+      expectedVersion: await room.version()
+    })
+    expect(undone.type, JSON.stringify(undone)).toBe('COMMAND_COMMITTED')
+    expect(await sheetOf(room)).toMatchObject({ used: {}, hitPoints: before.hitPoints })
+  })
+
+  it('keeps the failure and the uses when the GM answers no for the player', async () => {
+    const room = await biteRoom()
+    await failedBite(room)
+    const { decision } = await offered(room)
+    const answer = await room.resolve(decision, { kind: 'DECLINE' })
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    const batch = (await outcomes(room)).get(HERO_ID)!
+    expect(lost(batch)).toBe(1)
+    expect(batch.failedSaveChoice).toMatchObject({ selection: 'DECLINE', spent: false })
+    expect((await sheetOf(room)).used).toEqual({})
+  })
+
+  it('is not asked when it has no use left', async () => {
+    const room = await biteRoom([ironWill])
+    await failedBite(room)
+    const first = await offered(room)
+    await room.resolve(first.decision, first.use('Iron Will'))
+    expect((await sheetOf(room)).used).toEqual({ 'Iron Will': 1 })
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+    await failedBite(room)
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+    expect((await sheetOf(room)).used).toEqual({ 'Iron Will': 1 })
+  })
+})
+
+describe('a Character’s Sheet changed while it decides', () => {
+  it('completes with the failure when the use it picks is gone', async () => {
+    const room = await biteRoom()
+    await failedBite(room)
+    await onSheet(room, {
+      type: 'USE_RESOURCE',
+      resourceGrantId: await poolOf(room, ironWill),
+      amount: 1
+    })
+    const choice = await offered(room)
+    const answer = await room.resolve(choice.decision, choice.use('Iron Will'))
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+    const batch = (await outcomes(room)).get(HERO_ID)!
+    expect(lost(batch)).toBe(1)
+    expect(batch).toMatchObject({
+      failedSaveChoice: { selection: 'UNAVAILABLE', spent: false, chosen: { label: 'Iron Will' } },
+      targetPoolConsumption: null
+    })
+    expect((await sheetOf(room)).used).toEqual({ 'Iron Will': 1 })
+  })
+
+  it('spends from what is left when one of several uses went', async () => {
+    const room = await biteRoom()
+    await failedBite(room)
+    await onSheet(room, {
+      type: 'USE_RESOURCE',
+      resourceGrantId: await poolOf(room, oldSoldier),
+      amount: 1
+    })
+    const choice = await offered(room)
+    const answer = await room.resolve(choice.decision, choice.use('Old Soldier'))
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    expect((await outcomes(room)).get(HERO_ID)).toMatchObject({
+      failedSaveChoice: { selection: 'USE', spent: true },
+      targetPoolConsumption: { beforeUsed: 1, afterUsed: 2 }
+    })
+    expect((await sheetOf(room)).used).toEqual({ 'Old Soldier': 2 })
+  })
+
+  it('refuses an answer made on other hit points, and the GM can still close the action', async () => {
+    const room = await biteRoom()
+    await failedBite(room)
+    await onSheet(room, { type: 'ADJUST_HIT_POINTS', mode: 'DAMAGE', amount: 1 })
+    const choice = await offered(room)
+    const refused = await room.resolve(choice.decision, choice.use('Iron Will'))
+    expect(refused.type).toBe('COMMAND_REJECTED')
+    expect((await sheetOf(room)).used).toEqual({})
+    const closed = await room.send({
+      type: 'VOID_RULE_OCCURRENCE',
+      encounterId: room.room.encounterId,
+      commandId: crypto.randomUUID(),
+      expectedVersion: choice.decision.encounterVersion,
+      occurrenceId: choice.decision.occurrence.id,
+      expectedOccurrenceVersion: choice.decision.occurrence.version
+    })
+    expect(closed.type, JSON.stringify(closed)).toBe('COMMAND_COMMITTED')
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+  })
+})
+
+describe('an area that catches two Characters and a Creature that may each succeed instead', () => {
+  async function caughtRoom() {
+    const caster = fireballWolf()
+    const room = await actionRoom({
+      actors: [
+        srdCreatureActor({ id: WOLF_ID, creature: caster }),
+        character(HERO_ID, HERO_CHARACTER_ID),
+        character(ALLY_ID, ALLY_CHARACTER_ID),
+        srdCreatureActor({ id: RESISTER_ID, creature: legendaryWolf })
+      ],
+      characterClassFeatures: [ironWill, oldSoldier],
+      secondCharacter: { characterId: ALLY_CHARACTER_ID, classFeatures: [ironWill] },
+      playerControlledActorIds: [HERO_ID],
+      otherPlayerControlledActorIds: [ALLY_ID],
+      ownerFeatureId: creatureFeature(caster, 'Bite').id
+    })
+    expect((await room.startAreaAction({ x: 50, y: 150 })).answer.type).toBe('COMMAND_COMMITTED')
+    await answerAllSaves(room)
+    return room
+  }
+
+  /** Answers `actorId`'s offer with the source named `label`, or declines it. */
+  async function decide(room: Room, actorId: string, label: string | null) {
+    const decision = await room.pendingDecision()
+    if (decision.pending.kind !== 'AREA_SAVES') throw new Error('Expected the area saves.')
+    const offer = decision.pending.failedSaveChoice.find((entry) => entry.actorId === actorId)
+    if (!offer) throw new Error('The creature has no pending choice.')
+    const option = offer.options.find((entry) => entry.label.includes(label ?? ''))!
+    const answer = await room.send(
+      room.resolveCommand(decision, {
+        kind: 'AREA_FAILED_SAVE_CHOICE',
+        actorId,
+        decision: label === null ? { kind: 'DECLINE' } : { kind: 'USE', optionId: option.optionId }
+      })
+    )
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+  }
+
+  it('settles each on its own answer and spends each from its own pool', async () => {
+    const room = await caughtRoom()
+    await decide(room, HERO_ID, 'Old Soldier')
+    await decide(room, RESISTER_ID, 'Legendary Resistance')
+    await decide(room, ALLY_ID, null)
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+
+    const settled = await outcomes(room)
+    expect(settled.get(HERO_ID)).toMatchObject({
+      failedSaveChoice: { selection: 'USE', spent: true },
+      targetPoolConsumption: { afterUsed: 1 }
+    })
+    expect(settled.get(ALLY_ID)).toMatchObject({
+      failedSaveChoice: { selection: 'DECLINE' },
+      targetPoolConsumption: null
+    })
+    expect(settled.get(RESISTER_ID)).toMatchObject({
+      failedSaveChoice: { selection: 'USE', spent: true },
+      targetFeatureResourceConsumption: { afterUsed: 1 }
+    })
+    expect(lost(settled.get(HERO_ID)!)).toBeLessThan(lost(settled.get(ALLY_ID)!))
+    expect((await sheetOf(room)).used).toEqual({ 'Old Soldier': 1 })
+    expect((await sheetOf(room, ALLY_CHARACTER_ID)).used).toEqual({})
+  })
+})

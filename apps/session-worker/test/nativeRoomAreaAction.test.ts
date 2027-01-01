@@ -459,7 +459,13 @@ describe('room Legendary Resistance on an area save', () => {
 
     const choice = {
       actorId: RESISTER_ID,
-      optionId: expect.stringMatching(/^[a-f0-9]{64}$/)
+      options: [
+        {
+          optionId: expect.stringMatching(/^[a-f0-9]{64}$/),
+          label: expect.stringContaining('Legendary Resistance'),
+          remaining: 3
+        }
+      ]
     }
     expect((await gmView(room))?.failedSaveChoice).toEqual([choice])
     expect((await playerView(room, [RESISTER_ID]))?.failedSaveChoice).toEqual([choice])
@@ -517,7 +523,7 @@ describe('room Legendary Resistance on an area save', () => {
       actorId,
       decision:
         decision === 'USE'
-          ? { kind: 'USE', optionId: optionId ?? offered.optionId }
+          ? { kind: 'USE', optionId: optionId ?? offered.options[0]!.optionId }
           : { kind: 'DECLINE' }
     })
   }
@@ -580,8 +586,8 @@ describe('room Legendary Resistance on an area save', () => {
     expect((await answer(room, RESISTER_ID, 1)).type).toBe('COMMAND_COMMITTED')
     expect((await answer(room, TWIN_ID, 1)).type).toBe('COMMAND_COMMITTED')
     const offers = (await gmView(room))?.failedSaveChoice ?? []
-    const twinOption = offers.find(({ actorId }) => actorId === TWIN_ID)?.optionId
-    const ownOption = offers.find(({ actorId }) => actorId === RESISTER_ID)?.optionId
+    const twinOption = offers.find(({ actorId }) => actorId === TWIN_ID)?.options[0]?.optionId
+    const ownOption = offers.find(({ actorId }) => actorId === RESISTER_ID)?.options[0]?.optionId
     expect(twinOption).toBeDefined()
     expect(twinOption).not.toBe(ownOption)
 
@@ -1159,7 +1165,10 @@ describe('room area commit with Legendary Resistance', () => {
       room.resolveCommand(decision, {
         kind: 'AREA_FAILED_SAVE_CHOICE',
         actorId: RESISTER_ID,
-        decision: kind === 'USE' ? { kind: 'USE', optionId: offered.optionId } : { kind: 'DECLINE' }
+        decision:
+          kind === 'USE'
+            ? { kind: 'USE', optionId: offered.options[0]!.optionId }
+            : { kind: 'DECLINE' }
       })
     )
   }
@@ -2056,7 +2065,7 @@ describe('room area perception for the caster', () => {
             kind: 'AREA_FAILED_SAVE_CHOICE',
             actorId: offered.actorId,
             decision: uses.includes(offered.actorId)
-              ? { kind: 'USE', optionId: offered.optionId }
+              ? { kind: 'USE', optionId: offered.options[0]!.optionId }
               : { kind: 'DECLINE' }
           })
         )

@@ -238,6 +238,21 @@ export function readPendingAreaChoices(stub: RoomStub) {
   })
 }
 
+/** What the held action's failed save was offered, as its pending snapshot seals it. */
+export function readPendingFailedSavePin(stub: RoomStub) {
+  return runInDurableObject(stub, async (_instance, context) => {
+    const room = new RoomEncounterStore(context.storage)
+    const occurrence = room
+      .documents('encounterRuleOccurrences')
+      .find((candidate) => candidate.state === 'PENDING')
+    const snapshot = occurrence && (await readPendingSnapshot({ db: room.store }, occurrence))
+    const held = snapshot?.applicationContext
+    if (held?.kind !== 'ENCOUNTER_ACTION' || held.pause?.kind !== 'FAILED_SAVE_CHOICE')
+      throw new Error('No failed-save choice is pending.')
+    return held.pause.payload.pin
+  })
+}
+
 /**
  * Every roll card the room holds: the table's roll entries and the GM's private history, each as
  * its roll record plus the audience it went to.

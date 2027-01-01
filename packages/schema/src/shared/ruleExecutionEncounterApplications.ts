@@ -1,3 +1,4 @@
+import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 import { z, lazySchema } from '../zod.js'
 import { encounterAttackActionTransitionDtoSchema } from '../projections/encounterAttackAction.js'
 import { encounterSpellCastingTransitionDtoSchema } from '../projections/encounterSpellCasting.js'
