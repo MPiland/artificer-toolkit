@@ -920,9 +920,20 @@ describe('non-character authored domain layout coverage', () => {
     await openStats('CR_0')
     const choice = await screen.findByRole('combobox', { name: /^XP/ })
     expect(choice).toHaveValue('')
+    let verify = () => {}
+    convexMocks.query.mockImplementationOnce(async (...request) => {
+      await new Promise<void>((resolve) => {
+        verify = resolve
+      })
+      return resolveNormalization(...request)
+    })
     await user.click(choice)
     await user.click(await screen.findByRole('option', { name: '10' }))
-    expect(choice).toHaveValue('10')
+    // A browser drops the focus of a disabled control, which would refuse the value it still shows.
+    expect(choice).toHaveAttribute('readonly')
+    expect(choice).toBeEnabled()
+    verify()
+    await waitFor(() => expect(choice).toHaveValue('10'))
   }, 20_000)
 
   it('restates the order of the rows that stay after a row is removed', async () => {
