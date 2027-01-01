@@ -83,9 +83,7 @@ describe('a list that holds as many entries as publication accepts', () => {
         {
           state: { values },
           pushFieldValue: write,
-          removeFieldValue: write,
-          setFieldValue: write,
-          validateField: write
+          setFieldValue: write
         },
         slot,
         { id: crypto.randomUUID(), label: 'One more' },

@@ -215,6 +215,7 @@ describe('the canvas inside the authoring layout', () => {
     await waitFor(() => expect(setting()).toBeInTheDocument(), { timeout: 20_000 })
     const stored = structuredClone(spellDraft().draft!.payload) as {
       effects: Record<string, unknown>[]
+      label: string
     }
     await user.click(setting())
     expect(setting()).toHaveAttribute('aria-expanded', 'true')
@@ -244,7 +245,9 @@ describe('the canvas inside the authoring layout', () => {
   it('takes its blanks with it when the window narrows to the form', async () => {
     const matchMedia = window.matchMedia
     let isPhone = false
-    const told = new Set<(event: { matches: boolean }) => void>()
+    const told = new Set<EventListener>()
+    const listener = (tell: EventListenerOrEventListenerObject | null) =>
+      typeof tell === 'function' ? tell : undefined
     vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
       query === media.mobile
         ? {
@@ -252,10 +255,17 @@ describe('the canvas inside the authoring layout', () => {
             get matches() {
               return isPhone
             },
-            addEventListener: (_type: string, tell: (event: { matches: boolean }) => void) =>
-              told.add(tell),
-            removeEventListener: (_type: string, tell: (event: { matches: boolean }) => void) =>
-              told.delete(tell)
+            addEventListener: (_type: string, tell: EventListenerOrEventListenerObject | null) => {
+              const heard = listener(tell)
+              if (heard) told.add(heard)
+            },
+            removeEventListener: (
+              _type: string,
+              tell: EventListenerOrEventListenerObject | null
+            ) => {
+              const heard = listener(tell)
+              if (heard) told.delete(heard)
+            }
           }
         : matchMedia(query)
     )
@@ -265,13 +275,14 @@ describe('the canvas inside the authoring layout', () => {
     await waitFor(() => expect(setting()).toBeInTheDocument(), { timeout: 20_000 })
     const stored = structuredClone(spellDraft().draft!.payload) as {
       effects: Record<string, unknown>[]
+      label: string
     }
     await user.click(setting())
     expect(setting()).toHaveAttribute('aria-expanded', 'true')
     await user.type(name, '!')
 
     isPhone = true
-    act(() => told.forEach((tell) => tell({ matches: true })))
+    act(() => told.forEach((tell) => tell(Object.assign(new Event('change'), { matches: true }))))
     await waitFor(() => expect(screen.queryByRole('group', { name: /^Fireball/ })).toBeNull())
     expect(await screen.findByRole('button', { name: 'Back' }, { timeout: 20_000 })).toBeVisible()
 
