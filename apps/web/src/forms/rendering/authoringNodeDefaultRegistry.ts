@@ -130,6 +130,7 @@ type AuthoringDefaultKind =
   | 'pathLifecycleOnEnd'
   | 'pathLifecycleTurnAnchor'
   | 'pathLifecycleTurnEndGate'
+  | 'pathFailedByTierRow'
   | 'pathHitPointTierRow'
   | 'pathRollTableRow'
   | 'perTargetLockout'
@@ -332,6 +333,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   pathLifecycleOnEnd: ['pathLifecycleOnEnd'],
   pathLifecycleTurnAnchor: ['pathLifecycleTurnAnchor'],
   pathLifecycleTurnEndGate: ['pathLifecycleTurnEndGate'],
+  pathFailedByTierRow: ['failedByTierRow'],
   pathHitPointTierRow: ['hitPointTierRow', 'nonManifestHitPointTierRow'],
   pathRollTableRow: ['rollTableRow', 'nonManifestRollTableRow'],
   perTargetLockout: ['perTargetLockout'],

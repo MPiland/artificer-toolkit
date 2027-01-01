@@ -28,6 +28,11 @@ const repeatPerceptionDtoSchema = lazySchema(() =>
   })
 )
 
+/** How much a saving throw failed its DC by, from a row or rider's `failedBy` up. */
+export const failedByDtoSchema = lazySchema(() =>
+  z.number().check(z.int()).check(z.gte(1)).check(z.lte(30))
+)
+
 /**
  * Conditions a save failed by at least `failedBy` also applies, for the save's duration. They end
  * on their own triggers, independently of the failure's outcomes.
@@ -35,7 +40,7 @@ const repeatPerceptionDtoSchema = lazySchema(() =>
 export const failureMarginRiderDtoSchema = lazySchema(() =>
   z.strictObject({
     id: authoredIdentifierSchema,
-    failedBy: z.number().check(z.int()).check(z.gte(1)).check(z.lte(30)),
+    failedBy: failedByDtoSchema,
     outcomes: authoredNestedCollectionSchema(conditionDtoSchema).check(z.minLength(1)),
     endsWithOutcomeId: z.optional(authoredIdentifierSchema),
     lifecycle: z.strictObject({

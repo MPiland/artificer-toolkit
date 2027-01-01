@@ -19,7 +19,7 @@ import { prepareCreatureAction, settleCreatureAction } from './encounterCreature
 /**
  * SPELLS-33.T7a (D156): the SRD creatures whose save grants immunity to their source's use of the
  * action for 24 hours, authored with SOURCE_IMMUNITY in place of their closed rules. SPELLS-33.T7b
- * adds the Mummies' Dreadful Glare, whose failure margin also paralyzes.
+ * adds the Mummies' Dreadful Glare, whose failure by 5 or more also paralyzes (RULES-9.5).
  */
 
 const FRIGHTENED = srdCondition('Frightened')
@@ -150,18 +150,29 @@ describe('SRD Mummies’ Dreadful Glare (SPELLS-33.T7b, D156)', () => {
     '$creature’s Dreadful Glare frightens through its next turn, paralyzes a failure by 5 or more, and makes a success immune',
     ({ creature }) => {
       const { effectId, plans } = compiledAction(creature, 'Dreadful Glare')
-      expect(plans).toHaveLength(1)
-      expect(plans[0]).toMatchObject({
+      const glare = {
         recurrenceStage: 'END_OF_TURN',
+        initialRemaining: 1,
         tickAnchor: 'SOURCE',
-        conditionContributions: [{ conditionId: FRIGHTENED }],
-        marginRiders: [{ failedBy: 5, conditionContributions: [{ conditionId: PARALYZED }] }],
+        marginRiders: [],
         sourceImmunity: {
           appliesTo: 'SAVE_SUCCESS',
           immuneToId: effectId,
           initialRemaining: 14_400
         }
-      })
+      }
+      expect(plans).toMatchObject([
+        {
+          ...glare,
+          failedByTier: { failedBy: 1 },
+          conditionContributions: [{ conditionId: FRIGHTENED }]
+        },
+        {
+          ...glare,
+          failedByTier: { failedBy: 5 },
+          conditionContributions: [{ conditionId: FRIGHTENED }, { conditionId: PARALYZED }]
+        }
+      ])
     }
   )
 
@@ -205,9 +216,13 @@ describe('SRD Mummies’ Dreadful Glare (SPELLS-33.T7b, D156)', () => {
       expect(narrow.effects.riderEffects.filter(Boolean)).toEqual([])
       const margin = await settle(dc - 5)
       expect(margin.conditionIds).toEqual([FRIGHTENED, PARALYZED].sort())
-      expect(margin.effects.riderEffects[0]?.definition).toMatchObject({
-        stateContributions: [{ kind: 'CONDITION_OWNERSHIP', conditionId: PARALYZED }]
+      expect(margin.effects.recurringEffect?.definition).toMatchObject({
+        stateContributions: [
+          { kind: 'CONDITION_OWNERSHIP', conditionId: FRIGHTENED },
+          { kind: 'CONDITION_OWNERSHIP', conditionId: PARALYZED }
+        ]
       })
+      expect(margin.effects.riderEffects.filter(Boolean)).toEqual([])
       const saved = await settle(dc)
       expect(saved.d20).toMatchObject({ resultPath: 'ON_SAVE_SUCCESS' })
       expect(saved.conditionIds).toEqual([])

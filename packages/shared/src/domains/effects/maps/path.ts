@@ -64,6 +64,7 @@ import {
   MEASUREMENT_NODE_MAP
 } from '../../shared/maps/index.js'
 import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
+import { failedByTierRowNodeMap, pathSelectionSource } from './failedByTierRow.js'
 import { inlineOptions } from './inlineOptions.js'
 import { MANIFEST_DESTRUCTION_CRITERION_NODE_MAP } from './manifestDestructionCriterion.js'
 import { PathSections } from './outcomeFieldSections.js'
@@ -1796,15 +1797,6 @@ const RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored> = resultBlock.define(
         groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
       )
       .set(
-        'failureMarginRider',
-        groupObject(
-          ['failureMarginRider'],
-          'Failure Margin Rider',
-          () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-          { presentation: 'inline' }
-        )
-      )
-      .set(
         'gate',
         groupObject(['gate'], 'Gate', () => RESULT_BLOCK_GATE_NODE_MAP, {
           presentation: 'inline'
@@ -1847,15 +1839,6 @@ const NON_MANIFEST_RESULT_BLOCK_NODE_MAP: NodeMap<ResultBlockAuthored<NonManifes
       .set(
         'lifecycle',
         groupObject(['lifecycle'], 'Ends early when', () => PATH_LIFECYCLE_NODE_MAP, ENDS_EARLY)
-      )
-      .set(
-        'failureMarginRider',
-        groupObject(
-          ['failureMarginRider'],
-          'Failure Margin Rider',
-          () => FOLLOW_UP_SAVE_FAILURE_MARGIN_RIDER_NODE_MAP,
-          { presentation: 'inline' }
-        )
       )
       .set(
         'gate',
@@ -1918,6 +1901,8 @@ const NON_MANIFEST_HIT_POINT_TIER_ROW_NODE_MAP: NodeMap<
       })
     )
 })
+
+const FAILED_BY_TIER_ROW_NODE_MAP = failedByTierRowNodeMap(() => RESULT_BLOCK_NODE_MAP)
 
 const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.define(
   'choiceOption',
@@ -2176,7 +2161,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
         selectSingle(
           ['selectionKind'],
           'Selection Model',
-          inlineOptions(PATH_SELECTION_KIND_OPTIONS),
+          pathSelectionSource(local.field(['pathCode']).eq('ON_SAVE_FAIL')),
           {
             requiredIf: true
           }
@@ -2258,6 +2243,16 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
           presentation: 'table',
           requiredIf: true,
           showIf: local.field(['selectionKind']).eq('HIT_POINT_TIERS')
+        })
+      )
+      .set(
+        'failedByTierRows',
+        groupArray(['results'], 'Failed Save Results', () => FAILED_BY_TIER_ROW_NODE_MAP, {
+          description:
+            'Only the highest row the save failed by applies. Start with a row for 1 or more, and repeat in a higher row anything it should still do.',
+          presentation: 'table',
+          requiredIf: true,
+          showIf: local.field(['selectionKind']).eq('FAILED_BY_TIERS')
         })
       )
   },

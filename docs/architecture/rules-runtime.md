@@ -122,13 +122,12 @@ adapter methods (zones, damage grants) are not covered.
 ### Authored path results (current, RULES-4a; ADR 0043)
 
 Every authored effect path holds its results in `results`, and `selectionKind` says what an entry is: a result
-block (`FIXED`: every block applies, sorted by `order`), a choice option, a roll-table row or a hit-point tier, each
-of which holds `resultBlocks`. `resolvePathResults` in `packages/shared/src/domains/effects/compilers/effect.ts` is
+block (`FIXED`: every block applies, sorted by `order`), a choice option, a roll-table row, a hit-point tier or a
+failed-by row, each of which holds `resultBlocks`. `resolvePathResults` in `packages/shared/src/domains/effects/compilers/effect.ts` is
 the only code that reads `results` by `selectionKind` to reach a block; every other reader takes its resolved lists.
 Authoring and display code may branch on the kind to show the choice. The compiled entry shape did not change: a
 later block of one list takes `entryOrder` after the blocks before it. A `REPEAT_SOURCE_PATH` offer embeds the
-authored Effect it repeats, so that copy has the same shape. Per resolved list, at most one block carries a
-`failureMarginRider`, and a `REDUCED_TO_ZERO_BY` gate names a damage outcome of a block of the same list
+authored Effect it repeats, so that copy has the same shape. A `REDUCED_TO_ZERO_BY` gate names a damage outcome of a block of the same list
 (`checkResolvedResults`, `packages/schema/src/effects/effect.ts`). A published path holds at least one entry in `results`, and every option, row and tier at
 least one block in `resultBlocks`; a draft may hold an empty list, and the form marks it as a required field.
 
@@ -1704,10 +1703,10 @@ and movement reactions and spatial effects run under `MOVE_SCENE_TOKEN`, which i
 
 **One list of plans (current, RULES-6.T1a).** A compiled `CHARACTER_ACTION` entry (version 5) and each option of
 its cast pick hold every lasting effect the action can leave in one list, `activeEffectPlans` (at most 60, so a
-20-row table whose rows each hold three effects is legal). A plan that names a `hitPointTier` or a `rollTableRow`
-is made only for that tier or row, a plan that names a `resultGate` only on its result paths, and a plan that
+20-row table whose rows each hold three effects is legal). A plan that names a `hitPointTier`, a `failedByTier` or a
+`rollTableRow` is made only for that tier or row, a plan that names a `resultGate` only on its result paths, and a plan that
 names none for every target. `encounterActiveEffectPlans` is the one selector, and it is one filter over the
-list: the plans of the tier the target's hit points pick (`selectHitPointTierPlans`) and of the rows the table's
+list: the plans of the tier the target's hit points or its failed save pick (`selectResultTierPlans`) and of the rows the table's
 roll landed in, plus every plan tied to neither. The entry version changed with the shape, and no stored row
 holds a compiled plan (Character entries are compiled on each load, Creature plans on each use), so nothing is
 migrated; an action paused across the deploy is refused by its currentness checksum, which is why the deploy
@@ -1766,7 +1765,8 @@ two plans.
 
 A result that tiers on the target's hit points (`HIT_POINT_TIERS` path rows, T2i4a) compiles to one
 active-effect plan per tier in `compilation.activeEffectPlans`, each carrying `hitPointTier: { atMost }`, beside
-`compilation.hitPointTiers` (every ceiling, including a tier that authors no plan). `hitPointTiers.ts` is the one
+`compilation.hitPointTiers` (every ceiling, including a tier that authors no plan; `resultTiers.ts` reads both kinds
+of tier, see the failed-by rows of a direct save). `hitPointTiers.ts` is the one
 place a ceiling is compared with current hit points (the lowest `atMost` the target satisfies wins, none means no
 tier); `encounterActiveEffectPlans` picks the target's plan with it and the hit-point-gated proposal operations
 decide with it. Tier plans author no maintenance or source immunity, and a cast pick cannot also tier.
@@ -2836,7 +2836,23 @@ plan carries `marginRiders` (required list, at most `MAX_ACTION_RIDERS` = 3), ea
 encounter planner then creates a second active effect, the rider's, with the parent's duration and the
 rider's own end triggers, so waking (`DAMAGE_TAKEN`, `ACTION_USED_ON_HOLDER`) ends it and leaves the
 parent condition. A receipt may therefore carry the recurring effect and up to `MAX_ACTION_RIDERS` rider transitions. A margin rider may name the parent condition it lasts only while with `endsWithOutcomeId` (SPELLS-33.T4i3f, D172, below);
-without it the rider is not linked. A follow-up save takes a rider, and so does the fixed `ON_SAVE_FAIL` result of a direct saving-throw action (SPELLS-33.T7b, D156): `failureMarginRider` on the result block ("fails by 5 or more, also paralyzed"). The TEST total is not in the OUTCOME graph, so the specializer derives `saveFailedBy` (DC minus total) from the TEST outputs (`testOutputs` on `specializeOutcomeTemplate`) and appends one result group per rider outcome only when the margin is met. `marginRiderPlan` builds the rider's second active effect for both the follow-up and the direct-save plans, and the rider applies only when one of its conditions lands. SRD Drow Hand Crossbow, Pseudodragon Sting and Sprite Shortbow author the follow-up form; the Mummy and Mummy Lord Dreadful Glare author the direct-save form with SOURCE_IMMUNITY. Limitation: that immunity is per source, so a save against one mummy does not make the target immune to other mummies (SRD text covers all mummies).
+without it the rider is not linked. Only a follow-up save takes a rider: a direct saving throw picks its result by margin with failed-by rows (below). `marginRiderPlan` builds the rider's second active effect, and the rider applies only when one of its conditions lands. SRD Drow Hand Crossbow, Pseudodragon Sting and Sprite Shortbow author it.
+
+**Failed-by rows of a direct save (current, RULES-9.5; ADR 0043).** The `ON_SAVE_FAIL` path of a saving throw may select
+its result with `FAILED_BY_TIERS` rows `{ failedBy, resultBlocks }`. Exactly one row applies, the highest the save
+reached. `resultTiers.ts` is the one place a tiered result is read, for hit-point tiers and failed-by rows alike:
+`resultTiersOf` lists an action's tiers, `selectResultTier` picks one from the facts and `selectResultTierPlans` keeps
+the active-effect plans it makes. `compileActionPlans` returns the margins as `compilation.failedByTiers`, and each plan
+of a row carries `failedByTier`. The TEST total is not in the OUTCOME graph, so the specializer derives `saveFailedBy`
+from the TEST outputs (`testOutputs` on `specializeOutcomeTemplate`) and the plan selector from the settled d20, both
+through `saveFailureMargin`: DC minus total, at least 1, and exactly 1 for an automatic failure, whose total did not
+fall short of anything. A failed save that another rule turned into a success runs the success path, so no row applies.
+Refused by name: rows beside hit-point tiers or a roll table on one action, and tiers of either kind on a save a placed
+zone makes. A grant that adds half damage on a success (`spellSaveSuccessDamage.ts`) carries only the lowest row's damage.
+In a point area every creature reads its own row from the area's one damage roll, so a row may roll
+more dice than the one below it but not dice of another size in the same place (the same limit as hit-point tiers).
+SRD Mummy and Mummy Lord Dreadful Glare, Ghost Horrifying Visage and Medusa Petrifying Gaze author rows; the gaze is a
+passive save, which the Encounter does not start yet. Limitation of the Mummies' `SOURCE_IMMUNITY`: that immunity is per source, so a save against one mummy does not make the target immune to other mummies (SRD text covers all mummies).
 
 **Timed conditions in a band (current, SPELLS-33.T4i3e, D172; supersedes D149's no-link note for this form).** A
 gated or plain failure band of an immediate `FOLLOW_UP_SAVE` may time its `CONDITION` outcomes: each carries

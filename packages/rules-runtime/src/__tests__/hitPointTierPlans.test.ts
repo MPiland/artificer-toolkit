@@ -4,7 +4,7 @@ import { divineWord } from '@artificer-toolkit/source-data/srd/spells/divine-wor
 
 import type { CharacterRuleActionActiveEffectPlan } from '../characterRuleActionSystemAdapter.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
-import { selectHitPointTierPlans } from '../hitPointTiers.js'
+import { selectResultTierPlans } from '../resultTiers.js'
 import { compiledTestSpellCast } from '../testing/plannedTimedCondition.js'
 
 /**
@@ -62,14 +62,16 @@ describe('hit point tiered active-effect plans (SPELLS-4.T2i4a, Divine Word SPEL
     [50, 50]
   ])('chooses the %i hit point target the %i ceiling plan', (hitPoints, atMost) => {
     expect(
-      selectHitPointTierPlans([20, 30, 40, 50], plans, hitPoints).map(
-        (plan) => plan.hitPointTier?.atMost
-      )
+      selectResultTierPlans({ hitPointTiers: [20, 30, 40, 50] }, plans, {
+        currentHitPoints: hitPoints
+      }).map((plan) => plan.hitPointTier?.atMost)
     ).toEqual([atMost])
   })
 
   it('chooses no plan for a target above every ceiling', () => {
-    expect(selectHitPointTierPlans([20, 30, 40, 50], plans, 51)).toEqual([])
+    expect(
+      selectResultTierPlans({ hitPointTiers: [20, 30, 40, 50] }, plans, { currentHitPoints: 51 })
+    ).toEqual([])
   })
 
   it('compiles the tiers to one plan each, with no plan that serves every target', () => {
@@ -86,9 +88,13 @@ describe('hit point tiered active-effect plans (SPELLS-4.T2i4a, Divine Word SPEL
       tiered.map((plan) => ({ ...plan, hitPointTier: { atMost: 30 } }))
     ).entry.compilation.activeEffectPlans
     expect(
-      selectHitPointTierPlans([20, 30, 40, 50], together, 30).map((plan) => plan.initialRemaining)
+      selectResultTierPlans({ hitPointTiers: [20, 30, 40, 50] }, together, {
+        currentHitPoints: 30
+      }).map((plan) => plan.initialRemaining)
     ).toEqual(plans.map((plan) => plan.initialRemaining))
-    expect(selectHitPointTierPlans([20, 30, 40, 50], together, 40)).toEqual([])
+    expect(
+      selectResultTierPlans({ hitPointTiers: [20, 30, 40, 50] }, together, { currentHitPoints: 40 })
+    ).toEqual([])
   })
 
   it('compiles a tiered plan beside a plan that serves every target', () => {
@@ -98,7 +104,9 @@ describe('hit point tiered active-effect plans (SPELLS-4.T2i4a, Divine Word SPEL
       ...others
     ]).entry.compilation.activeEffectPlans
     expect(
-      selectHitPointTierPlans([20, 30, 40, 50], beside, 51).map((plan) => plan.initialRemaining)
+      selectResultTierPlans({ hitPointTiers: [20, 30, 40, 50] }, beside, {
+        currentHitPoints: 51
+      }).map((plan) => plan.initialRemaining)
     ).toEqual([first?.initialRemaining])
     expect(beside.map((plan) => plan.hitPointTier?.atMost)).toEqual([
       undefined,

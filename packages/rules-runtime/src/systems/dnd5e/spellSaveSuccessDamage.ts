@@ -2,6 +2,7 @@ import type { CharacterGrantFoldOutput } from '@artificer-toolkit/schema/api/cha
 import type { CharacterRulePolicyInput } from '@artificer-toolkit/schema/api/characterRules'
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 
+import { resultTiersOf } from '../../resultTiers.js'
 import {
   DND5E_CHARACTER_WIDE_TARGET,
   dnd5eAcceptedModifierApplicability,
@@ -32,7 +33,8 @@ function savedDamageApplies(
 /**
  * A spell effect that deals damage when its target fails a save and has no success path of its own,
  * given the success path a Character's grants add: its damage at the modifier's fraction, and
- * nothing else of the failure. Only a damage entry the grants' spell facets accept is carried over;
+ * nothing else of the failure. A failed save read by its margin gives its lowest row's damage, since a
+ * made save failed by nothing. Only a damage entry the grants' spell facets accept is carried over;
  * the effect is returned unchanged when none is.
  */
 export function dnd5eWithSaveSuccessDamage<TEffect extends CompiledEffectGroup>(
@@ -42,6 +44,7 @@ export function dnd5eWithSaveSuccessDamage<TEffect extends CompiledEffectGroup>(
 ): TEffect {
   const entries = effect.entries.filter((entry): entry is Entry => 'outcome' in entry)
   if (entries.some((entry) => entry.pathCode === 'ON_SAVE_SUCCESS')) return effect
+  const [lowestMargin] = resultTiersOf(entries).failedByTiers ?? []
   const successPathOrder = Math.max(...entries.map((entry) => entry.pathOrder)) + 1
   const carried = entries.flatMap((entry): Entry[] => {
     const { outcome } = entry
@@ -49,18 +52,19 @@ export function dnd5eWithSaveSuccessDamage<TEffect extends CompiledEffectGroup>(
       entry.pathCode !== 'ON_SAVE_FAIL' ||
       entry.resolutionKind !== 'DIRECT' ||
       outcome.effectKind !== 'DAMAGE' ||
-      outcome.amountKind !== undefined
+      outcome.amountKind !== undefined ||
+      entry.failedByTier?.failedBy !== lowestMargin
     )
       return []
     const applies = savedDamageApplies(grantFold, spell, outcome.damageTypeId ?? null)
     if (!applies) return []
     const {
       lifecycle: _lifecycle,
-      failureMarginRider: _failureMarginRider,
       gate: _gate,
       usage: _usage,
       usageKey: _usageKey,
       hitPointTier: _hitPointTier,
+      failedByTier: _failedByTier,
       duration: _duration,
       ...damage
     } = entry
@@ -93,10 +97,15 @@ export function dnd5eSpellFactsWithSaveSuccessDamage(
     const withSuccessPath = <T extends (typeof spell.effects)[number]>(effect: T): T => {
       const { outcomes } = effect.mechanicFacts
       if (outcomes.some((outcome) => outcome.pathCode === 'ON_SAVE_SUCCESS')) return effect
+      const margins = outcomes.flatMap((outcome) =>
+        outcome.kind === 'DAMAGE' ? (outcome.failedBy ?? []) : []
+      )
+      const lowestMargin = margins.length > 0 ? Math.min(...margins) : undefined
       const carried = outcomes.flatMap((outcome) =>
         outcome.kind === 'DAMAGE' &&
         outcome.pathCode === 'ON_SAVE_FAIL' &&
         outcome.amountKind === null &&
+        outcome.failedBy === lowestMargin &&
         savedDamageApplies(
           grantFold,
           { id: spell.spellId, level: spell.level, magicSchoolId: spell.magicSchoolId },

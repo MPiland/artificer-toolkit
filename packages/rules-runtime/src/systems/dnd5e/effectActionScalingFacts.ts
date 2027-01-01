@@ -13,6 +13,8 @@ import {
   incomingDamageReductionsDtoSchema,
   type IncomingDamageReductionsDto
 } from '@artificer-toolkit/schema/grants/modifier'
+import { DND5E_TEST_OUTCOME_RULE_FACT_KEY } from '@artificer-toolkit/schema/systems/dnd5e/schemaExtension'
+import { saveFailureMargin } from '../../resultTiers.js'
 import type { EnemyProximity } from '../../encounterEnemyProximity.js'
 import type { MoveToward } from '../../encounterMoveToward.js'
 import type { Dnd5eAttackRollMode } from './attackRestrictions.js'
@@ -63,7 +65,7 @@ export type Dnd5eEffectScalingFacts = Readonly<{
   incomingDamageReductions?: IncomingDamageReductionsDto
   criticalExtraDice?: number
   damageRerollAtOrBelow?: number
-  /** By how much the completed saving throw fell short of its DC. */
+  /** How much the completed saving throw failed by (see `saveFailureMargin`). */
   saveFailedBy?: number
   /** The target's current hit points, which select the hit-point tier of a tiered result. */
   targetCurrentHitPoints?: number
@@ -148,7 +150,14 @@ export function dnd5eEffectScalingFacts(input: {
     ),
     criticalExtraDice: positiveInteger(facts[DND5E_CRITICAL_EXTRA_DICE_FACT_KEY]),
     damageRerollAtOrBelow: positiveInteger(facts[DND5E_DAMAGE_DIE_REROLL_FACT_KEY]),
-    saveFailedBy: typeof dc === 'number' && typeof total === 'number' ? dc - total : undefined,
+    saveFailedBy:
+      typeof dc === 'number' && typeof total === 'number'
+        ? saveFailureMargin({
+            dc,
+            total,
+            automatic: facts[DND5E_TEST_OUTCOME_RULE_FACT_KEY] === 'SAVE_AUTO_FAIL'
+          })
+        : undefined,
     resolvedDamageExpressions: Object.fromEntries(
       Object.entries(DND5E_RESOLVED_DAMAGE_EXPRESSION_FACT_KEYS).flatMap(([path, key]) => {
         const expression = facts[key]
