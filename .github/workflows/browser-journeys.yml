@@ -98,6 +98,8 @@ jobs:
           build: 'true'
       - name: Install Chromium
         run: yarn workspace @artificer-toolkit/web exec playwright install --with-deps chromium
+      - name: Offline socket probe
+        run: node apps/web/tests/offlineSocketProbe.mjs
       - name: Start Convex backend
         run: |
           # Image digest: the single source is CONVEX_BACKEND_IMAGE in live-backend.yml.
@@ -108,6 +110,7 @@ jobs:
           docker run -d --name phase82-convex-local-linux --network host \
             --add-host host.docker.internal:127.0.0.1 \
             -e INSTANCE_NAME=phase82-local-linux \
+            -e RUST_LOG=info,isolate=debug -e DISABLE_METRICS_ENDPOINT=false \
             -e APPLICATION_MAX_CONCURRENT_QUERIES="$cap" -e APPLICATION_MAX_CONCURRENT_MUTATIONS="$cap" \
             -e CONVEX_CLOUD_ORIGIN=http://127.0.0.1:3210 -e CONVEX_SITE_ORIGIN=http://127.0.0.1:3211 \
             "$image"
@@ -191,6 +194,7 @@ jobs:
           [ -f "$RUNNER_TEMP/throwaway-secrets" ] || exit 0
           mkdir -p browser-journey-logs
           docker logs phase82-convex-local-linux > browser-journey-logs/convex-backend.log 2>&1 || true
+          curl -fsS http://127.0.0.1:3210/metrics > browser-journey-logs/convex-metrics.txt || true
           # One folder per proof; the stack's logs stay at the top. A suite's Playwright log sits under
           # its fixed phase82- folder; the secret check cannot read the trace zips beside it.
           for proof in $(jq -r '.[].proof' <<< "$PROOFS"); do

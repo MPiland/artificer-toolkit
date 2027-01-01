@@ -1304,3 +1304,78 @@ export const PlayerPicksWhereAPushLeavesTheCreature: Story = {
     )
   }
 }
+
+async function probeHover(canvasElement: HTMLElement) {
+  const tasks: number[] = []
+  const observer = new PerformanceObserver((list) => {
+    for (const entry of list.getEntries()) tasks.push(Math.round(entry.duration))
+  })
+  observer.observe({ entryTypes: ['longtask'] })
+  const { page } = await openedWindow(canvasElement, STORY_OPEN_CAMPAIGN)
+  await expectConnected(page)
+  const { token } = seededCreature(openWarden)
+  const region = statusRegion(token.label)
+  const renderer = await latestStageRenderer()
+  renderer.focusPoint(token.position)
+  const canvas = page.getByRole('img', { name: 'Interactive campaign scene' })
+  const bounds = canvas.getBoundingClientRect()
+  const pointer = { pointerId: 41, pointerType: 'mouse' }
+  const times: string[] = []
+  for (let cycle = 0; cycle < 8; cycle += 1) {
+    const before = tasks.length
+    const t0 = performance.now()
+    fireEvent.pointerMove(canvas, {
+      ...pointer,
+      clientX: bounds.left + bounds.width / 2,
+      clientY: bounds.top + bounds.height / 2
+    })
+    await page.findByRole('region', region, undefined)
+    const t1 = performance.now()
+    fireEvent.pointerMove(canvas, { ...pointer, clientX: bounds.left + 4, clientY: bounds.top + 4 })
+    const t2 = performance.now()
+    let gone = 'STUCK'
+    for (let poll = 0; poll < 100; poll += 1) {
+      if (
+        !canvasElement.ownerDocument.querySelector('[aria-label="' + token.label + ' statuses"]')
+      ) {
+        gone = String(Math.round(performance.now() - t2))
+        break
+      }
+      await new Promise((resolve) => setTimeout(resolve, 50))
+    }
+    const t3 = performance.now()
+    page.queryByRole('region', region)
+    times.push(
+      'at ' +
+        Math.round(t0) +
+        ' shown ' +
+        Math.round(t1 - t0) +
+        ' moveOff ' +
+        Math.round(t2 - t1) +
+        ' gone ' +
+        gone +
+        ' roleQuery ' +
+        Math.round(performance.now() - t3) +
+        ' longtasks ' +
+        tasks.slice(before).join('/')
+    )
+  }
+  observer.disconnect()
+  console.warn('PROBE hover\n' + times.join('\n'))
+}
+const probeStory: Story = {
+  args: { campaign: STORY_OPEN_CAMPAIGN },
+  play: ({ canvasElement }) => probeHover(canvasElement)
+}
+export const ProbeHover1: Story = { ...probeStory }
+export const ProbeHover2: Story = { ...probeStory }
+export const ProbeHover3: Story = { ...probeStory }
+export const ProbeHover4: Story = { ...probeStory }
+export const ProbeHover5: Story = { ...probeStory }
+export const ProbeHover6: Story = { ...probeStory }
+export const ProbeHover7: Story = { ...probeStory }
+export const ProbeHover8: Story = { ...probeStory }
+export const ProbeHover9: Story = { ...probeStory }
+export const ProbeHover10: Story = { ...probeStory }
+export const ProbeHover11: Story = { ...probeStory }
+export const ProbeHover12: Story = { ...probeStory }
