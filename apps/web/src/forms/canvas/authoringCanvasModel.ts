@@ -181,7 +181,7 @@ export type CanvasForm = {
   state: { values: Record<string, unknown> }
   pushFieldValue(field: string, value: unknown): void
   removeFieldValue(field: string, index: number): unknown
-  setFieldValue(field: string, value: unknown): void
+  setFieldValue(field: string, value: unknown, options?: { dontUpdateMeta: boolean }): void
   validateField(field: string, cause: 'blur'): unknown
 }
 

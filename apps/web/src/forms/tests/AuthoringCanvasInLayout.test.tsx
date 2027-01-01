@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRouterState } from '@tanstack/react-router'
@@ -215,6 +215,60 @@ describe('the canvas inside the authoring layout', () => {
 
     expect(payload.effects[0]).toEqual(stored.effects[0])
     await waitFor(() => expect(setting()).toHaveAttribute('aria-expanded', 'false'))
+  }, 90_000)
+
+  it('has nothing to save after an empty setting was only opened, or opened and closed', async () => {
+    const { user, button } = await openFireball()
+    const effect = () => within(screen.getAllByRole('group', { name: /^Saving Throw/ })[0]!)
+    const setting = () => effect().getByRole('button', { name: /^resource use/i })
+    await waitFor(() => expect(setting()).toBeInTheDocument(), { timeout: 20_000 })
+
+    await user.click(setting())
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+    expect(button('Save Draft')).toBeDisabled()
+
+    await user.click(setting())
+    expect(setting()).toHaveAttribute('aria-expanded', 'false')
+    expect(button('Save Draft')).toBeDisabled()
+  }, 90_000)
+
+  it('takes its blanks with it when the window narrows to the form', async () => {
+    const matchMedia = window.matchMedia
+    let isPhone = false
+    const told = new Set<(event: { matches: boolean }) => void>()
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) =>
+      query === media.mobile
+        ? {
+            ...matchMedia(query),
+            get matches() {
+              return isPhone
+            },
+            addEventListener: (_type: string, tell: (event: { matches: boolean }) => void) =>
+              told.add(tell),
+            removeEventListener: (_type: string, tell: (event: { matches: boolean }) => void) =>
+              told.delete(tell)
+          }
+        : matchMedia(query)
+    )
+    const { user, name } = await openFireball()
+    const effect = () => within(screen.getAllByRole('group', { name: /^Saving Throw/ })[0]!)
+    const setting = () => effect().getByRole('button', { name: /^resource use/i })
+    await waitFor(() => expect(setting()).toBeInTheDocument(), { timeout: 20_000 })
+    const stored = structuredClone(spellDraft().draft!.payload) as {
+      effects: Record<string, unknown>[]
+    }
+    await user.click(setting())
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+    await user.type(name, '!')
+
+    isPhone = true
+    act(() => told.forEach((tell) => tell({ matches: true })))
+    await waitFor(() => expect(screen.queryByRole('group', { name: /^Fireball/ })).toBeNull())
+    expect(await screen.findByRole('button', { name: 'Back' }, { timeout: 20_000 })).toBeVisible()
+
+    const payload = (await saveDraft(user)) as typeof stored
+    expect(payload.label).toBe('Fireball!')
+    expect(payload.effects[0]).toEqual(stored.effects[0])
   }, 90_000)
 
   it('is never held back from Activate, which leads to what is missing', async () => {

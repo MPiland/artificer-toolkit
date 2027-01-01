@@ -35,11 +35,7 @@ import { StructuralChangeConfirmationModal } from '../rendering/StructuralChange
 import { cloneAuthoringGroupValue } from '../rendering/authoringCollectionValues'
 import { createDefaultAuthoringObjectItem } from '../rendering/authoringNodeDefaults'
 import { useStructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
-import {
-  getAuthoringFieldValue,
-  setAuthoringFieldValue,
-  toAuthoringFieldName
-} from '../utils/pathUtils'
+import { getAuthoringFieldValue, toAuthoringFieldName } from '../utils/pathUtils'
 import { isRecord } from '../utils/valueGuards'
 import {
   findMissingRequiredFields,
@@ -59,6 +55,7 @@ import {
   markRow,
   getOpenKey,
   getShutKey,
+  isSameOrInside,
   sharedResultList,
   type CanvasField,
   type CanvasForm,
@@ -75,6 +72,7 @@ import { changesOneValue, isTextEntry, useCanvasHistory } from './useCanvasHisto
 import { useCanvasParts } from './useCanvasParts'
 import { useCanvasView } from './useCanvasView'
 import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
+import { clearUntouchedBlanks } from './untouchedBlanks'
 import { useRowStableKeys } from './useRowStableKeys'
 import { createDefaultCanvasPart } from './createCanvasPart'
 import { AuthoringCanvasText } from './AuthoringCanvasText'
@@ -166,16 +164,12 @@ const AuthoringCanvasTree = withForm({
      * Left as it was, a blank is taken away again, and no step of the history keeps one.
      */
     const untouched = useRef(new Map<string, string>())
-    const withoutUntouched = (kept: Record<string, unknown>) => {
-      let cleared = kept
-      for (const [key, blank] of untouched.current) {
-        const fieldName = toRowPositionKey(key, kept)
-        if (fieldName && JSON.stringify(getAuthoringFieldValue(kept, fieldName)) === blank)
-          cleared = setAuthoringFieldValue(cleared, fieldName, undefined)
-      }
-      return cleared
-    }
+    const withoutUntouched = (kept: Record<string, unknown>) =>
+      clearUntouchedBlanks(kept, untouched.current).values
     const history = useCanvasHistory(form, withoutUntouched)
+    // A blank is not the author's doing: no step of the history, and nothing to save.
+    const writeBlank = (fieldName: string, value: unknown) =>
+      history.silently(() => canvasForm.setFieldValue(fieldName, value, { dontUpdateMeta: true }))
     const colorScheme = useComputedColorScheme('dark')
     const { isMobile } = useBreakpoints()
     const containerRef = useRef<HTMLDivElement>(null)
@@ -261,19 +255,21 @@ const AuthoringCanvasTree = withForm({
       })
     /** Takes away the blanks still as they were written, and names the settings they were under. */
     const dropUntouched = (only?: string) => {
-      const dropped: string[] = []
-      for (const [key, blank] of untouched.current) {
+      const { cleared } = clearUntouchedBlanks(form.state.values, untouched.current, only)
+      for (const key of [...untouched.current.keys()]) {
         const fieldName = toRowPositionKey(key, form.state.values)
-        if (only !== undefined && only !== fieldName) continue
-        untouched.current.delete(key)
-        if (!fieldName) continue
-        const held = getAuthoringFieldValue(form.state.values, fieldName)
-        if (JSON.stringify(held) !== blank) continue
-        history.silently(() => canvasForm.setFieldValue(fieldName, undefined))
-        dropped.push(fieldName)
+        if (!fieldName || only === undefined || isSameOrInside(fieldName, only))
+          untouched.current.delete(key)
       }
-      return dropped
+      for (const fieldName of cleared) writeBlank(fieldName, undefined)
+      return cleared
     }
+    // What draws in the canvas's place, the form on a phone or the guided steps, is given no blank.
+    const latestDropUntouched = useRef(dropUntouched)
+    useEffect(() => {
+      latestDropUntouched.current = dropUntouched
+    })
+    useEffect(() => () => void latestDropUntouched.current(), [])
     /** Takes a step back or forward. A setting still open keeps the fields it was opened to show. */
     const step = (restore: () => void) => {
       restore()
@@ -281,7 +277,7 @@ const AuthoringCanvasTree = withForm({
         const fieldName = toRowPositionKey(key, form.state.values)
         if (!fieldName) untouched.current.delete(key)
         else if ((getAuthoringFieldValue(form.state.values, fieldName) ?? undefined) === undefined)
-          history.silently(() => canvasForm.setFieldValue(fieldName, JSON.parse(blank)))
+          writeBlank(fieldName, JSON.parse(blank))
       }
     }
     const toggleField = ({ fieldName, node, value }: CanvasField) => {
@@ -300,7 +296,7 @@ const AuthoringCanvasTree = withForm({
           return
         }
         // Looking at a setting is not a step to undo.
-        history.silently(() => canvasForm.setFieldValue(fieldName, blank))
+        writeBlank(fieldName, blank)
         untouched.current.set(toRowIdKey(fieldName, form.state.values), JSON.stringify(blank))
       }
       toggleExpanded(fieldName)
