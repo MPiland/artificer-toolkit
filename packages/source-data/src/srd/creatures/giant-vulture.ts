@@ -51,9 +51,6 @@ export const giantVulture: CreatureAuthored = {
       id: S.featureId(137, 3),
       label: 'Language Limitation',
       description: "understands Common but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(137, 2, 'COMMON')]
-      },
       order: 3
     },
     {

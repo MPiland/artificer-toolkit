@@ -50,9 +50,6 @@ export const chuul: CreatureAuthored = {
       id: S.featureId(63, 3),
       label: 'Language Limitation',
       description: "understands Deep Speech but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(63, 2, 'DEEP_SPEECH')]
-      },
       order: 3
     },
     {

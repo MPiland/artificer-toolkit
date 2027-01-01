@@ -46,9 +46,6 @@ export const knight: CreatureAuthored = {
       id: S.featureId(178, 7),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(178, 2, 'COMMON')]
-      },
       order: 0
     },
     {

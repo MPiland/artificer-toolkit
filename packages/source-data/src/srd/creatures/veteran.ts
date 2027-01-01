@@ -35,9 +35,6 @@ export const veteran: CreatureAuthored = {
       id: S.featureId(279, 1),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(279, 2, 'COMMON')]
-      },
       order: 1
     },
     {

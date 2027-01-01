@@ -35,9 +35,6 @@ export const guard: CreatureAuthored = {
       id: S.featureId(155, 1),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(155, 2, 'COMMON')]
-      },
       order: 1
     },
     {

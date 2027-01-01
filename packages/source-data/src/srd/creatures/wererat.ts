@@ -65,9 +65,6 @@ export const wererat: CreatureAuthored = {
       id: S.featureId(289, 3),
       label: 'Speech Limitation',
       description: "Common (can't speak in rat form)",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(289, 2, 'COMMON')]
-      },
       order: 3
     },
     {

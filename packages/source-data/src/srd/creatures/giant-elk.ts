@@ -58,9 +58,6 @@ export const giantElk: CreatureAuthored = {
       id: S.featureId(122, 2),
       label: 'Language Limitation',
       description: "understands Common, Elvish, and Sylvan but can't speak them",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(122, 3, 'COMMON', 'ELVISH', 'SYLVAN')]
-      },
       order: 2
     },
     {

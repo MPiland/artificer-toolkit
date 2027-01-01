@@ -43,9 +43,6 @@ export const cultist: CreatureAuthored = {
       id: S.featureId(75, 2),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(75, 2, 'COMMON')]
-      },
       order: 2
     },
     {
