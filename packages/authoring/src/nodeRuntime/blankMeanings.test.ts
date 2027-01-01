@@ -80,7 +80,7 @@ describe('blank growth on damage', () => {
   })
 })
 
-describe('a blank Check Proficiency, which covers every check (RULES-10)', () => {
+describe('a blank Proficiency, which covers every check (RULES-10)', () => {
   const modifier = (domain: Json): Json => ({
     valueDomainCode: 'ABILITY_CHECK',
     modifierKind: 'MINIMUM_ROLL',

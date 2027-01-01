@@ -210,12 +210,11 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
         'proficiency',
         selectSingle(
           ['proficiency'],
-          'Check Proficiency',
+          'Proficiency',
           { kind: 'INLINE_OPTIONS', options: CHECK_PROFICIENCY_OPTIONS },
           {
             blankMeans: '',
-            description:
-              'Leave blank and it covers every check. Half proficiency is neither Proficient nor Not Proficient.',
+            description: 'Leave blank to cover every check. Half proficiency counts as neither.',
             showIf: and([
               parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
               or([
