@@ -362,11 +362,11 @@ export const importSubjects: RegisteredMutation<
           await assertNoRaceChildren(ctx, current.systemId, current.id)
         const equipment =
           parsed.subjectKind === 'EQUIPMENT'
-            ? await compileCurrentEquipment(ctx, parsed.document, null)
+            ? (baseEquipment ?? (await compileCurrentEquipment(ctx, parsed.document, null)))
             : undefined
         const race =
           parsed.subjectKind === 'RACE'
-            ? await compileCurrentRace(ctx, parsed.document, null)
+            ? (baseRace ?? (await compileCurrentRace(ctx, parsed.document, null)))
             : undefined
         await replaceCurrentAuthoredVersion(ctx, {
           root: current,
@@ -438,7 +438,7 @@ export const importSubjects: RegisteredMutation<
         const equipment =
           parsed.subjectKind === 'EQUIPMENT' &&
           (storedCompilationRow !== null || existingEquipmentOptions?.builder !== undefined)
-            ? await compileCurrentEquipment(ctx, parsed.document, null)
+            ? (baseEquipment ?? (await compileCurrentEquipment(ctx, parsed.document, null)))
             : undefined
         // A Class, and a subrace not compiled yet, are synced after every root exists.
         const expectedCompilation =

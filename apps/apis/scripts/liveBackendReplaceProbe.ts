@@ -152,24 +152,3 @@ if (!definitionChange?.includes('"replaced":1') || !definitionBack?.includes('"r
   throw new Error(
     `importDefinitions: expected one replace each way, got ${definitionChange} / ${definitionBack}.`
   )
-
-// The backend's own execution time of each import, without the client round trip.
-const times: string[] = []
-for (let cursor = 0, entries = [{}] as Record<string, unknown>[]; entries.length > 0;) {
-  const response = await fetch(
-    new URL(`/api/stream_function_logs?cursor=${cursor}`, localConvex.url),
-    {
-      headers: { Authorization: `Convex ${adminKey}` },
-      signal: AbortSignal.timeout(5_000)
-    }
-  ).catch(() => undefined)
-  if (!response) break
-  const page = (await response.json()) as { entries: Record<string, unknown>[]; newCursor: number }
-  entries = page.entries
-  cursor = page.newCursor
-  for (const entry of entries) {
-    if (times.length === 0) console.log(JSON.stringify(entry))
-    times.push(`${String(entry.identifier)} ${String(entry.executionTime)}`)
-  }
-}
-console.log(times.slice(-130).join('\n'))
