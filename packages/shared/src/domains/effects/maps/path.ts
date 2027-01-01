@@ -2053,7 +2053,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
         'rangeOverride',
         groupObject(['rangeOverride'], 'Range Override', () => RANGE_NODE_MAP, {
           presentation: 'inline',
-          description: 'Use a different range from the spell for this effect only.'
+          description: 'Use a different range for this effect only.'
         })
       )
       .set(
@@ -2157,7 +2157,7 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
         'rangeOverride',
         groupObject(['rangeOverride'], 'Range Override', () => RANGE_NODE_MAP, {
           presentation: 'inline',
-          description: 'Use a different range from the spell for this effect only.'
+          description: 'Use a different range for this effect only.'
         })
       )
       .set(
