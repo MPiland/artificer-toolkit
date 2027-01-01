@@ -3,7 +3,7 @@ import { heldEscapeDcDtoSchema } from './check.js'
 import { zoneMoveDtoSchema } from './effectOffer.js'
 import { manifestDestructionCriterionDtoSchema } from './destructionCriterion.js'
 import { manifestNestedBehaviorDtoSchema } from './effect.js'
-import { modifierGrantDtoSchema } from '../grants/modifier.js'
+import { modifierGrantDtoSchema, type ModifierGrantDto } from '../grants/modifier.js'
 import { shapeDtoSchema } from '../shared/shape.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import { numericExprSchema } from '../shared/numericExpr.js'
@@ -201,8 +201,13 @@ const SUMMON_GRANT_DOMAINS: ReadonlySet<string> = new Set([
   'CONDITION_IMMUNITY'
 ])
 
+/** Named, so a schema that holds a stat block does not restate every modifier domain in its type. */
+export interface SummonGrantsDto {
+  modifiers?: ModifierGrantDto[] | undefined
+}
+
 /** A conjured creature applies its defenses; any other modifier would do nothing, so it is refused. */
-const summonGrantsDtoSchema = lazySchema(() =>
+const summonGrantsDtoSchema: z.ZodMiniType<SummonGrantsDto> = lazySchema(() =>
   z.object({
     modifiers: z.optional(
       authoredNestedCollectionSchema(modifierGrantDtoSchema).check(
