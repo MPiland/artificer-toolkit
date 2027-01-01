@@ -829,10 +829,6 @@ globalStyle(`${groupEditorContent} ${inputStyles.input}`, {
   }
 })
 
-globalStyle(`${groupEditorContent} ${collectionItemCompact} ${collectionItemHeaderInline}`, {
-  display: 'none'
-})
-
 globalStyle(`${groupEditorContent} ${collectionItemCompact} > [id]`, {
   display: 'contents'
 })
@@ -849,7 +845,7 @@ globalStyle(
 )
 
 globalStyle(
-  `${groupEditorContent} ${collectionContainerFlat} > ${collectionListFlat} > ${collectionItemFlat}:last-child ${collectionItemHeaderInline}`,
+  `${groupEditorContent} ${collectionContainerFlat} > ${collectionListFlat} > ${collectionItemFlat}:last-child > ${collectionItemHeaderInline}`,
   {
     '@media': {
       // Beside the Add action, which takes the whole width on a narrow screen.

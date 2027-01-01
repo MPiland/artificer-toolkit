@@ -82,7 +82,7 @@ export const LOGIC_CONDITION_AUTHORING = {
         {
           type: 'collection.remove',
           label: 'Remove requirement',
-          presentation: actionPresentationPresets.icon
+          presentation: actionPresentationPresets.text
         }
       ],
       ordering: { mode: 'derived' },
