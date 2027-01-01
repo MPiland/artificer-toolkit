@@ -1,4 +1,5 @@
 import type {
+  EffectPathAuthored,
   FeatureEffectAuthored,
   FeatureGrantedSpellCastAuthored,
   FeatureSpellCastAuthored,
