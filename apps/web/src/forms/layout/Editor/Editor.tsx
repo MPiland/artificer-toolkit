@@ -10,6 +10,7 @@ export function Editor({
   fullBleed = false,
   showActivate = true,
   showStepNavigation = true,
+  showStepReset = true,
   title
 }: {
   children: ReactNode
@@ -17,6 +18,7 @@ export function Editor({
   fullBleed?: boolean
   showActivate?: boolean
   showStepNavigation?: boolean
+  showStepReset?: boolean
   title?: ReactNode
 }) {
   const { canCopy, copyLabel, readOnly, subjectKindLabel } = useAuthoringSession()
@@ -24,7 +26,12 @@ export function Editor({
 
   return (
     <section id='authoring-form' className={styles.canvas}>
-      <Header showActivate={showActivate} showStepsNavigation={showStepNavigation} title={title} />
+      <Header
+        showActivate={showActivate}
+        showStepReset={showStepReset}
+        showStepsNavigation={showStepNavigation}
+        title={title}
+      />
       <div
         className={styles.content}
         data-full-bleed={fullBleed ? 'true' : undefined}

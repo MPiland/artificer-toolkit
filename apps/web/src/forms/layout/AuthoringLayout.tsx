@@ -274,6 +274,7 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
             fullBleed={usesCanvas}
             showActivate={!isGuided || guidedState.isReview}
             showStepNavigation={!isGuided && !usesCanvas}
+            showStepReset={!usesCanvas}
             title={editorTitle}
           >
             {editorContent}

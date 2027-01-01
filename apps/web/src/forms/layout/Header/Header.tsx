@@ -16,10 +16,12 @@ import { getAuthoringStatus } from '../AuthoringLayout.utils'
 
 export function Header({
   showActivate = true,
+  showStepReset = true,
   showStepsNavigation = true,
   title: titleOverride
 }: {
   showActivate?: boolean
+  showStepReset?: boolean
   showStepsNavigation?: boolean
   title?: ReactNode
 }) {
@@ -98,7 +100,7 @@ export function Header({
             {saveStateLabel}
           </span>
           <div className={styles.utilityActions}>
-            <ResetActionMenu />
+            <ResetActionMenu showStepReset={showStepReset} />
             <OverflowActionMenu />
           </div>
           <div className={styles.lifecycleActions}>

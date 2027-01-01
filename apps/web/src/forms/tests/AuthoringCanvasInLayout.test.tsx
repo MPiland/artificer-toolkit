@@ -153,6 +153,15 @@ describe('the canvas inside the authoring layout', () => {
     expect(button('Undo')).toBeDisabled()
   }, 60_000)
 
+  it('offers to reset the form but not a step, having no steps to show', async () => {
+    const { user, name } = await openFireball()
+    await user.type(name, ' II')
+
+    await user.click(await screen.findByRole('button', { name: 'Reset actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Reset form' })).toBeEnabled()
+    expect(screen.queryByRole('menuitem', { name: 'Reset step' })).toBeNull()
+  }, 60_000)
+
   it('leaves the form as it is on a phone', async () => {
     const matchMedia = window.matchMedia
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({

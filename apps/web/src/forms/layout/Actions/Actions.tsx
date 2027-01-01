@@ -81,12 +81,14 @@ export function StepsNavigationAction() {
   )
 }
 
-export function ResetActionMenu() {
+/** `showStepReset` is off where the editor shows the whole record at once, with no step to reset. */
+export function ResetActionMenu({ showStepReset = true }: { showStepReset?: boolean }) {
   const { readOnly } = useAuthoringSession()
   const { resetStep } = useAuthoringActions()
   const { canResetForm, canResetStep, hasChanges, hasStepChanges } = useAuthoringFormStatus()
   const { toggleResetFormConfirm } = useAuthoringPanels()
-  if (readOnly || (!canResetStep && !canResetForm)) return null
+  const offersStep = showStepReset && canResetStep
+  if (readOnly || (!offersStep && !canResetForm)) return null
 
   return (
     <Menu>
@@ -100,13 +102,15 @@ export function ResetActionMenu() {
         </ActionIcon>
       </Menu.Target>
       <Menu.Dropdown>
-        <Menu.Item
-          disabled={!hasStepChanges || readOnly || !canResetStep}
-          aria-label='Reset step'
-          onClick={resetStep}
-        >
-          Reset step
-        </Menu.Item>
+        {showStepReset ? (
+          <Menu.Item
+            disabled={!hasStepChanges || readOnly || !canResetStep}
+            aria-label='Reset step'
+            onClick={resetStep}
+          >
+            Reset step
+          </Menu.Item>
+        ) : null}
         <Menu.Item
           disabled={!(hasChanges && canResetForm)}
           aria-label='Reset form'
