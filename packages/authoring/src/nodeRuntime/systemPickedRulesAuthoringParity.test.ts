@@ -52,7 +52,9 @@ describe('fields that named a rule record', () => {
         actionDefinitionIds: [SRD_BASIC_ACTION_IDS.DASH, SRD_BASIC_ACTION_IDS.OPPORTUNITY_ATTACK]
       }
     })
-    expect(result.values.actionDefinitionIds).toEqual([SRD_BASIC_ACTION_IDS.DASH])
+    expect(getValueAtPath(result.values, ['actionDefinitionIds'])).toEqual([
+      SRD_BASIC_ACTION_IDS.DASH
+    ])
   })
 
   it('asks a movement reaction for its trigger and no rule', async () => {
