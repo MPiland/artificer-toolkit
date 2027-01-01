@@ -55,10 +55,12 @@ export function createEncounterHitCarry() {
         interceptions: found.damageInterceptions,
         invulnerable: found.invulnerable
       })
-      const last = settled.findLast(
-        (application): application is CharacterHitPointOutcomeApplication =>
-          'afterCurrentHitPoints' in application
-      )
+      const last = settled
+        .filter(
+          (application): application is CharacterHitPointOutcomeApplication =>
+            'afterCurrentHitPoints' in application
+        )
+        .pop()
       left.set(actorId, {
         ...found,
         damageInterceptions: interceptionsAfterSettling(found.damageInterceptions, settled),
