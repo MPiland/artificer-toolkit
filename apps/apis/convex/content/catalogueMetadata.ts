@@ -9,7 +9,6 @@ import type { AuthoredCurrentSourceIdentity } from '@artificer-toolkit/schema/ap
 import type { ContentSnapshotIndexEntry } from '@artificer-toolkit/schema/api/contentSnapshots'
 import type { Doc, Id } from '../_generated/dataModel'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
-import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import { syncAccountUsage } from '../lib/accountUsage'
 import { requireSystem } from './systemDocuments'
 import { isImportRowVisible } from '../imports/visibility'
@@ -19,7 +18,7 @@ import {
   type ItemCapacityLimit
 } from '@artificer-toolkit/rules-runtime/containerCapacity'
 import { toContentSnapshotIndexEntry } from '@artificer-toolkit/rules-runtime/contentSnapshots'
-import { parsePublicationDocument } from './publicationDocumentRead'
+import { readVerifiedPublicationDocument } from './publicationDocumentRead'
 
 /** Convex drops object fields set to undefined; derived facts compare equal to what it stores. */
 function storedForm<Value>(value: Value): Value {
@@ -30,7 +29,8 @@ function storedForm<Value>(value: Value): Value {
  * The facts share and parent authorization and commit read from the root alone (D163): ACTIVE
  * status, the picker facts of the one `toContentSnapshotIndexEntry` derivation, an Equipment
  * root's quote, which a held item's pin keeps, and a base Equipment root's container flag, which a
- * held item's list row shows.
+ * held item's list row shows. `document` is one its caller parsed or read by checksum, so it is not
+ * parsed again: that was most of the time a Class took to import.
  */
 export function rootCatalogueFacts(
   subjectKind: AuthoredPublishDraftInput['subjectKind'],
@@ -60,18 +60,22 @@ export function rootCatalogueFacts(
     case 'RACE':
       return {
         publishedActive,
-        race: storedForm(toContentSnapshotIndexEntry(parsePublicationDocument('RACE', document)))
+        race: storedForm(
+          toContentSnapshotIndexEntry(readVerifiedPublicationDocument('RACE', document))
+        )
       }
     case 'CLASS':
       return {
         publishedActive,
-        class: storedForm(toContentSnapshotIndexEntry(parsePublicationDocument('CLASS', document)))
+        class: storedForm(
+          toContentSnapshotIndexEntry(readVerifiedPublicationDocument('CLASS', document))
+        )
       }
     case 'BACKGROUND':
       return {
         publishedActive,
         background: storedForm(
-          toContentSnapshotIndexEntry(parsePublicationDocument('BACKGROUND', document))
+          toContentSnapshotIndexEntry(readVerifiedPublicationDocument('BACKGROUND', document))
         )
       }
     default:
@@ -79,6 +83,7 @@ export function rootCatalogueFacts(
   }
 }
 
+/** The catalogue facts of a document its caller parsed or read by checksum. */
 export async function catalogueMetadata(
   ctx: QueryCtx,
   publication: {
@@ -94,7 +99,8 @@ export async function catalogueMetadata(
   identity: { checksum: string; publicId: string; createdAt: number }
 ): Promise<AuthoredCatalogueMetadata> {
   const { subjectKind, document } = publication
-  const spell = subjectKind === 'SPELL' ? spellAuthoredDtoSchema.parse(document) : null
+  const spell =
+    subjectKind === 'SPELL' ? readVerifiedPublicationDocument('SPELL', document).document : null
   const magicSchool = spell
     ? (await requireSystem(ctx, spell.systemId)).magicSchools.find(
         (entry) => entry.id === spell.magicSchoolId
