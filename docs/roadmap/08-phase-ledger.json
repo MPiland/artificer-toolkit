@@ -7108,7 +7108,19 @@
                 "rr": 5,
                 "size": 8
               },
-              "text": "Offer the same choice, to Creatures and Characters, on saves it misses today: repeat saves at turn start and end, zones and auras, Concentration, damage-triggered saves and death saves. First, as its own slice: a turn save whose Character or Creature changed while it waited can be cancelled by the GM, who then ends the turn again, instead of blocking the Encounter."
+              "text": "Offer the same choice, to Creatures and Characters, on saves it misses today: repeat saves at turn start and end, zones and auras, Concentration, damage-triggered saves and death saves."
+            },
+            {
+              "id": "RULES-9.T12",
+              "status": "DONE",
+              "closes": ["RULES-9.3"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "A waiting turn, move or damage save whose Character changed meanwhile no longer blocks the Encounter: the answer is refused with a plain message and the GM can cancel it, then end the turn or move again. Split from T11; merged m980 (d8bfc9658)."
             }
           ]
         },

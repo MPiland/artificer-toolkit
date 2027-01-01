@@ -113,7 +113,13 @@ function turnBatchResult(): TurnBatchResult {
         boundaryOrdinal: 0,
         stage: 'START_OF_TURN' as const,
         targetActorId: turnBatchIds.actor,
-        owner: { kind: 'CHARACTER', characterId: turnBatchIds.character },
+        owner: {
+          kind: 'CHARACTER',
+          characterId: turnBatchIds.character,
+          streamVersion: 1,
+          projectionChecksum: 'a'.repeat(64),
+          mechanicalContextChecksum: 'b'.repeat(64)
+        },
         activeEffectId: turnBatchIds.effect,
         createdOrdinal: 1,
         beforeVersion: 1,

@@ -275,6 +275,19 @@ the GM (`NOT_ACTOR_CONTROLLER` otherwise).
 - Steps play cannot continue without (initiative, saves, Recharge, Legendary dice, dice during a move)
   refuse a GM void with `DECISION_REQUIRES_ANSWER`. Other voids cancel the occurrence
   (`VOID_RULE_OCCURRENCE`).
+- A turn, move or damage save is sealed against the Characters it rolls for (their stream version and
+  the checksums of their rules and context). A Sheet, Builder or Campaign edit may still reach such a
+  Character while the decision waits. The decision then fits no answer: the answer is refused with
+  `DECISION_STALE` and a message its player can act on, and a GM void, which the rule above would
+  refuse or decline, cancels it (`readStaleDecision` in
+  [roomStaleDecision.ts](../../apps/session-worker/src/roomStaleDecision.ts), with the pins from
+  `encounterSealedCharacters`). While every pin still matches, the rule above holds unchanged.
+  Cancelling writes nothing else. A turn change had persisted nothing, so the GM ends the turn (or
+  starts the Encounter) again and every save of it is rolled again. A move keeps the steps and
+  contacts already committed, and its token stays where the walk paused. A damage save leaves the
+  damage and the effect or Concentration in place, and drops the saves queued behind it: the GM settles
+  them by hand. A Creature never goes stale, because the room refuses edits to a Run actor while a
+  decision waits (`PENDING_DECISION`).
 
 Encounter planning reads rules content through `LiveCaptureReads`
 (`nativeEncounterReads.ts`), which the room answers from its own SQLite transaction: `encounterRules`

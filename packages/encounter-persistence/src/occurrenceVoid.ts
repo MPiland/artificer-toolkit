@@ -504,7 +504,8 @@ type RuleOccurrenceVoidPlan =
 /** Decides a void without writing: its replay, a pending decline, a record, or a cancel. */
 async function planRuleOccurrenceVoid(
   ctx: EncounterPersistenceTransaction,
-  args: unknown
+  args: unknown,
+  stale = false
 ): Promise<RuleOccurrenceVoidPlan> {
   const admission = await admitVoid(ctx, args)
   if (admission.kind === 'REPLAY') return { kind: 'COMPLETE', result: admission.result }
@@ -521,7 +522,9 @@ async function planRuleOccurrenceVoid(
     rejectDomain('VERSION_STALE')
   const snapshot = await readPendingSnapshot(ctx, occurrence)
   if (!snapshot) throw new Error('Stored Encounter occurrence state is invalid.')
-  const outcome = await readRuleOccurrenceVoid(ctx, run, snapshot)
+  const outcome: RuleOccurrenceVoid = stale
+    ? { kind: 'CANCEL' }
+    : await readRuleOccurrenceVoid(ctx, run, snapshot)
   if (outcome.kind === 'REFUSE') rejectDomain('DECISION_REQUIRES_ANSWER', outcome.message)
   if (outcome.kind === 'DECLINE')
     return { kind: 'DECLINE', command: voidDeclineCommand(input, occurrence, outcome.resolution) }
@@ -540,13 +543,16 @@ export async function readRuleOccurrenceVoidDecline(
 
 /**
  * Settles a cancel atomically, or returns the decline the orchestrator runs through the same path
- * a GM answer takes. A void whose decline already committed only records its timeline entry.
+ * a GM answer takes. A void whose decline already committed only records its timeline entry. A
+ * `stale` decision, sealed against a Character that has changed since, fits no answer and no decline,
+ * so it cancels whatever its kind: what it staged was never written.
  */
 export async function prepareRuleOccurrenceVoid(
   ctx: EncounterCharacterWriteTransaction,
-  args: unknown
+  args: unknown,
+  stale = false
 ): Promise<Exclude<RuleOccurrenceVoidPlan, { kind: 'CANCEL' }>> {
-  const plan = await planRuleOccurrenceVoid(ctx, args)
+  const plan = await planRuleOccurrenceVoid(ctx, args, stale)
   if (plan.kind !== 'CANCEL') return plan
   const { admission } = plan
   const { occurrence, run, input } = admission

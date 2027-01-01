@@ -454,6 +454,39 @@ describe('CampaignTabletopDecisionDrawer void', () => {
     )
     expect(screen.queryByRole('button', { name: 'Void decision' })).not.toBeInTheDocument()
   })
+
+  it('shows the GM why an answer no longer fits and lets them cancel the decision (RULES-9.T12)', async () => {
+    const user = userEvent.setup()
+    const message =
+      'This character changed while the save was waiting. The GM can cancel it and end the turn again.'
+    const onResolve = vi.fn(async ({ type }: { type: string }) => {
+      if (type !== 'VOID_RULE_OCCURRENCE') throw new Error(message)
+      return resolved()
+    })
+    renderWithAppProviders(
+      <CampaignTabletopDecisionDrawer
+        skipped={null}
+        canVoid
+        connected
+        encounter={tabletopGmEncounter}
+        latestRoll={null}
+        pending={actionOutcomePending}
+        submitting={false}
+        onResolve={onResolve}
+      />
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Open pending decision' }))
+    await user.type(screen.getByLabelText('Result'), '7')
+    await user.click(screen.getByRole('button', { name: 'Submit roll' }))
+    expect(await screen.findByText(message)).toBeVisible()
+
+    const cancel = screen.getByRole('button', { name: 'Void decision' })
+    expect(cancel).toBeVisible()
+    expect(cancel).toBeEnabled()
+    await user.click(cancel)
+    expect(await screen.findByText('Decision voided.')).toBeVisible()
+  })
 })
 
 describe('CampaignTabletopDecisionDrawer timed reaction offer (D207)', () => {
