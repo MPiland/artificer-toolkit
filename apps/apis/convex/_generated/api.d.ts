@@ -309676,7 +309676,11 @@ export declare const internal: {
           }>;
           removedValues: Array<{
             id: string;
-            kind: "TYPED_XP" | "RETIRED_MODIFIER" | "UNREAD_RESTRICTIONS";
+            kind:
+              | "TYPED_XP"
+              | "RETIRED_MODIFIER"
+              | "UNREAD_RESTRICTIONS"
+              | "UNREAD_GRANTS";
             label: string;
             table: string;
             text: string;
@@ -309736,7 +309740,11 @@ export declare const internal: {
           removedValueCount: number;
           removedValues: Array<{
             id: string;
-            kind: "TYPED_XP" | "RETIRED_MODIFIER" | "UNREAD_RESTRICTIONS";
+            kind:
+              | "TYPED_XP"
+              | "RETIRED_MODIFIER"
+              | "UNREAD_RESTRICTIONS"
+              | "UNREAD_GRANTS";
             label: string;
             table: string;
             text: string;
