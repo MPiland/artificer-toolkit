@@ -616,7 +616,6 @@ function DecisionFooter({
   const copy = decisionVoidCopy(pending.kind)
   const cancel = onVoid ? (
     <Button
-      c={foundationVars.color.status.danger}
       color='red'
       disabled={disabled}
       size={onSetAside ? 'compact-sm' : undefined}
