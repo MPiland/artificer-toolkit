@@ -210,7 +210,7 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
             kind: 'INLINE_OPTIONS',
             options: SCALING_OPTIONS
           },
-          { requiredIf: true }
+          { blankMeans: 'NONE' }
         )
       )
       .set(

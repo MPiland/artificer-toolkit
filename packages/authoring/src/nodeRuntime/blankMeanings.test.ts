@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
@@ -77,5 +78,119 @@ describe('blank growth on damage', () => {
     expect(edited.clearedPaths).toEqual([])
     expect(edited.values).toEqual(stated)
     expect((await normalizeIngressValues(reader, request)).values).toEqual(stated)
+  })
+})
+
+/** Scaling is optional wherever it is asked: blank is None, without a None to pick. */
+describe('blank scaling outside damage', () => {
+  const chargeLimit = { modifierKind: 'MODIFY_CHARGE_LIMIT' }
+  const places: [string, Json, Json?][] = [
+    ['charges', { limitKind: 'FIXED_AMOUNT' }],
+    ['spellGrant', {}],
+    ['senseGrant', {}],
+    ['featGrant', {}],
+    ['modifierGrantPayload', {}, chargeLimit]
+  ]
+  const shown = async (mapId: string, values: Json, parentValues?: Json) => {
+    const resolved = await resolveNodeRuntime(reader, {
+      mapId,
+      systemId: srdSystemRecord.id,
+      values,
+      ...(parentValues ? { parentValues, ancestors: [parentValues] } : {})
+    })
+    return new Map(
+      resolved.steps
+        .flatMap((step) => step.sections.flatMap((section) => section.nodes))
+        .filter((node) => node.visible)
+        .map((node) => [node.path.join('.'), node])
+    )
+  }
+
+  it.each(places)(
+    'reads a blank %s as unscaled, complete as it is',
+    async (mapId, base, parent) => {
+      const unset = await shown(mapId, base, parent)
+      const none = await shown(mapId, { ...base, scalingKind: 'NONE' }, parent)
+      expect([...unset.keys()]).toEqual([...none.keys()])
+      expect([...unset.values()].map((node) => [node.path.join('.'), node.required])).toEqual(
+        [...none.values()].map((node) => [node.path.join('.'), node.required])
+      )
+      for (const nodes of [unset, none]) {
+        const scaling = nodes.get('scalingKind')
+        expect(scaling).toMatchObject({ required: false, blankMeans: 'NONE' })
+        const options =
+          scaling && 'options' in scaling ? scaling.options.map(({ value }) => value) : []
+        expect(options.length).toBeGreaterThan(0)
+        expect(options).not.toContain('NONE')
+      }
+    }
+  )
+
+  it('writes None for a blank limited use on its way to publication', () => {
+    const feature = (charges: Json) => ({ features: [{ id: 'f', charges }] })
+    const blankUse = { limitKind: 'FIXED_AMOUNT', amount: 2 }
+    expect(writeBlankMeanings('creature', feature(blankUse))).toEqual(
+      feature({ ...blankUse, scalingKind: 'NONE' })
+    )
+  })
+
+  it('does not ask for the scaling of a recurring roll, which is always None', async () => {
+    const outcome = { effectKind: 'DAMAGE', valueKind: 'DICE', diceConfig: '2d6' }
+    const asked = await shown('actorRelationshipRecurrenceOutcome', outcome)
+    expect(asked.get('diceConfig')?.authoring.exposure).toBe('author')
+    expect(asked.get('scalingKind')).toMatchObject({
+      authoring: { exposure: 'system' },
+      required: false
+    })
+    const hold = (recurringOutcome: Json) => ({
+      effectKind: 'ACTOR_RELATIONSHIP',
+      recurrence: { outcome: recurringOutcome }
+    })
+    expect(writeBlankMeanings('outcome', hold(outcome))).toEqual(
+      hold({ ...outcome, scalingKind: 'NONE' })
+    )
+  })
+  it('leaves every SRD record as it is stored', () => {
+    const kinds: [string, readonly unknown[]][] = [
+      ['background', srdBaselineContent.subjects.backgrounds],
+      ['class', srdBaselineContent.subjects.classes],
+      ['creature', srdBaselineContent.subjects.creatures],
+      ['equipment', srdBaselineContent.subjects.equipment],
+      ['feat', srdBaselineContent.subjects.feats],
+      ['race', srdBaselineContent.subjects.races],
+      ['spell', srdBaselineContent.subjects.spells],
+      ['vehicle', srdBaselineContent.subjects.vehicles]
+    ]
+    const changed = kinds.flatMap(([mapId, records]) =>
+      records.flatMap((record) => {
+        const stored = JSON.parse(JSON.stringify(record)) as Json
+        return JSON.stringify(writeBlankMeanings(mapId, stored)) === JSON.stringify(stored)
+          ? []
+          : [`${mapId} ${String(stored.label)}`]
+      })
+    )
+    expect(changed).toEqual([])
+  })
+
+  it.each([
+    ['class', 'Barbarian'],
+    ['class', 'Warlock'],
+    ['race', 'Tiefling'],
+    ['race', 'Dwarf'],
+    ['feat', 'Grappler']
+  ])('resolves the SRD %s %s with nothing cleared', async (mapId, label) => {
+    const list = {
+      class: srdBaselineContent.subjects.classes,
+      race: srdBaselineContent.subjects.races,
+      feat: srdBaselineContent.subjects.feats
+    }[mapId as 'class' | 'race' | 'feat'] as readonly { label: string }[]
+    const values = JSON.parse(JSON.stringify(list.find((record) => record.label === label))) as Json
+    const edited = await normalizeNodeRuntimeValues(reader, {
+      mapId,
+      systemId: srdSystemRecord.id,
+      values
+    })
+    expect(edited.clearedPaths).toEqual([])
+    expect(edited.values).toEqual(values)
   })
 })

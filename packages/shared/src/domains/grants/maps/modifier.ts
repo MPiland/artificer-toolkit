@@ -699,6 +699,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             options: CHARGE_SCALING_OPTIONS
           },
           {
+            blankMeans: 'NONE',
             showIf: parent.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT')
           }
         )

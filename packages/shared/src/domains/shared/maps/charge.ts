@@ -274,8 +274,8 @@ export const CHARGE_NODE_MAP = charges.define(
             options: SCALING_OPTIONS
           },
           {
+            blankMeans: 'NONE',
             order: 3,
-            requiredIf: true,
             showIf: local.field(['limitKind']).eq('FIXED_AMOUNT')
           }
         )

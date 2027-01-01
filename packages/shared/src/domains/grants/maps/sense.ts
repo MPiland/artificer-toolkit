@@ -156,7 +156,7 @@ export const SENSE_GRANT_NODE_MAP = senseGrant.define(
             kind: 'INLINE_OPTIONS',
             options: SCALING_OPTIONS
           },
-          { requiredIf: true }
+          { blankMeans: 'NONE' }
         )
       )
       .set(

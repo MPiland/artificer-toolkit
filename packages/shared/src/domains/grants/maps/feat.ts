@@ -135,10 +135,12 @@ export const FEAT_GRANT_NODE_MAP = featGrant.define('featGrant', ({ map, nodes, 
     )
     .set(
       'scalingKind',
-      selectSingle(['scalingKind'], 'Scaling', {
-        kind: 'INLINE_OPTIONS',
-        options: SCALING_OPTIONS
-      })
+      selectSingle(
+        ['scalingKind'],
+        'Scaling',
+        { kind: 'INLINE_OPTIONS', options: SCALING_OPTIONS },
+        { blankMeans: 'NONE' }
+      )
     )
     .set(
       'authoringModeKind',

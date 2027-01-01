@@ -68,7 +68,7 @@ const ACTOR_RELATIONSHIP_RECURRENCE_OUTCOME_NODE_MAP = actorRelationshipRecurren
           ['scalingKind'],
           'Scaling',
           { kind: 'INLINE_OPTIONS' as const, options: [{ code: 'NONE', label: 'None' }] },
-          { requiredIf: dealsDamage, showIf: dealsDamage }
+          { ...SYSTEM_FIELD_AUTHORING, blankMeans: 'NONE', showIf: dealsDamage }
         )
       )
       .set(
