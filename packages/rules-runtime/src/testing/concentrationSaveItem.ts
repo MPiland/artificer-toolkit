@@ -7,9 +7,10 @@ import {
 import { signetRing } from '@artificer-toolkit/source-data/srd/equipment/signet-ring.js'
 
 /** What a Concentration save must meet, authored as the item's predicates. */
-export type ConcentrationSaveCondition =
+export type ConcentrationSaveCondition = { constraint?: 'INCLUDE' | 'EXCLUDE' } & (
   | { predicateCode: 'HOLDER_CONCENTRATION_COUNT'; min: number; max?: number }
   | { predicateCode: 'CONCENTRATION_DAMAGE_OVER'; over: number; perSpellLevel: number }
+)
 
 /** The restriction context "the saving throw is one made to keep Concentration", as it is authored. */
 function concentrationSaveContext(id: string, order: number) {

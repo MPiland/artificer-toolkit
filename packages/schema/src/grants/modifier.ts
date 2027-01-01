@@ -1,4 +1,5 @@
 import { z, lazySchema } from '../zod.js'
+import type { FacetDto } from '../shared/facet.js'
 
 import { staticGrantBaseDtoSchema } from './grant.js'
 import {
@@ -1533,6 +1534,25 @@ function spellScopedOutsideSpellAttacks(value: {
 }
 
 /**
+ * The constraint of each "every save except one to keep Concentration". Such a grant belongs on the
+ * holder's ordinary save rows, which a Concentration save starts from and would have to take it out
+ * of again; nothing does, so it would never apply.
+ */
+function excludedConcentrationSavePaths(restrictions: FacetDto | undefined): PropertyKey[][] {
+  return (restrictions?.groups ?? []).flatMap((group, groupIndex) =>
+    group.contexts.flatMap((context, contextIndex) =>
+      (context.conditions ?? []).flatMap((condition, conditionIndex) =>
+        condition.kind === 'PREDICATE' &&
+        condition.predicateCode === 'CONCENTRATION_SAVE' &&
+        condition.constraint === 'EXCLUDE'
+          ? [['groups', groupIndex, 'contexts', contextIndex, 'conditions', conditionIndex]]
+          : []
+      )
+    )
+  )
+}
+
+/**
  * Modifier grants are one of the highest-risk authored payloads because the
  * valid domain and payload shape both depend on `valueDomainCode` and
  * `modifierKind`. We keep the schema explicit here so later API and seed data
@@ -1553,6 +1573,13 @@ export const modifierGrantDtoSchema = lazySchema(() => {
             message:
               'Spell-scoped modifiers are supported only for spell attack rolls, damage, ranges and Concentration capacity.',
             path: ['restrictions']
+          })
+        for (const path of excludedConcentrationSavePaths(value.restrictions))
+          ctx.addIssue({
+            code: 'custom',
+            message:
+              'Concentration Save supports only Must Match. A modifier for every save except one to keep Concentration is not supported yet.',
+            path: ['restrictions', ...path, 'constraint']
           })
         if (!value.modifierKind.includes('BONUS')) return
         const payload: unknown = value.payload

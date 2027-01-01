@@ -870,7 +870,9 @@ damage exceeds `over + perSpellLevel x` the level of the spell saved for (`descr
 closed when no spell cast the state), so "10 + the spell's level" is data, not code. All three are deferred like a spell
 condition: the Character-wide save leaves such a grant out, and `saveFacts` adds the ones that apply to this roll
 (`withConcentrationSaveGrants`, `Dnd5eModifierTarget.concentrationSave`) to the Constitution save the holder rolls from, so what its
-conditions do to that save (Exhaustion) stays. A Creature's save reads no such grant. The facts reach it
+conditions do to that save (Exhaustion) stays. The roll only adds to that save and never takes a grant out of
+it, so `CONCENTRATION_SAVE` with Must Not Match has nowhere to apply and `modifierGrantDtoSchema` refuses it; the
+other two accept both constraints. A Creature's save reads no such grant. The facts reach it
 as `heldCount` on `createNativeConcentrationContext`, from both the non-movement and the movement chain. A save
 against massive damage is not authorable: the System rolls the holder's ordinary save for it.
 

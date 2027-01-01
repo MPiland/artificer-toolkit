@@ -250,7 +250,7 @@ Selection Model, so changing the model starts the list empty after the editor's 
 Only the structural-change guard sends `previousValues`; load, activation and import do not, so
 they never clear on this rule. Rows are matched to their earlier selves by index, which holds
 because a guarded edit changes one field and never adds, removes or moves a row. The current Convex reader verifies the System document and
-serves its vocabulary, the basic actions of the visible sources, and published authored references. No source lists the other
+serves its vocabulary, the basic actions of the visible sources that can be taken on a turn (`isTurnBasicActionEffect`, the rule the turn's own list uses), and published authored references. No source lists the other
 reusable definitions: they are internal rule records, and an author never picks one (RULES-9.T8, D245).
 Content-source visibility is explicit: `PLATFORM` sources have no owner; `USER` sources belong
 to the authenticated owner. Indexed reads select only platform sources and that owner's sources.

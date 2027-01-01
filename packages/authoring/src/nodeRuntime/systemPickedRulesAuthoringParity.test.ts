@@ -4,7 +4,10 @@ import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/d
 import { approachReactionCreature } from '@artificer-toolkit/rules-runtime/testing/approachReaction'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
-import { SRD_BASIC_ACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/basicActions.js'
+import {
+  SRD_BASIC_ACTION_DEFINITIONS,
+  SRD_BASIC_ACTION_IDS
+} from '@artificer-toolkit/source-data/srd/basicActions.js'
 import { wolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -13,7 +16,7 @@ import { createSrdNodeRuntimeReader } from '../tests/srdSourceReader.js'
 
 /**
  * RULES-9.T8 (D245): no field asks an author for an internal rule record. Where an author names an
- * action, the list holds the System's basic actions alone; the System picks every other record.
+ * action, the list holds the System's basic actions taken on a turn alone; the System picks every other record.
  */
 
 const reader = createSrdNodeRuntimeReader(dnd5eCoreCodeAdapter.lists)
@@ -30,12 +33,26 @@ describe('fields that named a rule record', () => {
   it.each([
     ['pathLifecycleGrantedAction', { activation: 'BONUS_ACTION' }],
     ['pathLifecycleEndTrigger', { event: 'ACTION_USED_ON_HOLDER' }]
-  ])('offers the basic actions alone on %s', async (mapId, values) => {
+  ])('offers the basic actions taken on a turn alone on %s', async (mapId, values) => {
     const actions = (await shownNodes(mapId, values)).find((node) => node.label === 'Actions')
     if (!actions || !('options' in actions)) throw new Error(`${mapId} shows no Actions.`)
     expect(actions.options.map(({ value, label }) => ({ value, label })).sort(byLabel)).toEqual(
-      SRD_BASIC_ACTION_DEFINITIONS.map(({ id, label }) => ({ value: id, label })).sort(byLabel)
+      SRD_BASIC_ACTION_DEFINITIONS.filter(({ label }) => label !== 'Opportunity Attack')
+        .map(({ id, label }) => ({ value: id, label }))
+        .sort(byLabel)
     )
+  })
+
+  it('clears a reaction stored as a granted action', async () => {
+    const result = await normalizeNodeRuntimeValues(reader, {
+      mapId: 'pathLifecycleGrantedAction',
+      systemId,
+      values: {
+        activation: 'BONUS_ACTION',
+        actionDefinitionIds: [SRD_BASIC_ACTION_IDS.DASH, SRD_BASIC_ACTION_IDS.OPPORTUNITY_ATTACK]
+      }
+    })
+    expect(result.values.actionDefinitionIds).toEqual([SRD_BASIC_ACTION_IDS.DASH])
   })
 
   it('asks a movement reaction for its trigger and no rule', async () => {
