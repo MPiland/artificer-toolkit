@@ -7,9 +7,11 @@ import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
  */
 export function useRowStableKeys(
   values: Record<string, unknown>,
-  current: () => Record<string, unknown>
+  current: () => Record<string, unknown>,
+  /** Keys by row id to start with, as the third value returned gave them. */
+  initial?: ReadonlySet<string>
 ) {
-  const [stored, setStored] = useState<ReadonlySet<string>>(() => new Set())
+  const [stored, setStored] = useState<ReadonlySet<string>>(() => initial ?? new Set())
   const place = (keys: ReadonlySet<string>, at: Record<string, unknown>) =>
     new Set([...keys].flatMap((key) => toRowPositionKey(key, at) ?? []))
   const set = (update: (keys: ReadonlySet<string>) => Iterable<string>) =>
@@ -18,5 +20,5 @@ export function useRowStableKeys(
       return new Set([...update(place(keys, at))].map((key) => toRowIdKey(key, at)))
     })
 
-  return [place(stored, values), set] as const
+  return [place(stored, values), set, stored] as const
 }

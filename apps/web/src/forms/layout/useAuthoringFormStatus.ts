@@ -12,7 +12,7 @@ import {
  * keystroke re-renders a reader only when a flag flips.
  */
 export function useAuthoringFormStatus(): AuthoringFormStatus {
-  const { form, hostedStatus, isMutating } = useAuthoringFormStore()
+  const { form, hostedStatus, isMutating, isSubmitGated } = useAuthoringFormStore()
   const { activeStep, isComplete } = useAuthoringNavigation()
   const { readOnly } = useAuthoringSession()
   const canSubmit = useSelector(form.store, (state) => state.canSubmit)
@@ -24,7 +24,7 @@ export function useAuthoringFormStatus(): AuthoringFormStatus {
   if (hostedStatus) return hostedStatus
 
   return {
-    canFinalize: canSubmit && isComplete,
+    canFinalize: isSubmitGated || (canSubmit && isComplete),
     canResetForm: hasChanges && !readOnly,
     canResetStep: activeStep !== undefined && !readOnly,
     canSubmit,

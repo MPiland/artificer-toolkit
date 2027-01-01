@@ -32,10 +32,14 @@ export const workspace = style({
       display: 'flex',
       flexDirection: 'column',
       inlineSize: '100%',
-      blockSize: '100dvh',
-      minBlockSize: '32rem',
+      blockSize: '100%',
+      minBlockSize: 0,
       color: foundationVars.color.text.primary,
-      backgroundColor: foundationVars.color.authoring.canvas
+      backgroundColor: foundationVars.color.authoring.canvas,
+      selectors: {
+        // On its own it has no layout to fill, so it takes the window.
+        '&[data-standalone]': { blockSize: '100dvh', minBlockSize: '32rem' }
+      }
     }
   }
 })
@@ -45,6 +49,7 @@ export const bar = style({
     [app]: {
       display: 'flex',
       alignItems: 'center',
+      justifyContent: 'flex-end',
       gap: foundationVars.space[3],
       padding: `${foundationVars.space[2]} ${foundationVars.space[4]}`,
       borderBlockEnd: `1px solid ${foundationVars.color.authoring.border}`,

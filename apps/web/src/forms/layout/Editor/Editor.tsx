@@ -7,11 +7,14 @@ import type { ReactNode } from 'react'
 
 export function Editor({
   children,
+  fullBleed = false,
   showActivate = true,
   showStepNavigation = true,
   title
 }: {
   children: ReactNode
+  /** The content pans and scrolls by itself, so it is given the whole area with no padding. */
+  fullBleed?: boolean
   showActivate?: boolean
   showStepNavigation?: boolean
   title?: ReactNode
@@ -24,6 +27,7 @@ export function Editor({
       <Header showActivate={showActivate} showStepsNavigation={showStepNavigation} title={title} />
       <div
         className={styles.content}
+        data-full-bleed={fullBleed ? 'true' : undefined}
         data-step-navigation={showStepNavigation ? 'true' : 'false'}
         data-testid='authoring-form-content'
       >

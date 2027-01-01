@@ -30,6 +30,7 @@ import {
   createDefaultAuthoringArrayItem,
   createDefaultAuthoringObjectItem
 } from '#forms/rendering/authoringNodeDefaults'
+import '#test/phoneWidth'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 import { buildAuthoringNavigationTree } from '../layout/authoringNavigation'
 import { toAuthoringRailSummaries } from '../layout/Steps/Steps.utils'

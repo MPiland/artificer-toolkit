@@ -22,7 +22,8 @@ import {
   type AuthoringNavigationContextValue,
   type AuthoringResolution,
   type AuthoringSessionContextValue,
-  type AuthoringStagedEditorContextValue
+  type AuthoringStagedEditorContextValue,
+  type AuthoringSubmitGate
 } from './AuthoringFormContext'
 import {
   createActivateAction,
@@ -461,13 +462,19 @@ export function AuthoringFormProvider({
     shouldBlockFn: shouldBlockNavigation,
     withResolver: true
   })
-  const activate = useCallback(() => {
+  const [submitGate, setGate] = useState<AuthoringSubmitGate>()
+  const setSubmitGate = useCallback(
+    (gate: AuthoringSubmitGate | undefined) => setGate(() => gate),
+    []
+  )
+  const activate = useCallback(async () => {
     if (hostedActions) {
       void hostedActions.onActivate?.()
       return
     }
+    if (submitGate && !(await submitGate('activate'))) return
     void form.handleSubmit()
-  }, [form, hostedActions])
+  }, [form, hostedActions, submitGate])
   const performCancel = useCallback(async () => {
     setCancelConfirmationOpened(false)
     intentionalNavigationRef.current = true
@@ -765,10 +772,11 @@ export function AuthoringFormProvider({
     requestedStepId,
     visibleSteps
   ])
-  const saveDraft = useCallback(() => {
+  const saveDraft = useCallback(async () => {
     if (hostedActions) return hostedActions.onSaveDraft?.()
+    if (submitGate && !(await submitGate('draft'))) return
     return authoredForm.saveDraft()
-  }, [authoredForm, hostedActions])
+  }, [authoredForm, hostedActions, submitGate])
   const isMutating = isActivating || isSavingDraft || isDiscardingDraft
   const hostedLabels = hostedForm?.labels
   const sessionValue = useMemo<AuthoringSessionContextValue>(
@@ -796,7 +804,8 @@ export function AuthoringFormProvider({
       resetForm,
       resetStep,
       saveDraft,
-      saveDraftValues
+      saveDraftValues,
+      setSubmitGate
     }),
     [
       activate,
@@ -811,7 +820,8 @@ export function AuthoringFormProvider({
       resetForm,
       resetStep,
       saveDraft,
-      saveDraftValues
+      saveDraftValues,
+      setSubmitGate
     ]
   )
   const navigationValue = useMemo<AuthoringNavigationContextValue>(
@@ -858,8 +868,8 @@ export function AuthoringFormProvider({
   )
   const hostedStatus = hostedForm?.status
   const formStoreValue = useMemo<AuthoringFormStoreContextValue>(
-    () => ({ form, hostedStatus, isMutating }),
-    [form, hostedStatus, isMutating]
+    () => ({ form, hostedStatus, isMutating, isSubmitGated: Boolean(submitGate) }),
+    [form, hostedStatus, isMutating, submitGate]
   )
   const resolutionValue = useMemo<AuthoringResolution>(
     () => ({

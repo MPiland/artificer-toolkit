@@ -29,6 +29,12 @@ export type AuthoringDraftSaveStatus = 'pending' | 'saving' | 'saved' | 'retryin
 type AuthoringFormAction = () => Promise<void> | void
 type AuthoringFormValuesAction = (values: object) => Promise<boolean | void> | void
 
+/**
+ * An editing surface's own part in a save or an activation. It settles what it holds, then answers
+ * whether the values may go on, and shows what stands in the way when they may not.
+ */
+export type AuthoringSubmitGate = (submit: 'draft' | 'activate') => Promise<boolean> | boolean
+
 type AuthoringFormActionHandlers = {
   onActivate?: AuthoringFormAction
   onDelete?: AuthoringFormAction
@@ -210,6 +216,8 @@ export type AuthoringActionsContextValue = {
   resetStep: AuthoringFormAction
   saveDraft: AuthoringFormAction
   saveDraftValues: AuthoringFormValuesAction
+  /** Sets the gate of the editing surface now mounted, or takes it away. */
+  setSubmitGate: (gate: AuthoringSubmitGate | undefined) => void
 }
 
 export type AuthoringNavigationContextValue = AuthoringFormNavigationState & {
@@ -233,6 +241,8 @@ export type AuthoringFormStoreContextValue = {
   hostedStatus?: AuthoringFormStatus
   /** An activate, save or discard request is in flight. */
   isMutating: boolean
+  /** The editing surface says itself what an activation still needs, so Activate is never held back. */
+  isSubmitGated: boolean
 }
 
 export type AuthoringResolution = Pick<

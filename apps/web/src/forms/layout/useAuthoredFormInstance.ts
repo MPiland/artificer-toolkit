@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useAppForm } from '../app-form/AppForm'
 import type { AuthoredFormSession } from '../factories/authoredFormFactories.types'
+import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
 
-const EMPTY_FORM_VALUES: object = {}
+const EMPTY_FORM_VALUES: Record<string, unknown> = {}
 
 export type AuthoredForm = ReturnType<typeof useAuthoredFormInstance>['form']
 
@@ -21,15 +22,13 @@ export function useAuthoredFormInstance({
   saveDraftValues: (values: object) => Promise<boolean | void>
   session: Pick<AuthoredFormSession, 'initialValues' | 'key'> | undefined
 }) {
-  const [defaultValuesState, setDefaultValuesState] = useState<{ key?: string; values: object }>({
-    key: undefined,
+  const initialValues = session ? toResolvedNodeValues(session.initialValues) : EMPTY_FORM_VALUES
+  const [defaultValuesState, setDefaultValuesState] = useState({
+    key: undefined as string | undefined,
     values: EMPTY_FORM_VALUES
   })
   if (defaultValuesState.key !== session?.key) {
-    setDefaultValuesState({
-      key: session?.key,
-      values: session?.initialValues ?? EMPTY_FORM_VALUES
-    })
+    setDefaultValuesState({ key: session?.key, values: initialValues })
   }
   const form = useAppForm({
     defaultValues: defaultValuesState.values,
@@ -47,13 +46,10 @@ export function useAuthoredFormInstance({
   useEffect(() => {
     if (!session || resetSessionKeyRef.current === session.key) return
     resetSessionKeyRef.current = session.key
-    form.reset(session.initialValues)
-  }, [form, session])
+    form.reset(initialValues)
+  }, [form, initialValues, session])
 
-  const resetForm = useCallback(
-    () => form.reset(session?.initialValues ?? EMPTY_FORM_VALUES),
-    [form, session]
-  )
+  const resetForm = useCallback(() => form.reset(initialValues), [form, initialValues])
   const saveDraft = useCallback(async () => {
     if (!session) return
     const submittedValues = form.state.values

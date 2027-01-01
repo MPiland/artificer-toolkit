@@ -18,7 +18,11 @@ import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/ap
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '../app-form/AppForm'
-import { useAuthoringSession } from '../layout/AuthoringFormContext'
+import {
+  useAuthoringActions,
+  useAuthoringSession,
+  type AuthoringSubmitGate
+} from '../layout/AuthoringFormContext'
 import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
 import { AuthoringCanvasOutline } from './AuthoringCanvasOutline'
 import { listCanvasOutline, listsCanvasEntries } from './listCanvasOutline'
@@ -64,6 +68,7 @@ import { CANVAS_NODE_OPEN_WIDTH, CANVAS_NODE_WIDTH } from './authoringCanvasLayo
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { getGroupKeysHolding } from './canvasFieldGroups'
+import { holdOpenCanvasKeys } from './canvasCarry'
 import { changesOneValue, isTextEntry, useCanvasHistory } from './useCanvasHistory'
 import { useCanvasParts } from './useCanvasParts'
 import { useCanvasView } from './useCanvasView'
@@ -80,6 +85,13 @@ type AuthoringCanvasProps = {
   /** What the root node is, such as "Spell". */
   rootKindLabel: string
   systemId: string
+  /**
+   * Transitional: the canvas draws its own title and Activate. Inside the authoring layout the
+   * header has both, and reaches the canvas through its submit gate.
+   */
+  standalone?: boolean
+  /** What is open to begin with, by row id. */
+  openAtFirst?: ReadonlySet<string>
 }
 
 const nodeTypes = { authoring: AuthoringCanvasNode }
@@ -91,7 +103,14 @@ const SHARED = 'shared:'
 export const AuthoringCanvas = withForm({
   defaultValues: {} as FormValues,
   props: {} as AuthoringCanvasProps,
-  render: function AuthoringCanvas({ form, model, rootKindLabel, systemId }) {
+  render: function AuthoringCanvas({
+    form,
+    model,
+    openAtFirst,
+    rootKindLabel,
+    standalone,
+    systemId
+  }) {
     const current = useStore(form.store, (state) => state.values)
     const currentMeta = useStore(form.store, (state) => state.fieldMeta)
     const earlier = useDeferredValue(current)
@@ -108,7 +127,9 @@ export const AuthoringCanvas = withForm({
       <AuthoringCanvasDrawing
         form={form}
         model={isBehind ? earlierModel : model}
+        openAtFirst={openAtFirst}
         rootKindLabel={rootKindLabel}
+        standalone={standalone}
         systemId={systemId}
         values={values}
         fieldMeta={fieldMeta}
@@ -127,12 +148,16 @@ const AuthoringCanvasTree = withForm({
   render: function AuthoringCanvasTree({
     form,
     model,
+    openAtFirst,
     rootKindLabel,
+    standalone,
     systemId,
     values,
     fieldMeta
   }) {
     const canvasForm: CanvasForm = form
+    // A locked record is read on the canvas: nothing on it adds, removes, moves or changes a part.
+    const { mode, readOnly = false, validationIssues } = useAuthoringSession()
     const guard = useStructuralChangeGuard({ form, rootMapId: model.mapId, rootSystemId: systemId })
     /**
      * Settings opened while empty, by row id, each with the blank it was given to show its fields.
@@ -158,7 +183,7 @@ const AuthoringCanvasTree = withForm({
     const [trail, setTrail] = useState<readonly string[]>([])
     const [outlineSpot, setOutlineSpot] = useState<string>()
     const readValues = () => form.state.values
-    const [expanded, setExpanded] = useRowStableKeys(values, readValues)
+    const [expanded, setExpanded, open] = useRowStableKeys(values, readValues, openAtFirst)
     const [selection, setSelection] = useRowStableKeys(values, readValues)
     const [selectedId] = selection
     const setSelectedId = (id: string | undefined) =>
@@ -231,16 +256,20 @@ const AuthoringCanvasTree = withForm({
         if (!next.delete(key)) next.add(key)
         return next
       })
+    /** Takes away the blanks still as they were written, and names the settings they were under. */
     const dropUntouched = (only?: string) => {
+      const dropped: string[] = []
       for (const [key, blank] of untouched.current) {
         const fieldName = toRowPositionKey(key, form.state.values)
         if (only !== undefined && only !== fieldName) continue
         untouched.current.delete(key)
         if (!fieldName) continue
         const held = getAuthoringFieldValue(form.state.values, fieldName)
-        if (JSON.stringify(held) === blank)
-          history.silently(() => canvasForm.setFieldValue(fieldName, undefined))
+        if (JSON.stringify(held) !== blank) continue
+        history.silently(() => canvasForm.setFieldValue(fieldName, undefined))
+        dropped.push(fieldName)
       }
+      return dropped
     }
     /** Takes a step back or forward. A setting still open keeps the fields it was opened to show. */
     const step = (restore: () => void) => {
@@ -259,6 +288,8 @@ const AuthoringCanvasTree = withForm({
         node.groupKind === 'OBJECT' &&
         (value === undefined || value === null)
       ) {
+        // There is nothing to read in a setting a locked record leaves empty.
+        if (readOnly) return
         const blank = createDefaultAuthoringObjectItem(node)
         // A merged map's fields join the box, where its own Remove takes them away.
         if (isMergedPart(node)) {
@@ -336,7 +367,6 @@ const AuthoringCanvasTree = withForm({
         return next
       })
 
-    const { validationIssues } = useAuthoringSession()
     // Publication refused the values: the first thing it named is brought into view.
     useEffect(() => {
       const [issue] = validationIssues
@@ -361,11 +391,24 @@ const AuthoringCanvasTree = withForm({
       setFocus({ nodeId: target.id, fieldName: place?.field ? fieldName : undefined })
     }, [validationIssues])
 
-    // Fields that are not on screen have no validators, so the node map itself says what is missing.
-    const activate = async () => {
+    /**
+     * Settles the values before they are saved or activated. A draft only loses the blanks written
+     * to show an empty setting, which closes again. An activation also needs nothing to be missing:
+     * fields that are not on screen have no validators, so the node map itself says what is.
+     */
+    const settle: AuthoringSubmitGate = async (submit) => {
+      if (readOnly || isBusy || guard.blocked) return false
       setIsBusy(true)
       try {
-        dropUntouched()
+        const dropped = dropUntouched()
+        if (submit === 'draft') {
+          if (dropped.length)
+            setExpanded((keys) => new Set([...keys].filter((key) => !dropped.includes(key))))
+          // Saving a new record draws a new canvas at its own address, which goes on from here.
+          if (mode === 'create')
+            holdOpenCanvasKeys(new Set([...open].filter((key) => !dropped.includes(key))))
+          return true
+        }
         const current = toResolvedNodeValues(form.state.values)
         const currentModel = await resolveCurrent()
         const stillMissing = listMissing(currentModel, current)
@@ -381,14 +424,11 @@ const AuthoringCanvasTree = withForm({
         if (!first) {
           const refused = findRepeatedRecord(currentGraph, current)
           setAsksRepeated(Boolean(refused))
-          if (!refused) {
-            await form.handleSubmit()
-            return
-          }
+          if (!refused) return true
           reveal(currentGraph, [refused.nodeId])
           setSelectedId(refused.nodeId)
           setFocus({ nodeId: refused.nodeId })
-          return
+          return false
         }
         // Open every grouped field that hides something still empty.
         const hiding = listMissing(currentModel, current).flatMap((entry) => {
@@ -409,16 +449,30 @@ const AuthoringCanvasTree = withForm({
           )
         )
         const place = locateCanvasField(currentGraph, first.fieldName)
-        if (!place) return
+        if (!place) return false
         const { node } = place
         setSelectedId(node.id)
         setFocus({ nodeId: node.id, fieldName: first.fieldName })
+        return false
       } catch {
         reportFailure('The changes could not be checked')
+        return false
       } finally {
         setIsBusy(false)
       }
     }
+    // The layout's Save Draft and Activate come through the gate, which always runs the latest check.
+    const latestSettle = useRef(settle)
+    useEffect(() => {
+      latestSettle.current = settle
+    })
+    // Whatever draws in its place has read what it left by the time it is taken down.
+    useEffect(() => () => holdOpenCanvasKeys(undefined), [])
+    const { setSubmitGate } = useAuthoringActions()
+    useEffect(() => {
+      setSubmitGate((submit) => latestSettle.current(submit))
+      return () => setSubmitGate(undefined)
+    }, [setSubmitGate])
 
     const nodesById = new Map(graph.map((node) => [node.id, node]))
     const followedIds = new Set(graph.map((node) => node.parentId))
@@ -453,7 +507,7 @@ const AuthoringCanvasTree = withForm({
         .reverse()
     )
     const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => {
-      const nodeRemoval = node.removal
+      const nodeRemoval = readOnly ? undefined : node.removal
       // A box asks for its empty fields once the author has moved on past it, or tried to activate.
       const isAsking = followedIds.has(node.id) || failedNames.size > 0
       const nodeMissing = (missingIn.get(node.id) ?? []).filter(
@@ -476,6 +530,7 @@ const AuthoringCanvasTree = withForm({
               setFocus({ nodeId: recordId })
             }}
             onSplit={(field) => void split(node, field)}
+            readOnly={readOnly}
             onRemove={({ fieldName, label }) =>
               askRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
             }
@@ -486,10 +541,12 @@ const AuthoringCanvasTree = withForm({
         </MissingFieldMarking>
       )
       const resultList = sharedResultList(node.rows)
-      const rows = node.rows.map((row, rowIndex) => {
+      // A row that only adds has nothing to say on a locked record.
+      const shownRows = readOnly ? node.rows.filter((row) => !row.plain) : node.rows
+      const rows = shownRows.map((row, rowIndex) => {
         const menuKey = `${node.id} ${row.id}`
         const { choice, slot, toggle } = row
-        const rowRemoval = row.removal
+        const rowRemoval = readOnly ? undefined : row.removal
         const leadsTo = ledToBy.get(`${node.id} ${row.id}`) ?? []
         return {
           id: row.id,
@@ -529,7 +586,7 @@ const AuthoringCanvasTree = withForm({
           control:
             choice && !toggle ? (
               <AuthoringCanvasChoiceMenu
-                disabled={guard.blocked}
+                disabled={readOnly || guard.blocked}
                 field={choice}
                 onChoose={(nextValue) =>
                   guard.request({
@@ -540,7 +597,7 @@ const AuthoringCanvasTree = withForm({
                   })
                 }
               />
-            ) : slot ? (
+            ) : slot && !readOnly ? (
               <AuthoringCanvasAddMenu
                 disabled={isBusy || guard.blocked}
                 // A result's effects go to whichever record takes their kind, known once picked.
@@ -551,7 +608,7 @@ const AuthoringCanvasTree = withForm({
                 onAdd={(chosen, kind) => void add(row, chosen, kind)}
                 rowItem={row.plain ? slot.label : undefined}
                 // Mid-box, a bare + would not say which of the box's lists it adds to.
-                rowName={row.plain && rowIndex < node.rows.length - 1 ? row.label : undefined}
+                rowName={row.plain && rowIndex < shownRows.length - 1 ? row.label : undefined}
                 paste={
                   copied && slot.group.childMapId === copied.mapId
                     ? { title: copied.title, kind: copied.kind }
@@ -589,7 +646,7 @@ const AuthoringCanvasTree = withForm({
           isRoot: node.parentId === undefined,
           isDetail: node.isDetail,
           rows,
-          onMoveRow: guard.blocked || isBusy ? undefined : moveRow,
+          onMoveRow: readOnly || guard.blocked || isBusy ? undefined : moveRow,
           missingResult: resultList
             ? markRow(nodeMissing, { fieldNames: [resultList] }, failedNames)
             : undefined,
@@ -598,7 +655,9 @@ const AuthoringCanvasTree = withForm({
           onSelect: () => setSelectedId(node.id),
           onCopy: node.entry && (() => copy(node)),
           onDuplicate:
-            node.entry && !isBusy && !guard.blocked ? () => void duplicate(node) : undefined,
+            node.entry && !readOnly && !isBusy && !guard.blocked
+              ? () => void duplicate(node)
+              : undefined,
           onRemove: nodeRemoval
             ? () =>
                 askRemoval({
@@ -629,7 +688,7 @@ const AuthoringCanvasTree = withForm({
     const deselectOnEscape = (event: KeyboardEvent) => {
       if (event.key === 'Escape' && !event.defaultPrevented) setSelectedId(undefined)
     }
-    const isLocked = isBusy || guard.blocked || removal !== undefined
+    const isLocked = readOnly || isBusy || guard.blocked || removal !== undefined
     const undo = isLocked || !history.canUndo ? undefined : () => step(history.undo)
     const redo = isLocked || !history.canRedo ? undefined : () => step(history.redo)
     // Listens on the window: after a click on the empty canvas nothing inside it has the focus.
@@ -658,58 +717,69 @@ const AuthoringCanvasTree = withForm({
 
     return (
       <ShortRows value={{ systemId }}>
-        <div ref={containerRef} className={styles.workspace}>
-          <header className={styles.bar}>
-            <h1 className={styles.barTitle}>
-              <AuthoringCanvasText text={graph[0]?.title ?? ''} />
-            </h1>
-            <span className={styles.barKind}>{rootKindLabel}</span>
-            <VisuallyHidden role='status'>
-              {missing[0] && failedNames.has(missing[0].fieldName)
-                ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
-                : repeated
-                  ? `Not activated. ${repeated.message}`
-                  : validationIssues[0]
-                    ? `Not activated. ${validationIssues[0].message}`
-                    : ''}
-            </VisuallyHidden>
-            <Tooltip label='Undo (Ctrl+Z)'>
-              <ActionIcon
-                type='button'
-                variant='subtle'
-                color='gray'
-                size='lg'
-                className={styles.barAction}
-                aria-label='Undo'
-                disabled={!undo}
-                onClick={undo}
-              >
-                <Undo2 size={18} aria-hidden='true' />
-              </ActionIcon>
-            </Tooltip>
-            <Tooltip label='Redo (Ctrl+Shift+Z)'>
-              <ActionIcon
-                type='button'
-                variant='subtle'
-                color='gray'
-                size='lg'
-                className={styles.barAction}
-                aria-label='Redo'
-                disabled={!redo}
-                onClick={redo}
-              >
-                <Redo2 size={18} aria-hidden='true' />
-              </ActionIcon>
-            </Tooltip>
-            <Button
-              type='button'
-              loading={isBusy}
-              disabled={guard.blocked}
-              onClick={() => void activate()}
-            >
-              Activate
-            </Button>
-          </header>
+        <div ref={containerRef} className={styles.workspace} data-standalone={standalone}>
+          {/* Nothing is undone or activated on a locked record. */}
+          {readOnly ? null : (
+            <div className={styles.bar}>
+              {standalone ? (
+                <>
+                  <h1 className={styles.barTitle}>
+                    <AuthoringCanvasText text={graph[0]?.title ?? ''} />
+                  </h1>
+                  <span className={styles.barKind}>{rootKindLabel}</span>
+                </>
+              ) : null}
+              <VisuallyHidden role='status'>
+                {missing[0] && failedNames.has(missing[0].fieldName)
+                  ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
+                  : repeated
+                    ? `Not activated. ${repeated.message}`
+                    : validationIssues[0]
+                      ? `Not activated. ${validationIssues[0].message}`
+                      : ''}
+              </VisuallyHidden>
+              <Tooltip label='Undo (Ctrl+Z)'>
+                <ActionIcon
+                  type='button'
+                  variant='subtle'
+                  color='gray'
+                  size='lg'
+                  className={styles.barAction}
+                  aria-label='Undo'
+                  disabled={!undo}
+                  onClick={undo}
+                >
+                  <Undo2 size={18} aria-hidden='true' />
+                </ActionIcon>
+              </Tooltip>
+              <Tooltip label='Redo (Ctrl+Shift+Z)'>
+                <ActionIcon
+                  type='button'
+                  variant='subtle'
+                  color='gray'
+                  size='lg'
+                  className={styles.barAction}
+                  aria-label='Redo'
+                  disabled={!redo}
+                  onClick={redo}
+                >
+                  <Redo2 size={18} aria-hidden='true' />
+                </ActionIcon>
+              </Tooltip>
+              {standalone ? (
+                <Button
+                  type='button'
+                  loading={isBusy}
+                  disabled={guard.blocked}
+                  onClick={async () => {
+                    if (await settle('activate')) await form.handleSubmit()
+                  }}
+                >
+                  Activate
+                </Button>
+              ) : null}
+            </div>
+          )}
           {isMobile ? (
             <AuthoringCanvasOutline
               label={`${rootKindLabel} parts`}

@@ -34,6 +34,12 @@ export const content = style({
       selectors: {
         '&[data-step-navigation=false]': {
           paddingBlockEnd: foundationVars.space[5]
+        },
+        // A surface that pans and scrolls by itself is given the whole content area.
+        '&[data-full-bleed=true]': {
+          display: 'flex',
+          padding: 0,
+          overflow: 'hidden'
         }
       },
       '@media': {
@@ -66,6 +72,13 @@ export const stage = style({
         '&[data-fill-stage="true"]': {
           alignContent: 'stretch',
           blockSize: '100%'
+        },
+        '[data-full-bleed=true] > &': {
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 0,
+          maxInlineSize: 'none',
+          minBlockSize: 0
         }
       },
       '@media': {
@@ -86,7 +99,10 @@ export const alertSlot = style({
     [app]: {
       borderColor: foundationVars.color.status.warning,
       backgroundColor: foundationVars.color.status.warningSoft,
-      color: foundationVars.color.text.primary
+      color: foundationVars.color.text.primary,
+      selectors: {
+        '[data-full-bleed=true] &': { margin: foundationVars.space[3], marginBlockEnd: 0 }
+      }
     }
   }
 })

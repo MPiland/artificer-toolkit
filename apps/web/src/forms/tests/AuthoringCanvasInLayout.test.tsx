@@ -1,0 +1,346 @@
+import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { useRouterState } from '@tanstack/react-router'
+import {
+  nodeRuntimeNormalizeValuesRequestDtoSchema,
+  nodeRuntimeResolveRequestDtoSchema
+} from '@artificer-toolkit/schema/api/nodeRuntime'
+import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
+import { getFunctionName } from 'convex/server'
+import { api } from '@artificer-toolkit/apis/convex/api'
+import type { AuthSessionUserDto } from '@artificer-toolkit/schema/api/auth'
+import { media } from '#app/css/foundations.css'
+import {
+  authoredCreateRouteLoaderData,
+  createEditLoaderData
+} from '#domains/authoredRouteStory.fixtures'
+import {
+  normalizeFixtureNodeRuntimeValues,
+  resolveFixtureNodeRuntime
+} from '#test/nodeRuntimeResolver'
+import '#test/canvasMeasurements'
+import { TestRouterProvider } from '#test/TestRouterProvider'
+import { AuthoringLayout } from '../layout/AuthoringLayout'
+
+const convexMocks = vi.hoisted(() => ({
+  action: vi.fn(),
+  mutation: vi.fn(),
+  nodeRuntimeResolve: vi.fn(),
+  query: vi.fn()
+}))
+
+vi.mock('convex/react', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('convex/react')>()),
+  useAction: () => vi.fn(),
+  useConvex: () => convexMocks,
+  useConvexAuth: () => ({ isAuthenticated: true, isLoading: false }),
+  useMutation: () => vi.fn(),
+  useQuery: () => ({ assetId: null, revision: 0 })
+}))
+
+vi.mock('#app/data/contentSnapshots/useContentCatalogue', () => ({
+  useContentCatalogue: () => ({ items: [], isError: false, isPending: false })
+}))
+
+vi.mock('#app/query/createAppQueryClient', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('#app/query/createAppQueryClient')>()
+  return {
+    ...actual,
+    createAppQueryClient: () => {
+      const client = actual.createAppQueryClient()
+      client.setQueryDefaults(['convexQuery', getFunctionName(api.authoring.nodeRuntime.resolve)], {
+        queryFn: ({ queryKey }) => convexMocks.nodeRuntimeResolve(queryKey)
+      })
+      return client
+    }
+  }
+})
+
+const author: AuthSessionUserDto = {
+  userId: '13c13d4a-1a19-4cdc-8dc8-a9cac3492b1e',
+  role: 'user',
+  email: 'author@example.invalid',
+  username: 'advanced_author',
+  registrationCompleted: true,
+  authoringExperience: 'advanced'
+}
+
+const SUBJECT_ID = '00000000-0000-4000-8000-0000000000c1'
+const spellDraft = () => createEditLoaderData('spell', 'ownedDraft').authoringData
+
+function Pathname() {
+  return (
+    <output data-testid='pathname'>
+      {useRouterState({ select: (state) => state.location.pathname })}
+    </output>
+  )
+}
+
+async function openFireball(initialPath = '/spells') {
+  const user = userEvent.setup()
+  render(
+    <TestRouterProvider initialPath={initialPath} user={author}>
+      <AuthoringLayout data={spellDraft()} domain='spell' mode='edit' />
+    </TestRouterProvider>
+  )
+  const box = await screen.findByRole('group', { name: 'Fireball' }, { timeout: 20_000 })
+  const name = within(box).getByRole('textbox', { name: /^name/i })
+  const button = (label: string) => screen.getByRole('button', { name: label })
+  return { user, box, name, button }
+}
+
+/** Saves from the layout's header and answers with the payload the draft mutation was given. */
+async function saveDraft(user: ReturnType<typeof userEvent.setup>) {
+  convexMocks.mutation.mockClear()
+  await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+  await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled(), { timeout: 10_000 })
+  const [, args] = convexMocks.mutation.mock.calls.at(-1)!
+  return (args as { payload: Record<string, unknown> }).payload
+}
+
+const isPublish = (reference: unknown) =>
+  getFunctionName(reference as Parameters<typeof getFunctionName>[0]) ===
+  getFunctionName(api.content.publication.publishDraft)
+const publishedWith = () =>
+  convexMocks.mutation.mock.calls.find(([reference]) => isPublish(reference))?.[1]
+
+beforeEach(() => {
+  // A save answers with the stored draft, and a publication with what it published.
+  convexMocks.mutation.mockReset().mockImplementation(async (reference, input) =>
+    isPublish(reference)
+      ? {
+          publicId: 'spell-published',
+          subjectId: (input as { subjectId: string }).subjectId,
+          unautomatedEffects: []
+        }
+      : {
+          ...spellDraft().draft,
+          ...(input as Record<string, unknown>),
+          label: (input as { payload: { label: string } }).payload.label,
+          publicId: 'moonbeam1',
+          // The stored subject id the publication names.
+          subjectId: SUBJECT_ID
+        }
+  )
+  convexMocks.nodeRuntimeResolve
+    .mockReset()
+    .mockImplementation(async (queryKey: unknown[]) =>
+      compactNodeRuntimeResponse(
+        await resolveFixtureNodeRuntime(nodeRuntimeResolveRequestDtoSchema.parse(queryKey[2]))
+      )
+    )
+  convexMocks.query
+    .mockReset()
+    .mockImplementation((_reference, input) =>
+      normalizeFixtureNodeRuntimeValues(nodeRuntimeNormalizeValuesRequestDtoSchema.parse(input))
+    )
+})
+
+afterEach(() => {
+  cleanup()
+  vi.restoreAllMocks()
+})
+
+describe('the canvas inside the authoring layout', () => {
+  it('takes the place of the form at tablet and desktop widths, under the one header', async () => {
+    const { button } = await openFireball()
+
+    expect(screen.queryByLabelText('Authoring steps navigation', { exact: false })).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Activate' })).toHaveLength(1)
+    expect(button('Save Draft')).toBeInTheDocument()
+    expect(button('Undo')).toBeDisabled()
+  }, 60_000)
+
+  it('leaves the form as it is on a phone', async () => {
+    const matchMedia = window.matchMedia
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...matchMedia(query),
+      matches: query === media.mobile
+    }))
+    render(
+      <TestRouterProvider user={author}>
+        <AuthoringLayout data={spellDraft()} domain='spell' mode='edit' />
+      </TestRouterProvider>
+    )
+
+    expect(await screen.findByRole('textbox', { name: /^name/i }, { timeout: 20_000 })).toHaveValue(
+      'Fireball'
+    )
+    // The form's own steps and step buttons, and no box of the canvas.
+    expect(screen.getByRole('button', { name: 'Expand Effects' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: 'Fireball' })).toBeNull()
+  }, 60_000)
+
+  it('opens from a link that names a step of the form', async () => {
+    const { name } = await openFireball('/spells?step=effects')
+
+    expect(name).toHaveValue('Fireball')
+    expect(screen.queryByRole('alert')).toBeNull()
+  }, 60_000)
+
+  it('keeps its undo history and its open boxes when a draft is saved', async () => {
+    const { user, box, name, button } = await openFireball()
+    const casting = () => within(box).getByRole('button', { name: /^school and components$/i })
+    await user.click(casting())
+    await user.clear(name)
+    await user.type(name, 'Cinderburst')
+
+    expect((await saveDraft(user)).label).toBe('Cinderburst')
+    // The save has been taken in: there is nothing left to save.
+    await waitFor(() => expect(button('Save Draft')).toBeDisabled(), { timeout: 10_000 })
+
+    expect(casting()).toHaveAttribute('aria-expanded', 'true')
+    expect(button('Undo')).toBeEnabled()
+    await user.click(button('Undo'))
+    expect(name).toHaveValue('Fireball')
+    await waitFor(() => expect(button('Save Draft')).toBeEnabled())
+  }, 90_000)
+
+  it('saves a draft without the blanks written to show an empty setting', async () => {
+    const { user, name } = await openFireball()
+    const effect = () => within(screen.getAllByRole('group', { name: /^Saving Throw/ })[0]!)
+    const setting = () => effect().getByRole('button', { name: /^resource use/i })
+    await waitFor(() => expect(setting()).toBeInTheDocument(), { timeout: 20_000 })
+    const stored = structuredClone(spellDraft().draft!.payload) as {
+      effects: Record<string, unknown>[]
+    }
+    await user.click(setting())
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+    await user.type(name, '!')
+
+    const payload = (await saveDraft(user)) as typeof stored
+
+    expect(payload.effects[0]).toEqual(stored.effects[0])
+    await waitFor(() => expect(setting()).toHaveAttribute('aria-expanded', 'false'))
+  }, 90_000)
+
+  it('is never held back from Activate, which leads to what is missing', async () => {
+    const { user, name, button } = await openFireball()
+    await user.clear(name)
+    await user.click(
+      within(screen.getAllByRole('group', { name: /^Saving Throw/ })[0]!).getByRole('button', {
+        name: /^range/i
+      })
+    )
+
+    expect(button('Activate')).toBeEnabled()
+    await user.click(button('Activate'))
+
+    await waitFor(() => expect(name).toHaveFocus(), { timeout: 10_000 })
+    expect(screen.getByText('Name is required.')).toBeInTheDocument()
+    expect(convexMocks.mutation).not.toHaveBeenCalled()
+  }, 90_000)
+
+  it('activates a complete record from the header', async () => {
+    const { user, name, button } = await openFireball()
+    await user.type(name, '!')
+
+    await user.click(button('Activate'))
+
+    await waitFor(() => expect(publishedWith()).toBeDefined(), { timeout: 10_000 })
+    expect(publishedWith()).toMatchObject({ subjectKind: 'SPELL', subjectId: SUBJECT_ID })
+    const [, saved] = convexMocks.mutation.mock.calls.find(([reference]) => !isPublish(reference))!
+    expect((saved as { payload: { label: string } }).payload.label).toBe('Fireball!')
+  }, 90_000)
+
+  it('goes on to the new record when a first draft is saved', async () => {
+    const user = userEvent.setup()
+    render(
+      <TestRouterProvider initialPath='/races/new' user={author}>
+        <AuthoringLayout
+          data={authoredCreateRouteLoaderData.authoringData}
+          domain='race'
+          mode='create'
+        />
+        <Pathname />
+      </TestRouterProvider>
+    )
+    const name = await screen.findByRole('textbox', { name: /^name/i }, { timeout: 20_000 })
+    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    await user.type(name, 'Moonborn')
+
+    expect((await saveDraft(user)).label).toBe('Moonborn')
+
+    await waitFor(
+      () =>
+        expect(screen.getByTestId('pathname')).toHaveTextContent('/races/moonbeam1/moonborn/edit'),
+      { timeout: 10_000 }
+    )
+  }, 90_000)
+
+  it('keeps its open boxes over the first save of a new record', async () => {
+    const user = userEvent.setup()
+    const layout = (registration: Parameters<typeof AuthoringLayout>[0]) => (
+      <TestRouterProvider initialPath='/races/new' user={author}>
+        <AuthoringLayout key={registration.mode} {...registration} />
+      </TestRouterProvider>
+    )
+    const view = render(
+      layout({ data: authoredCreateRouteLoaderData.authoringData, domain: 'race', mode: 'create' })
+    )
+    const name = () => screen.findByRole('textbox', { name: /^name/i }, { timeout: 20_000 })
+    await user.type(await name(), 'Moonborn')
+    const setting = () =>
+      within(screen.getAllByRole('group')[0]!).getByRole('button', { name: /^basic info/i })
+    await user.click(setting())
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+    const payload = await saveDraft(user)
+
+    // The record's own address draws the layout again, over the draft as it was stored.
+    const stored = createEditLoaderData('race', 'ownedDraft').authoringData
+    view.rerender(
+      layout({
+        data: {
+          ...stored,
+          draft: { ...stored.draft!, label: 'Moonborn', payload, subjectId: String(payload.id) },
+          response: null,
+          subjectId: String(payload.id)
+        },
+        domain: 'race',
+        mode: 'edit'
+      })
+    )
+
+    expect(await name()).toHaveValue('Moonborn')
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+  }, 120_000)
+
+  it('shows a locked record to read, with nothing on it to add, remove, move or change', async () => {
+    const user = userEvent.setup()
+    render(
+      <TestRouterProvider initialPath='/spells' user={author}>
+        <AuthoringLayout
+          data={createEditLoaderData('spell', 'masterLocked').authoringData}
+          domain='spell'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+    const box = await screen.findByRole('group', { name: 'Fireball' }, { timeout: 20_000 })
+
+    // The layout's own banner and its way to an editable copy stay.
+    expect(screen.getByText(/locked for direct editing/i)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /duplicate/i })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: 'Save Draft' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Activate' })).toBeNull()
+
+    const canvas = within(box.closest<HTMLElement>('.react-flow')!)
+    for (const name of [/^add /i, /^remove /i, /^duplicate /i, /^move /i, 'Undo', 'Redo'])
+      expect(canvas.queryAllByRole('button', { name })).toEqual([])
+    expect(
+      canvas.queryAllByRole('combobox').filter((field) => !field.hasAttribute('disabled'))
+    ).toEqual([])
+
+    // What it holds can still be opened and read, and typing changes nothing.
+    const name = within(box).getByRole('textbox', { name: /^name/i })
+    await user.type(name, ' Two')
+    expect(name).toHaveValue('Fireball')
+    const setting = within(box).getByRole('button', { name: 'School and components' })
+    await user.click(setting)
+    expect(setting).toHaveAttribute('aria-expanded', 'true')
+    expect(canvas.queryAllByRole('button', { name: /^(add|remove) /i })).toEqual([])
+  }, 120_000)
+})

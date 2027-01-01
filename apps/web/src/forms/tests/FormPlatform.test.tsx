@@ -34,6 +34,7 @@ import {
 } from '#forms/rendering/authoringNodeDefaults'
 import { Shell } from '#app/shell'
 import { buildPlatformNavigation, contentKindOrder } from '#app/shell/navigation'
+import '#test/phoneWidth'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 import { wideField } from '../rendering/FormRenderer.css'
 import { getRequiredValidators } from '../rendering/FormRenderer.utils'

@@ -30,6 +30,8 @@ import { getAuthoringStatus, getRulesetLabel } from './AuthoringLayout.utils'
 import { useAuthoringSaveShortcut } from './useAuthoringSaveShortcut'
 import { useAuthoringExperience } from './useAuthoringExperience'
 import { GuidedAuthoring } from '../guided/GuidedAuthoring'
+import { AuthoringCanvasWorkspace } from '../canvas/AuthoringCanvasWorkspace'
+import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
 import type { GuidedAuthoringState } from '../guided/guidedAuthoring.types'
 import { isObjectValue } from '../utils/valueGuards'
 
@@ -45,7 +47,7 @@ type AuthoringLayoutProps = { children?: ReactNode } & (
   | EmptyAuthoringLayoutProps
 )
 
-const EMPTY_FORM_VALUES: object = {}
+const EMPTY_FORM_VALUES: Record<string, unknown> = {}
 const INITIAL_GUIDED_STATE: GuidedAuthoringState = { isReview: false, showPreview: false }
 const AuthoredFormRenderer = FormRenderer({ defaultValues: EMPTY_FORM_VALUES })
 
@@ -90,6 +92,13 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
     !session?.systemRequired &&
     session?.system !== null &&
     session?.system !== undefined
+  const { isMobile } = useBreakpoints()
+  // The one place that chooses the canvas over the form. Phones keep the form.
+  const canvasSystemId =
+    !isGuided && !isMobile && session && !session.invalidDraftOnly && !session.notFound
+      ? session.systemId
+      : undefined
+  const usesCanvas = canvasSystemId !== undefined && !session?.systemRequired
   const guidedModeButtonRef = useRef<HTMLButtonElement>(null)
   const previousGuidedRef = useRef(isGuided)
   const guidedModeFocusPendingRef = useRef(false)
@@ -192,9 +201,9 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
         systemId={session.systemId}
       />
     ) : (
-      <Stack gap='xs'>
+      <Stack gap='xs' h={usesCanvas ? '100%' : undefined}>
         {guidedAvailable ? (
-          <Group justify='flex-end'>
+          <Group justify='flex-end' px={usesCanvas ? 'md' : undefined}>
             <Button
               disabled={isExperienceUpdating}
               ref={guidedModeButtonRef}
@@ -207,12 +216,21 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
             </Button>
           </Group>
         ) : null}
-        <AuthoredFormRenderer
-          form={form}
-          mapId={session.mapId}
-          readOnly={session.readOnly}
-          systemId={session.systemId}
-        />
+        {usesCanvas ? (
+          <AuthoringCanvasWorkspace
+            key={session.key}
+            form={form}
+            rootKindLabel={session.subjectKindLabel}
+            systemId={canvasSystemId}
+          />
+        ) : (
+          <AuthoredFormRenderer
+            form={form}
+            mapId={session.mapId}
+            readOnly={session.readOnly}
+            systemId={session.systemId}
+          />
+        )}
       </Stack>
     )
 
@@ -236,9 +254,11 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
     guidedAvailable,
     isDiscardingDraft,
     isExperienceUpdating,
+    canvasSystemId,
     isGuided,
     session,
-    setExperience
+    setExperience,
+    usesCanvas
   ])
 
   const shell = (
@@ -249,10 +269,11 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
         data-structure-open={isWideDesktop ? 'true' : 'false'}
       >
         <section id='authoring-workspace' className={styles.workspace}>
-          {isGuided ? null : <Steps />}
+          {isGuided || usesCanvas ? null : <Steps />}
           <Editor
+            fullBleed={usesCanvas}
             showActivate={!isGuided || guidedState.isReview}
-            showStepNavigation={!isGuided}
+            showStepNavigation={!isGuided && !usesCanvas}
             title={editorTitle}
           >
             {editorContent}

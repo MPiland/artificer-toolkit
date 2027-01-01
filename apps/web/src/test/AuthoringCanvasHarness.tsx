@@ -101,6 +101,7 @@ function HarnessCanvas({
         form={form}
         model={model}
         rootKindLabel={rootKindLabel}
+        standalone
         systemId={srdSystemRecord.id}
       />
     </form.AppForm>

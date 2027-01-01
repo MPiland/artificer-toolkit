@@ -41,6 +41,8 @@ type AuthoringCanvasFieldsProps = {
   onToggle: (key: string) => void
   /** Opens or closes a field too large to sit on the box as one control. */
   onToggleField: (field: CanvasField) => void
+  /** The record is locked: its fields are read, and nothing is added to it or taken from it. */
+  readOnly: boolean
   systemId: string
 }
 
@@ -61,6 +63,7 @@ export const AuthoringCanvasFields = withForm({
     onSplit,
     onToggle,
     onToggleField,
+    readOnly,
     systemId
   }) {
     const failedNames = useContext(MissingFieldMarking)
@@ -112,7 +115,7 @@ export const AuthoringCanvasFields = withForm({
 
       return (
         <>
-          {inputs.length || removal ? (
+          {inputs.length || (removal && !readOnly) ? (
             <div className={styles.block}>
               {inputs.length
                 ? renderFields(
@@ -121,7 +124,7 @@ export const AuthoringCanvasFields = withForm({
                     inputs.map((field) => field.node)
                   )
                 : null}
-              {removal ? (
+              {removal && !readOnly ? (
                 <Button
                   type='button'
                   size='compact-sm'
@@ -157,11 +160,18 @@ export const AuthoringCanvasFields = withForm({
                   missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
                   problem={isInvalid ? 'Check value' : undefined}
                   onRemove={
-                    !isAbsent && isObject && canRemoveObjectGroup(fieldNode, block.fieldPathPrefix)
+                    !readOnly &&
+                    !isAbsent &&
+                    isObject &&
+                    canRemoveObjectGroup(fieldNode, block.fieldPathPrefix)
                       ? () => onRemove({ fieldName, label: fieldNode.label })
                       : undefined
                   }
-                  fold={{ open: isOpen, onToggle: () => onToggleField(field) }}
+                  fold={
+                    readOnly && isAbsent
+                      ? undefined
+                      : { open: isOpen, onToggle: () => onToggleField(field) }
+                  }
                 />
                 {isOpen ? (
                   <div className={styles.openGroup}>
@@ -218,7 +228,11 @@ export const AuthoringCanvasFields = withForm({
             }
             missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
             problem={hidden.some((entry) => entry.invalid) ? 'Check value' : undefined}
-            onRemove={removable ? () => onRemove({ fieldName, label: fieldNode.label }) : undefined}
+            onRemove={
+              removable && !readOnly
+                ? () => onRemove({ fieldName, label: fieldNode.label })
+                : undefined
+            }
             fold={{ open: isOpen, onToggle: () => onToggleField(field) }}
           />
           {isOpen ? (
@@ -354,8 +368,8 @@ export const AuthoringCanvasFields = withForm({
             {drawFields(block, 'Lists', lists, block.removal)}
           </Fragment>
         ))}
-        {sharedRecord?.fields.length ? drawResultSettings(sharedRecord.fields) : null}
-        {sharedRecord && !sharedRecord.fields.length ? sharedSettingsLink : null}
+        {sharedRecord?.fields.length && !readOnly ? drawResultSettings(sharedRecord.fields) : null}
+        {sharedRecord && (readOnly || !sharedRecord.fields.length) ? sharedSettingsLink : null}
       </>
     )
   }

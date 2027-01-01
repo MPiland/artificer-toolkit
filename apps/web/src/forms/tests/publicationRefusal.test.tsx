@@ -16,6 +16,7 @@ import {
   normalizeFixtureNodeRuntimeValues,
   resolveFixtureNodeRuntime
 } from '#test/nodeRuntimeResolver'
+import '#test/phoneWidth'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 import { AuthoringLayout } from '../layout/AuthoringLayout'
 

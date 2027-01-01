@@ -134,7 +134,7 @@ function LayoutHarness() {
     saveDraftValues: mocks.saveDraftValues,
     session: mocks.session
   })
-  mocks.formStore = { form, isMutating: false }
+  mocks.formStore = { form, isMutating: false, isSubmitGated: false }
   mocks.saveDraft = saveDraft
   return <AuthoringLayoutContent />
 }
