@@ -243,7 +243,10 @@ export async function completeAreaCommit(args: {
   /** Whether each entry of `kept` rolled its own dice (a projectile list) rather than sharing one set. */
   rollsPerTarget: boolean
   /** The settled saves; only a failed-save audit reads one. */
-  tests: readonly Pick<Awaited<ReturnType<typeof replayAreaTargetSave>>, 'actorId' | 'boundary'>[]
+  tests: readonly Pick<
+    Awaited<ReturnType<typeof replayAreaTargetSave>>,
+    'occurrenceId' | 'boundary'
+  >[]
   audits: ReturnType<typeof encounterAreaFailedSaveChoiceAudits>
   /** The creatures the area's movers struck, with the saves they sealed (none for a list of chosen creatures). */
   struck?: StruckSaves

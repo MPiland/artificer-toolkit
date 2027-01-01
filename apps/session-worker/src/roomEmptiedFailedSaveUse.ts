@@ -34,8 +34,9 @@ export async function readEmptiedFailedSaveUse(
     .withIndex('by_publicId', (q) => q.eq('id', occurrence.encounterId))
     .unique()
   if (!run) throw new Error('Encounter Run was not found.')
-  const { sourceId } = await readRunActor(ctx, readRunState(run), pin.targetActorId)
-  const play = await readEncounterCharacterPlay(ctx, sourceId)
+  const actor = await readRunActor(ctx, readRunState(run), pin.targetActorId)
+  if (actor.kind !== 'CHARACTER') throw new Error('The offered Character is unavailable.')
+  const play = await readEncounterCharacterPlay(ctx, actor.sourceId)
   return (
     play && emptiedFailedSaveUse(pin, optionId, ctx.ports.readCharacterPlay(play).resourceUsage)
   )
