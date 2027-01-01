@@ -753,27 +753,6 @@ globalStyle(`${fields} .mantine-Select-root:first-child:has(+ input[type="hidden
   '@layer': { [app]: { gridColumn: '1 / -1' } }
 })
 
-export const choiceButton = style({
-  '@layer': {
-    [app]: {
-      display: 'grid',
-      placeItems: 'center',
-      inlineSize: '2.5rem',
-      blockSize: '2.5rem',
-      padding: 0,
-      border: 0,
-      borderRadius: foundationVars.radius.md,
-      background: 'transparent',
-      color: foundationVars.color.text.accent,
-      cursor: 'pointer',
-      selectors: {
-        ...focusRing,
-        '&:disabled': { cursor: 'default', opacity: 0.5 }
-      }
-    }
-  }
-})
-
 // An empty required control looks the same whatever it is: a dashed border and its note on the
 // bottom edge, orange while it needs a value and red once activation was refused.
 const mark = (state: 'needed' | 'failed') => `[data-required-note="${state}"]`

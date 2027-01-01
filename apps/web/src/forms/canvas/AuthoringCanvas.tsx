@@ -67,11 +67,12 @@ import {
 import { CANVAS_NODE_OPEN_WIDTH, CANVAS_NODE_WIDTH } from './authoringCanvasLayout'
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
-import { getGroupKeysHolding } from './canvasFieldGroups'
+import { getKeysOpening } from './canvasFieldGroups'
 import { holdOpenCanvasKeys } from './canvasCarry'
-import { changesOneValue, isTextEntry, useCanvasHistory } from './useCanvasHistory'
+import { changesOneValue, useCanvasHistory } from './useCanvasHistory'
 import { useCanvasParts } from './useCanvasParts'
 import { useCanvasRefusals } from './useCanvasRefusals'
+import { useCanvasShortcuts } from './useCanvasShortcuts'
 import { useCanvasView } from './useCanvasView'
 import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
 import { clearUntouchedBlanks } from './untouchedBlanks'
@@ -385,12 +386,7 @@ const AuthoringCanvasTree = withForm({
       const { field, node } = place
       reveal(whole, [node.id])
       if (field) {
-        const opensItself = field.node.kind === 'GROUP' || field.node.type === 'RICH_TEXT'
-        const keys = [
-          ...getGroupKeysHolding(node, field.fieldName),
-          ...(opensItself ? [field.fieldName] : [])
-        ]
-        setExpanded((current) => new Set([...current, ...keys]))
+        setExpanded((current) => new Set([...current, ...getKeysOpening(node, field)]))
       }
       setSelectedId(node.id)
       setFocus({ nodeId: node.id, fieldName: field ? fieldName : undefined })
@@ -459,13 +455,7 @@ const AuthoringCanvasTree = withForm({
         // Open every grouped field that hides something still empty.
         const hiding = listMissing(currentModel, current).flatMap((entry) => {
           const place = locateCanvasField(currentGraph, entry.fieldName)
-          if (!place?.field) return []
-          const { field, node } = place
-          const opensItself = field.node.kind === 'GROUP' || field.node.type === 'RICH_TEXT'
-          return [
-            ...getGroupKeysHolding(node, field.fieldName),
-            ...(opensItself ? [field.fieldName] : [])
-          ]
+          return place?.field ? getKeysOpening(place.node, place.field) : []
         })
         setExpanded((keys) => new Set([...keys, ...hiding]))
         reveal(
@@ -761,28 +751,15 @@ const AuthoringCanvasTree = withForm({
     const isLocked = readOnly || isBusy || guard.blocked || removal !== undefined
     const undo = isLocked || !history.canUndo ? undefined : () => step(history.undo)
     const redo = isLocked || !history.canRedo ? undefined : () => step(history.redo)
-    // Listens on the window: after a click on the empty canvas nothing inside it has the focus.
-    useEffect(() => {
-      const onKeyDown = (event: globalThis.KeyboardEvent) => {
-        if (event.defaultPrevented || !(event.ctrlKey || event.metaKey) || event.altKey) return
-        // A field being typed in keeps its own undo and copy, and so does selected text.
-        if (isTextEntry(event.target)) return
-        const key = event.key.toLowerCase()
-        const entry = graph.find((node) => node.id === selectedId && node.entry)
-        if (key === 'z' || key === 'y') {
-          event.preventDefault()
-          if (key === 'z' && !event.shiftKey) undo?.()
-          else redo?.()
-        } else if (key === 'd' && entry && takesDuplicate(entry) && !isLocked) {
-          event.preventDefault()
-          void duplicate(entry)
-        } else if (key === 'c' && entry && window.getSelection()?.isCollapsed !== false) {
-          event.preventDefault()
-          copy(entry)
-        }
-      }
-      window.addEventListener('keydown', onKeyDown)
-      return () => window.removeEventListener('keydown', onKeyDown)
+    const selectedEntry = graph.find((node) => node.id === selectedId && node.entry)
+    useCanvasShortcuts({
+      undo,
+      redo,
+      copy: selectedEntry && (() => copy(selectedEntry)),
+      duplicate:
+        selectedEntry && takesDuplicate(selectedEntry) && !isLocked
+          ? () => void duplicate(selectedEntry)
+          : undefined
     })
 
     return (

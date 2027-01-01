@@ -82,9 +82,13 @@ export function getFieldGroupKey(node: CanvasNode, groupId: string) {
 /** Marks a field whose group stands open because the field was just added. */
 export const getRevealKey = (fieldName: string) => `reveal:${fieldName}`
 
-/** The keys of the groups that hold a field. */
-export function getGroupKeysHolding(node: CanvasNode, fieldName: string) {
-  return getFieldGroups(node)
-    .filter((group) => group.members.some(({ field }) => field.fieldName === fieldName))
-    .map((group) => getFieldGroupKey(node, group.id))
+/** The keys that open the way to a field on its box: the groups that hold it, and its own row. */
+export function getKeysOpening(node: CanvasNode, { fieldName, node: fieldNode }: CanvasField) {
+  const opensItself = fieldNode.kind === 'GROUP' || fieldNode.type === 'RICH_TEXT'
+  return [
+    ...getFieldGroups(node)
+      .filter((group) => group.members.some(({ field }) => field.fieldName === fieldName))
+      .map((group) => getFieldGroupKey(node, group.id)),
+    ...(opensItself ? [fieldName] : [])
+  ]
 }

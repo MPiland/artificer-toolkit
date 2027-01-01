@@ -1,4 +1,4 @@
-import { Fragment, useContext } from 'react'
+import { Fragment, useContext, type ComponentProps, type ReactNode } from 'react'
 import { Button } from '@mantine/core'
 import { Plus, Trash2 } from 'lucide-react'
 import type { NodeRuntimeNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
@@ -83,6 +83,21 @@ export const AuthoringCanvasFields = withForm({
     // Only these nodes, under one section of their own: the canvas draws the headings itself.
     // A locked record is read, so a setting nobody set is left out of it.
     const isLeftOut = (field: CanvasField) => readOnly && (!field.hasContent || field.isQuiet)
+    /** What a closed row says of the values under these names that are still empty or refused. */
+    const hiddenUnder = (fieldNames: readonly string[]) => {
+      const hidden = missing.filter((entry) =>
+        fieldNames.some((fieldName) => isSameOrInside(entry.fieldName, fieldName))
+      )
+      const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
+      return {
+        missing: hidden.length
+          ? isFailed
+            ? ('failed' as const)
+            : ('to-fill' as const)
+          : undefined,
+        problem: hidden.some((entry) => entry.invalid) ? 'Check value' : undefined
+      }
+    }
 
     const renderFields = (block: CanvasBlock, label: string, nodes: NodeRuntimeNodeDto[]) => {
       const id = `${block.fieldPathPrefix ?? 'root'}:${label}`
@@ -146,16 +161,13 @@ export const AuthoringCanvasFields = withForm({
           {fields.filter(onDemand).map((field) => {
             const { fieldName, node: fieldNode, value } = field
             if (isLeftOut(field)) return null
-            const hidden = missing.filter((entry) => isSameOrInside(entry.fieldName, fieldName))
-            const isInvalid = hidden.some((entry) => entry.invalid)
-            const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
             const isObject = fieldNode.kind === 'GROUP' && fieldNode.groupKind === 'OBJECT'
             const isAbsent = isObject && (value === undefined || value === null)
             const isOpen = expanded.has(fieldName) && !isAbsent
 
             return (
               <div key={fieldName} data-field-name={fieldName}>
-                <AuthoringCanvasRow
+                <FoldedRow
                   label={fieldNode.label}
                   help={fieldNode.description}
                   required={fieldNode.required}
@@ -163,8 +175,7 @@ export const AuthoringCanvasFields = withForm({
                     summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
                     'Nothing set'
                   }
-                  missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
-                  problem={isInvalid ? 'Check value' : undefined}
+                  {...hiddenUnder([fieldName])}
                   onRemove={
                     !readOnly &&
                     !isAbsent &&
@@ -173,17 +184,11 @@ export const AuthoringCanvasFields = withForm({
                       ? () => onRemove({ fieldName, label: fieldNode.label })
                       : undefined
                   }
-                  fold={
-                    readOnly && isAbsent
-                      ? undefined
-                      : { open: isOpen, onToggle: () => onToggleField(field) }
-                  }
-                />
-                {isOpen ? (
-                  <div className={styles.openGroup}>
-                    {renderFields(block, fieldNode.label, [fieldNode])}
-                  </div>
-                ) : null}
+                  open={isOpen}
+                  onToggle={readOnly && isAbsent ? undefined : () => onToggleField(field)}
+                >
+                  {renderFields(block, fieldNode.label, [fieldNode])}
+                </FoldedRow>
               </div>
             )
           })}
@@ -220,37 +225,31 @@ export const AuthoringCanvasFields = withForm({
       const { field, removable } = held[0]!.fold!
       const { fieldName, node: fieldNode, value } = field
       if (isLeftOut(field)) return null
-      const hidden = missing.filter((entry) => isSameOrInside(entry.fieldName, fieldName))
-      const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
-      const isOpen = expanded.has(fieldName)
 
       return (
         <div key={fieldName} data-field-name={fieldName}>
-          <AuthoringCanvasRow
+          <FoldedRow
             label={fieldNode.label}
             help={fieldNode.description}
             required={fieldNode.required}
             summary={
               summarizeAuthoringValue(fieldNode, value, fieldName, held[0]!.scope) || 'Nothing set'
             }
-            missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
-            problem={hidden.some((entry) => entry.invalid) ? 'Check value' : undefined}
+            {...hiddenUnder([fieldName])}
             onRemove={
               removable && !readOnly
                 ? () => onRemove({ fieldName, label: fieldNode.label })
                 : undefined
             }
-            fold={{ open: isOpen, onToggle: () => onToggleField(field) }}
-          />
-          {isOpen ? (
-            <div className={styles.openGroup}>
-              {held.map((block) => (
-                <Fragment key={block.fieldPathPrefix ?? ''}>
-                  {drawFields(block, fieldNode.label, block.fields)}
-                </Fragment>
-              ))}
-            </div>
-          ) : null}
+            open={expanded.has(fieldName)}
+            onToggle={() => onToggleField(field)}
+          >
+            {held.map((block) => (
+              <Fragment key={block.fieldPathPrefix ?? ''}>
+                {drawFields(block, fieldNode.label, block.fields)}
+              </Fragment>
+            ))}
+          </FoldedRow>
         </div>
       )
     }
@@ -266,10 +265,6 @@ export const AuthoringCanvasFields = withForm({
         if (reveal !== undefined) onToggle(reveal)
         if (reveal === undefined || expanded.has(key)) onToggle(key)
       }
-      const hidden = missing.filter((entry) =>
-        group.members.some(({ field }) => isSameOrInside(entry.fieldName, field.fieldName))
-      )
-      const isFailed = hidden.some((entry) => failedNames?.has(entry.fieldName))
       // What the node map fills in by itself is not something the author set.
       const summary = group.members
         .filter(({ field }) => field.hasContent && !field.isQuiet)
@@ -287,28 +282,26 @@ export const AuthoringCanvasFields = withForm({
 
       return (
         <div key={key}>
-          <AuthoringCanvasRow
+          <FoldedRow
             label={group.label}
             help={group.description}
             summary={summary || 'Nothing set'}
-            missing={hidden.length ? (isFailed ? 'failed' : 'to-fill') : undefined}
-            fold={{ open: isOpen, onToggle: toggle }}
-          />
-          {isOpen ? (
-            <div className={styles.openGroup}>
-              {node.blocks.map((block) => {
-                const fields = group.members
-                  .filter((member) => member.block === block)
-                  .map(({ field }) => field)
-                return fields.length ? (
-                  <Fragment key={block.fieldPathPrefix ?? ''}>
-                    {drawFields(block, group.label, fields)}
-                  </Fragment>
-                ) : null
-              })}
-              {group.id === BASICS_SECTION_ID ? artwork : null}
-            </div>
-          ) : null}
+            missing={hiddenUnder(group.members.map(({ field }) => field.fieldName)).missing}
+            open={isOpen}
+            onToggle={toggle}
+          >
+            {node.blocks.map((block) => {
+              const fields = group.members
+                .filter((member) => member.block === block)
+                .map(({ field }) => field)
+              return fields.length ? (
+                <Fragment key={block.fieldPathPrefix ?? ''}>
+                  {drawFields(block, group.label, fields)}
+                </Fragment>
+              ) : null
+            })}
+            {group.id === BASICS_SECTION_ID ? artwork : null}
+          </FoldedRow>
         </div>
       )
     }
@@ -334,37 +327,35 @@ export const AuthoringCanvasFields = withForm({
     // What this effect could have to itself, closed like any other group.
     const drawResultSettings = (fields: readonly CanvasField[]) => {
       const key = getFieldGroupKey(node, 'result-settings')
-      const isOpen = expanded.has(key)
       return (
         <div>
-          <AuthoringCanvasRow
+          <FoldedRow
             label='Result settings'
             summary='Nothing set'
-            fold={{ open: isOpen, onToggle: () => onToggle(key) }}
-          />
-          {isOpen ? (
-            <div role='group' aria-label='Result settings' className={styles.openGroup}>
-              {fields.map((field) => (
-                <AuthoringCanvasRow
-                  key={field.fieldName}
-                  label={field.node.label}
-                  help={field.node.description}
-                  add={
-                    <button
-                      type='button'
-                      className={`${styles.addButton} nopan`}
-                      aria-label={`Add ${field.node.label}`}
-                      disabled={guard.blocked}
-                      onClick={() => onSplit(field)}
-                    >
-                      <Plus size={16} aria-hidden='true' />
-                    </button>
-                  }
-                />
-              ))}
-              {sharedSettingsLink}
-            </div>
-          ) : null}
+            named
+            open={expanded.has(key)}
+            onToggle={() => onToggle(key)}
+          >
+            {fields.map((field) => (
+              <AuthoringCanvasRow
+                key={field.fieldName}
+                label={field.node.label}
+                help={field.node.description}
+                add={
+                  <button
+                    type='button'
+                    className={`${styles.addButton} nopan`}
+                    aria-label={`Add ${field.node.label}`}
+                    disabled={guard.blocked}
+                    onClick={() => onSplit(field)}
+                  >
+                    <Plus size={16} aria-hidden='true' />
+                  </button>
+                }
+              />
+            ))}
+            {sharedSettingsLink}
+          </FoldedRow>
         </div>
       )
     }
@@ -392,6 +383,36 @@ export const AuthoringCanvasFields = withForm({
     )
   }
 })
+
+/** A row that opens what it stands for under itself. Without `onToggle` it only reads. */
+function FoldedRow({
+  children,
+  named,
+  onToggle,
+  open,
+  ...row
+}: Omit<ComponentProps<typeof AuthoringCanvasRow>, 'fold'> & {
+  children: ReactNode
+  /** What opens is a group called by the row's label. */
+  named?: boolean
+  onToggle?: () => void
+  open: boolean
+}) {
+  return (
+    <>
+      <AuthoringCanvasRow {...row} fold={onToggle && { open, onToggle }} />
+      {open ? (
+        <div
+          role={named ? 'group' : undefined}
+          aria-label={named ? row.label : undefined}
+          className={styles.openGroup}
+        >
+          {children}
+        </div>
+      ) : null}
+    </>
+  )
+}
 
 /** Fields too large to sit on the node as one control. */
 function opensOnDemand(node: NodeRuntimeNodeDto) {

@@ -60,8 +60,12 @@ export function AuthoringCanvasAddMenu({
   const combobox = useCombobox({ opened, onOpenedChange })
   /** The + that opened the menu. Closing takes the search box away, so the focus goes back to it. */
   const opener = useRef<HTMLButtonElement>(null)
+  const wasOpened = useRef(false)
   useEffect(() => {
-    if (!opened && document.activeElement === document.body) opener.current?.focus()
+    if (wasOpened.current && !opened && document.activeElement === document.body) {
+      opener.current?.focus()
+    }
+    wasOpened.current = opened
   }, [opened])
   const trigger = ({ children, ...button }: ComponentPropsWithRef<'button'>) =>
     rowItem === undefined ? (
@@ -160,10 +164,8 @@ export function AuthoringCanvasAddMenu({
         {trigger({
           'aria-haspopup': 'listbox',
           'aria-expanded': opened,
-          onClick: (event) => {
-            opener.current = event.currentTarget
-            onOpenedChange(!opened)
-          }
+          ref: opener,
+          onClick: () => onOpenedChange(!opened)
         })}
       </Combobox.Target>
       <Combobox.Dropdown>{options}</Combobox.Dropdown>
