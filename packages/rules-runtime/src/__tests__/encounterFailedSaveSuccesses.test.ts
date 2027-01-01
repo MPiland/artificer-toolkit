@@ -65,7 +65,7 @@ function feature(
   label: string,
   charges: Charges | null = uses(part + 1, 1),
   restrictions?: ReturnType<typeof againstMagic>
-): FeatureAuthored {
+) {
   return {
     id: testUuid(part),
     label,
@@ -73,7 +73,7 @@ function feature(
     order: part,
     ...(charges ? { charges } : {}),
     grants: { modifiers: [failedSaveSuccessGrant(testUuid(part + 2), restrictions)] }
-  }
+  } satisfies FeatureAuthored
 }
 
 const feat: FeatAuthored = {
