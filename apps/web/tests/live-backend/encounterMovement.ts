@@ -346,13 +346,15 @@ export async function verifyEncounterMovementBrowser(
     stage = 'reconnect after completed command'
     const openedBeforeDisconnect = playerConvexSocket.opened
     const closedBeforeDisconnect = playerConvexSocket.closed
-    await playerContext.setOffline(true)
+    // Close first: while offline, Chromium holds any frame the client just sent and queues the close
+    // behind it, so the socket would never close. The client waits at least 500 ms to reconnect.
     await player.evaluate(() => {
       const close = (window as Window & { closeEncounterMovementConvexSocket?: () => void })
         .closeEncounterMovementConvexSocket
       if (!close) throw new Error('Movement proof socket instrumentation is unavailable.')
       close()
     })
+    await playerContext.setOffline(true)
     await expect.poll(() => playerConvexSocket.closed).toBeGreaterThan(closedBeforeDisconnect)
     await playerContext.setOffline(false)
     await expect.poll(() => playerConvexSocket.opened).toBeGreaterThan(openedBeforeDisconnect)
