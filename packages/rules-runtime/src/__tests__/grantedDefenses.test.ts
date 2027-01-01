@@ -47,6 +47,7 @@ const target = () =>
           {
             id: testUuid(0xe101),
             label: 'Ashen Hide',
+            description: '',
             order: 90,
             grants: {
               modifiers: [
