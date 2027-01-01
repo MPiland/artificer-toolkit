@@ -2,10 +2,11 @@ import '#test/canvasMeasurements'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
+import type { AuthoredValidationIssueDto } from '@artificer-toolkit/schema/api/content'
 import { AuthoringCanvasHarness } from '#test/AuthoringCanvasHarness'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 
-const canvas = (refusedWith: { message: string; path: (string | number)[] }[] = []) => (
+const canvas = (refusedWith: AuthoredValidationIssueDto[] = []) => (
   <TestRouterProvider>
     <AuthoringCanvasHarness
       initialValues={{ label: 'Gloomstalker' }}
@@ -77,8 +78,12 @@ describe('what is left on the canvas before activation', () => {
 
     view.rerender(
       canvas([
-        { message: 'A creature needs a size.', path: ['sizeId'] },
-        { message: 'This record cannot be published yet.', path: ['notAField', 3, 'deeper'] }
+        { code: 'custom', message: 'A creature needs a size.', path: ['sizeId'] },
+        {
+          code: 'custom',
+          message: 'This record cannot be published yet.',
+          path: ['notAField', 3, 'deeper']
+        }
       ])
     )
 
