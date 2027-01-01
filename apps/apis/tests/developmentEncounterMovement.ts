@@ -181,6 +181,8 @@ export async function prepareEncounterMovementFixture({
     automationMode: 'ASSISTED',
     initiativePolicyDefinitionId,
     initiativeTieDefinitionId: null,
+    // The longest a GM may set (D207): the offered reaction declines itself if a slow runner misses it.
+    reactionSeconds: 15,
     ...(passage
       ? {
           optionalCombatRuleDefinitionIds: SRD_OPTIONAL_COMBAT_DEFINITIONS.filter(

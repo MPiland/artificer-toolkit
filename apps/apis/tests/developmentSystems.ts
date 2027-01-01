@@ -6,9 +6,10 @@ import { SRD_RULES_CATALOGUE } from '@artificer-toolkit/source-data/srd/catalogu
 import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { developmentTarget } from './developmentTarget'
+import { proofFetch } from './proofFetch'
 
 const { mode, selector, deploymentUrl } = developmentTarget(process.env)
-const client = new ConvexHttpClient(deploymentUrl.origin)
+const client = new ConvexHttpClient(deploymentUrl.origin, { fetch: proofFetch })
 const page = await client.query(api.content.systems.list, { cursor: null, limit: 10 })
 const summary = page.page.find((item) => item.id === srdSystemRecord.id)
 assert.ok(summary, 'Seed the canonical System before this development check.')

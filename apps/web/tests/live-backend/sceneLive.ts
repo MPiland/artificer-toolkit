@@ -223,13 +223,15 @@ export async function verifySceneLiveBrowser(
     const closedBeforeDisconnect = playerConvexSocket.closed
     playerConvexSocket.checkpoints.openedBeforeDisconnect = openedBeforeDisconnect
     playerConvexSocket.checkpoints.closedBeforeDisconnect = closedBeforeDisconnect
-    await playerContext.setOffline(true)
+    // Close first: while offline, Chromium holds any frame the client just sent and queues the close
+    // behind it, so the socket would never close. The client waits at least 500 ms to reconnect.
     await player.evaluate(() => {
       const close = (window as Window & { closeSceneProofConvexSocket?: () => void })
         .closeSceneProofConvexSocket
       if (!close) throw new Error('Scene proof socket instrumentation is unavailable.')
       close()
     })
+    await playerContext.setOffline(true)
     await expect.poll(() => playerConvexSocket.closed).toBeGreaterThan(closedBeforeDisconnect)
     playerConvexSocket.checkpoints.closedAfterDisconnect = playerConvexSocket.closed
     const updatedPublicTokenName = await input.updateWhileDisconnected()

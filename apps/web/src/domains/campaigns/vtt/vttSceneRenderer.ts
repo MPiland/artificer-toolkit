@@ -88,6 +88,11 @@ import {
   tokenFacingLabel
 } from './vttTokenFacing'
 import {
+  addTokenTargetMarks,
+  tokenCrosshairLabel,
+  tokenTargetableLabel
+} from './vttTokenTargetMarks'
+import {
   darknessZoneLabelPrefix,
   drawDarknessZoneCues,
   dashedOutline,
@@ -268,13 +273,11 @@ const outerRingMargin = 2
 const outerRingGap = 0.07
 const selectionOutlineOffset = 16
 const tokenBodyLabel = 'token-body'
-const tokenCrosshairLabel = 'token-crosshair'
 const tokenFillLabel = 'token-fill'
 const tokenHaloLabelPrefix = 'token-halo:'
 const tokenOuterRingLabel = 'token-outer-ring'
 const tokenOverflowSegmentLabel = 'token-status-overflow'
 const tokenRingLabel = 'token-ring'
-const tokenTargetableLabel = 'token-targetable'
 const tokenSegmentLabel = 'token-status-segment'
 const tokenSelectionLabel = 'token-selection'
 const zoomFactor = 1.1
@@ -431,6 +434,7 @@ export async function createVttSceneRenderer(
   let movementBarrierSource: CampaignSceneStateDto['barriers'] | null = null
   let fittedSceneId: string | null = null
   let panStart: { pointer: ScenePoint; world: ScenePoint } | null = null
+  let hoveredTokenId: string | null = null
   let gestureStart: ScenePoint | null = null
   let gesturePath: ScenePoint[] = []
   let wallChainStart: ScenePoint | null = null
@@ -632,7 +636,7 @@ export async function createVttSceneRenderer(
       (app.screen.height - height * world.scale.y) / 2
     )
     requestRender()
-    callbacks.onTokenHover?.(null)
+    reportTokenHover(null)
     callbacks.onZoomChange?.(world.scale.x, origin)
   }
 
@@ -650,7 +654,7 @@ export async function createVttSceneRenderer(
       app.screen.height / 2 - point.y * world.scale.y
     )
     requestRender()
-    callbacks.onTokenHover?.(null)
+    reportTokenHover(null)
   }
 
   function focusToken(token: { height: number; position: ScenePoint; width: number }): void {
@@ -667,7 +671,7 @@ export async function createVttSceneRenderer(
     world.position.x += point.x - after.x
     world.position.y += point.y - after.y
     requestRender()
-    callbacks.onTokenHover?.(null)
+    reportTokenHover(null)
     callbacks.onZoomChange?.(nextScale, 'USER')
   }
 
@@ -898,11 +902,11 @@ export async function createVttSceneRenderer(
       drawBarrier(visionRevealLayer, barrier, doorStates[barrier.id])
     }
     for (const token of tokens.values()) {
-      const visual = createTokenVisual(token, undefined)
+      const visual = visionRevealLayer.addChild(new pixi.Container())
+      drawTokenVisual(visual, token, undefined)
       visual.eventMode = 'none'
       visual.cursor = 'default'
       visual.position.set(token.position.x, token.position.y)
-      visionRevealLayer.addChild(visual)
     }
   }
 
@@ -1505,11 +1509,11 @@ export async function createVttSceneRenderer(
       let entry = tokenVisuals.get(token.id)
       const tokenChanged = entry?.token !== token
       if (!entry || entry.appearanceKey !== appearanceKey) {
-        entry?.visual.removeFromParent()
-        entry?.visual.destroy({ children: true })
-        const visual = createTokenVisual(token, presentation)
+        // A new appearance redraws the same container. Pixi reports pointerout only to a container
+        // that is still on the map, so one replaced under the pointer would never end its hover.
+        const visual = entry?.visual ?? tokenLayer.addChild(new pixi.Container())
+        drawTokenVisual(visual, token, presentation)
         visual.position.set(token.position.x, token.position.y)
-        tokenLayer.addChild(visual)
         entry = { appearanceKey, presentation, token, visual }
         tokenVisuals.set(token.id, entry)
       } else if (tokenChanged) {
@@ -1527,6 +1531,7 @@ export async function createVttSceneRenderer(
       entry?.visual.removeFromParent()
       entry?.visual.destroy({ children: true })
       tokenVisuals.delete(tokenId)
+      if (tokenId === hoveredTokenId) reportTokenHover(null)
     }
     renderedTokens = scene.tokens
     renderedTokenPresentations = presentations ?? null
@@ -1540,18 +1545,25 @@ export async function createVttSceneRenderer(
       : 'No visible tokens'
   }
 
-  function createTokenVisual(
+  function reportTokenHover(tokenId: string | null): void {
+    hoveredTokenId = tokenId
+    callbacks.onTokenHover?.(tokenId)
+  }
+
+  function drawTokenVisual(
+    visual: Container,
     token: CampaignSceneStateDto['tokens'][number],
     presentation: VttTokenPresentation | undefined
-  ): Container {
-    const visual = new pixi.Container()
+  ): void {
+    destroyChildren(visual)
+    visual.removeAllListeners()
     visual.eventMode = 'static'
     visual.cursor = presentation?.targetable ? 'pointer' : tokenCanMove(token) ? 'grab' : 'default'
     // A token passing under a drag or a pan is not being looked at.
     visual.on('pointerover', () => {
-      if (!drag && !panStart) callbacks.onTokenHover?.(token.id)
+      if (!drag && !panStart) reportTokenHover(token.id)
     })
-    visual.on('pointerout', () => callbacks.onTokenHover?.(null))
+    visual.on('pointerout', () => reportTokenHover(null))
     if (presentation?.halo) {
       const halo = new pixi.Graphics()
         .ellipse(0, 0, token.width / 2 + 8, token.height / 2 + 8)
@@ -1593,7 +1605,7 @@ export async function createVttSceneRenderer(
     if (presentation?.artUrl) {
       void tokenArt.load(presentation.artUrl).then(
         (texture) => {
-          if (visual.destroyed) return
+          if (label.destroyed) return
           const art = createTokenArt(pixi, texture, { x: insetRadiusX, y: insetRadiusY })
           visual.addChildAt(art, visual.getChildIndex(fill) + 1)
           label.visible = false
@@ -1605,23 +1617,7 @@ export async function createVttSceneRenderer(
       )
     }
     if (presentation?.facing) visual.addChild(createFacingIndicator(pixi, token))
-    if (presentation?.marked) {
-      const crosshair = new pixi.Graphics()
-        .moveTo(-token.width / 2 - 5, 0)
-        .lineTo(token.width / 2 + 5, 0)
-        .moveTo(0, -token.height / 2 - 5)
-        .lineTo(0, token.height / 2 + 5)
-        .stroke({ alpha: 0.9, color: 0x22b8cf, width: 2 })
-      crosshair.label = tokenCrosshairLabel
-      visual.addChild(crosshair)
-    }
-    if (presentation?.targetable) {
-      const targetable = new pixi.Graphics()
-        .ellipse(0, 0, token.width / 2 + 14, token.height / 2 + 14)
-        .stroke({ alpha: 0.95, color: 0xfab005, width: 3 })
-      targetable.label = tokenTargetableLabel
-      visual.addChild(targetable)
-    }
+    if (presentation) addTokenTargetMarks(pixi, visual, token, presentation)
     addStatusRing(visual, token, presentation?.statuses ?? [])
     visual.on('pointerdown', (event) => {
       if (current?.targeting) {
@@ -1647,7 +1643,6 @@ export async function createVttSceneRenderer(
       }
       visual.cursor = 'grabbing'
     })
-    return visual
   }
 
   /** What a Graphics actually holds: each fill or stroke instruction's colour, circles and polygon paths. */
@@ -2068,7 +2063,7 @@ export async function createVttSceneRenderer(
         panStart.world.x + event.global.x - panStart.pointer.x,
         panStart.world.y + event.global.y - panStart.pointer.y
       )
-      callbacks.onTokenHover?.(null)
+      reportTokenHover(null)
       return
     }
     const point = worldPoint(event)
@@ -2091,7 +2086,7 @@ export async function createVttSceneRenderer(
           movementIndexFor(current.scene, token)
         )
         drag.last = position
-        callbacks.onTokenHover?.(null)
+        reportTokenHover(null)
         callbacks.onTokenPreview(drag.tokenId, position)
       }
       drawDragRoute()
