@@ -23,7 +23,8 @@ export type PrintedDefenses = {
 type HolderFeature = Pick<FeatureAuthored, 'description' | 'grants'>
 type ModifierGrant = NonNullable<NonNullable<FeatureAuthored['grants']>['modifiers']>[number]
 
-const DEFENSE_KIND_BY_DOMAIN: Readonly<Record<string, DamageDefenseKind>> = {
+/** The damage defense each defense modifier grants. */
+export const DEFENSE_KIND_BY_DOMAIN: Readonly<Record<string, DamageDefenseKind>> = {
   DAMAGE_VULNERABILITY: 'VULNERABILITY',
   DAMAGE_RESISTANCE: 'RESISTANCE',
   DAMAGE_IMMUNITY: 'IMMUNITY'

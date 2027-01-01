@@ -8,7 +8,7 @@ import {
   sortCharacterTargetDefenses,
   sortSourceDefenses
 } from '@artificer-toolkit/schema/api/characterRules'
-import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
+import { DEFENSE_KIND_BY_DOMAIN, type DamageDefenseKind } from '@artificer-toolkit/shared/core'
 
 import {
   hasHolderStateRestriction,
@@ -49,12 +49,6 @@ export const foldedGrant = (modifier: FoldedModifier): HeldGrant<FoldedModifier>
   modifier,
   restrictions: modifier.deferredRequirements
 })
-
-const DEFENSE_KIND_BY_DOMAIN: Readonly<Record<string, DamageDefenseKind>> = {
-  DAMAGE_RESISTANCE: 'RESISTANCE',
-  DAMAGE_IMMUNITY: 'IMMUNITY',
-  DAMAGE_VULNERABILITY: 'VULNERABILITY'
-}
 
 export const isDamageDefenseDomain = (valueDomainCode: string): boolean =>
   Object.hasOwn(DEFENSE_KIND_BY_DOMAIN, valueDomainCode)
@@ -106,8 +100,8 @@ const sourceDefenseKey = (defense: SourceDamageDefense): string =>
   `${defenseKey(defense)}:${grantSourceQualifierKey(defense.sourceQualifier)}`
 
 /**
- * The damage defenses and the condition and spell school immunities a holder's grants add and remove, in the order they
- * are given, whoever holds them. A grant applies when the restrictions `holderState` can decide
+ * The damage defenses and the condition and spell school immunities a holder's grants add and
+ * remove, in the order they are given, whoever holds them. A grant applies when the restrictions `holderState` can decide
  * hold; one that still asks about its source goes to `sourceDefenses` with what it asks
  * (`damageDefensesAgainstSource`), and a condition immunity that does is left to
  * `encounterSourceConditionImmunities`. `describe`

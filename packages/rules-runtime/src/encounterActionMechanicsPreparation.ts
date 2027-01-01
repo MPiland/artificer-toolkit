@@ -890,7 +890,8 @@ export async function prepareEncounterActionMechanics<
     ammunition: characterActionState?.ammunition ?? null,
     attackAbility: characterActionState?.actionMechanic.attackAbility ?? null
   })
-  // Only an attack has traits. Any other attack than a Character action's has its kind's traits and those its holder's grants give (Magic Weapons).
+  // Only an attack has traits. Any other attack than a Character action's has its kind's traits and
+  // those its holder's grants give (Magic Weapons).
   const attackTraits =
     attackKind === null
       ? null
