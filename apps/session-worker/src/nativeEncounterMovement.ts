@@ -52,7 +52,6 @@ export async function prepareNativeLiveMovement(
   input: Parameters<typeof readNativeLiveMovementInputs>[0] & {
     occurredAt: string
     random(maximum: number): number
-    retained?: Exclude<SceneSpatialPreparation['outcome'], { kind: 'UNINTERRUPTED' }>
   }
 ) {
   const captured = await readNativeLiveMovementInputs(input)
@@ -335,8 +334,7 @@ export async function prepareNativeLiveMovement(
         sceneGrid: scene.grid,
         actorIdByTokenId: captured.actorIdByTokenId,
         targets: captured.targets,
-        reactionChildren: response.reactionChildren,
-        ...(input.retained ? { retained: input.retained } : {})
+        reactionChildren: response.reactionChildren
       },
       {
         prepareConcentration: async (args) => {
@@ -383,8 +381,7 @@ export async function prepareNativeLiveMovement(
         sceneTokens: scene.tokens,
         sceneGrid: scene.grid,
         actorIdByTokenId: captured.actorIdByTokenId,
-        actors: captured.actors,
-        ...(input.retained ? { retained: input.retained } : {})
+        actors: captured.actors
       },
       {
         loadTargets: async (actorIds) =>
@@ -464,8 +461,7 @@ export async function prepareNativeLiveMovement(
       evidence: {
         pendingSnapshot: requireServerKernelRuleExecutionPendingSnapshot(response.snapshot),
         ...spatialContactAnswer(response.answer, response.responseCommand)
-      },
-      ...(input.retained ? { retained: input.retained } : {})
+      }
     })
     if (evaluated.outcome.kind === 'UNINTERRUPTED')
       throw new Error('Movement response lost its retained evidence.')

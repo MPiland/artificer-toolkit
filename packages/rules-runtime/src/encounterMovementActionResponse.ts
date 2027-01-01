@@ -13,11 +13,6 @@ import type {
   MovementMaintenanceProjection
 } from './encounterMovementMaintenance.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
-import type {
-  MovementConcentrationExecutionDto,
-  MovementMassiveDamageSaveExecutionDto,
-  MovementRepeatSaveExecutionDto
-} from '@artificer-toolkit/schema/shared/ruleExecutionMovementConcentration'
 import {
   appendEncounterMovementDamageSaveCommand,
   appendEncounterMovementReactionResolutionCommand,
@@ -28,7 +23,6 @@ import { spatialContactAnswer } from './encounterSpatialMovementRuleService.js'
 import type { FrozenMovementReactionRemainder } from './encounterSpatialMovementRuleService.js'
 import { planNativeSpatialMovementPrefix } from './encounterSpatialMovementPlan.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
-import { retainedMovementSpatialExecutions } from './encounterMovementContinuation.js'
 import {
   stopSceneMovementResult,
   type MovementContinuationInput
@@ -117,7 +111,6 @@ export async function evaluateEncounterMovementActionResponse<
     targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
     /** The committed children of the choice this response resumes, each with what it does to the move. */
     reactionChildren: readonly { commandId: string; stopsTriggeringMovement: boolean }[]
-    retained?: Outcome
   },
   callbacks: {
     prepareConcentration(input: {
@@ -131,11 +124,6 @@ export async function evaluateEncounterMovementActionResponse<
       targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
       projection?: MovementMaintenanceProjection<TRow>
       source: { executionOrdinal: number }
-      retainedSaves?: {
-        concentrationChecks?: readonly MovementConcentrationExecutionDto[]
-        repeatSaves?: readonly MovementRepeatSaveExecutionDto[]
-        massiveDamageSaves?: readonly MovementMassiveDamageSaveExecutionDto[]
-      }
       resume?: {
         snapshot: ServerKernelRuleExecutionPendingSnapshotDto
         resolution: DamageSaveAnswer
@@ -294,11 +282,6 @@ export async function evaluateEncounterMovementActionResponse<
   } else throw new Error('Movement action response does not match the issued phase.')
 
   if (concentrationSource) {
-    const retainedSource = input.retained
-      ? retainedMovementSpatialExecutions(input.retained).find(
-          (entry) => entry.ordinal === concentrationSource.executionOrdinal
-        )
-      : undefined
     const concentration = await callbacks.prepareConcentration({
       autoRoll: input.autoRoll,
       state: input.state,
@@ -310,7 +293,6 @@ export async function evaluateEncounterMovementActionResponse<
       targets,
       projection: maintenanceProjection,
       source: concentrationSource,
-      ...(input.retained ? { retainedSaves: retainedSource ?? {} } : {}),
       ...((context.phase.kind === 'CONCENTRATION_EVIDENCE' ||
         context.phase.kind === 'REPEAT_SAVE_EVIDENCE' ||
         context.phase.kind === 'MASSIVE_DAMAGE_SAVE_EVIDENCE') &&
@@ -388,8 +370,7 @@ export async function evaluateEncounterMovementActionResponse<
             ...spatialContactAnswer(resolution, responseCommand)
           }
         }
-      : {}),
-    ...(input.retained ? { retained: input.retained } : {})
+      : {})
   })
   if (continued.outcome.kind === 'UNINTERRUPTED')
     throw new Error('Movement action response did not retain its completed history.')

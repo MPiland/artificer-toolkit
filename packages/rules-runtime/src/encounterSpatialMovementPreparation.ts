@@ -3,7 +3,6 @@ import type {
   EncounterRunState
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { EncounterSpatialRuleEffectRecord } from '@artificer-toolkit/schema/projections/spatialRuleEffectPersistence'
-import type { StoredRuleExecutionResultDto } from '@artificer-toolkit/schema/shared/rulesExecution'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 import type { ProjectableCharacterFacts } from './encounterActionProjection.js'
 import type { EffectFailedSaveDiscovery } from './encounterEffectFailedSave.js'
@@ -12,20 +11,13 @@ import { projectSpatialMovementCandidates } from './encounterSpatialMovementCurr
 import { spatialMovementEffectBeforeTransition } from './encounterSpatialMovementEffects.js'
 import { planNativeSpatialMovementPrefix } from './encounterSpatialMovementPlan.js'
 import { projectSpatialMovementResult } from './encounterSpatialMovementResult.js'
-import {
-  spatialExecutionRecordedFaces,
-  toSpatialMovementTarget
-} from './encounterSpatialCandidateExecution.js'
+import { toSpatialMovementTarget } from './encounterSpatialCandidateExecution.js'
 import {
   checksumSpatialCurrentness,
   evaluateEncounterSpatialMovementRuleBatch
 } from './encounterSpatialMovementRuleService.js'
 
 type EvaluationInput = Parameters<typeof evaluateEncounterSpatialMovementRuleBatch>[0]
-type SpatialExecution = Extract<
-  StoredRuleExecutionResultDto,
-  { status: 'BATCH_COMPLETE'; batchKind: 'ENCOUNTER_SPATIAL_MOVEMENT' }
->['executions'][number]
 type TerminalInput = Parameters<NonNullable<EvaluationInput['applyTerminal']>>[0]
 
 export type SpatialMovementPreparationInput = Omit<
@@ -41,7 +33,6 @@ export type SpatialMovementPreparationInput = Omit<
   | 'random'
 > & {
   occurredAt: string
-  retainedExecutions?: readonly SpatialExecution[]
 }
 
 export type PreparedSpatialMovementPlan<TCharacterFacts extends ProjectableCharacterFacts> = Pick<
@@ -58,39 +49,6 @@ export type PreparedSpatialMovementPlan<TCharacterFacts extends ProjectableChara
   >
   state: EncounterRunState
   targetsUserId: string
-}
-
-function retainedSpatialReplayFaces(input: SpatialMovementPreparationInput): number[] {
-  if (!input.retainedExecutions) return []
-  const pendingContext = input.pendingSnapshot?.applicationContext
-  const completedOrdinals = new Set(
-    pendingContext?.kind === 'ENCOUNTER_SPATIAL_MOVEMENT'
-      ? pendingContext.completedExecutions.map((execution) => execution.ordinal)
-      : pendingContext?.kind === 'ENCOUNTER_MOVEMENT_REACTION'
-        ? pendingContext.completedSpatialExecutions.map((execution) => execution.ordinal)
-        : (input.frozenReactionRemainder?.completedSpatialExecutions.map(
-            (execution) => execution.ordinal
-          ) ?? [])
-  )
-  // The answered candidate's faces come from its answer (entered dice or a recorded app roll).
-  const pendingOrdinal = input.resolution
-    ? pendingContext?.kind === 'ENCOUNTER_SPATIAL_MOVEMENT'
-      ? pendingContext.currentCandidate.ordinal
-      : pendingContext?.kind === 'ENCOUNTER_MOVEMENT_REACTION' &&
-          pendingContext.phase.kind === 'SPATIAL_EVIDENCE'
-        ? pendingContext.phase.currentCandidate.ordinal
-        : null
-    : null
-  const boundary = input.interruptAfterPathDistance
-  return input.retainedExecutions.flatMap((execution) => {
-    if (
-      completedOrdinals.has(execution.ordinal) ||
-      execution.ordinal === pendingOrdinal ||
-      (boundary !== undefined && execution.candidate.candidate.pathDistance > boundary + 1e-8)
-    )
-      return []
-    return spatialExecutionRecordedFaces(execution)
-  })
 }
 
 export function projectPreparedSpatialMovementReceipt<
@@ -151,7 +109,6 @@ export async function prepareEncounterSpatialMovement<
   ) => Promise<ReturnType<typeof projectPreparedSpatialMovementReceipt<TCharacterFacts>>>
 }) {
   const { input, state, userId } = args
-  const replayFaces = retainedSpatialReplayFaces(input)
   let targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>> = new Map()
   const lockedEffects = new Map<string, EncounterSpatialRuleEffectRecord>()
   const concentrationActorIds = new Set<string>()
@@ -203,15 +160,7 @@ export async function prepareEncounterSpatialMovement<
       return args.discoverFailedSave({ ...failed, target })
     },
     runtime: args.runtime,
-    random: (maxExclusive) => {
-      if (input.retainedExecutions) {
-        const face = replayFaces.shift()
-        if (face === undefined)
-          throw new Error('Retained spatial replay evidence is missing a recorded die.')
-        return face - 1
-      }
-      return args.random(maxExclusive)
-    },
+    random: args.random,
     spatialScope: {
       snapshot: async () => {
         const effects = new Map(
@@ -279,14 +228,6 @@ export async function prepareEncounterSpatialMovement<
         : projectPreparedSpatialMovementReceipt(plan)
     }
   })
-  if (
-    replayFaces.length &&
-    !(
-      evaluated.kind === 'REACTION_BOUNDARY' &&
-      evaluated.concentrationExecutionOrdinal !== undefined
-    )
-  )
-    throw new Error('Retained spatial replay evidence contains unused dice.')
   if (evaluated.kind !== 'REACTION_BOUNDARY' || !evaluated.completedExecutions.length)
     return evaluated
   const previouslyApplied =
