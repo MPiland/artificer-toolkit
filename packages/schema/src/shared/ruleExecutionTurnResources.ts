@@ -11,7 +11,12 @@ import {
   authoredPlainTextSchema,
   authoredShortTextSchema
 } from './authoredLimits.js'
-import { deathSavesAfterRoll, isCharacterDead } from './characterDeathSaves.js'
+import { deathSaveShortfall, deathSavesAfterRoll, isCharacterDead } from './characterDeathSaves.js'
+import {
+  effectFailedSaveChoiceDtoSchema,
+  encounterFailedSaveChoicePinDtoSchema,
+  type EncounterFailedSaveChoicePinDto
+} from './ruleExecutionFailedSaveChoice.js'
 import { characterResourcePoolIdentitySchema } from './characterResourceIdentity.js'
 import { chargeRechargeMinimumRollSchema } from './charge.js'
 import { aimedAreaTargetDtoSchema } from './shape.js'
@@ -216,6 +221,19 @@ export const turnDeathSaveCandidateDtoSchema = lazySchema(() =>
   })
 )
 
+/** A death save that failed, held for its Character's choice: its dice, and what it was offered. */
+export const heldDeathSaveDtoSchema: z.ZodMiniType<{
+  rawDie: number
+  addedDice: z.infer<typeof d20RolledAddedDiceDtoSchema>
+  pin: EncounterFailedSaveChoicePinDto
+}> = lazySchema(() =>
+  z.strictObject({
+    rawDie: integerSchema.check(z.gte(1)).check(z.lte(20)),
+    addedDice: d20RolledAddedDiceDtoSchema,
+    pin: encounterFailedSaveChoicePinDtoSchema
+  })
+)
+
 export const turnDeathSaveExecutionDtoSchema = lazySchema(() =>
   z
     .strictObject({
@@ -227,17 +245,30 @@ export const turnDeathSaveExecutionDtoSchema = lazySchema(() =>
       addedDice: d20RolledAddedDiceDtoSchema,
       afterDeathSaves: characterDeathSavesDtoSchema,
       /** A 20 regains 1 hit point. */
-      regainsHitPoint: z.boolean()
+      regainsHitPoint: z.boolean(),
+      /** What the Character made of a save it failed. */
+      failedSaveChoice: z.optional(effectFailedSaveChoiceDtoSchema)
     })
     .check(
       z.superRefine((value, context) => {
         const before = value.candidate.deathSaves
-        const roll = deathSavesAfterRoll(before, value.rawDie, d20AddedDiceTotal(value.addedDice))
+        const addedTotal = d20AddedDiceTotal(value.addedDice)
+        const choice = value.failedSaveChoice
+        const roll = deathSavesAfterRoll(
+          before,
+          value.rawDie,
+          addedTotal,
+          choice?.decision?.selection === 'USE'
+        )
         const rolledDice = value.addedDice.map(({ rolledFaces: _rolledFaces, ...die }) => die)
         if (
           checksumRuleDocument(rolledDice) !== checksumRuleDocument(value.candidate.addedDice) ||
           before.stable ||
           isCharacterDead(before) ||
+          (choice !== undefined &&
+            (!choice.decision ||
+              choice.pin.targetActorId !== value.candidate.actorId ||
+              deathSaveShortfall(value.rawDie, addedTotal) === null)) ||
           roll.regainsHitPoint !== value.regainsHitPoint ||
           checksumRuleDocument(roll.deathSaves) !== checksumRuleDocument(value.afterDeathSaves)
         ) {

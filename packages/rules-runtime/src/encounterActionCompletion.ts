@@ -43,8 +43,7 @@ export function actionComplete(input: {
     initialFactsChecksum: input.initialFactsChecksum,
     phaseReceipts: input.phaseReceipts.length ? input.phaseReceipts : undefined,
     d20: input.d20,
-    // The TEST as it counts: `d20` keeps the path it rolled when its target turned the failed save into
-    // a success. A follow-up save turned into one already says so in `nestedD20`.
+    // A follow-up save turned into a success already says so in `nestedD20`.
     settledD20:
       input.d20 && choice?.selection === 'USE' && !choice.followUpD20
         ? { ...input.d20, resultPath: 'ON_SAVE_SUCCESS' }

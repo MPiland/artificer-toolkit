@@ -14,7 +14,6 @@ import {
   completedTurnRechargePlanDtoSchema,
   turnLegendaryActionEvidenceDtoSchema
 } from '@artificer-toolkit/schema/shared/ruleExecutionTurnResources'
-import { d20AddedDiceTotal } from '@artificer-toolkit/schema/shared/d20AddedDice'
 import {
   featureChargeUsed,
   encounterRuleUsageUsed,
@@ -48,6 +47,7 @@ import {
   targetEndedEffects
 } from '@artificer-toolkit/rules-runtime/encounterEndedEffectRelease'
 import type { DamagedRaise } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
+import { deathSaveBatch } from '@artificer-toolkit/rules-runtime/encounterTurnDeathSave'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
 import { deleteGrants, spendEffectUses } from './consumedGrantPersistence.js'
 import { createActiveRuleEffectStore } from './effectStore.js'
@@ -687,6 +687,8 @@ export async function persistEncounterTurnDeathSave(
     root: TurnCoordinatorRootDto
     occurrenceId: string
     occurredAt: string
+    /** The Characters the turn offered their pools: their Sheets may have moved by those uses. */
+    offeredActorIds: ReadonlySet<string>
   },
   applyMechanics: (
     batch: Omit<EncounterMechanicsBatchInput, 'expectedCharacterStreamVersion'>
@@ -711,9 +713,10 @@ export async function persistEncounterTurnDeathSave(
     !row ||
     row.status !== 'ACTIVE' ||
     row.systemId !== state.gameSystemId ||
-    row.play.streamVersion !== candidate.streamVersion
+    (row.play.streamVersion !== candidate.streamVersion && !input.offeredActorIds.has(actor.id))
   )
     throw new Error('Live Session death save Character is stale.')
+  const beforeStreamVersion = row.play.streamVersion
   const applied = await applyMechanics({
     encounterId: state.id,
     targetActorId: actor.id,
@@ -729,7 +732,7 @@ export async function persistEncounterTurnDeathSave(
     }),
     occurredAt,
     applications: [],
-    deathSave: { rawDie: plan.rawDie, addedTotal: d20AddedDiceTotal(plan.addedDice) },
+    ...deathSaveBatch(plan),
     effectiveMaximumHitPoints: candidate.effectiveMaximumHitPoints,
     forceVersionAdvance: true
   })
@@ -744,7 +747,7 @@ export async function persistEncounterTurnDeathSave(
   const { before, after } = applied.targetTransition
   if (
     applied.receiptApplications.length !== 0 ||
-    applied.characterStreamVersion !== candidate.streamVersion + 1 ||
+    applied.characterStreamVersion !== beforeStreamVersion + 1 ||
     checksumCanonicalJson(before.deathSaves) !== checksumCanonicalJson(candidate.deathSaves) ||
     checksumCanonicalJson(after.deathSaves) !== checksumCanonicalJson(plan.afterDeathSaves) ||
     after.currentHitPoints !== (plan.regainsHitPoint ? 1 : 0)

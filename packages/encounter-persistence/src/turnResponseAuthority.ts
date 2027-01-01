@@ -1,8 +1,10 @@
 import type { ResolveRuleOccurrenceInputDto } from '@artificer-toolkit/schema/api/encounters'
 import type { EncounterRunState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { serverRuleExecutionReceiptCommandMetadataDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionReceiptCommandMetadata'
-import { awaitsFailedSaveChoice } from '@artificer-toolkit/rules-runtime/encounterSpatialPendingRoller'
-import { turnPendingActorId } from '@artificer-toolkit/rules-runtime/encounterTurnPending'
+import {
+  turnOfferedFailedSave,
+  turnPendingActorId
+} from '@artificer-toolkit/rules-runtime/encounterTurnPending'
 import { readRunActor } from './documents.js'
 import { requireEncounterActorControl } from './actorController.js'
 import { readPendingSnapshot } from './pendingSnapshots.js'
@@ -73,9 +75,7 @@ export async function requireTurnResponseController(
         : snapshot &&
             (context?.kind === 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE'
               ? resolution.kind === 'DECLINE' || resolution.kind === 'LEGENDARY_OPTION'
-              : (context?.kind === 'ENCOUNTER_TURN_ACTIVE_EFFECTS' ||
-                  context?.kind === 'ENCOUNTER_TURN_ZONE_EFFECTS') &&
-                awaitsFailedSaveChoice(context.currentCandidate) &&
+              : turnOfferedFailedSave(snapshot.applicationContext) &&
                 (resolution.kind === 'DECLINE' || resolution.kind === 'OPTION'))
           ? turnPendingActorId(snapshot)
           : null

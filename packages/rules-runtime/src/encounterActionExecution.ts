@@ -115,7 +115,10 @@ export async function executeNativeActionGraphs(input: {
   initialPublished: ServerPublishedRuleDefinitionDto
   initialFactsChecksum: string
   phaseReceipts: z.infer<typeof ruleExecutionPhaseReceiptsDtoSchema> | undefined
+  /** The TEST's roll, with the path it rolled. */
   d20: ServerRuleExecutionD20EvidenceDto | null
+  /** The TEST as it counts: a success when its target turned the failed save into one. */
+  settledD20: ServerRuleExecutionD20EvidenceDto | null
   nestedD20: ServerRuleExecutionNestedD20EvidenceDto | null
   /** The OUTCOME phase with the decisions it was sealed against, which a later hold retains. */
   outcomePhase: NativeOutcomePhase | null

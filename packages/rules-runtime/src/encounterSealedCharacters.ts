@@ -241,6 +241,10 @@ function askedFailedSaves(context: PendingContext): EffectFailedSaveChoiceDto[] 
         ])
       ]
     case 'ENCOUNTER_TURN_DEATH_SAVE':
+      return [
+        ...turnRootFailedSaves(context.root),
+        ...(context.held ? [{ pin: context.held.pin, decision: null }] : [])
+      ]
     case 'ENCOUNTER_INITIATIVE':
     case 'ENCOUNTER_INITIATIVE_DECLARATION':
     case 'ENCOUNTER_TURN_RECHARGE':

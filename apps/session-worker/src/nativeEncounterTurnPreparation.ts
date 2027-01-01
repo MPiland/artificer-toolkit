@@ -420,6 +420,7 @@ export function createNativeLiveTurnStages(
         ...stage,
         loadTarget,
         createRuntime,
+        discoverFailedSave,
         random
       }),
     initiative: (stage) => {

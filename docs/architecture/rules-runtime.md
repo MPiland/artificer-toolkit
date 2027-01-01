@@ -2327,7 +2327,12 @@ which GM undo reads to give it back. `settleFailedDamageSave` holds and answers 
 walk also counts the uses its command already took (`moveFailedSaveSpendsOf`) and re-pins the contacts ahead to
 the Sheet as the answer left it.
 
-Not covered: death saves (RULES-9.T4b); a zone a creature is pushed
+A dying Character's turn-start death save offers it as well: the pending context keeps the failed die and the pin as
+`held`. A use gives one plain success (`deathSavesAfterRoll`), never a natural 20's hit point, and replaces both
+failures of a natural 1; it raises no failed-death-save consequence. It is spent with the save's own batch, and the
+saves the turn start asks for afterwards count it (`turnRootFailedSaves`).
+
+Not covered: a zone a creature is pushed
 into by an action, and the zone around a creature it strikes, which settle inside that action on automatic dice;
 the saves that keep a creature at 1 Hit Point or test its morale (see
 [future enhancements](../roadmap/future-enhancements.md)); and a save rolled on the Sheet outside an Encounter,

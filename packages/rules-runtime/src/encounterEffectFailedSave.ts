@@ -99,18 +99,20 @@ export function effectFailedSaveDiscovery<Facts extends CharacterMovementFacts>(
   }
 }
 
-/** The failed saves a turn's settled effects and zones were asked about, in the order it ran them. */
+/** The failed saves a turn's settled stages were asked about, in the order it ran them. */
 export function turnRootFailedSaves({
   outgoingTurn,
   outgoingZoneTurn,
+  completedDeathSavePlan,
   incomingTurn
 }: Pick<
   TurnCoordinatorRootDto,
-  'outgoingTurn' | 'outgoingZoneTurn' | 'incomingTurn'
+  'outgoingTurn' | 'outgoingZoneTurn' | 'completedDeathSavePlan' | 'incomingTurn'
 >): EffectFailedSaveChoiceDto[] {
   return [
     ...(outgoingTurn?.kind === 'STAGED' ? failedSavesOf(outgoingTurn.plan.executions) : []),
     ...failedSavesOf(outgoingZoneTurn?.executions.map(({ candidate }) => candidate) ?? []),
+    ...failedSavesOf(completedDeathSavePlan ? [completedDeathSavePlan] : []),
     ...(incomingTurn?.kind === 'STAGED' ? failedSavesOf(incomingTurn.plan.executions) : [])
   ]
 }

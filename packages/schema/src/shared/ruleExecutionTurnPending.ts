@@ -39,6 +39,7 @@ import {
   turnLegendaryActionEvidenceDtoSchema,
   turnStartChargeResetDtoSchema,
   turnRechargeCandidateDtoSchema,
+  heldDeathSaveDtoSchema,
   turnDeathSaveCandidateDtoSchema,
   turnDeathSaveExecutionDtoSchema,
   turnRechargeExecutionDtoSchema,
@@ -490,11 +491,16 @@ export const turnDeathSavePendingContextDtoSchema = lazySchema(() =>
       schemaVersion: z.literal(1),
       phase: z.literal('START_OF_TURN'),
       root: turnCoordinatorRootDtoSchema,
-      candidate: turnDeathSaveCandidateDtoSchema
+      candidate: turnDeathSaveCandidateDtoSchema,
+      /** The save failed, and waits for its Character's choice instead of its d20. */
+      held: z.optional(heldDeathSaveDtoSchema)
     })
     .check(
       z.superRefine((value, context) => {
-        if (value.root.proposedTerminalTransition.currentActorId !== value.candidate.actorId) {
+        if (
+          value.root.proposedTerminalTransition.currentActorId !== value.candidate.actorId ||
+          (value.held && value.held.pin.targetActorId !== value.candidate.actorId)
+        ) {
           context.addIssue({
             code: 'custom',
             path: ['candidate', 'actorId'],

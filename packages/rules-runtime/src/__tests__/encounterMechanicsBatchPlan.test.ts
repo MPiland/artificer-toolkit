@@ -2008,7 +2008,7 @@ describe('0 hit points (D63)', () => {
           planEncounterMechanicsBatch({
             batch: {
               ...characterBatch([]),
-              deathSave: { rawDie, addedTotal: 0 },
+              deathSave: { rawDie, addedTotal: 0, turnedIntoSuccess: false },
               forceVersionAdvance: true
             },
             actor,

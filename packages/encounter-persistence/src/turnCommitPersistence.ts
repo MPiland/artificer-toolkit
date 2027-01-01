@@ -211,18 +211,20 @@ export async function persistEncounterTurnCommit(
         callbacks.applyMechanics
       )
     : null
+  // A Character offered its pools may have spent from them since: its plan reads it as it was offered.
+  const offeredActorIds = new Set(
+    [
+      ...turnRootFailedSaves({ ...root, incomingTurn: input.incomingTurn }),
+      ...failedSavesOf(input.incomingZoneTurn?.executions.map(({ candidate }) => candidate) ?? [])
+    ].flatMap(({ pin }) => (pin.character ? [pin.targetActorId] : []))
+  )
   const zoneCommit = {
     state,
     occurrenceId: input.occurrenceId,
     rootCommandId: root.rootCommandId,
     commandType: root.commandType,
     occurredAt: input.occurredAt,
-    offeredActorIds: new Set(
-      [
-        ...turnRootFailedSaves({ ...root, incomingTurn: input.incomingTurn }),
-        ...failedSavesOf(input.incomingZoneTurn?.executions.map(({ candidate }) => candidate) ?? [])
-      ].flatMap(({ pin }) => (pin.character ? [pin.targetActorId] : []))
-    )
+    offeredActorIds
   }
   const zoneCallbacks = {
     applyMechanics: callbacks.applyMechanics,
@@ -328,7 +330,14 @@ export async function persistEncounterTurnCommit(
       })
   await persistEncounterTurnDeathSave(
     ctx,
-    { state, campaign, root, occurrenceId: input.occurrenceId, occurredAt: input.occurredAt },
+    {
+      state,
+      campaign,
+      root,
+      occurrenceId: input.occurrenceId,
+      occurredAt: input.occurredAt,
+      offeredActorIds
+    },
     callbacks.applyMechanics
   )
   const incomingBoundary = {

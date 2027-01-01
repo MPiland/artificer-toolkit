@@ -123,6 +123,7 @@ function stored({ room }: ActionRoom) {
       sheet: play && {
         version: play.streamVersion,
         hitPoints: readCharacterPlay(play).hitpoints.current,
+        deathSaves: readCharacterPlay(play).hitpoints.deathSaves,
         used: readCharacterPlay(play).resourceUsage.map(({ used }) => used)
       },
       creature:
@@ -310,8 +311,8 @@ describe('a save an effect asks for at its holder’s turn end', () => {
   }, 60_000)
 })
 
-/** The SRD Caltrops, asking whoever ends its turn in them for the save. */
-function turnEndCaltrops(): EquipmentAuthored {
+/** The SRD Caltrops, asking whoever starts or ends its turn in them for the save. */
+function turnCaltrops(edge: 'START_TURN_IN_SPACE' | 'END_TURN_IN_SPACE'): EquipmentAuthored {
   const equipment = structuredClone(caltropsBagOf20)
   const path = equipment.effects?.[0]?.paths[0]
   const outcome = path?.selectionKind === 'FIXED' ? path.results[0]!.outcomes[0] : undefined
@@ -320,14 +321,14 @@ function turnEndCaltrops(): EquipmentAuthored {
       ? outcome.components?.[0]
       : undefined
   if (!component) throw new Error('Caltrops must author one zone component.')
-  component.interactionKinds = ['END_TURN_IN_SPACE']
+  component.interactionKinds = [edge]
   return equipment
 }
 
 describe('a save a zone asks for at its occupant’s turn end', () => {
   /** The Character stands in the caltrops it spread and fails their save; its held effect may ask first. */
   async function inCaltrops(effectIds: readonly string[] = []) {
-    const caltrops = turnEndCaltrops()
+    const caltrops = turnCaltrops('END_TURN_IN_SPACE')
     const room = await frightened([hero(), wolf()], effectIds, {
       positions: { [HERO]: START, [WOLF]: START },
       characterEquipment: [caltrops],
@@ -560,6 +561,138 @@ describe('the Concentration save a walk’s damage asks for', () => {
         creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)').id
       )
     ).toBe(1)
+  }, 60_000)
+})
+
+describe('the death save a dying Character makes as its turn starts', () => {
+  const ONE_FAILURE = { successes: 0, failures: 1, stable: false }
+
+  /** The Wolf's turn ends, and the Character at 0 hit points rolls `face` on its death save. */
+  async function dying(
+    face: number,
+    deathSaves = ONE_FAILURE,
+    config: Partial<Parameters<typeof actionRoom>[0]> = {}
+  ) {
+    const room = await frightened([wolf(), hero()], [], {
+      characterPlay: { currentHitPoints: 0, deathSaves },
+      ...config
+    })
+    await room.advanceTurn()
+    if ((await waitingDecision(room)).pending.kind === 'D20_EVIDENCE') await roll(room, face)
+    return room
+  }
+
+  it('is offered to its player, and a natural 1 turned into a success is one success', async () => {
+    const room = await dying(1)
+    const { decision, pending, use } = await offer(room)
+    expect(pending).toMatchObject({
+      targetActorId: HERO,
+      options: [{ label: 'Iron Will', remaining: 2 }]
+    })
+    expect((await stored(room)).sheet).toMatchObject({ deathSaves: ONE_FAILURE, used: [] })
+    committed(await room.sendAsPlayer(answerCommand(room, decision, use)))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.currentActorId).toBe(HERO)
+    expect(after.sheet).toMatchObject({
+      hitPoints: 0,
+      deathSaves: { successes: 1, failures: 1, stable: false },
+      used: [1]
+    })
+  }, 60_000)
+
+  it('makes the Character stable when the use gives its third success', async () => {
+    const room = await dying(9, { successes: 2, failures: 2, stable: false })
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    expect((await stored(room)).sheet).toMatchObject({
+      hitPoints: 0,
+      deathSaves: { successes: 0, failures: 0, stable: true },
+      used: [1]
+    })
+  }, 60_000)
+
+  it('counts as it rolled when the use is kept, a die the app rolled included', async () => {
+    // Every roll of the room is the lowest face: a natural 1.
+    const room = await dying(1, ONE_FAILURE, { autoRoll: 'GAME_MASTER' })
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+    expect((await stored(room)).sheet).toMatchObject({
+      deathSaves: { successes: 0, failures: 3, stable: false },
+      used: []
+    })
+  }, 60_000)
+
+  it('asks nothing of a save that succeeded', async () => {
+    const room = await dying(10)
+    const { occurrence, sheet } = await stored(room)
+    expect(occurrence).toBeUndefined()
+    expect(sheet).toMatchObject({
+      deathSaves: { successes: 1, failures: 1, stable: false },
+      used: []
+    })
+  }, 60_000)
+
+  it.each([
+    { left: 'spends what is left', amount: 1, used: 2, successes: 1, failures: 1 },
+    { left: 'stands as a failure when none is', amount: 2, used: 2, successes: 0, failures: 2 }
+  ])(
+    'takes the answer after a use went elsewhere on the Sheet, and $left',
+    async (row) => {
+      const room = await dying(5)
+      const { snapshot, sheet } = await stored(room)
+      const context = snapshot?.applicationContext
+      if (context?.kind !== 'ENCOUNTER_TURN_DEATH_SAVE' || !context.held)
+        throw new Error('No death save waits.')
+      await onSheet(room, sheet!.version, {
+        type: 'USE_RESOURCE',
+        resourceGrantId: offeredPoolId({
+          failedSaveChoice: { pin: context.held.pin, decision: null }
+        }),
+        amount: row.amount
+      })
+      const { decision, use } = await offer(room)
+      committed(await answer(room, decision, use))
+      const after = await stored(room)
+      expect(after.occurrence).toBeUndefined()
+      expect(after.sheet).toMatchObject({
+        deathSaves: { successes: row.successes, failures: row.failures, stable: false },
+        used: [row.used]
+      })
+    },
+    60_000
+  )
+
+  it('leaves one use fewer to the saves after it in the same turn', async () => {
+    const caltrops = turnCaltrops('START_TURN_IN_SPACE')
+    const room = await frightened([hero(), wolf()], [], {
+      positions: { [HERO]: START, [WOLF]: { x: 450, y: 450 } },
+      characterEquipment: [caltrops],
+      characterAction: ({ label }) => label === caltrops.label
+    })
+    committed((await room.startAreaAction(START)).answer)
+    await room.advanceTurn()
+    const { sheet } = await stored(room)
+    await onSheet(room, sheet!.version, {
+      type: 'ADJUST_HIT_POINTS',
+      mode: 'DAMAGE',
+      amount: sheet!.hitPoints
+    })
+    await room.advanceTurn()
+    await roll(room, 2)
+    const first = await offer(room)
+    committed(await answer(room, first.decision, first.use))
+    if ((await waitingDecision(room)).pending.kind === 'D20_EVIDENCE') await roll(room, 1)
+    const second = await offer(room)
+    expect(second.pending.options).toMatchObject([{ label: 'Iron Will', remaining: 1 }])
+    committed(await answer(room, second.decision, second.use))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({
+      deathSaves: { successes: 1, failures: 0, stable: false },
+      used: [2]
+    })
   }, 60_000)
 })
 

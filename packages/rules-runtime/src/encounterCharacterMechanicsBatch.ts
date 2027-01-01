@@ -188,7 +188,7 @@ export function foldCharacterMechanicsApplications<
    * A dying Character's turn-start death save (D96), applied after the applications: its kept d20
    * and the signed total of its added dice (D156).
    */
-  deathSaveRoll?: { rawDie: number; addedTotal: number }
+  deathSaveRoll?: { rawDie: number; addedTotal: number; turnedIntoSuccess: boolean }
   /** The actor's absence from the Run's play (D128); only a Run actor can depart, so others omit it. */
   absence?: EncounterActorAbsenceDto | null
 }): {
@@ -691,7 +691,8 @@ export function foldCharacterMechanicsApplications<
     const roll = deathSavesAfterRoll(
       deathSaves,
       input.deathSaveRoll.rawDie,
-      input.deathSaveRoll.addedTotal
+      input.deathSaveRoll.addedTotal,
+      input.deathSaveRoll.turnedIntoSuccess
     )
     deathSaves = roll.deathSaves
     if (roll.regainsHitPoint) current = Math.min(1, maximum)

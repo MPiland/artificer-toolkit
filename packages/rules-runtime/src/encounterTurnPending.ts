@@ -62,6 +62,23 @@ export function turnPendingActorId(pending: ServerRuleExecutionPendingSnapshotDt
   }
 }
 
+/** What the turn offered the creature whose save failed, while it waits for that answer. */
+export function turnOfferedFailedSave(
+  context: ServerRuleExecutionPendingSnapshotDto['applicationContext']
+): EffectFailedSaveChoiceDto['pin'] | null {
+  switch (context.kind) {
+    case 'ENCOUNTER_TURN_DEATH_SAVE':
+      return context.held?.pin ?? null
+    case 'ENCOUNTER_TURN_ACTIVE_EFFECTS':
+    case 'ENCOUNTER_TURN_ZONE_EFFECTS':
+      return awaitsFailedSaveChoice(context.currentCandidate)
+        ? context.currentCandidate.failedSaveChoice.pin
+        : null
+    default:
+      return null
+  }
+}
+
 export function requireRechargePending(snapshot: ServerRuleExecutionPendingSnapshotDto): {
   snapshot: ServerKernelRuleExecutionPendingSnapshotDto
   context: RechargePendingContext
@@ -97,11 +114,15 @@ function projectNativeDeathSavePending(input: {
     snapshot.request.max !== 20
   )
     throw new Error('Death save evidence is stale.')
-  return pendingEncounterRuleOccurrenceSummaryDtoSchema.parse({
-    kind: 'D20_EVIDENCE',
+  const occurrence = {
     occurrenceId: input.occurrenceId,
     occurrenceVersion: input.occurrenceVersion,
-    encounterVersion: input.encounterVersion,
+    encounterVersion: input.encounterVersion
+  }
+  if (context.held) return projectEffectFailedSaveChoice(occurrence, context.held)
+  return pendingEncounterRuleOccurrenceSummaryDtoSchema.parse({
+    ...occurrence,
+    kind: 'D20_EVIDENCE',
     rollerActorId: context.candidate.actorId,
     trigger: {
       kind: 'DEATH_SAVE',

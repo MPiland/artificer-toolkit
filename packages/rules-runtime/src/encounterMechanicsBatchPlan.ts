@@ -148,8 +148,11 @@ export type EncounterMechanicsBatchInput = {
    * Creature's loadout entry carried. It follows a stow in one Character version.
    */
   throwHeldItem?: { itemId: string; slot: HandSlotCode }
-  /** A dying Character's turn-start death save die (D96); Characters only. */
-  deathSave?: { rawDie: number; addedTotal: number }
+  /**
+   * A dying Character's turn-start death save die (D96), and whether it turned its failure into a
+   * success; Characters only.
+   */
+  deathSave?: { rawDie: number; addedTotal: number; turnedIntoSuccess: boolean }
   /** The Creature form this outcome swaps the actor into, held by `effectId` (D130). */
   enterForm?: {
     effectId: string
