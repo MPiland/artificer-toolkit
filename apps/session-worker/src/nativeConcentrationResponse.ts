@@ -5,7 +5,7 @@ import {
 } from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
 import {
   liveSessionEncounterConcentrationCommitInputSchema,
-  liveSessionEncounterConcentrationWindowInputSchema,
+  liveSessionEncounterConcentrationPauseInputSchema,
   type LiveSessionEncounterConcentrationCommitInput
 } from '@artificer-toolkit/schema/api/liveSessionEncounterConcentration'
 import { damageSaveWindowResume } from '@artificer-toolkit/rules-runtime/encounterD20Window'
@@ -91,20 +91,41 @@ export async function planNativeLiveConcentrationResponse(
     string,
     Awaited<ReturnType<typeof prepareNativeLiveMovementTarget>>['target']
   >()
-  async function loadTarget(actor: (typeof actors)[number]) {
-    const existing = projectedTargets.get(actor.id)
-    if (existing) return existing
+  const held = snapshot.heldDamageSave
+  async function prepareTarget(
+    actor: (typeof actors)[number],
+    offeredCharacter: NonNullable<typeof held>['pin']['character'] = null
+  ) {
     const prepared = await prepareNativeLiveMovementTarget({
       scope: initial,
       state,
       actor,
       activeEffectsByActorId,
+      ...(offeredCharacter ? { offeredCharacter } : {}),
       ...executionOptions
     })
     revisions = mergeNativeRulesRevisions(revisions, prepared.revisions)
-    projectedTargets.set(actor.id, prepared.target)
     return prepared.target
   }
+  /** Each creature as it is now, but the one offered its pools: as it was, so a use spent since is no change. */
+  async function loadTarget(actor: (typeof actors)[number]) {
+    const existing = projectedTargets.get(actor.id)
+    if (existing) return existing
+    const target = await prepareTarget(
+      actor,
+      actor.id === held?.pin.targetActorId ? held.pin.character : null
+    )
+    projectedTargets.set(actor.id, target)
+    return target
+  }
+  const heldActor = actors.find(({ id }) => id === held?.pin.targetActorId)
+  const heldTarget = heldActor && (await prepareTarget(heldActor))
+  const offeredState = held?.pin.character?.stateChecksum
+  if (
+    offeredState !== undefined &&
+    offeredState !== checksumRuleDocument(heldTarget?.characterFacts?.character.state)
+  )
+    throw new Error('The failed-save choice evidence is stale.')
   const currentActorIds = new Set(
     parentApplications.slice(applicationIndex).map((application) => application.targetActorId)
   )
@@ -158,26 +179,29 @@ export async function planNativeLiveConcentrationResponse(
       context,
       response,
       appRoll: admission.appRoll,
+      userId: initial.expectedUserId,
+      ...(heldTarget ? { heldTarget } : {}),
       ...(resumed
         ? { window: { context: resumed.window.context, continuation: resumed.window.continuation } }
         : {})
     }
   })
-  // The roll opened a window: the same occurrence pends on it and nothing else settles.
-  if (planned.window)
+  // The save waits again, on a window or its creature's choice: the same occurrence pends on it and
+  // nothing else settles.
+  if (planned.answeredPause)
     return {
-      kind: 'D20_WINDOW_PAUSE' as const,
-      input: liveSessionEncounterConcentrationWindowInputSchema.parse({
+      kind: 'ANSWERED_PAUSE' as const,
+      input: liveSessionEncounterConcentrationPauseInputSchema.parse({
         ...scope,
         concentrationResponse: response,
         revisions,
         occurredAt,
         snapshot: snapshot.deferredCleaving
           ? serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
-              ...planned.window,
+              ...planned.answeredPause,
               deferredCleaving: snapshot.deferredCleaving
             })
-          : planned.window
+          : planned.answeredPause
       })
     }
   if (!planned.resumed) throw new Error('Concentration response did not complete.')

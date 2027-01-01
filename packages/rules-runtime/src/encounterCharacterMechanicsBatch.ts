@@ -62,6 +62,7 @@ export type EncounterCharacterMechanicsEventPhase =
   | 'TURN_EFFECT'
   | 'DAMAGE_MIRROR'
   | 'DEFEAT_REWARD'
+  | 'FAILED_DAMAGE_SAVE'
 
 export function deriveEncounterCharacterMechanicsEventCommandId(input: {
   occurrenceId: string

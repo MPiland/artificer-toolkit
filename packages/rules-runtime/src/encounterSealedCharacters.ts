@@ -1,4 +1,7 @@
-import type { ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
+import type {
+  ServerKernelRuleExecutionPendingSnapshotDto,
+  ServerRuleExecutionPendingSnapshotDto
+} from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import type {
   EffectFailedSaveChoiceDto,
   EncounterFailedSaveChoicePinDto
@@ -271,10 +274,14 @@ export type OfferedCharacter = NonNullable<EncounterFailedSaveChoicePinDto['char
  * what the decision was sealed against.
  */
 export function encounterOfferedCharacters(
-  snapshot: Pick<ServerRuleExecutionPendingSnapshotDto, 'applicationContext'>
+  snapshot: Pick<ServerRuleExecutionPendingSnapshotDto, 'applicationContext'> &
+    Pick<ServerKernelRuleExecutionPendingSnapshotDto, 'heldDamageSave'>
 ): ReadonlyMap<string, OfferedCharacter> {
   const offered = new Map<string, OfferedCharacter>()
-  for (const { pin } of askedFailedSaves(snapshot.applicationContext)) {
+  for (const { pin } of [
+    ...askedFailedSaves(snapshot.applicationContext),
+    ...(snapshot.heldDamageSave ? [snapshot.heldDamageSave] : [])
+  ]) {
     if (!pin.character) continue
     const first = offered.get(pin.targetActorId)
     offered.set(

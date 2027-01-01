@@ -6,6 +6,8 @@ import {
   encounterDamageSaveCheckPendingContextDtoSchema
 } from '@artificer-toolkit/schema/shared/ruleExecutionDirectActionPendingContexts'
 import { concentrationCheckApplicationOutputDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionDamageSaveOutputs'
+import type { DamageSaveFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
+import type { ServerKernelRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import { storedRuleExecutionResultDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import { serverPublishedRuleDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import { ruleMaintenanceReusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/ruleMaintenance'
@@ -312,6 +314,22 @@ function requireDamageSaveRequest(
     throw new Error(refusal)
 }
 
+/** The kernel continuation a damage save's pending snapshot sealed, without the room's envelope around it. */
+export function damageSaveContinuation(
+  snapshot: ServerKernelRuleExecutionPendingSnapshotDto
+): ServerRuleExecutionContinuationDto {
+  const {
+    snapshotKind: _kind,
+    applicationContext: _context,
+    optionalCombatSnapshotChecksum: _policy,
+    phaseReceipts: _receipts,
+    deferredCleaving: _cleaving,
+    heldDamageSave: _held,
+    ...continuation
+  } = snapshot
+  return continuation
+}
+
 /**
  * The d20 a roller rolled before a d20 window (D168) holds its save: the roll's evidence, whose
  * total counts the dice rolled so far.
@@ -481,6 +499,7 @@ export function completeNativeConcentrationResult(input: {
   selectedNatural: DamageSaveD20Evidence['selectedNatural']
   addedDice: DamageSaveD20Evidence['addedDice']
   failed: DamageSaveD20Evidence['failed']
+  failedSaveChoice?: DamageSaveFailedSaveChoiceDto | undefined
   cleanup: ReturnType<typeof concentrationCheckApplicationOutputDtoSchema.parse>['cleanup']
   occurrenceVersion: number
   initialFactsChecksum: string
@@ -520,6 +539,7 @@ export function completeNativeConcentrationResult(input: {
     },
     trigger: context.trigger,
     outcome: failed ? 'SAVE_FAILURE' : 'SAVE_SUCCESS',
+    ...(input.failedSaveChoice ? { failedSaveChoice: input.failedSaveChoice } : {}),
     d20: damageSaveD20Record({
       requestId: continuation.request.requestId,
       save: context.save,

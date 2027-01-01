@@ -16,6 +16,8 @@ import {
 } from './ruleExecutionOptionalCombatPending.js'
 import {
   encounterFailedSaveChoicePinDtoSchema,
+  heldDamageSaveDtoSchema,
+  type HeldDamageSaveDto,
   failedSaveChoiceDecisionFields,
   validateEncounterFailedSaveChoicePin
 } from './ruleExecutionFailedSaveChoice.js'
@@ -77,6 +79,8 @@ export type ServerKernelRuleExecutionPendingSnapshotDto = ServerRuleExecutionCon
   phaseReceipts?: RuleExecutionPhaseReceiptsDto
   /** One sealed Cleaving choice resumes after the concentration damage children finish. */
   deferredCleaving?: OptionalCombatCleavingChoicePendingContextDto
+  /** The damage save failed, and waits for its creature's choice instead of its d20. */
+  heldDamageSave?: HeldDamageSaveDto
 }
 
 /**
@@ -342,6 +346,7 @@ const serverKernelRuleExecutionPendingSnapshotObjectSchema = lazySchema(() =>
       optionalCombatSnapshotChecksum: z.optional(z.nullable(checksumSchema)),
       applicationContext: serverRuleExecutionPendingApplicationContextDtoSchema,
       deferredCleaving: z.optional(optionalCombatCleavingChoicePendingContextDtoSchema),
+      heldDamageSave: z.optional(heldDamageSaveDtoSchema),
       /**
        * Completed TEST evidence retained only while the bounded OUTCOME phase is
        * pending. This is receipt material, never an executable graph.
@@ -371,6 +376,21 @@ const serverKernelRuleExecutionPendingSnapshotObjectSchema = lazySchema(() =>
             path: ['applicationContext', 'phase'],
             message:
               'Movement damage-save evidence must retain its child continuation identity, exact graph, and d20 request.'
+          })
+        const heldSave =
+          movementDamageSave?.context ??
+          (snapshot.applicationContext.kind === 'ENCOUNTER_DAMAGE_SAVE_CHECK'
+            ? snapshot.applicationContext
+            : null)
+        if (
+          snapshot.heldDamageSave &&
+          (snapshot.heldDamageSave.pin.targetActorId !== heldSave?.application.targetActorId ||
+            snapshot.heldDamageSave.d20.requestId !== snapshot.request.requestId)
+        )
+          context.addIssue({
+            code: 'custom',
+            path: ['heldDamageSave'],
+            message: 'A held damage save must be the one its occurrence rolled.'
           })
         // A damage save's d20 window pends in the save's place, so it keeps the save's deferred choice.
         const concentrationParent =

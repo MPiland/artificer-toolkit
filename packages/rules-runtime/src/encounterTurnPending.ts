@@ -235,10 +235,10 @@ export function projectNativeLegendaryPending(input: {
   )
 }
 
-/** The choice a failed save of an effect or zone waits on, as its creature's controllers read it. */
+/** The choice a failed save of an effect, a zone or damage waits on, as its creature's controllers read it. */
 export const projectEffectFailedSaveChoice = (
   occurrence: { occurrenceId: string; occurrenceVersion: number; encounterVersion: number },
-  { pin }: EffectFailedSaveChoiceDto
+  { pin }: Pick<EffectFailedSaveChoiceDto, 'pin'>
 ) =>
   pendingEncounterRuleOccurrenceSummaryDtoSchema.parse({
     ...occurrence,

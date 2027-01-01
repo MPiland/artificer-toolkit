@@ -22,6 +22,7 @@ import {
   withEncounterAppRoll,
   type EncounterResponseAnswer
 } from '@artificer-toolkit/rules-runtime/encounterEvidenceAnswer'
+import { failedSaveChoiceIndex } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
 import type { EncounterReadTransaction } from './ports.js'
 
 const answersWindow = <TResolution extends { kind: string }>(
@@ -29,14 +30,30 @@ const answersWindow = <TResolution extends { kind: string }>(
 ): resolution is Extract<TResolution, { kind: 'ROLL_WINDOW_USE' | 'ROLL_WINDOW_DECLINE' }> =>
   resolution.kind === 'ROLL_WINDOW_USE' || resolution.kind === 'ROLL_WINDOW_DECLINE'
 
-/** The answers a concentration save takes: its d20, or the decision on its d20 window. */
+const answersFailedSave = <TResolution extends { kind: string }>(
+  resolution: TResolution
+): resolution is Extract<TResolution, { kind: 'DECLINE' | 'OPTION' }> =>
+  resolution.kind === 'DECLINE' || resolution.kind === 'OPTION'
+
+/** The answers a concentration save takes: its d20, or the decision on its d20 window or its failure. */
 const answersConcentration = (
   resolution: EncounterResponseAnswer
 ): resolution is Extract<
   EncounterResponseAnswer,
-  { kind: 'ENTER_DICE' | 'SYSTEM_ROLL' | 'ROLL_WINDOW_USE' | 'ROLL_WINDOW_DECLINE' }
+  {
+    kind:
+      | 'ENTER_DICE'
+      | 'SYSTEM_ROLL'
+      | 'ROLL_WINDOW_USE'
+      | 'ROLL_WINDOW_DECLINE'
+      | 'DECLINE'
+      | 'OPTION'
+  }
 > =>
-  resolution.kind === 'ENTER_DICE' || resolution.kind === 'SYSTEM_ROLL' || answersWindow(resolution)
+  resolution.kind === 'ENTER_DICE' ||
+  resolution.kind === 'SYSTEM_ROLL' ||
+  answersWindow(resolution) ||
+  answersFailedSave(resolution)
 
 /** Admits one concentration child response without preparing facts or writing state. */
 export async function readNativeConcentrationResponseAdmission(
@@ -122,16 +139,24 @@ export async function readNativeConcentrationResponseAdmission(
       metadata.transition !== 'RESUME' ||
       metadata.expectedAggregateVersion !== response.expectedVersion ||
       metadata.expectedOccurrenceVersion !== response.expectedOccurrenceVersion ||
-      // A window's decision records its own request and the chosen option's index, not the d20.
-      (answersWindow(response.resolution)
-        ? metadata.response.requestId !== response.resolution.requestId
-        : (response.resolution.kind !== 'ENTER_DICE' &&
-            response.resolution.kind !== 'SYSTEM_ROLL') ||
-          metadata.response.requestId !== response.resolution.requestId ||
-          metadata.response.value !== payload.applicationOutputs.d20.selectedNatural ||
-          (response.resolution.kind === 'ENTER_DICE' &&
-            checksumCanonicalJson(response.resolution.rawFaces) !==
-              checksumCanonicalJson(payload.applicationOutputs.d20.rawFaces)))
+      // A decision records the chosen option's index, not the d20.
+      (answersFailedSave(response.resolution)
+        ? !payload.applicationOutputs.failedSaveChoice ||
+          metadata.response.requestId !== payload.applicationOutputs.d20.requestId ||
+          metadata.response.value !==
+            failedSaveChoiceIndex(
+              payload.applicationOutputs.failedSaveChoice.pin,
+              response.resolution
+            )
+        : answersWindow(response.resolution)
+          ? metadata.response.requestId !== response.resolution.requestId
+          : (response.resolution.kind !== 'ENTER_DICE' &&
+              response.resolution.kind !== 'SYSTEM_ROLL') ||
+            metadata.response.requestId !== response.resolution.requestId ||
+            metadata.response.value !== payload.applicationOutputs.d20.selectedNatural ||
+            (response.resolution.kind === 'ENTER_DICE' &&
+              checksumCanonicalJson(response.resolution.rawFaces) !==
+                checksumCanonicalJson(payload.applicationOutputs.d20.rawFaces)))
     )
       throw new Error('The concentration occurrence is unavailable.')
     const result = await replayEncounterCommandResult(ctx, state, prior)
@@ -151,7 +176,7 @@ export async function readNativeConcentrationResponseAdmission(
     occurrence,
     await readPendingSnapshot(ctx, occurrence)
   )
-  const { context, snapshot, window } = pending
+  const { context, snapshot, window, held } = pending
   if (!authorized(context.application.targetActorId))
     throw new Error('The concentration occurrence is unavailable.')
   const reservedCommand = await ctx.db
@@ -172,10 +197,14 @@ export async function readNativeConcentrationResponseAdmission(
     occurrence.expectedEncounterVersion !== state.version ||
     occurrence.version !== response.expectedOccurrenceVersion ||
     snapshot.optionalCombatSnapshotChecksum !== state.optionalCombatSnapshotChecksum ||
-    // The roller's d20 while the save awaits it; the decision on a held die while its window does.
-    (window
-      ? !answersWindow(resolution) || resolution.requestId !== window.continuation.request.requestId
-      : resolution.kind !== 'ENTER_DICE' && resolution.kind !== 'SYSTEM_ROLL')
+    // The roller's d20 while the save awaits it; the decision on a held die while its window does, and
+    // the decision on the failed save while its creature's choice does.
+    (held
+      ? !answersFailedSave(resolution)
+      : window
+        ? !answersWindow(resolution) ||
+          resolution.requestId !== window.continuation.request.requestId
+        : resolution.kind !== 'ENTER_DICE' && resolution.kind !== 'SYSTEM_ROLL')
   )
     throw new Error('The concentration occurrence is unavailable.')
   const pendingOccurrences = await ctx.db

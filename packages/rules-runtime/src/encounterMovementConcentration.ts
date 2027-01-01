@@ -40,6 +40,7 @@ import { movementContactDamageEnds } from './encounterSpatialDamageEnds.js'
 import { turnEffectOwner } from './encounterTurnEffectState.js'
 import {
   createNativeConcentrationContext,
+  damageSaveContinuation,
   completeNativeConcentrationResult,
   evaluateNativeConcentrationEvidence,
   type NativeConcentrationContext,
@@ -84,19 +85,6 @@ type RetainedD20 = Pick<
   MovementConcentrationExecutionDto['result']['applicationOutputs']['d20'],
   'rawFaces' | 'rollMode'
 >
-
-/** The kernel continuation a pending snapshot sealed, without the room's own envelope around it. */
-function sealedContinuation(snapshot: ServerKernelRuleExecutionPendingSnapshotDto) {
-  const {
-    snapshotKind: _kind,
-    applicationContext: _context,
-    optionalCombatSnapshotChecksum: _policy,
-    phaseReceipts: _receipts,
-    deferredCleaving: _cleaving,
-    ...continuation
-  } = snapshot
-  return continuation
-}
 
 function movementConcentrationDamageSource(
   remainder: FrozenMovementReactionRemainder,
@@ -606,7 +594,7 @@ export async function prepareEncounterMovementConcentration<
         throw new Error('Prepared movement repeat save evidence is missing.')
       let continuation = paused?.continuation
       if (resume) {
-        const stored = sealedContinuation(resume.snapshot)
+        const stored = damageSaveContinuation(resume.snapshot)
         if (
           checksumRuleDocument(context) !== checksumRuleDocument(sealed) ||
           stored.occurrenceId !== occurrenceId
@@ -696,7 +684,7 @@ export async function prepareEncounterMovementConcentration<
         resume &&
         (frozen?.source !== 'MASSIVE_DAMAGE' ||
           checksumRuleDocument(context) !== checksumRuleDocument(frozen) ||
-          checksumRuleDocument(sealedContinuation(resume.snapshot)) !==
+          checksumRuleDocument(damageSaveContinuation(resume.snapshot)) !==
             checksumRuleDocument(started.continuation))
       )
         throw new Error('The movement massive-damage save facts or sealed check changed.')
@@ -770,7 +758,7 @@ export async function prepareEncounterMovementConcentration<
       resume &&
       (frozen?.source !== 'CONCENTRATION' ||
         checksumRuleDocument(context) !== checksumRuleDocument(frozen) ||
-        checksumRuleDocument(sealedContinuation(resume.snapshot)) !==
+        checksumRuleDocument(damageSaveContinuation(resume.snapshot)) !==
           checksumRuleDocument(started.continuation))
     )
       throw new Error('The movement Concentration facts or sealed check changed.')

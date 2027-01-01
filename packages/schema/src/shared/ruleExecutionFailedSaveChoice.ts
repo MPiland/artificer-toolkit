@@ -12,6 +12,7 @@ import {
   type ServerRuleExecutionD20PolicyDto,
   type ServerRuleExecutionNestedD20EvidenceDto
 } from './ruleExecutionEvidence.js'
+import { ruleCheckRollEvidenceDtoSchema } from './ruleExecutionEncounterApplications.js'
 import { characterMechanicsResourceReceiptDtoSchema } from './ruleExecutionMechanics.js'
 import {
   ruleExecutionChecksumSchema as checksumSchema,
@@ -222,6 +223,62 @@ export const effectFailedSaveChoiceDtoSchema: z.ZodMiniType<EffectFailedSaveChoi
         )
       )
 )
+
+/**
+ * A failed damage save (Concentration, a repeat save or massive damage) held for its creature's choice:
+ * the d20 as it was rolled, with every die a window added, and what was offered.
+ */
+export const heldDamageSaveDtoSchema = lazySchema(() =>
+  z
+    .strictObject({
+      d20: z.lazy(() => ruleCheckRollEvidenceDtoSchema),
+      pin: encounterFailedSaveChoicePinDtoSchema
+    })
+    .check(
+      z.superRefine(({ pin }, context) =>
+        validateEncounterFailedSaveChoicePin(pin, context, ['pin'])
+      )
+    )
+)
+export type HeldDamageSaveDto = z.infer<typeof heldDamageSaveDtoSchema>
+
+/**
+ * What a creature decided about its failed damage save. `spent` is the use as its commit spent it, with
+ * the Sheet version that left for a Character, which undo gives back; null when nothing was spent.
+ */
+export const damageSaveFailedSaveChoiceDtoSchema = lazySchema(() =>
+  z
+    .strictObject({
+      pin: encounterFailedSaveChoicePinDtoSchema,
+      decision: effectFailedSaveDecisionDtoSchema,
+      spent: z.nullable(
+        z.strictObject({
+          beforeUsed: nonNegativeIntegerSchema,
+          afterUsed: positiveIntegerSchema,
+          characterStreamVersion: z.nullable(nonNegativeIntegerSchema)
+        })
+      )
+    })
+    .check(
+      z.superRefine(({ decision: { spend }, pin, spent }, context) => {
+        validateEncounterFailedSaveChoicePin(pin, context, ['pin'])
+        if (
+          (spend === null) !== (spent === null) ||
+          (spend &&
+            spent &&
+            (spent.afterUsed !== spent.beforeUsed + spend.cost ||
+              spent.afterUsed > spend.maximum ||
+              (spend.owner === null) !== (spent.characterStreamVersion === null)))
+        )
+          context.addIssue({
+            code: 'custom',
+            path: ['spent'],
+            message: 'A failed damage save records exactly the use it spent.'
+          })
+      })
+    )
+)
+export type DamageSaveFailedSaveChoiceDto = z.infer<typeof damageSaveFailedSaveChoiceDtoSchema>
 
 /** The use a choice spent on its Character's own Sheet: the pool, its owner and its uses before and after. */
 export const failedSavePoolConsumptionDtoSchema = lazySchema(() =>

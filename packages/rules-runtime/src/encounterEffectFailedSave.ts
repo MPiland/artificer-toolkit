@@ -47,12 +47,13 @@ type EffectRun =
   | TargetBoundActiveRuleEffectExecutionPaused
 
 /**
- * Looks up what a creature that failed the save of an effect or zone may turn it into a success with.
+ * Looks up what a creature that failed a save no action asked for may turn it into a success with: an
+ * effect's or zone's (`definition`), or a damage save's, which has none.
  * `target` is the creature as the turn or move left it; `spent` the uses its earlier saves there took.
  */
 export type EffectFailedSaveDiscovery = (input: {
   target: MovementTarget
-  definition: ActiveRuleEffectDefinitionDto
+  definition: Pick<ActiveRuleEffectDefinitionDto, 'originLevel'> | null
   spent: readonly FailedSaveSpendDto[]
   /** Reads the sources of an offer already made, emptied or not. */
   answering?: boolean
@@ -87,7 +88,7 @@ export function effectFailedSaveDiscovery<Facts extends CharacterMovementFacts>(
       // An effect knows its source only as its origin: from a spell cast (a level) or not.
       saveSource: sourceWithSpellCastTraits(
         { creatureTypeIds: [] },
-        definition.originLevel === null ? null : gameSystemId
+        definition && definition.originLevel !== null ? gameSystemId : null
       ),
       poolLabel: input.poolLabels(live)
     })
@@ -184,6 +185,25 @@ export const decidedEffectInput = (
     ? succeedingSaveBinding(effectInput, save)
     : effectInput
 
+/** Settles a creature's answer to what its failed save was offered, and the use it takes. Nothing is spent here. */
+export async function decideOfferedSave(input: {
+  runtime: TargetBoundActiveRuleEffectExecutionInput['runtime']
+  occurrenceId: string
+  pin: EffectFailedSaveChoiceDto['pin']
+  candidate: EncounterFailedSaveChoiceCandidate
+  selection: EncounterSealedChoiceSelection
+}): Promise<NonNullable<EffectFailedSaveChoiceDto['decision']>> {
+  const settled = await decideFailedSaveChoicePin(input)
+  const use =
+    settled.selection === 'USE' && settled.chosen
+      ? availableFailedSaveUse(input.candidate, settled.chosen)
+      : null
+  return {
+    ...settled,
+    spend: use && { source: use.source, cost: use.cost, maximum: use.maximum, owner: use.owner }
+  }
+}
+
 /**
  * Settles a creature's choice about its failed save and runs the save again from its start on the same
  * dice: as it failed, or as the success the creature took. Nothing is spent here.
@@ -211,26 +231,18 @@ export async function resumeFailedEffectSave(input: {
     checksumRuleDocument(failed.evidencePolicy) !== checksumRuleDocument(policy)
   )
     throw new Error('The failed-save choice evidence is stale.')
-  const settled = await decideFailedSaveChoicePin({
+  const decision = await decideOfferedSave({
     runtime: input.effectInput.runtime,
     occurrenceId: input.effectInput.occurrenceId,
     pin,
     candidate,
     selection: input.selection
   })
-  const use =
-    settled.selection === 'USE' && settled.chosen
-      ? availableFailedSaveUse(candidate, settled.chosen)
-      : null
-  const choice: EffectFailedSaveChoiceDto = {
-    pin,
-    decision: {
-      ...settled,
-      spend: use && { source: use.source, cost: use.cost, maximum: use.maximum, owner: use.owner }
-    }
-  }
+  const choice: EffectFailedSaveChoiceDto = { pin, decision }
   const effectInput = decidedEffectInput(input.effectInput, choice, policy)
-  const run = use ? await executeTargetBoundActiveRuleEffectWithPause(effectInput) : failed
+  const run = decision.spend
+    ? await executeTargetBoundActiveRuleEffectWithPause(effectInput)
+    : failed
   if (!('continuation' in run)) throw new Error('The failed save no longer asks for its roll.')
   return {
     effectInput,

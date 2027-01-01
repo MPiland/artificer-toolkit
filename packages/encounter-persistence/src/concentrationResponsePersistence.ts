@@ -1,6 +1,6 @@
 import type {
   LiveSessionEncounterConcentrationCommitInput,
-  LiveSessionEncounterConcentrationWindowInput
+  LiveSessionEncounterConcentrationPauseInput
 } from '@artificer-toolkit/schema/api/liveSessionEncounterConcentration'
 import type { ActionSceneRequestDto } from '@artificer-toolkit/schema/api/encounterRuleCommands'
 import type { LiveSessionEncounterRulesResponse } from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
@@ -28,6 +28,7 @@ import {
 } from '@artificer-toolkit/schema/shared/ruleExecutionDamageSaveOutputs'
 import { requireDerivedD20Mode } from '@artificer-toolkit/rules-runtime/encounterD20ModeValidation'
 import { d20EvidenceMatchesPins } from '@artificer-toolkit/rules-runtime/encounterD20Settlement'
+import { damageSaveContinuation } from '@artificer-toolkit/rules-runtime/encounterConcentration'
 import { concentrationOccurrenceId } from '@artificer-toolkit/rules-runtime/encounterConcentrationIdentity'
 import {
   chosenEncounterD20WindowOption,
@@ -36,6 +37,11 @@ import {
   encounterD20WindowSelectedIndex,
   encounterD20WindowSelection
 } from '@artificer-toolkit/rules-runtime/encounterD20Window'
+import {
+  damageSaveRollFailed,
+  heldDamageSaveDieEffectId
+} from '@artificer-toolkit/rules-runtime/encounterFailedDamageSave'
+import { failedSaveChoiceIndex } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
 import {
   encounterMassiveDamageRule,
   massiveDamageRulePinned
@@ -54,6 +60,8 @@ import {
   persistNativeConcentrationResult,
   insertNativeCleavingChoice
 } from './actionChildPersistence.js'
+import { projectNativeConcentrationPending } from './concentrationPending.js'
+import { settleFailedDamageSaveSpend } from './failedSaveSpends.js'
 import { concentrationTargetPinChanged } from './concentrationTargetPin.js'
 import { readEffectRepeatSaveRow, releaseEffectRepeatSave } from './effectRepeatSavePersistence.js'
 import { readLiveConcentrationResponseAdmission } from './liveConcentrationResponseAdmission.js'
@@ -92,6 +100,8 @@ export async function persistEncounterConcentrationResponse(
       characterIds: readonly string[],
       revisions: LiveSessionRulesRevisions
     ): Promise<void>
+    /** Spends the Sheet pool a Character's choice took from. */
+    applyMechanics: Parameters<typeof settleFailedDamageSaveSpend>[2]
     applyCleanup(
       input: Parameters<typeof applyLiveConcentrationCleanup>[1]
     ): ReturnType<typeof applyLiveConcentrationCleanup>
@@ -105,7 +115,7 @@ export async function persistEncounterConcentrationResponse(
   if (admission.kind === 'REPLAY') return admission.result
   const { state, run, campaign, membership, occurrence, pending, fingerprint, resolution } =
     admission
-  const { context, continuation, snapshot, window } = pending
+  const { context, continuation, snapshot, window, held } = pending
   const response = input.concentrationResponse
   const execution = input.execution
   if (execution.status !== 'COMPLETE' || execution.applicationOutputs.kind !== 'DAMAGE_SAVE_CHECK')
@@ -139,7 +149,7 @@ export async function persistEncounterConcentrationResponse(
     checksumCanonicalJson(output.trigger) !== checksumCanonicalJson(context.trigger) ||
     output.savingThrowAbilityDefinitionId !== save.savingThrowAbilityDefinitionId ||
     output.d20.requestId !== continuation.request.requestId ||
-    (!window && output.d20.requestId !== resolution.requestId) ||
+    ('requestId' in resolution && !window && output.d20.requestId !== resolution.requestId) ||
     output.d20.rollMode !== save.rollMode ||
     output.d20.keep !== save.keep ||
     !d20EvidenceMatchesPins(output.d20, save) ||
@@ -148,13 +158,32 @@ export async function persistEncounterConcentrationResponse(
       resolution.kind === 'ENTER_DICE' &&
       checksumCanonicalJson(resolution.rawFaces) !== checksumCanonicalJson(output.d20.rawFaces)) ||
     execution.outputs.total !== output.d20.total ||
-    execution.outputs.resultPath !== (failed ? 'ON_SAVE_FAIL' : 'ON_SAVE_SUCCESS')
+    execution.outputs.resultPath !==
+      (damageSaveRollFailed(output) ? 'ON_SAVE_FAIL' : 'ON_SAVE_SUCCESS') ||
+    Boolean(held) !== Boolean(output.failedSaveChoice)
   )
     throw new Error('Live Session concentration result does not match its pending evidence.')
   // The decision on a held die: the settled d20 is the frozen roll plus exactly the die it spent.
   let spentDieEffectId: string | null = null
-  let windowSelectedIndex = 0
-  if (window) {
+  let selectedIndex: number | null = null
+  const choice = output.failedSaveChoice
+  if (held && choice) {
+    if (resolution.kind !== 'DECLINE' && resolution.kind !== 'OPTION')
+      throw new Error('Live Session failed-save choice does not match its pending evidence.')
+    const { dc: _dc, ...rolled } = output.d20
+    selectedIndex = failedSaveChoiceIndex(held.pin, resolution)
+    const offered = held.pin.options[selectedIndex - 1]
+    if (
+      checksumCanonicalJson(choice.pin) !== checksumCanonicalJson(held.pin) ||
+      checksumCanonicalJson(rolled) !== checksumCanonicalJson(held.d20) ||
+      checksumCanonicalJson(choice.decision.chosen) !==
+        checksumCanonicalJson(
+          offered ? { label: offered.label, source: offered.source, cost: offered.cost } : null
+        )
+    )
+      throw new Error('Live Session failed-save choice does not match its pending evidence.')
+    spentDieEffectId = heldDamageSaveDieEffectId(held)
+  } else if (window) {
     const offered = window.context.pause.payload
     const selection = encounterD20WindowSelection(resolution)
     const option = chosenEncounterD20WindowOption(offered, selection)
@@ -183,7 +212,7 @@ export async function persistEncounterConcentrationResponse(
     )
       throw new Error('Live Session concentration window does not match its pending evidence.')
     spentDieEffectId = option?.effectId ?? null
-    windowSelectedIndex = encounterD20WindowSelectedIndex(offered, selection)
+    selectedIndex = encounterD20WindowSelectedIndex(offered, selection)
   }
   if (context.source === 'CONCENTRATION' && output.source === 'CONCENTRATION') {
     if (
@@ -255,9 +284,11 @@ export async function persistEncounterConcentrationResponse(
   const target = admission.actors.find((actor) => actor.id === context.application.targetActorId)
   if (
     !target ||
-    (await concentrationTargetPinChanged(target, context.targetCharacter, (characterId) =>
-      callbacks.currentCharacterStreamVersion(state, characterId)
-    ))
+    // The planner found a Character offered its pools unchanged but for them.
+    (!held?.pin.character &&
+      (await concentrationTargetPinChanged(target, context.targetCharacter, (characterId) =>
+        callbacks.currentCharacterStreamVersion(state, characterId)
+      )))
   )
     throw new Error('Live Session concentration target changed.')
   // The chain after the answered check, in canonical order: Concentration checks re-derived from the
@@ -427,6 +458,20 @@ export async function persistEncounterConcentrationResponse(
   )
     throw new Error('The next concentration decision does not match its parent.')
   let actors = admission.actors
+  if (choice) {
+    const settled = await settleFailedDamageSaveSpend(
+      ctx,
+      {
+        encounter: state,
+        occurrenceId: occurrence.id,
+        creature: target,
+        choice,
+        occurredAt: input.occurredAt
+      },
+      callbacks.applyMechanics
+    )
+    actors = actors.map((actor) => (actor.id === settled.id ? settled : actor))
+  }
   if (output.source === 'CONCENTRATION' && output.cleanup && slot)
     actors = await callbacks.applyCleanup({
       state,
@@ -545,8 +590,8 @@ export async function persistEncounterConcentrationResponse(
       expectedAggregateVersion: response.expectedVersion,
       expectedOccurrenceVersion: response.expectedOccurrenceVersion,
       response: {
-        requestId: resolution.requestId,
-        value: window ? windowSelectedIndex : output.d20.selectedNatural
+        requestId: 'requestId' in resolution ? resolution.requestId : output.d20.requestId,
+        value: selectedIndex ?? output.d20.selectedNatural
       },
       optionalCombatSnapshotChecksum: state.optionalCombatSnapshotChecksum
     }
@@ -588,52 +633,70 @@ export async function persistEncounterConcentrationResponse(
   })
 }
 
+/** Whether a window is the one the admitted save's roll opens. */
+function opensPendingWindow(
+  {
+    appRoll,
+    occurrence,
+    pending
+  }: Extract<Awaited<ReturnType<typeof readLiveConcentrationResponseAdmission>>, { kind: 'READY' }>,
+  { window }: NonNullable<ReturnType<typeof damageSaveWindowResume>>
+): boolean {
+  const { commandFingerprint, commandId, pause, source } = window.context
+  const { appRollId, rolled } = pause.payload
+  return (
+    !pending.window &&
+    'continuation' in rolled &&
+    checksumCanonicalJson(source) ===
+      checksumCanonicalJson({ kind: 'DAMAGE_SAVE_CHECK', context: pending.context }) &&
+    checksumCanonicalJson({ commandId, commandFingerprint }) ===
+      checksumCanonicalJson(damageSaveWindowCommand(occurrence.id, pending.context)) &&
+    rolled.initialFactsChecksum === checksumRuleDocument(pending.continuation.facts) &&
+    appRollId === (appRoll?.rollId ?? null)
+  )
+}
+
 /**
- * Pauses an admitted concentration check on the d20 window its roll opened (D168). The same
- * occurrence now pends on the window, so only its pending snapshot changes: nothing settles, and the
- * Run, the occurrence version and the command ledger stay as they were.
+ * Pauses an admitted damage save on what its answer left it waiting for: the d20 window its roll opened
+ * (D168), or its creature's choice once it failed (D245). The same occurrence pends on it, so only its
+ * pending snapshot changes: nothing settles, and the Run, the occurrence version and the command ledger
+ * stay as they were.
  */
-export async function persistEncounterConcentrationWindowOpen(
+export async function persistEncounterConcentrationPause(
   ctx: EncounterCharacterWriteTransaction,
-  input: LiveSessionEncounterConcentrationWindowInput,
+  input: LiveSessionEncounterConcentrationPauseInput,
   callbacks: Pick<Parameters<typeof persistEncounterConcentrationResponse>[2], 'validateReadFence'>
 ): Promise<EncounterCommandResultDto> {
   const admission = await readLiveConcentrationResponseAdmission(ctx, input)
   if (admission.kind === 'REPLAY') return admission.result
   const { state, campaign, membership, occurrence, pending, resolution, actors } = admission
   const opened = damageSaveWindowResume(input.snapshot)
-  const rolled = opened?.window.context.pause.payload.rolled
+  const save = opened?.save ?? input.snapshot
+  // The frozen faces are the roller's own: the entered dice, the app roll the server read, or those a
+  // window already froze.
+  const answeredFaces =
+    resolution.kind === 'ENTER_DICE'
+      ? resolution.rawFaces
+      : resolution.kind === 'SYSTEM_ROLL'
+        ? resolution.faces
+        : (pending.window?.context.pause.payload.rolled.d20.rawFaces ?? null)
+  const paused =
+    opened?.window.context.pause.payload.rolled.d20 ?? input.snapshot.heldDamageSave?.d20
   if (
-    pending.window ||
-    !opened ||
-    !rolled ||
-    !('continuation' in rolled) ||
+    pending.held ||
+    !paused ||
     input.snapshot.occurrenceId !== occurrence.id ||
     input.snapshot.optionalCombatSnapshotChecksum !== state.optionalCombatSnapshotChecksum ||
-    checksumCanonicalJson(opened.save.applicationContext) !==
-      checksumCanonicalJson(pending.context) ||
-    checksumCanonicalJson(opened.save.deferredCleaving ?? null) !==
+    checksumCanonicalJson(save.applicationContext) !== checksumCanonicalJson(pending.context) ||
+    checksumCanonicalJson(save.deferredCleaving ?? null) !==
       checksumCanonicalJson(pending.snapshot.deferredCleaving ?? null) ||
-    checksumCanonicalJson(opened.window.context.source) !==
-      checksumCanonicalJson({ kind: 'DAMAGE_SAVE_CHECK', context: pending.context }) ||
-    checksumCanonicalJson({
-      commandId: opened.window.context.commandId,
-      commandFingerprint: opened.window.context.commandFingerprint
-    }) !== checksumCanonicalJson(damageSaveWindowCommand(occurrence.id, pending.context)) ||
-    checksumCanonicalJson(rolled.continuation) !== checksumCanonicalJson(pending.continuation) ||
-    rolled.initialFactsChecksum !== checksumRuleDocument(pending.continuation.facts) ||
-    rolled.d20.requestId !== pending.continuation.request.requestId ||
-    opened.window.context.pause.payload.appRollId !== (admission.appRoll?.rollId ?? null) ||
-    // The frozen faces are the roller's own: the entered dice, or the app roll the server read.
-    checksumCanonicalJson(
-      resolution.kind === 'ENTER_DICE'
-        ? resolution.rawFaces
-        : resolution.kind === 'SYSTEM_ROLL'
-          ? resolution.faces
-          : null
-    ) !== checksumCanonicalJson(rolled.d20.rawFaces)
+    checksumCanonicalJson(damageSaveContinuation(save)) !==
+      checksumCanonicalJson(pending.continuation) ||
+    paused.requestId !== pending.continuation.request.requestId ||
+    checksumCanonicalJson(answeredFaces) !== checksumCanonicalJson(paused.rawFaces) ||
+    (opened && !opensPendingWindow(admission, opened))
   )
-    throw new Error('Live Session concentration window does not match its pending evidence.')
+    throw new Error('Live Session concentration pause does not match its pending evidence.')
   await callbacks.validateReadFence(
     state,
     actors.flatMap((actor) => (actor.kind === 'CHARACTER' ? [actor.sourceId] : [])),
@@ -652,7 +715,9 @@ export async function persistEncounterConcentrationWindowOpen(
         occurrenceId: occurrence.id,
         occurrenceVersion: occurrence.version,
         status: 'PENDING',
-        pending: projectNativeD20WindowPending(occurrence, input.snapshot)
+        pending: opened
+          ? projectNativeD20WindowPending(occurrence, input.snapshot)
+          : projectNativeConcentrationPending(occurrence, input.snapshot)
       }
     })
   })

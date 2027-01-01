@@ -27,6 +27,7 @@ import type {
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 import {
   chosenEncounterSealedOption,
+  encounterSealedChoiceIndex,
   openEncounterAuthoredChoice,
   settleEncounterSealedChoice,
   type EncounterSealedChoiceSelection
@@ -77,6 +78,21 @@ export const failedSaveChoiceSummaryOptions = ({
   options
 }: Pick<EncounterFailedSaveChoicePinDto, 'options'>) =>
   options.map(({ useOptionId, label, remaining }) => ({ optionId: useOptionId, label, remaining }))
+
+/** The index an answer to a failed save's offer records: 0 lets the failure stand. */
+export const failedSaveChoiceIndex = (
+  { options }: Pick<EncounterFailedSaveChoicePinDto, 'options'>,
+  selection: EncounterSealedChoiceSelection
+): number =>
+  encounterSealedChoiceIndex(
+    options,
+    chosenEncounterSealedOption({
+      options,
+      optionId: ({ useOptionId }) => useOptionId,
+      selection,
+      label: LABEL
+    })
+  )
 
 /**
  * Whether an offer is answered by the creature and the definitions it was sealed against. Its sources'

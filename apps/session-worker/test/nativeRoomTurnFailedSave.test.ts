@@ -1,3 +1,4 @@
+import { projectNativeConcentrationPending } from '@artificer-toolkit/encounter-persistence/concentrationPending'
 import { readPendingSnapshot } from '@artificer-toolkit/encounter-persistence/pendingSnapshots'
 import { featureChargeUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import {
@@ -130,6 +131,7 @@ function stored({ room }: ActionRoom) {
           currentHitPoints: number
           resources: Record<string, unknown>
         }),
+      concentrations: store.documents('encounterMaintainedEffectStates').length,
       effectIds: [
         ...store.documents('characterActiveRuleEffects'),
         ...store.documents('encounterActiveRuleEffects')
@@ -153,16 +155,18 @@ async function waitingDecision(room: ActionRoom) {
         occurrenceVersion: occurrence.version,
         encounterVersion: version
       })
-    : projectEncounterSpatialOccurrenceSummary(
-        {
-          id: occurrence.id,
-          version: occurrence.version,
-          state: 'PENDING',
-          pendingSnapshot: snapshot
-        },
-        version,
-        { controlledActorIds: new Set([HERO, WOLF]), isOwner: true }
-      ).pending
+    : snapshot.applicationContext.kind === 'ENCOUNTER_DAMAGE_SAVE_CHECK'
+      ? projectNativeConcentrationPending(occurrence, snapshot)
+      : projectEncounterSpatialOccurrenceSummary(
+          {
+            id: occurrence.id,
+            version: occurrence.version,
+            state: 'PENDING',
+            pendingSnapshot: snapshot
+          },
+          version,
+          { controlledActorIds: new Set([HERO, WOLF]), isOwner: true }
+        ).pending
   if (!pending) throw new Error('The decision is nobody’s to answer.')
   return { encounterVersion: version, occurrence, pending }
 }
@@ -519,5 +523,123 @@ describe('a Character’s Sheet changed while its turn waits on the choice', () 
       })
     )
     expect((await stored(room)).occurrence).toBeUndefined()
+  }, 60_000)
+})
+
+describe('the Concentration save damage asks for', () => {
+  const OTHER = testUuid(0x3e05)
+  /** The wolf bites `target`, whose Concentration save rolls a 1. */
+  async function bitten(target: typeof HERO | typeof OTHER) {
+    const room = await frightened(
+      [wolf(), target === HERO ? hero() : srdCreatureActor({ id: OTHER, creature: legendaryWolf })],
+      [],
+      {
+        concentration: true,
+        concentrationOwnerActorId: target,
+        concentrationDependentActorIds: [WOLF],
+        autoRoll: 'GAME_MASTER',
+        rolls: [18]
+      }
+    )
+    const before = await stored(room)
+    committed((await room.startAction(target, ['TARGET_RANGE_UNCHECKED'])).answer)
+    if (target === HERO) await roll(room, 1)
+    return { room, before }
+  }
+
+  it('is offered to its player, keeps the spell, and undo gives back the use', async () => {
+    const { room, before } = await bitten(HERO)
+    expect(before.concentrations).toBe(1)
+    const held = await offer(room)
+    expect(held.pending).toMatchObject({ targetActorId: HERO, options: [{ remaining: 2 }] })
+    expect((await stored(room)).concentrations).toBe(1)
+    committed(await room.sendAsPlayer(answerCommand(room, held.decision, held.use)))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.concentrations).toBe(1)
+    expect(after.sheet!.used).toEqual([1])
+    expect(after.sheet!.hitPoints).toBeLessThan(before.sheet!.hitPoints)
+
+    committed(
+      await room.send({
+        type: 'REVERT_LAST_ACTION',
+        encounterId: room.room.encounterId,
+        commandId: crypto.randomUUID(),
+        expectedVersion: after.version
+      })
+    )
+    const undone = await stored(room)
+    expect(undone.sheet!.hitPoints).toBe(before.sheet!.hitPoints)
+    expect(undone.sheet!.used.filter((used) => used > 0)).toEqual([])
+  }, 60_000)
+
+  it('loses the spell when the use is kept', async () => {
+    const { room } = await bitten(HERO)
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.concentrations).toBe(0)
+    expect(after.sheet!.used).toEqual([])
+  }, 60_000)
+
+  it('is offered to a Creature, which spends its own charge', async () => {
+    const { room } = await bitten(OTHER)
+    const held = await offer(room)
+    expect(held.pending.targetActorId).toBe(OTHER)
+    const charges = () =>
+      runInDurableObject(room.room.base.stub, (_instance, context) => {
+        const actor = new RoomEncounterStore(context.storage)
+          .documents('encounterRunActors')
+          .find(({ id }) => id === OTHER)!
+        return featureChargeUsed(
+          JSON.parse(actor.stateJson),
+          creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)').id
+        )
+      })
+    expect(await charges()).toBe(0)
+    committed(await answer(room, held.decision, held.use))
+    expect(await charges()).toBe(1)
+    expect((await stored(room)).concentrations).toBe(1)
+  }, 60_000)
+
+  /** The hero's failed save, with what its Sheet stood at and the pool it was offered. */
+  async function waiting() {
+    const { room } = await bitten(HERO)
+    const { sheet, snapshot } = await stored(room)
+    const held = snapshot?.snapshotKind === 'KERNEL_EVIDENCE' ? snapshot.heldDamageSave : undefined
+    return {
+      room,
+      version: sheet!.version,
+      poolId: offeredPoolId({ failedSaveChoice: held && { ...held, decision: null } })
+    }
+  }
+
+  it('takes the answer after a use went elsewhere on the Sheet', async () => {
+    const { room, version, poolId } = await waiting()
+    await onSheet(room, version, { type: 'USE_RESOURCE', resourceGrantId: poolId, amount: 1 })
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet!.used).toEqual([2])
+    expect(after.concentrations).toBe(1)
+  }, 60_000)
+
+  it('stands as a failure when the uses ran out meanwhile', async () => {
+    const { room, version, poolId } = await waiting()
+    await onSheet(room, version, { type: 'USE_RESOURCE', resourceGrantId: poolId, amount: 2 })
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.concentrations).toBe(0)
+  }, 60_000)
+
+  it('refuses the answer once anything else changed', async () => {
+    const { room, version } = await waiting()
+    await onSheet(room, version, { type: 'ADJUST_HIT_POINTS', mode: 'DAMAGE', amount: 1 })
+    const { decision, use } = await offer(room)
+    expect(await answer(room, decision, use)).toMatchObject({ reason: 'DECISION_STALE' })
   }, 60_000)
 })

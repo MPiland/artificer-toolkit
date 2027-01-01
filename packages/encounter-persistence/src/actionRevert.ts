@@ -10,7 +10,7 @@ import {
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { EncounterInitiativeRoundStateDto } from '@artificer-toolkit/schema/shared/initiativeState'
 import { type ConcentrationEndReason } from '@artificer-toolkit/schema/shared/ruleExecutionEncounterApplications'
-import { damageSaveCheckMutatesRun } from '@artificer-toolkit/schema/shared/ruleExecutionDamageSaveOutputs'
+import { damageSaveEndsEffect } from '@artificer-toolkit/schema/shared/ruleExecutionDamageSaveOutputs'
 import type { ServerRuleExecutionApplicationOutputsDto } from '@artificer-toolkit/schema/shared/ruleExecutionApplicationOutputs'
 import {
   ENDED_EFFECT_RELEASE_OPERATION_KEY,
@@ -106,6 +106,10 @@ type CounteredRoot = Extract<
 type GatedRoot = Extract<
   ServerRuleExecutionApplicationOutputsDto,
   { kind: 'ENCOUNTER_GATED_ACTION' }
+>
+type DamageSaveCheck = Extract<
+  ServerRuleExecutionApplicationOutputsDto,
+  { kind: 'DAMAGE_SAVE_CHECK' }
 >
 type CleavingDamage = Extract<ServerRuleExecutionApplicationOutputsDto, { kind: 'CLEAVING_DAMAGE' }>
 type CharacterInverse = {
@@ -431,6 +435,7 @@ export async function revertLastEncounterAction(
     batch,
     areaRoot,
     cleaving,
+    damageSaves,
     retaliation,
     targetBatches,
     zoneDamage,
@@ -443,6 +448,20 @@ export async function revertLastEncounterAction(
       transition: Pick<ActionBatch['targetTransition'], 'before' | 'after'>
     ) => actorsById.set(actorId, withHitPointsBefore(actorsById.get(actorId)!, transition))
 
+    // A Creature's charge comes back before the charges its action spent, which it followed.
+    for (const { application, failedSaveChoice } of damageSaves.toReversed()) {
+      const actor = actorsById.get(application.targetActorId)
+      const source = failedSaveChoice?.decision.spend?.source
+      const spent = failedSaveChoice?.spent
+      if (!actor || !spent || source?.kind !== 'CREATURE_FEATURE') continue
+      if (featureChargeUsed(actor, source.ownerFeatureId) !== spent.afterUsed)
+        revertUnavailable(
+          `${actor.label}'s feature charges changed after this action; adjust manually.`
+        )
+      updateActor(actor.id, {
+        resources: withFeatureChargeUsed(actor, source.ownerFeatureId, spent.beforeUsed)
+      })
+    }
     // The zone contacts a forced movement settled came last, so they undo first.
     for (const { targetActorId, ...transition } of zoneDamage.toReversed()) {
       if (actorsById.get(targetActorId)?.kind === 'CHARACTER')
@@ -601,6 +620,22 @@ export async function revertLastEncounterAction(
       if (created) createdStates.set(created.id, created)
     }
     for (const action of targetBatches.toReversed()) await invertTarget(action)
+    // A Character's pools restore from the latest spend back, and these followed the action's own.
+    for (const { application, failedSaveChoice } of damageSaves) {
+      const actor = actorsById.get(application.targetActorId)
+      const spent = failedSaveChoice?.spent
+      const source = failedSaveChoice?.decision.spend?.source
+      if (
+        actor?.kind === 'CHARACTER' &&
+        source?.kind === 'CHARACTER_POOL' &&
+        spent &&
+        spent.characterStreamVersion !== null
+      )
+        characterInverse(actor.sourceId, spent.characterStreamVersion).outcomeCharges.push({
+          poolId: source.poolId,
+          ...spent
+        })
+    }
     const rootCreated = areaRoot?.maintenanceTransition?.createdState
     if (rootCreated) createdStates.set(rootCreated.id, rootCreated)
     // The timed grant the placed zone gave its placer goes with the zone; its version proves it untouched.
@@ -897,6 +932,8 @@ function planRevertRoot({
   let lostRoot: CounteredRoot | GatedRoot | null = null
   const areaTargetBatches = new Map<string, ActionBatch>()
   const cleaving: CleavingDamage[] = []
+  /** The saves its damage asked for that a creature's own use turned into successes. */
+  const damageSaves: DamageSaveCheck[] = []
   const unsupported = new Set<string>()
   const childOccurrenceIds = new Set<string>()
   for (const receipt of receipts) {
@@ -985,10 +1022,11 @@ function planRevertRoot({
     } else if (outputs.kind === 'DAMAGE_SAVE_CHECK') {
       // A failed Concentration save ended a maintained effect, and a made repeat save released a
       // turn effect; the receipt keeps the contents of neither. A massive-damage save only records.
-      if (damageSaveCheckMutatesRun(outputs))
+      if (damageSaveEndsEffect(outputs))
         unsupported.add(
           outputs.source === 'CONCENTRATION' ? 'lost Concentration' : 'a released effect'
         )
+      else if (outputs.failedSaveChoice?.spent) damageSaves.push(outputs)
     } else if (outputs.outcome === 'APPLIED') cleaving.push(outputs)
   }
   if ([...laterOccurrenceIds].some((occurrenceId) => !childOccurrenceIds.has(occurrenceId)))
@@ -1062,6 +1100,7 @@ function planRevertRoot({
     batch,
     areaRoot,
     cleaving,
+    damageSaves,
     retaliation,
     targetBatches,
     zoneDamage,
