@@ -18,6 +18,7 @@ import type { CastingTimeAuthored, FacetAuthored } from '@artificer-toolkit/shar
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
 import {
   creatureRestrictionIssues,
+  type CheckProficiencyCode,
   facetPlaceIssues,
   pathFacetPlace,
   type DamageDefenseKind,
@@ -952,6 +953,19 @@ function facetPlacesOf(
 
 const text = (value: JsonValue | undefined) => (typeof value === 'string' ? value : undefined)
 
+/** The one choice the two proficiency toggles of an ability check modifier became, if it set one. */
+function checkProficiency(
+  { proficientOnly, unproficientOnly }: { [key: string]: JsonValue },
+  holder: string
+): { proficiency?: CheckProficiencyCode } {
+  if (proficientOnly === true && unproficientOnly === true)
+    throw new Error(
+      `"${holder}": a modifier on checks that both add proficiency and add none covers no check. Remove one first.`
+    )
+  if (proficientOnly === true) return { proficiency: 'PROFICIENT' }
+  return unproficientOnly === true ? { proficiency: 'NOT_PROFICIENT' } : {}
+}
+
 /** Refuses the restrictions of a Creature's features, options and On Use paths, which nothing read. */
 function refuseCreatureRestrictions(creature: { [key: string]: JsonValue }) {
   for (const feature of recordsOf(creature.features))
@@ -1002,7 +1016,8 @@ function refuseUnreadConditions(
  * `value` without the modifiers and conditions no longer in the format (RULES-10). A modifier that
  * changed nothing goes, and so does the Restrictions of a grant that always applied;
  * `removedValues` reports both. A condition is refused instead: without it, what it limited would
- * apply everywhere. An Ability Score condition names its ability, so it has no mode.
+ * apply everywhere. An Ability Score condition names its ability, so it has no mode, and an ability check
+ * modifier names the proficiency it covers in one choice.
  */
 function withoutRetiredOptions(value: JsonValue, label = '', isOption = false): JsonValue {
   if (Array.isArray(value))
@@ -1022,16 +1037,23 @@ function withoutRetiredOptions(value: JsonValue, label = '', isOption = false): 
     )
   // Of the stored records only a Creature states its ability scores beside its features.
   if (isRecord(value.abilityScores)) refuseCreatureRestrictions(value)
+  const proficiency = checkProficiency(value, holder)
   const unread = holdsUnreadRestrictions(value)
   if (!unread) refuseUnreadConditions(value, holder, isOption)
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(
-        ([key]) =>
-          !(unread && key === 'restrictions') && !(isAbilityScore && key === 'authoringModeKind')
-      )
-      .map(([key, child]) => [key, withoutRetiredOptions(child, holder, key === 'options')])
-  )
+  return {
+    ...Object.fromEntries(
+      Object.entries(value)
+        .filter(
+          ([key]) =>
+            !(unread && key === 'restrictions') &&
+            !(isAbilityScore && key === 'authoringModeKind') &&
+            key !== 'proficientOnly' &&
+            key !== 'unproficientOnly'
+        )
+        .map(([key, child]) => [key, withoutRetiredOptions(child, holder, key === 'options')])
+    ),
+    ...proficiency
+  }
 }
 
 /**

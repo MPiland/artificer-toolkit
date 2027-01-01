@@ -4,6 +4,7 @@ import type {
   CharacterGrantFoldSense,
   EquipmentInstanceMechanicSource
 } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
+import type { CharacterProficiencyLevelDto } from '@artificer-toolkit/schema/api/characterSheet'
 import type { CharacterAssemblyRegistry } from '@artificer-toolkit/shared/core'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import {
@@ -18,6 +19,7 @@ import type { D20MinimumRollDto } from '@artificer-toolkit/schema/shared/d20Mini
 import type { HitPointMaximumFractionDto } from '@artificer-toolkit/schema/shared/hitPointMaximumFraction'
 import { canonicalizeJson } from '@artificer-toolkit/shared/canonicalJson'
 
+import { checkProficiencyHolds } from '../systems/dnd5e/checkProficiency.js'
 import { applyHitPointMaximumFraction } from '../hitPointMaximumFraction.js'
 import { modifierLengthFeet } from '../modifierLength.js'
 import {
@@ -464,8 +466,7 @@ function characterGrantSourceLabel(
  * The floor a holder's grants put on the d20 of one ability check: its active effects' and, for a
  * Character, its own unconditional feature grants' (Reliable Talent). The check is made with
  * `abilityCode`, or is ability-less when it is null; a grant naming no ability covers every check.
- * A `proficientOnly` grant holds only when the check adds the holder's full proficiency bonus or
- * more (`proficient`); half proficiency does not count. Floors reduce to the highest, the lowest
+ * A grant may hold only for checks that add full proficiency or none (`proficiencyLevel`). Floors reduce to the highest, the lowest
  * source id breaking a tie, so every roll site and replay reads one source; null when none holds.
  */
 export function abilityCheckMinimumRoll(input: {
@@ -476,9 +477,10 @@ export function abilityCheckMinimumRoll(input: {
     registry: Parameters<typeof characterGrantSourceLabel>[0]
   } | null
   abilityCode: string | null
-  proficient: boolean
+  /** The proficiency the check adds; absent for none. */
+  proficiencyLevel?: CharacterProficiencyLevelDto
 }): D20MinimumRollDto | null {
-  const { character, abilityCode, proficient } = input
+  const { character, abilityCode, proficiencyLevel = 'NONE' } = input
   const candidates = [
     ...listActiveEffectGrants(input.effects).flatMap(
       ({ effectId, modifiers, sourceLabel, sourceHidden }) =>
@@ -511,7 +513,7 @@ export function abilityCheckMinimumRoll(input: {
       modifierKind !== 'MINIMUM_ROLL' ||
       scope !== 'GLOBAL' ||
       (domain.ability !== undefined && domain.ability !== abilityCode) ||
-      (domain.proficientOnly === true && !proficient)
+      !checkProficiencyHolds(domain.proficiency, proficiencyLevel)
     )
       continue
     if (payload === undefined || !('amount' in payload))

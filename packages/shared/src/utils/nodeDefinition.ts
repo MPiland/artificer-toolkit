@@ -1304,7 +1304,8 @@ export type NodeInput<NLocal extends object> =
       authoring?: NodeAuthoringMeta
       /**
        * The value a blank control means. Conditions read it, publication writes it, and the control
-       * does not offer it. A draft stays blank.
+       * does not offer it. A draft stays blank. `''` where storing nothing is itself the meaning: the
+       * control can be cleared, and nothing is written.
        */
       blankMeans?: string
       /**

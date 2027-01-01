@@ -329,13 +329,13 @@ describe('grant and facet schema parsing', () => {
         payload
       }).success
     const half = { valueKind: 'PROFICIENCY_BONUS', multiplier: 0.5 }
-    expect(checkBonus('ABILITY_CHECK', { unproficientOnly: true }, half)).toBe(true)
+    expect(checkBonus('ABILITY_CHECK', { proficiency: 'NOT_PROFICIENT' }, half)).toBe(true)
     expect(checkBonus('ABILITY_CHECK', { ability: 'STRENGTH' }, { ...half, rounding: 'UP' })).toBe(
       true
     )
     expect(checkBonus('ABILITY_CHECK', {}, { ...half, rounding: 'DOWN' })).toBe(true)
     expect(checkBonus('ABILITY_CHECK', {}, { ...half, rounding: 'NEAREST' })).toBe(false)
-    expect(checkBonus('ABILITY_CHECK', { unproficientOnly: 'yes' }, half)).toBe(false)
+    expect(checkBonus('ABILITY_CHECK', { proficiency: 'HALF' }, half)).toBe(false)
     for (const grant of unsupported) {
       const parsed = modifierGrantDtoSchema.safeParse(grant)
       expect(parsed.success).toBe(false)

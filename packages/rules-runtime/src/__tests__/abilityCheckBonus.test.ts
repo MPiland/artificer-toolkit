@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest'
 
+import type { FeatureAuthored } from '@artificer-toolkit/shared/authored'
+
+import { SRD, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
+import { testUuid } from '../testing/dnd5eSrdEncounter.js'
 import { evaluateSrdCharacter, srdFeature } from '../testing/dnd5eSrdCharacter.js'
 
 /**
@@ -66,6 +70,53 @@ describe('ability check bonus (Jack of All Trades)', () => {
       stats.abilities.find((ability) => ability.abilityId === 'CHARISMA')?.modifier.effective
     ).toBe(2)
     expect(stats.initiative.effective).toBe(2)
+  })
+})
+
+describe('ability check bonus for proficient checks only (RULES-10)', () => {
+  const training: FeatureAuthored = {
+    id: testUuid(0xfd00),
+    label: 'Training',
+    description: 'Adds 5 to the checks you are proficient in.',
+    order: 1,
+    grants: {
+      modifiers: [
+        {
+          id: testUuid(0xfd01),
+          grantKind: 'MODIFIER_GRANT',
+          selectionKind: 'GRANTED',
+          valueDomainCode: 'ABILITY_CHECK',
+          domain: { proficiency: 'PROFICIENT' },
+          modifierKind: 'BONUS',
+          payload: { valueKind: 'FIXED', amount: 5 },
+          scope: 'GLOBAL',
+          order: 1
+        }
+      ]
+    }
+  }
+  const classId = srdByLabel(SRD.classes, 'Bard').id
+  const stats = evaluateSrdCharacter({
+    race: 'Half-Orc',
+    abilities: { CHARISMA: 14 },
+    classes: [{ label: 'Bard', level: 1 }],
+    extraFeatures: [training],
+    features: [
+      {
+        acquisitionId: 'acquired:training',
+        featureId: training.id,
+        source: { kind: 'CLASS', classId, classLevel: 1 },
+        timing: { kind: 'CLASS_LEVEL', classId, classLevel: 1 }
+      }
+    ]
+  }).output.derivedStats
+
+  it('adds to a proficient skill, and to no other skill, plain check or initiative', () => {
+    // +2 Charisma, +2 proficiency, +5.
+    expect(skillTotal(stats, 'INTIMIDATION')).toBe(9)
+    expect(skillTotal(stats, 'PERSUASION')).toBe(2)
+    expect(checkOf(stats, 'CHARISMA')).toBe(2)
+    expect(stats.initiative.effective).toBe(0)
   })
 })
 

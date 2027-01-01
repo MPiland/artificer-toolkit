@@ -64,7 +64,7 @@ export const championMartialArchetype: ClassAuthored = {
             id: classRowId(F, 0x8c, index + 1),
             grantKind: GRANT_KIND.MODIFIER_GRANT,
             valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
-            domain: { ability, unproficientOnly: true as const },
+            domain: { ability, proficiency: 'NOT_PROFICIENT' as const },
             modifierKind: MODIFIER_KIND.BONUS,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,

@@ -903,7 +903,7 @@ export const bard: ClassAuthored = {
             id: classRowId(BD, 0x8c, 1),
             grantKind: GRANT_KIND.MODIFIER_GRANT,
             valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
-            domain: { unproficientOnly: true },
+            domain: { proficiency: 'NOT_PROFICIENT' },
             modifierKind: MODIFIER_KIND.BONUS,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,

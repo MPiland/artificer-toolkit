@@ -1550,6 +1550,27 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     )
   })
 
+  it('turns the two proficiency toggles of a check modifier into one choice, and refuses both', () => {
+    const checks = (domain: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Reliable Talent',
+      grants: {
+        modifiers: [{ valueDomainCode: 'ABILITY_CHECK', modifierKind: 'BONUS', domain }]
+      }
+    })
+    const converted = (domain: { [key: string]: JsonValue }) => convertPathResults(checks(domain))
+    expect(converted({ ability: 'STRENGTH', proficientOnly: true })).toEqual(
+      checks({ ability: 'STRENGTH', proficiency: 'PROFICIENT' })
+    )
+    expect(converted({ proficientOnly: false, unproficientOnly: true })).toEqual(
+      checks({ proficiency: 'NOT_PROFICIENT' })
+    )
+    expect(converted({ proficientOnly: false })).toEqual(checks({}))
+    expect(converted({ proficiency: 'PROFICIENT' })).toEqual(checks({ proficiency: 'PROFICIENT' }))
+    expect(() => converted({ proficientOnly: true, unproficientOnly: true })).toThrow(
+      '"Reliable Talent": a modifier on checks that both add proficiency and add none covers no check.'
+    )
+  })
+
   it('refuses a related subject, which nothing looked up', () => {
     const restrictions = {
       groups: [

@@ -18,7 +18,8 @@ import { rolledDieShape } from '../shared/d20AddedDice.js'
 import {
   MAX_ROLLED_DIE_COUNT,
   ROLLED_DIE_FACES,
-  ROUNDING_CODE
+  ROUNDING_CODE,
+  CHECK_PROFICIENCY_CODES
 } from '@artificer-toolkit/shared/core'
 import { amountBonusDtoSchema } from '../effects/heal.js'
 import { installedModifierGrantKinds } from '../systems/installedSystemSchemas.js'
@@ -97,24 +98,13 @@ const optionalAbilityParamDtoSchema = lazySchema(() =>
 )
 
 /**
- * A d20 floor's ability checks: one ability's or every ability's, and only those adding the
- * holder's full proficiency bonus or more when `proficientOnly` (Reliable Talent).
+ * The ability checks a d20 floor or a bonus covers: one ability's or every ability's, and only those
+ * adding full proficiency (Reliable Talent) or none (Jack of All Trades) when it names one.
  */
-const abilityCheckFloorParamDtoSchema = lazySchema(() =>
+const abilityCheckProficiencyParamDtoSchema = lazySchema(() =>
   z.object({
     ability: z.optional(systemCoreCodeSchema),
-    proficientOnly: z.optional(z.boolean())
-  })
-)
-
-/**
- * A bonus's ability checks: one ability's or every ability's, and only those adding none of the
- * holder's proficiency bonus when `unproficientOnly` (Jack of All Trades).
- */
-const abilityCheckBonusParamDtoSchema = lazySchema(() =>
-  z.object({
-    ability: z.optional(systemCoreCodeSchema),
-    unproficientOnly: z.optional(z.boolean())
+    proficiency: z.optional(z.enum(CHECK_PROFICIENCY_CODES))
   })
 )
 
@@ -560,8 +550,7 @@ export const modifierDomainParamsDtoSchema = lazySchema(() =>
       ...attacksAgainstParamDtoSchema.shape,
       ...attackRollRollModeParamDtoSchema.shape,
       ...attackTraitParamDtoSchema.shape,
-      ...abilityCheckFloorParamDtoSchema.shape,
-      ...abilityCheckBonusParamDtoSchema.shape,
+      ...abilityCheckProficiencyParamDtoSchema.shape,
       ...savingThrowParamDtoSchema.shape,
       ...skillParamDtoSchema.shape,
       ...speedParamDtoSchema.shape,
@@ -750,7 +739,7 @@ const buildModifierGrantVariants = () =>
     buildModifierGrantVariant(
       'ABILITY_CHECK',
       'BONUS',
-      abilityCheckBonusParamDtoSchema,
+      abilityCheckProficiencyParamDtoSchema,
       modifierScalarValueDtoSchema
     ),
     buildModifierGrantVariant(
@@ -762,7 +751,7 @@ const buildModifierGrantVariants = () =>
     buildModifierGrantVariant(
       'ABILITY_CHECK',
       'MINIMUM_ROLL',
-      abilityCheckFloorParamDtoSchema,
+      abilityCheckProficiencyParamDtoSchema,
       minimumRollPayloadDtoSchema
     ),
     buildModifierGrantVariant(

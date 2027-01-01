@@ -836,7 +836,7 @@ export const rogue: ClassAuthored = {
             grantKind: GRANT_KIND.MODIFIER_GRANT,
             valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
             // Half proficiency (Jack of All Trades) does not add the proficiency bonus.
-            domain: { proficientOnly: true },
+            domain: { proficiency: 'PROFICIENT' },
             modifierKind: MODIFIER_KIND.MINIMUM_ROLL,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,

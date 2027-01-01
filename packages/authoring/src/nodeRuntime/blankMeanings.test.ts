@@ -79,3 +79,29 @@ describe('blank growth on damage', () => {
     expect((await normalizeIngressValues(reader, request)).values).toEqual(stated)
   })
 })
+
+describe('a blank Check Proficiency, which covers every check (RULES-10)', () => {
+  const modifier = (domain: Json): Json => ({
+    valueDomainCode: 'ABILITY_CHECK',
+    modifierKind: 'MINIMUM_ROLL',
+    domain
+  })
+
+  it('offers the two proficiencies, can be cleared, and stores nothing when blank', async () => {
+    const resolved = await resolveNodeRuntime(reader, {
+      mapId: 'modifierGrant',
+      systemId: srdSystemRecord.id,
+      values: modifier({})
+    })
+    const choice = resolved.scopes
+      .flatMap(({ steps }) => steps.flatMap(({ sections }) => sections))
+      .flatMap(({ nodes }) => nodes)
+      .find(({ path }) => path.at(-1) === 'proficiency')
+    expect(choice).toMatchObject({ visible: true, required: false, blankMeans: '' })
+    expect(choice && 'options' in choice && choice.options.map(({ value }) => value)).toEqual([
+      'PROFICIENT',
+      'NOT_PROFICIENT'
+    ])
+    expect(writeBlankMeanings('modifierGrant', modifier({}))).toEqual(modifier({}))
+  })
+})

@@ -1255,7 +1255,8 @@ saving throw bonus. What a restriction asks in a place that never read it (a Cla
 type) is refused too, by the name of its record and its place, from the registry publication reads (`facetPlaceIssues`), as is a
 context that says nothing without a condition. A Creature's feature, option and On Use restrictions are refused by the
 Creature and the feature (`creatureRestrictionIssues`). An Ability Score condition names one ability and loses its `SELECTED`
-mode; one on every ability, which was never met, is refused, in a feat's prerequisites as well. The
+mode; one on every ability, which was never met, is refused, in a feat's prerequisites as well. The two proficiency toggles of
+an ability check modifier become its one `proficiency`; a modifier with both on, which covered no check, is refused. The
 Restrictions of a proficiency, sense or feat grant are removed instead and listed as `UNREAD_RESTRICTIONS`: nothing read
 them, so the grant applied without them and still does.
 
