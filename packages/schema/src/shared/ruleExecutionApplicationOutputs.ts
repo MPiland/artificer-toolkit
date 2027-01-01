@@ -483,8 +483,10 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
           })
         // A feature-held interception spends its pool even where the blow leaves the hit points alone.
         const spendsInterceptionCharge = value.applications.some(
-          ({ interceptionCharge, interceptionSaves }) =>
-            interceptionCharge !== undefined || interceptionSaves?.some(({ charge }) => charge)
+          (application) =>
+            ('interceptionCharge' in application && application.interceptionCharge) ||
+            ('interceptionSaves' in application &&
+              application.interceptionSaves?.some(({ charge }) => charge))
         )
         const hasTargetMutation =
           release !== null ||
