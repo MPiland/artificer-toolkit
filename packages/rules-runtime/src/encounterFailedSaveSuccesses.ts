@@ -112,7 +112,12 @@ export function failedSaveSuccessUses(input: {
 /** The charge a Creature's own Feature spends with the outcome its use turned into a success. */
 export const failedSaveFeatureCharge = (
   ownerActorId: string,
-  { source, cost, used, maximum }: FailedSaveSuccessUse
+  {
+    source,
+    cost,
+    used,
+    maximum
+  }: Pick<FailedSaveSuccessUse, 'source' | 'cost' | 'used' | 'maximum'>
 ): EncounterFeatureResourceReceiptDto | null =>
   source.kind === 'CREATURE_FEATURE'
     ? {

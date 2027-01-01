@@ -74,6 +74,10 @@ export function turnOfferedFailedSave(
       return awaitsFailedSaveChoice(context.currentCandidate)
         ? context.currentCandidate.failedSaveChoice.pin
         : null
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE':
+      return context.failedSave && !context.failedSave.decision
+        ? context.failedSave.offer.pin
+        : null
     default:
       return null
   }
@@ -218,6 +222,8 @@ export function projectNativeLegendaryPending(input: {
     input.snapshot.snapshotKind !== 'KERNEL_EVIDENCE'
   )
     throw new Error('Legendary Action pending evidence is unavailable.')
+  const offered = turnOfferedFailedSave(context)
+  if (offered) return projectEffectFailedSaveChoice(identity, { pin: offered })
   const { request } = input.snapshot
   const { d20Policy, rollerActorId } = context
   return pendingEncounterRuleOccurrenceSummaryDtoSchema.parse(

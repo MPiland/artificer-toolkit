@@ -171,8 +171,22 @@ function sealedInOrder(context: PendingContext): SealedCharacter[] {
     case 'ENCOUNTER_INITIATIVE_DECLARATION':
     case 'ENCOUNTER_TURN_RECHARGE':
     case 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE':
-    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE':
       return ofTurnRoot(context.root)
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE': {
+      const pin = context.failedSave?.offer.pin
+      return [
+        ...ofTurnRoot(context.root),
+        ...(pin?.character
+          ? [
+              {
+                actorId: pin.targetActorId,
+                streamVersion: pin.character.streamVersion,
+                currentness: null
+              }
+            ]
+          : [])
+      ]
+    }
     case 'ENCOUNTER_SPATIAL_MOVEMENT':
       return [
         ...context.completedExecutions.map(({ candidate }) => candidate),
@@ -249,8 +263,14 @@ function askedFailedSaves(context: PendingContext): EffectFailedSaveChoiceDto[] 
     case 'ENCOUNTER_INITIATIVE_DECLARATION':
     case 'ENCOUNTER_TURN_RECHARGE':
     case 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE':
-    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE':
       return turnRootFailedSaves(context.root)
+    case 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE':
+      return [
+        ...turnRootFailedSaves(context.root),
+        ...(context.failedSave
+          ? [{ pin: context.failedSave.offer.pin, decision: context.failedSave.decision }]
+          : [])
+      ]
     case 'ENCOUNTER_SPATIAL_MOVEMENT':
       return failedSavesOf([
         ...context.completedExecutions.map(({ candidate }) => candidate),

@@ -275,6 +275,7 @@ export function createNativeLiveTurnStages(
       prepareTurnLegendaryActions<CharacterFacts>({
         ...stage,
         readCampaignClockMinute: inputs.readCampaignClockMinute,
+        discoverFailedSave,
         definitions,
         createRuntime,
         random,

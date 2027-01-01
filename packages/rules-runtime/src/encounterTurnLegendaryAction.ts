@@ -28,6 +28,27 @@ import {
 import { turnLegendaryActionEvidenceDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionTurnResources'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { checksumRuleDocument, RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules'
+import type {
+  EncounterFailedSaveChoiceOfferDto,
+  LegendaryActionFailedSaveDto
+} from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
+import {
+  continueNativeActionDecidedFailedSave,
+  resolveNativeActionFailedSaveChoice
+} from './encounterActionFailedSaveChoice.js'
+import { reconstructNativeActionTest } from './encounterActionTestReconstruction.js'
+import { encounterTargetFailedSaveChoice } from './encounterAreaFailedSaveChoice.js'
+import {
+  characterFailedSaveSpends,
+  creatureAfterFailedSaveSpends,
+  failedSaveSpendOf,
+  failedSaveSpendsOf,
+  turnRootFailedSaves,
+  type EffectFailedSaveDiscovery
+} from './encounterEffectFailedSave.js'
+import { encounterFailedSaveChoiceAudit } from './encounterFailedSaveChoice.js'
+import { failedSaveFeatureCharge } from './encounterFailedSaveSuccesses.js'
+import { featureChargeUsed } from './encounterActorState.js'
 import { prepareActiveRuleEffectRecord } from './activeRuleEffectRecords.js'
 import { advanceNativeActionGraphs } from './encounterActionAdvance.js'
 import {
@@ -124,6 +145,7 @@ type TurnLegendaryActionInput<
   definitions: CurrentReusableDefinitionSource
   /** Reads the Campaign clock for an option whose effect counts Campaign minutes (D222). */
   readCampaignClockMinute: () => Promise<number | null>
+  discoverFailedSave: EffectFailedSaveDiscovery
   createRuntime(): Promise<RulesRuntimeService>
   random(maximum: number): number
 }
@@ -262,6 +284,22 @@ export async function prepareTurnLegendaryActions<
       afterTest: async () => undefined
     }
     let result: Awaited<ReturnType<typeof advanceNativeActionGraphs>>
+    /** What the target may turn a failed save into a success with; `answering` reads an offer already made. */
+    const discoverFailedSave = (answering: boolean) =>
+      input.discoverFailedSave({
+        target: prepared.targetFacts,
+        definition: null,
+        saveSource: prepared.effectSource,
+        spent: failedSaveSpendsOf(turnRootFailedSaves(root), target.id),
+        answering
+      })
+    const answeringCandidate = async () => {
+      const candidate = await discoverFailedSave(true)
+      if (!candidate) throw new Error('The failed-save choice evidence is stale.')
+      return candidate
+    }
+    const targetStateChecksum = checksumRuleDocument(prepared.target)
+    let failedSave: LegendaryActionFailedSaveDto | null = null
     if (retained) {
       if (retained.resolution.kind !== 'EXECUTED')
         throw new Error('Retained Legendary Action execution is unavailable.')
@@ -270,11 +308,41 @@ export async function prepareTurnLegendaryActions<
       const integers = retainedIntegerEvidence({ receipt })
       const d20 = retainedD20Evidence({ receipt })
       const used = new Set<string>()
-      const replay = { ...execution, autoRoll: { SOURCE: false, TARGET: false } }
+      const choice = receipt.failedSaveChoice
+      const replay = {
+        ...execution,
+        autoRoll: { SOURCE: false, TARGET: false },
+        ...(choice && {
+          failedSaveChoice: { discover: () => discoverFailedSave(true), targetStateChecksum }
+        })
+      }
       result = await advanceNativeActionGraphs(replay)
       for (let count = 0; result.kind === 'PENDING'; count++) {
         if (count >= RULE_GRAPH_LIMITS.NODES)
           throw new Error('Retained Legendary Action evidence is invalid.')
+        if (choice?.decision && !failedSave && result.pause?.kind === 'FAILED_SAVE_CHOICE') {
+          // The target's answer stands as it was given, whatever its uses are now.
+          const offer: EncounterFailedSaveChoiceOfferDto = {
+            ...result.pause.payload,
+            pin: choice.pin
+          }
+          failedSave = { offer, decision: choice.decision }
+          const { spend: _spend, ...decision } = choice.decision
+          const decided = await continueNativeActionDecidedFailedSave({
+            ...replay,
+            boundary: await reconstructNativeActionTest({
+              ...replay,
+              execution: offer.originalExecution,
+              d20: offer.originalD20
+            }),
+            offer,
+            outcome: result.twoPhase?.phase === 'OUTCOME' ? result.twoPhase : null,
+            decision,
+            candidate: await answeringCandidate()
+          })
+          result = decided.execution
+          continue
+        }
         const resolution = resolutionForRetainedEvidence({
           gameSystemId: state.gameSystemId,
           pending: result,
@@ -287,6 +355,8 @@ export async function prepareTurnLegendaryActions<
           resume: { pending: result, resolution }
         })
       }
+      if (choice && !failedSave)
+        throw new Error('Retained Legendary Action failed-save choice is stale.')
       if ([...integers.keys(), ...d20.keys()].some((requestId) => !used.has(requestId)))
         throw new Error('Retained Legendary Action evidence has unused requests.')
     } else {
@@ -307,47 +377,78 @@ export async function prepareTurnLegendaryActions<
       )
         throw new Error('Legendary Action evidence selection is stale.')
       const resolution = input.resolution
+      failedSave = context?.failedSave ?? null
+      const rolled = {
+        ...execution,
+        random: input.random,
+        autoRoll: {
+          SOURCE: input.autoRollByActorId[actor.id] === true,
+          TARGET: input.autoRollByActorId[target.id] === true
+        }
+      }
       const answer =
         resolution?.kind === 'ENTER_DICE' ||
         resolution?.kind === 'ENTER_INTEGER' ||
         resolution?.kind === 'SYSTEM_ROLL'
           ? resolution
           : null
-      if (kernel && !answer) throw new Error('Legendary Action dice are required.')
-      result = await advanceNativeActionGraphs({
-        ...execution,
-        random: input.random,
-        autoRoll: {
-          SOURCE: input.autoRollByActorId[actor.id] === true,
-          TARGET: input.autoRollByActorId[target.id] === true
-        },
-        ...(kernel && context && answer
-          ? {
-              resume: {
-                pending: {
-                  kind: 'PENDING' as const,
-                  continuation: (() => {
-                    const {
-                      snapshotKind: _kind,
-                      applicationContext: _context,
-                      optionalCombatSnapshotChecksum: _optional,
-                      phaseReceipts: _phases,
-                      ...value
-                    } = kernel
-                    return value
-                  })(),
-                  d20Policy: context.d20Policy,
-                  twoPhase: context.twoPhase,
-                  ...(kernel.phaseReceipts ? { phaseReceipts: kernel.phaseReceipts } : {})
-                },
-                resolution: answer
+      if (failedSave && !failedSave.decision) {
+        if (resolution?.kind !== 'DECLINE' && resolution?.kind !== 'OPTION')
+          throw new Error('A failed-save choice is required.')
+        const { offer } = failedSave
+        const decided = await resolveNativeActionFailedSaveChoice({
+          ...rolled,
+          offer,
+          outcome: context?.twoPhase?.phase === 'OUTCOME' ? context.twoPhase : null,
+          candidate: await answeringCandidate(),
+          targetStateChecksum,
+          selection: resolution
+        })
+        const { record, use } = decided.failedSave
+        failedSave = {
+          offer,
+          decision: {
+            selection: record.selection,
+            chosen: record.chosen,
+            choiceExecution: record.execution,
+            spend: failedSaveSpendOf(use)
+          }
+        }
+        result = decided.execution
+      } else if (kernel && !answer) throw new Error('Legendary Action dice are required.')
+      else
+        result = await advanceNativeActionGraphs({
+          ...rolled,
+          failedSaveChoice: { discover: () => discoverFailedSave(false), targetStateChecksum },
+          ...(kernel && context && answer
+            ? {
+                resume: {
+                  pending: {
+                    kind: 'PENDING' as const,
+                    continuation: (() => {
+                      const {
+                        snapshotKind: _kind,
+                        applicationContext: _context,
+                        optionalCombatSnapshotChecksum: _optional,
+                        phaseReceipts: _phases,
+                        ...value
+                      } = kernel
+                      return value
+                    })(),
+                    d20Policy: context.d20Policy,
+                    twoPhase: context.twoPhase,
+                    ...(kernel.phaseReceipts ? { phaseReceipts: kernel.phaseReceipts } : {})
+                  },
+                  resolution: answer
+                }
               }
-            }
-          : {})
-      })
+            : {})
+        })
     }
     if (result.kind === 'PENDING') {
       if (retained) throw new Error('Retained Legendary Action execution is incomplete.')
+      if (result.pause?.kind === 'FAILED_SAVE_CHOICE')
+        failedSave = { offer: result.pause.payload, decision: null }
       return {
         kind: 'PENDING' as const,
         snapshot: serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
@@ -364,7 +465,8 @@ export async function prepareTurnLegendaryActions<
             targetActorId: target.id,
             rollerActorId: result.roller === 'SOURCE' ? actor.id : target.id,
             d20Policy: result.d20Policy,
-            twoPhase: result.twoPhase
+            twoPhase: result.twoPhase,
+            ...(failedSave ? { failedSave } : {})
           },
           ...(result.phaseReceipts ? { phaseReceipts: result.phaseReceipts } : {})
         })
@@ -439,7 +541,10 @@ export async function prepareTurnLegendaryActions<
         activeEffectsByActorId
       })
     })
-    const plan = planNativeEncounterActionMechanics(
+    const { offer, decision } = failedSave ?? { offer: null, decision: null }
+    const spends = decision?.spend ? [decision.spend] : []
+    const [poolSpend] = characterFailedSaveSpends(spends).characterFailedSaveSpends ?? []
+    const planned = planNativeEncounterActionMechanics(
       {
         prepared,
         encounterId: state.id,
@@ -453,6 +558,7 @@ export async function prepareTurnLegendaryActions<
         damageReleases: damageEnded.releases,
         eventPhases: { resource: 'LEGENDARY_ACTION_RESOURCE', outcome: 'LEGENDARY_ACTION_OUTCOME' },
         ordinal,
+        ...(poolSpend ? { targetFailedSaveSpend: poolSpend } : {}),
         forceTargetVersionAdvance:
           target.kind === 'CHARACTER' &&
           Boolean(
@@ -461,6 +567,14 @@ export async function prepareTurnLegendaryActions<
       },
       userId
     )
+    // A Creature's use is a charge of its own Feature, spent after the outcome.
+    const spent = (settled: EncounterRunActorState) =>
+      settled.id === target.id ? creatureAfterFailedSaveSpends(settled, spends) : settled
+    const plan = {
+      ...planned,
+      mechanics: { ...planned.mechanics, updatedActor: spent(planned.mechanics.updatedActor) },
+      settledSource: spent(planned.settledSource)
+    }
     // A settled window replays its recorded timestamp, so the same evidence is rebuilt exactly.
     const retainedAt =
       retained?.resolution.kind === 'EXECUTED'
@@ -590,6 +704,25 @@ export async function prepareTurnLegendaryActions<
       actionEconomy: null,
       attackAction: null,
       meleeRetaliation: retaliation?.evidence ?? null,
+      failedSave:
+        offer && decision
+          ? encounterTargetFailedSaveChoice({
+              audit: encounterFailedSaveChoiceAudit(offer, {
+                selection: decision.selection,
+                chosen: decision.chosen,
+                choiceExecution: decision.choiceExecution
+              }),
+              candidate: await answeringCandidate(),
+              boundary: { execution: offer.originalExecution, d20: offer.originalD20 }
+            }).record
+          : null,
+      targetFeatureCharge:
+        decision?.spend?.source.kind === 'CREATURE_FEATURE'
+          ? failedSaveFeatureCharge(target.id, {
+              ...decision.spend,
+              used: featureChargeUsed(target, decision.spend.source.ownerFeatureId)
+            })
+          : null,
       grantEffectTransitions: grantEffects.flatMap(
         (grant) =>
           projectNativeActionEffectTransitions({
@@ -615,6 +748,7 @@ export async function prepareTurnLegendaryActions<
         initialFactsChecksum: result.initialFactsChecksum,
         ...(result.phaseReceipts ? { phaseReceipts: result.phaseReceipts } : {}),
         application: stored.applicationOutputs,
+        ...(offer && decision ? { failedSaveChoice: { pin: offer.pin, decision } } : {}),
         createdEffects,
         characterTransitions:
           target.kind === 'CHARACTER' && targetCharacter && plan.mechanics.characterStreamVersion

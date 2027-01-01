@@ -254,7 +254,8 @@ export async function persistEncounterTurnCommit(
       root,
       occurrenceId: input.occurrenceId,
       occurredAt: input.occurredAt,
-      userId: input.expectedUserId
+      userId: input.expectedUserId,
+      offeredActorIds
     },
     {
       readDefinition: callbacks.readDefinition,

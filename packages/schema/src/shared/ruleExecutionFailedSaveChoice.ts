@@ -224,6 +224,19 @@ export const effectFailedSaveChoiceDtoSchema: z.ZodMiniType<EffectFailedSaveChoi
       )
 )
 
+/** The save a Legendary Action's target failed: its offer, and what the target decided; null while it waits. */
+export type LegendaryActionFailedSaveDto = {
+  offer: EncounterFailedSaveChoiceOfferDto
+  decision: EffectFailedSaveDecisionDto | null
+}
+export const legendaryActionFailedSaveDtoSchema: z.ZodMiniType<LegendaryActionFailedSaveDto> =
+  lazySchema(() =>
+    z.strictObject({
+      offer: encounterFailedSaveChoiceOfferDtoSchema,
+      decision: z.nullable(effectFailedSaveDecisionDtoSchema)
+    })
+  )
+
 /**
  * A failed damage save (Concentration, a repeat save or massive damage) held for its creature's choice:
  * the d20 as it was rolled, with every die a window added, and what was offered.

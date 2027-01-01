@@ -12,7 +12,11 @@ import { failedSaveSuccessGrant } from '@artificer-toolkit/rules-runtime/testing
 import { plannedTimedCondition } from '@artificer-toolkit/rules-runtime/testing/plannedTimedCondition'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
 import type { EffectFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
-import type { EquipmentAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import type {
+  CreatureAuthored,
+  EquipmentAuthored
+} from '@artificer-toolkit/shared/subjects/authored'
+import { ancientRedDragon } from '@artificer-toolkit/source-data/srd/creatures/ancient-red-dragon.js'
 import { caltropsBagOf20 } from '@artificer-toolkit/source-data/srd/equipment/caltrops-bag-of-20.js'
 import { phantasmalKiller } from '@artificer-toolkit/source-data/srd/spells/phantasmal-killer.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -21,10 +25,12 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { RoomEncounterStore } from '../src/roomEncounterStore.js'
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
-import { legendaryWolf } from '../src/testing/movementPlannerFixture.js'
+import { legendaryWolf, plainWolf } from '../src/testing/movementPlannerFixture.js'
 import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
-import { actionRoom } from './actionRoomFixture.js'
+import { actionRoom, biteWolf } from './actionRoomFixture.js'
+import { readLegendaryChoice, respondToLegendaryChoice } from './legendaryRoomReads.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
+import { seededSrdCreature } from './seededSrdCreature.js'
 
 /**
  * RULES-9.T11: a save a turn itself asks for, from an effect the creature holds or a zone it stands in,
@@ -124,6 +130,7 @@ function stored({ room }: ActionRoom) {
         version: play.streamVersion,
         hitPoints: readCharacterPlay(play).hitpoints.current,
         deathSaves: readCharacterPlay(play).hitpoints.deathSaves,
+        conditions: readCharacterPlay(play).conditions ?? [],
         used: readCharacterPlay(play).resourceUsage.map(({ used }) => used)
       },
       creature:
@@ -696,6 +703,181 @@ describe('the death save a dying Character makes as its turn starts', () => {
   }, 60_000)
 })
 
+describe('the save a Legendary Action asks for at the end of another’s turn', () => {
+  const [DRAGON, SECOND_DRAGON] = [testUuid(0x3e40), testUuid(0x3e41)]
+  const tail = creatureFeature(ancientRedDragon, 'Tail')
+  const legendary = creatureFeature(ancientRedDragon, 'Legendary Actions')
+
+  /** A Medium Creature with the dragon's Legendary Actions, whose Tail does what `source`'s Bite does. */
+  function tailed(source: CreatureAuthored): CreatureAuthored {
+    const bite = creatureFeature(source, 'Bite')
+    return {
+      ...plainWolf,
+      id: testUuid(0x3e42),
+      features: [
+        ...(plainWolf.features ?? []),
+        {
+          ...tail,
+          rollDefinitions: bite.rollDefinitions,
+          effects: bite.effects?.map((effect, index) => ({
+            ...effect,
+            id: tail.effects?.[index]?.id ?? effect.id,
+            invocation: {
+              ...effect.invocation,
+              range: { id: effect.invocation.range.id, rangeKind: 'UNLIMITED' as const }
+            }
+          }))
+        },
+        { ...legendary, options: legendary.options?.filter((option) => option.actionReference) }
+      ]
+    }
+  }
+  const sweeping = tailed(biteWolf('SAVE', { damage: 5 }))
+
+  /** `target`'s turn ends, and the first dragon aims its Tail at it. */
+  async function struck(
+    target: ReturnType<typeof hero> | ReturnType<typeof wolf>,
+    {
+      creature = sweeping,
+      dragons = [DRAGON],
+      effectIds = []
+    }: { creature?: CreatureAuthored; dragons?: string[]; effectIds?: string[] } = {}
+  ) {
+    const room = await frightened(
+      [target, ...dragons.map((id) => srdCreatureActor({ id, creature }))],
+      effectIds
+    )
+    const before = await stored(room)
+    await room.advanceTurn()
+    return { room, before }
+  }
+  async function aim(room: ActionRoom, targetActorId: string) {
+    const held = await readLegendaryChoice(room.room.base.stub)
+    committed(
+      (
+        await respondToLegendaryChoice(room.room, {
+          kind: 'LEGENDARY_OPTION',
+          optionId: held!.options[0]!.optionId,
+          targetActorId
+        })
+      ).answer
+    )
+  }
+
+  it('is offered to a Character’s player, who succeeds and spends the use', async () => {
+    const { room, before } = await struck(hero())
+    await aim(room, HERO)
+    await roll(room, 1)
+    const { decision, pending, use } = await offer(room)
+    expect(pending).toMatchObject({ targetActorId: HERO, options: [{ remaining: 2 }] })
+    committed(await room.sendAsPlayer(answerCommand(room, decision, use)))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.currentActorId).toBe(DRAGON)
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [1] })
+  }, 60_000)
+
+  it('hurts the Character that keeps its use', async () => {
+    const { room, before } = await struck(hero())
+    await aim(room, HERO)
+    await roll(room, 1)
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints - 5, used: [] })
+  }, 60_000)
+
+  it('spends a Creature’s own charge', async () => {
+    const { room, before } = await struck(wolf())
+    await aim(room, WOLF)
+    await roll(room, 1)
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+
+    const after = await stored(room)
+    const resistance = creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)')
+    expect(featureChargeUsed(after.creature!, resistance.id)).toBe(1)
+    expect(after.creature!.currentHitPoints).toBe(before.creature!.currentHitPoints)
+  }, 60_000)
+
+  it('counts the use an effect took, and stands while a later window waits', async () => {
+    const { room, before } = await struck(hero(), {
+      dragons: [DRAGON, SECOND_DRAGON],
+      effectIds: [FIRST_EFFECT]
+    })
+    await roll(room, 1)
+    const first = await offer(room)
+    committed(await answer(room, first.decision, first.use))
+    await aim(room, HERO)
+    await roll(room, 1)
+    const second = await offer(room)
+    expect(second.pending.options).toMatchObject([{ label: 'Iron Will', remaining: 1 }])
+    committed(await answer(room, second.decision, second.use))
+
+    expect((await readLegendaryChoice(room.room.base.stub))?.ownerActorId).toBe(SECOND_DRAGON)
+    committed((await respondToLegendaryChoice(room.room, { kind: 'DECLINE' })).answer)
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [2] })
+  }, 60_000)
+
+  it('keeps the answer after a use went elsewhere on the Sheet', async () => {
+    const { room, before } = await struck(hero(), { dragons: [DRAGON, SECOND_DRAGON] })
+    await aim(room, HERO)
+    await roll(room, 1)
+    const { snapshot, sheet } = await stored(room)
+    const context = snapshot?.applicationContext
+    if (context?.kind !== 'ENCOUNTER_TURN_LEGENDARY_ACTION_EVIDENCE' || !context.failedSave)
+      throw new Error('No Legendary Action waits.')
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    await onSheet(room, sheet!.version, {
+      type: 'USE_RESOURCE',
+      resourceGrantId: offeredPoolId({
+        failedSaveChoice: { pin: context.failedSave.offer.pin, decision: null }
+      }),
+      amount: 1
+    })
+    committed((await respondToLegendaryChoice(room.room, { kind: 'DECLINE' })).answer)
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ hitPoints: before.sheet!.hitPoints, used: [2] })
+  }, 60_000)
+
+  it('is the follow-up save of a hit too, which still hurts', async () => {
+    const { room, before } = await struck(hero(), {
+      creature: tailed(seededSrdCreature('Wolf')),
+      dragons: [DRAGON, SECOND_DRAGON]
+    })
+    await aim(room, HERO)
+    await roll(room, 19)
+    for (;;) {
+      const decision = await waitingDecision(room)
+      const { pending } = decision
+      if (pending.kind === 'FAILED_SAVE_CHOICE') break
+      if (pending.kind === 'D20_EVIDENCE') await roll(room, 1)
+      else if (pending.kind === 'ACTION_OUTCOME_EVIDENCE')
+        committed(
+          await answer(room, decision, {
+            kind: 'ENTER_INTEGER',
+            requestId: pending.request.requestId,
+            value: 1
+          })
+        )
+      else throw new Error(`Expected a roll, got ${pending.kind}.`)
+    }
+    const { decision, use } = await offer(room)
+    committed(await answer(room, decision, use))
+    committed((await respondToLegendaryChoice(room.room, { kind: 'DECLINE' })).answer)
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.sheet).toMatchObject({ used: [1], conditions: [] })
+    expect(after.sheet!.hitPoints).toBe(before.sheet!.hitPoints - 4)
+  }, 60_000)
+})
+
 describe('a Character’s Sheet changed while its turn waits on the choice', () => {
   async function waiting() {
     const room = await frightened([hero(), wolf()], [FIRST_EFFECT])
@@ -801,6 +983,29 @@ describe('the Concentration save damage asks for', () => {
     const undone = await stored(room)
     expect(undone.sheet!.hitPoints).toBe(before.sheet!.hitPoints)
     expect(undone.sheet!.used.filter((used) => used > 0)).toEqual([])
+  }, 60_000)
+
+  it('is offered for the damage a turn itself deals', async () => {
+    const room = await frightened([hero(), wolf()], [FIRST_EFFECT], {
+      concentration: true,
+      concentrationOwnerActorId: HERO,
+      concentrationDependentActorIds: [WOLF],
+      autoRoll: 'GAME_MASTER'
+    })
+    const before = await stored(room)
+    await room.advanceTurn()
+    if ((await waitingDecision(room)).pending.kind === 'D20_EVIDENCE') await roll(room, 1)
+    committed(await answer(room, (await offer(room)).decision, { kind: 'DECLINE' }))
+    if ((await waitingDecision(room)).pending.kind === 'D20_EVIDENCE') await roll(room, 1)
+    const save = await offer(room)
+    expect(save.pending.options).toMatchObject([{ remaining: 2 }])
+    committed(await room.sendAsPlayer(answerCommand(room, save.decision, save.use)))
+
+    const after = await stored(room)
+    expect(after.occurrence).toBeUndefined()
+    expect(after.concentrations).toBe(1)
+    expect(after.sheet!.used).toEqual([1])
+    expect(after.sheet!.hitPoints).toBeLessThan(before.sheet!.hitPoints)
   }, 60_000)
 
   it('loses the spell when the use is kept', async () => {

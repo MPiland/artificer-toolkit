@@ -46,12 +46,17 @@ import {
   savingThrowSpentEffects,
   targetEndedEffects
 } from '@artificer-toolkit/rules-runtime/encounterEndedEffectRelease'
+import {
+  characterFailedSaveSpends,
+  failedSaveSpendsOf
+} from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import type { DamagedRaise } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
 import { deathSaveBatch } from '@artificer-toolkit/rules-runtime/encounterTurnDeathSave'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
 import { deleteGrants, spendEffectUses } from './consumedGrantPersistence.js'
 import { createActiveRuleEffectStore } from './effectStore.js'
 import { readRunActor, writeRunActor } from './documents.js'
+import { settleCreatureFailedSaveSpends } from './failedSaveSpends.js'
 import {
   deathSaveRollRecord,
   rechargeRollRecord
@@ -84,6 +89,8 @@ export async function persistEncounterTurnResources(
     occurrenceId: string
     occurredAt: string
     userId: string
+    /** The Characters the turn offered their pools: their Sheets may have moved by those uses. */
+    offeredActorIds: ReadonlySet<string>
   },
   callbacks: {
     readDefinition(id: string, userId: string): Promise<ReusableDefinitionCurrentDto | null>
@@ -186,8 +193,19 @@ export async function persistEncounterTurnResources(
     seenOwners.add(ownerId)
     // A delegated option spends its charges in its own rule-raised action.
     if (evidence.resolution.kind !== 'EXECUTED') continue
-    const { selectedOptionId, targetActorId, application, attack, castsSpell, decoyEffectId } =
-      evidence.resolution
+    const {
+      selectedOptionId,
+      targetActorId,
+      application,
+      attack,
+      castsSpell,
+      decoyEffectId,
+      failedSaveChoice
+    } = evidence.resolution
+    const failedSaveSpends = failedSaveSpendsOf(
+      failedSaveChoice ? [failedSaveChoice] : [],
+      targetActorId
+    )
     const option = evidence.choice.options.find((entry) => entry.optionId === selectedOptionId)
     const target = await readActor(targetActorId)
     if (
@@ -202,8 +220,10 @@ export async function persistEncounterTurnResources(
       application.sourceCharacterStreamVersion !== null ||
       application.resourceConsumption !== null ||
       application.maintenanceTransition != null ||
-      application.targetFeatureResourceConsumption !== null ||
-      application.failedSaveChoice !== null ||
+      // The use the target turned its failed save into a success with is the choice's own.
+      (application.targetFeatureResourceConsumption !== null) !==
+        failedSaveSpends.some(({ source }) => source.kind === 'CREATURE_FEATURE') ||
+      (application.failedSaveChoice !== null) !== (failedSaveChoice !== undefined) ||
       (application.kind === 'CHARACTER_MECHANICS_BATCH' &&
         application.spellCastConsumption !== null)
     )
@@ -411,16 +431,29 @@ export async function persistEncounterTurnResources(
       applications: application.applications.map((entry) => ({ ...entry, targetActorId })),
       effectiveMaximumHitPoints: application.targetTransition.before.maximumHitPoints,
       effectiveScalarValues: application.targetTransition.before.scalarValues,
-      forceVersionAdvance: target.kind === 'CHARACTER' && createdEffects.length > 0
+      forceVersionAdvance: target.kind === 'CHARACTER' && createdEffects.length > 0,
+      ...characterFailedSaveSpends(failedSaveSpends)
     })
+    const offered = input.offeredActorIds.has(targetActorId)
     if (
       checksumCanonicalJson(mechanics.receiptApplications) !==
         checksumCanonicalJson(application.applications) ||
       checksumCanonicalJson(mechanics.targetTransition) !==
         checksumCanonicalJson(application.targetTransition) ||
       (application.kind === 'CHARACTER_MECHANICS_BATCH'
-        ? mechanics.characterStreamVersion !== application.targetCharacterStreamVersion ||
-          checksumCanonicalJson(evidence.resolution.characterTransitions) !==
+        ? (!offered &&
+            mechanics.characterStreamVersion !== application.targetCharacterStreamVersion) ||
+          checksumCanonicalJson(
+            evidence.resolution.characterTransitions.map((transition) =>
+              offered && mechanics.characterStreamVersion !== null
+                ? {
+                    ...transition,
+                    beforeStreamVersion: mechanics.characterStreamVersion - 1,
+                    afterStreamVersion: mechanics.characterStreamVersion
+                  }
+                : transition
+            )
+          ) !==
             checksumCanonicalJson(
               target.kind === 'CHARACTER' && mechanics.characterStreamVersion !== null
                 ? [
@@ -451,7 +484,13 @@ export async function persistEncounterTurnResources(
       createdEffects,
       authorizedCharacterIds: new Set(target.kind === 'CHARACTER' ? [target.sourceId] : []),
       maintenance: null,
-      actors: [mechanics.updatedActor],
+      actors: [
+        await settleCreatureFailedSaveSpends(ctx, {
+          encounterId: state.id,
+          creature: mechanics.updatedActor,
+          spends: failedSaveSpends
+        })
+      ],
       occurredAt: createdEffects[0]?.createdAt ?? occurredAt
     })
     if (!effectTarget)

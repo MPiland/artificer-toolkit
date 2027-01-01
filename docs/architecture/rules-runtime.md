@@ -2332,6 +2332,10 @@ A dying Character's turn-start death save offers it as well: the pending context
 failures of a natural 1; it raises no failed-death-save consequence. It is spent with the save's own batch, and the
 saves the turn start asks for afterwards count it (`turnRootFailedSaves`).
 
+The save a turn-end Legendary Action asks for, its TEST or a hit's follow-up, holds that action like any other: the
+evidence context keeps the offer and then the decision as `failedSave`, and the executed window records it as
+`failedSaveChoice`, which a later window's replay follows instead of asking again.
+
 Not covered: a zone a creature is pushed
 into by an action, and the zone around a creature it strikes, which settle inside that action on automatic dice;
 the saves that keep a creature at 1 Hit Point or test its morale (see

@@ -439,6 +439,8 @@ export const turnLegendaryActionEvidenceDtoSchema = lazySchema(() =>
           initialFactsChecksum: checksumSchema,
           phaseReceipts: z.optional(z.lazy(() => ruleExecutionPhaseReceiptsDtoSchema)),
           application: z.lazy(() => serverRuleExecutionApplicationOutputsDtoSchema),
+          /** What the target made of a save it failed. */
+          failedSaveChoice: z.optional(effectFailedSaveChoiceDtoSchema),
           /** The effects the option started on its target, in receipt order. */
           // Opaque here: the record type, even named, overflows the pending-state declarations
           // (TS7056). Persistence parses each with activeRuleEffectRecordSchema.
@@ -501,7 +503,10 @@ export const turnLegendaryActionEvidenceDtoSchema = lazySchema(() =>
         if (
           !option.targetActorIds.includes(resolution.targetActorId) ||
           application.sourceActorId !== option.ownerActorId ||
-          application.targetActorId !== resolution.targetActorId
+          application.targetActorId !== resolution.targetActorId ||
+          (resolution.failedSaveChoice &&
+            (!resolution.failedSaveChoice.decision ||
+              resolution.failedSaveChoice.pin.targetActorId !== resolution.targetActorId))
         ) {
           context.addIssue({
             code: 'custom',

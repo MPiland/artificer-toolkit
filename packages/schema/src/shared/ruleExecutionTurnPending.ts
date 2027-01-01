@@ -15,7 +15,10 @@ import {
   type InitiativeBeforePinDto
 } from './ruleExecutionInitiative.js'
 import { MAX_ACTIVE_RULE_EFFECTS_PER_OWNER } from './activeRuleEffects.js'
-import { effectFailedSaveChoiceDtoSchema } from './ruleExecutionFailedSaveChoice.js'
+import {
+  effectFailedSaveChoiceDtoSchema,
+  legendaryActionFailedSaveDtoSchema
+} from './ruleExecutionFailedSaveChoice.js'
 import {
   spatialTurnExecutionDtoSchema,
   turnEffectExecutionDtoSchema,
@@ -562,10 +565,19 @@ export const legendaryActionEvidencePendingContextDtoSchema = lazySchema(() =>
       rollerActorId: uuidSchema,
       /** The request's d20 policy; null for a damage die. */
       d20Policy: z.nullable(z.lazy(() => serverRuleExecutionD20PolicyDtoSchema)),
-      twoPhase: z.nullable(z.lazy(() => directActionTwoPhaseDtoSchema))
+      twoPhase: z.nullable(z.lazy(() => directActionTwoPhaseDtoSchema)),
+      /** The save the target failed and may turn into a success. */
+      failedSave: z.optional(legendaryActionFailedSaveDtoSchema)
     })
     .check(
       z.superRefine((value, refinement) => {
+        if (value.failedSave && value.failedSave.offer.pin.targetActorId !== value.targetActorId) {
+          refinement.addIssue({
+            code: 'custom',
+            path: ['failedSave'],
+            message: 'A Legendary Action offers the choice to the target that failed its save.'
+          })
+        }
         if (checksumRuleDocument(value.choice) !== value.choiceSelectionChecksum) {
           refinement.addIssue({
             code: 'custom',

@@ -19,7 +19,7 @@ import {
 import type { ActiveRuleEffectDefinitionDto } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 
-import { sourceWithSpellCastTraits } from './encounterActiveGrants.js'
+import { sourceWithSpellCastTraits, type GrantSource } from './encounterActiveGrants.js'
 import { buildEncounterActorRuleFacts } from './encounterActorRuleFacts.js'
 import { featureChargeUsed, withFeatureChargeUsed } from './encounterActorState.js'
 import { reconcileEncounterActorRuleOutput } from './encounterActorRuleOutput.js'
@@ -32,6 +32,7 @@ import {
   discoverEncounterFailedSaveChoiceCandidate,
   type EncounterFailedSaveChoiceCandidate
 } from './encounterFailedSaveDiscovery.js'
+import type { FailedSaveSuccessUse } from './encounterFailedSaveSuccesses.js'
 import type { EncounterMechanicsBatchInput } from './encounterMechanicsBatchPlan.js'
 import type { CharacterMovementFacts, MovementTarget } from './encounterMovementTargets.js'
 import type { EncounterSealedChoiceSelection } from './encounterSealedChoice.js'
@@ -58,6 +59,8 @@ type EffectRun =
 export type EffectFailedSaveDiscovery = (input: {
   target: MovementTarget
   definition: Pick<ActiveRuleEffectDefinitionDto, 'originLevel'> | null
+  /** The action the save is against, when one asked for it. */
+  saveSource?: GrantSource
   spent: readonly FailedSaveSpendDto[]
   /** Reads the sources of an offer already made, emptied or not. */
   answering?: boolean
@@ -74,7 +77,7 @@ export function effectFailedSaveDiscovery<Facts extends CharacterMovementFacts>(
   /** Names the Sheet pools of a Character. */
   poolLabels(live: MovementTarget<Facts>): (poolId: string) => string | undefined
 }): EffectFailedSaveDiscovery {
-  return async ({ target, definition, ...discovery }) => {
+  return async ({ target, definition, saveSource, ...discovery }) => {
     if (!target.failedSaveSuccesses.length) return null
     const live = await input.loadLive(target.actor.id)
     if (!live) throw new Error('The failed save’s creature is unavailable.')
@@ -90,10 +93,12 @@ export function effectFailedSaveDiscovery<Facts extends CharacterMovementFacts>(
         facts
       ),
       // An effect knows its source only as its origin: from a spell cast (a level) or not.
-      saveSource: sourceWithSpellCastTraits(
-        { creatureTypeIds: [] },
-        definition && definition.originLevel !== null ? gameSystemId : null
-      ),
+      saveSource:
+        saveSource ??
+        sourceWithSpellCastTraits(
+          { creatureTypeIds: [] },
+          definition && definition.originLevel !== null ? gameSystemId : null
+        ),
       poolLabel: input.poolLabels(live)
     })
   }
@@ -103,15 +108,25 @@ export function effectFailedSaveDiscovery<Facts extends CharacterMovementFacts>(
 export function turnRootFailedSaves({
   outgoingTurn,
   outgoingZoneTurn,
+  completedLegendaryActions,
   completedDeathSavePlan,
   incomingTurn
 }: Pick<
   TurnCoordinatorRootDto,
-  'outgoingTurn' | 'outgoingZoneTurn' | 'completedDeathSavePlan' | 'incomingTurn'
+  | 'outgoingTurn'
+  | 'outgoingZoneTurn'
+  | 'completedLegendaryActions'
+  | 'completedDeathSavePlan'
+  | 'incomingTurn'
 >): EffectFailedSaveChoiceDto[] {
   return [
     ...(outgoingTurn?.kind === 'STAGED' ? failedSavesOf(outgoingTurn.plan.executions) : []),
     ...failedSavesOf(outgoingZoneTurn?.executions.map(({ candidate }) => candidate) ?? []),
+    ...failedSavesOf(
+      completedLegendaryActions?.flatMap(({ resolution }) =>
+        resolution.kind === 'EXECUTED' ? [resolution] : []
+      ) ?? []
+    ),
     ...failedSavesOf(completedDeathSavePlan ? [completedDeathSavePlan] : []),
     ...(incomingTurn?.kind === 'STAGED' ? failedSavesOf(incomingTurn.plan.executions) : [])
   ]
@@ -228,15 +243,19 @@ export async function decideOfferedSave(input: {
   selection: EncounterSealedChoiceSelection
 }): Promise<NonNullable<EffectFailedSaveChoiceDto['decision']>> {
   const settled = await decideFailedSaveChoicePin(input)
-  const use =
-    settled.selection === 'USE' && settled.chosen
-      ? availableFailedSaveUse(input.candidate, settled.chosen)
-      : null
   return {
     ...settled,
-    spend: use && { source: use.source, cost: use.cost, maximum: use.maximum, owner: use.owner }
+    spend: failedSaveSpendOf(
+      settled.selection === 'USE' && settled.chosen
+        ? availableFailedSaveUse(input.candidate, settled.chosen)
+        : null
+    )
   }
 }
+
+/** What a commit spends of the use a creature took. */
+export const failedSaveSpendOf = (use: FailedSaveSuccessUse | null): FailedSaveSpendDto | null =>
+  use && { source: use.source, cost: use.cost, maximum: use.maximum, owner: use.owner }
 
 /**
  * Settles a creature's choice about its failed save and runs the save again from its start on the same

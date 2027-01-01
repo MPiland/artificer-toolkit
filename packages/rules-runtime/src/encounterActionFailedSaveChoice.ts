@@ -1,4 +1,5 @@
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
+import type { FailedSaveChoiceDecisionDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { EncounterPausePayload } from '@artificer-toolkit/schema/shared/encounterPause'
 
 import type { EncounterSealedChoiceSelection } from './encounterSealedChoice.js'
@@ -47,19 +48,33 @@ export async function resolveNativeActionFailedSaveChoice(
     execution: input.offer.originalExecution,
     d20: input.offer.originalD20
   })
-  const audit = encounterFailedSaveChoiceAudit(
-    input.offer,
-    await decideEncounterFailedSaveChoice({ ...input, boundary })
-  )
+  return continueNativeActionDecidedFailedSave({
+    ...input,
+    boundary,
+    decision: await decideEncounterFailedSaveChoice({ ...input, boundary })
+  })
+}
+
+/** Continues a single-target action from the failed save its target has decided about. */
+export async function continueNativeActionDecidedFailedSave(
+  input: ActionSource & {
+    boundary: Parameters<typeof continueNativeActionAfterTest>[0]['boundary']
+    offer: EncounterPausePayload<'FAILED_SAVE_CHOICE'>
+    outcome: RetainedOutcome | null
+    decision: FailedSaveChoiceDecisionDto
+    candidate: EncounterFailedSaveChoiceCandidate
+  }
+) {
+  const { boundary, candidate, offer } = input
+  const audit = encounterFailedSaveChoiceAudit(offer, input.decision)
   return {
     execution: await continueNativeActionAfterTest({
       ...input,
-      boundary,
       onHit: input.outcome?.onHit ?? null,
       failedSaveChoice: audit,
-      followUp: input.offer.followUp
+      followUp: offer.followUp
     }),
-    failedSave: encounterTargetFailedSaveChoice({ audit, candidate: input.candidate, boundary })
+    failedSave: encounterTargetFailedSaveChoice({ audit, candidate, boundary })
   }
 }
 
