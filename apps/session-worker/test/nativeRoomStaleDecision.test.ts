@@ -82,7 +82,7 @@ function stored(room: Room) {
         effects: [
           ...store.documents('characterActiveRuleEffects'),
           ...store.documents('encounterActiveRuleEffects')
-        ].map(({ id, version, lifecycleJson }) => ({ id, version, lifecycleJson })),
+        ],
         concentrations: store.documents('encounterMaintainedEffectStates').map(({ id }) => id)
       }
     }
