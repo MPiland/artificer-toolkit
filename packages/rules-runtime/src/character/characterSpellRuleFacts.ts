@@ -9,6 +9,7 @@ import {
 import type { CharacterProvenance } from '@artificer-toolkit/shared/subjects/authored'
 
 import { systemCoreCodeRegistry } from '../platformSystemCoreCodes.js'
+import { normalizeCharacterGrantRestrictions } from './characterGrantFoldRestrictionFacts.js'
 import { getCharacterGrantFoldSelectedOptionIds } from './characterGrantFoldSourceFacts.js'
 
 export type CharacterSpellAccessCandidate =
@@ -22,38 +23,12 @@ type CandidateSource = {
   id: string
   owningClassId: string | null
   activeLevel: number
-  specializationId: string | null
   inheritedFeatureIds: ReadonlySet<string>
 } & (
   | { kind: Exclude<SupportedSpellSource['kind'], 'OPTION'>; acquiredParentId?: undefined }
   /** The acquisition owning a chosen option; the Builder keys the option's chosen grants by it. */
   | { kind: 'OPTION'; acquiredParentId: string }
 )
-
-function collectSpecializationRestrictionIds(restrictions: unknown): string[] | null {
-  const ids: string[] = []
-  let found = false
-
-  function visit(value: unknown): void {
-    if (!value || typeof value !== 'object') return
-    if (Array.isArray(value)) {
-      for (const entry of value) visit(entry)
-      return
-    }
-
-    const record = value as Record<string, unknown>
-    if (record.predicateCode === 'SUBCLASS_SPECIALIZATION') {
-      found = true
-      for (const id of Array.isArray(record.specializationIds) ? record.specializationIds : []) {
-        ids.push(String(id))
-      }
-    }
-    for (const child of Object.values(record)) visit(child)
-  }
-
-  visit(restrictions)
-  return found ? [...new Set(ids)] : null
-}
 
 export function collectCharacterRuleInputSpellIds(input: {
   referenceSpellIds?: readonly string[]
@@ -158,7 +133,7 @@ function appendGrantCandidates(params: {
   if (grant.access === SPELL_GRANT_ACCESS.CLASS_LIST_ONLY) return
   const provenance = sourceProvenance(source)
   const instanceId = sourceInstanceId(source, feature.id, grant.id)
-  const specializationRestrictionIds = collectSpecializationRestrictionIds(grant.restrictions)
+  const restrictions = normalizeCharacterGrantRestrictions(grant.restrictions)
   // A chosen grant's candidates are the Character's picks; the Builder offers and validates the
   // grant's listed spells (chosenGrantChoiceResolver), so a list the size of the catalogue stays there.
   const chosen = grant.selectionKind === 'CHOSEN'
@@ -183,8 +158,7 @@ function appendGrantCandidates(params: {
         activeSourceLevel: source.activeLevel,
         featureAvailableAtLevel: feature.availableAtLevel ?? 1,
         inheritedFeatureDuplicate: source.inheritedFeatureIds.has(feature.id),
-        specializationId: source.specializationId,
-        specializationRestrictionIds,
+        restrictions,
         selectionKind: grant.selectionKind,
         authoringMode,
         scalingKind: grant.scalingKind,
@@ -258,7 +232,7 @@ function appendChosenFeatureCandidates(
   snapshot: CharacterBuildSnapshot,
   registry: CharacterAssemblyRegistry
 ): void {
-  const base = { specializationId: null, inheritedFeatureIds: new Set<string>() }
+  const base = { inheritedFeatureIds: new Set<string>() }
   const featRoots = new Set<string>()
   for (const acquired of snapshot.features) {
     const definition = registry.features[acquired.featureId]
@@ -338,7 +312,6 @@ export function buildCharacterSpellRuleFacts(
           id: classEntry.classId,
           owningClassId: classEntry.classId,
           activeLevel: classEntry.level,
-          specializationId: classEntry.specializationId ?? null,
           inheritedFeatureIds: new Set()
         }
       })
@@ -360,7 +333,6 @@ export function buildCharacterSpellRuleFacts(
           id: compiledSubclass.id,
           owningClassId: classEntry.classId,
           activeLevel: classEntry.level,
-          specializationId: classEntry.specializationId ?? null,
           inheritedFeatureIds: new Set()
         }
       })
@@ -386,7 +358,6 @@ export function buildCharacterSpellRuleFacts(
         id: baseRaceId,
         owningClassId: null,
         activeLevel: snapshot.totalLevel,
-        specializationId: null,
         inheritedFeatureIds: new Set()
       }
     })
@@ -402,7 +373,6 @@ export function buildCharacterSpellRuleFacts(
         id: snapshot.subraceId,
         owningClassId: null,
         activeLevel: snapshot.totalLevel,
-        specializationId: null,
         inheritedFeatureIds
       }
     })

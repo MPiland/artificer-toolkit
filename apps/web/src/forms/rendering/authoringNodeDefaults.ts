@@ -375,17 +375,20 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       } satisfies FacetBodyGroupAuthored
     case 'facetCondition':
       return createFacetCondition(order)
-    case 'facetContext':
+    case 'facetContext': {
+      // A context to be chosen has no conditions yet; the form shows them once it is.
+      const subject = getSoleFacetSubject(childMapId)
       return {
         id: crypto.randomUUID(),
         order,
-        subject: getSoleFacetSubject(childMapId),
-        conditions: [createFacetCondition(1)]
+        subject,
+        conditions: subject ? [createFacetCondition(1)] : []
       } satisfies Unfinished<
         Partial<Pick<FacetContextAuthored, 'id' | 'order' | 'subject'>> & {
           conditions: object[]
         }
       >
+    }
     case 'facetExists':
       return {
         id: crypto.randomUUID(),

@@ -6,9 +6,10 @@ import {
   sampleFacet
 } from '@artificer-toolkit/rules-runtime/testing/facetConditionSamples'
 import {
-  FACET_PLACES,
+  facetPlaceEmptyContext,
   facetPlaceIssues,
   facetPlaceMapIds,
+  facetPlaceSubjects,
   getPredicateOptionsForSubject,
   NODE_SUBJECT_OPTIONS,
   PREDICATE_OPTIONS,
@@ -42,37 +43,54 @@ function contextOf(subject: NodeSubjectCode, predicateCode?: PredicateCode) {
   return facet
 }
 
-/** The visible choices of a place's form for one context, each with the codes it offers. */
-async function choices(place: FormPlace, subject?: NodeSubjectCode, predicateCode?: PredicateCode) {
+/** A place's visible fields for one context. */
+async function visibleNodes(place: FormPlace, values: object) {
   const model = await resolveNodeRuntime(reader, {
     mapId: facetPlaceMapIds(place).facet,
     systemId: srdSystemRecord.id,
-    values: subject
-      ? contextOf(subject, predicateCode)
-      : { groups: [{ contexts: [{ conditions: [] }] }] }
+    values
   })
-  return new Map(
-    model.scopes
-      .flatMap(({ steps }) => steps.flatMap(({ sections }) => sections))
-      .flatMap(({ nodes }) => nodes)
-      .flatMap((node) =>
-        node.visible && 'options' in node
-          ? [[String(node.path.at(-1)), node.options.map(({ value }) => value)] as const]
-          : []
-      )
+  return model.scopes
+    .flatMap(({ steps }) => steps.flatMap(({ sections }) => sections))
+    .flatMap(({ nodes }) => nodes)
+    .filter(({ visible }) => visible)
+}
+
+const BLANK_CONTEXT = { groups: [{ contexts: [{ conditions: [] }] }] }
+
+/** The visible choices of a place's form for one context, each with the codes it offers. */
+async function choices(place: FormPlace, subject?: NodeSubjectCode, predicateCode?: PredicateCode) {
+  const nodes = await visibleNodes(
+    place,
+    subject ? contextOf(subject, predicateCode) : BLANK_CONTEXT
   )
+  return new Map(
+    nodes.flatMap((node) =>
+      'options' in node
+        ? [[String(node.path.at(-1)), node.options.map(({ value }) => value)] as const]
+        : []
+    )
+  )
+}
+
+/** The Conditions list of a place's form for a context with none yet, if it shows one. */
+async function conditionList(place: FormPlace, context: object) {
+  const nodes = await visibleNodes(place, {
+    groups: [{ contexts: [{ ...context, conditions: [] }] }]
+  })
+  return nodes.find(({ path }) => path.at(-1) === 'conditions')
 }
 
 const codes = (options: readonly { code: string }[]) => options.map(({ code }) => code).sort()
 
 describe.each(places)('the restriction form of %s', (place) => {
-  const subjects: readonly NodeSubjectCode[] = FACET_PLACES[place].subjects
+  const subjects: readonly NodeSubjectCode[] = facetPlaceSubjects(place)
 
   it('offers exactly the contexts publication accepts', async () => {
     expect([...((await choices(place)).get('subject') ?? [])].sort()).toEqual([...subjects].sort())
     expect(
       NODE_SUBJECT_OPTIONS.map(({ code }) => code)
-        .filter((subject) => facetPlaceIssues(place, sampleFacet(subject)).length === 0)
+        .filter((subject) => facetPlaceEmptyContext(place, subject) !== undefined)
         .sort()
     ).toEqual([...subjects].sort())
   })
@@ -91,6 +109,31 @@ describe.each(places)('the restriction form of %s', (place) => {
           )
         )
       ).toEqual(offered)
+    }
+  )
+
+  it('shows no conditions until a context with some is picked', async () => {
+    expect(await conditionList(place, {})).toBeUndefined()
+    for (const subject of subjects)
+      expect(Boolean(await conditionList(place, { subject })), subject).toBe(
+        getPredicateOptionsForSubject(subject, place).length > 0
+      )
+  })
+
+  it.each(
+    subjects.flatMap((subject) =>
+      (['ALL', 'SELECTED'] as const).map((mode) => [subject, mode] as const)
+    )
+  )(
+    'asks for a condition of a %s context covering %s exactly where publication does',
+    async (subject, authoringModeKind) => {
+      const refused =
+        facetPlaceIssues(place, {
+          groups: [{ contexts: [{ subject, authoringModeKind, conditions: [] }] }]
+        }).length > 0
+      const list = await conditionList(place, { subject, authoringModeKind })
+      // A context with no conditions to offer (Resource) is narrowed by what it names alone.
+      if (list) expect(list.required).toBe(refused)
     }
   )
 

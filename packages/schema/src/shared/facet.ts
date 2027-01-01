@@ -337,20 +337,12 @@ const predicatePayloadSchemas = lazySchemaParts(
           }
         )
       ),
-      ABILITY_SCORE: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ABILITY_SCORE)
-        }),
-        selectableSchema(
-          {
-            abilities: systemCoreCodeSchema
-          },
-          {
-            min: z.number(),
-            max: z.optional(z.number())
-          }
-        )
-      ),
+      ABILITY_SCORE: z.object({
+        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ABILITY_SCORE),
+        abilities: systemCoreCodeSchema,
+        min: z.number(),
+        max: z.optional(z.number())
+      }),
       WHILE_SOURCE_CARRIED: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.WHILE_SOURCE_CARRIED)
       }),

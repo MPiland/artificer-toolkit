@@ -24,7 +24,7 @@ export const SAMPLE_DAMAGE_TYPE_ID = testUuid(0xfa03)
 export const SAMPLE_CREATURE_TYPE_ID = testUuid(0xfa04)
 export const SAMPLE_SPELL = SRD.spells[0]!
 export const SAMPLE_FEAT = SRD.feats[0]!
-export const SAMPLE_WEAPON = srdByLabel(SRD.equipment, 'Dagger')
+export const SAMPLE_WEAPON = srdByLabel(SRD.equipment, 'Rapier')
 export const SAMPLE_SUBCLASS_ID = bloodline.id
 export const SAMPLE_SPECIALIZATION_ID = srdByLabel(specializations, 'Red Dragon').id
 export const SAMPLE_OPTION = { feature: metamagic, option: metamagic.options![0]! }
@@ -141,7 +141,6 @@ export const FACET_CONDITION_SAMPLES: {
   },
   ABILITY_SCORE: {
     predicateCode: 'ABILITY_SCORE',
-    authoringModeKind: 'SELECTED',
     abilities: 'STRENGTH',
     min: 15
   },
@@ -203,5 +202,23 @@ export function sampleFacet(
         ]
       }
     ]
+  }
+}
+
+/** A facet of one context that names which spells, items or resources it covers, and asks nothing else. */
+export function sampleSelection(subject: NodeSubjectCode): FacetAuthored {
+  const facet = sampleFacet(subject)
+  return {
+    ...facet,
+    groups: facet.groups.map((group) => ({
+      ...group,
+      contexts: group.contexts.map((context) => ({
+        ...context,
+        authoringModeKind: 'SELECTED',
+        ...(subject === 'SPELL' && { spellIds: [SAMPLE_SPELL.id] }),
+        ...(subject === 'EQUIPMENT' && { equipmentIds: [SAMPLE_WEAPON.id] }),
+        ...(subject === 'RESOURCE' && { resourceIds: [SAMPLE_RESOURCE_ID] })
+      })) as FacetAuthored['groups'][number]['contexts']
+    }))
   }
 }

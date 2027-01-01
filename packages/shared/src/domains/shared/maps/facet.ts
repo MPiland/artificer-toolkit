@@ -14,7 +14,7 @@ import {
   DAMAGE_DEFENSE_BYPASS_OPTIONS,
   EQUIPMENT_CATEGORY_OPTIONS,
   EQUIPMENT_PROPERTY_OPTIONS,
-  FACET_PLACES,
+  facetPlaceSubjects,
   facetPlaceMapIds,
   getPredicateOptionsForSubject,
   NODE_SUBJECT_OPTIONS,
@@ -107,7 +107,7 @@ function createFacetPredicateNodeMap(
     const attackRollMode = predicateCode.eq('ATTACK_ROLL_MODE')
 
     const predicateOptions = (
-      place ? FACET_PLACES[place].subjects : NODE_SUBJECT_OPTIONS.map(({ code }) => code)
+      place ? facetPlaceSubjects(place) : NODE_SUBJECT_OPTIONS.map(({ code }) => code)
     ).map((subject) => ({
       showIf: p.field([ownerScope === 'PARENT' ? 'subject' : 'relationCode']).eq(subject),
       options: getPredicateOptionsForSubject(subject, place)
@@ -401,9 +401,12 @@ function createFacetPredicateNodeMap(
           {
             order: 3,
             requiredIf: true,
-            showIf: and([
-              or([predicateCode.eq('SAVE_ABILITY_PROFICIENCY'), predicateCode.eq('ABILITY_SCORE')]),
-              local.field(['authoringModeKind']).eq('SELECTED')
+            showIf: or([
+              predicateCode.eq('ABILITY_SCORE'),
+              and([
+                predicateCode.eq('SAVE_ABILITY_PROFICIENCY'),
+                local.field(['authoringModeKind']).eq('SELECTED')
+              ])
             ])
           }
         )
@@ -859,9 +862,15 @@ function createFacetPredicateNodeMap(
 function createFacetNodeMap<S extends NodeSubjectCode>(
   mapIds: FacetMapIds,
   subjects: readonly S[],
-  conditionNodeMap: NodeMap<FacetConditionAuthored>
+  conditionNodeMap: NodeMap<FacetConditionAuthored>,
+  place?: FacetPlace
 ): NodeMap<FacetAuthored<S>> {
-  const contextNodeMap = createFacetContextNodeMap(mapIds.context, subjects, conditionNodeMap)
+  const contextNodeMap = createFacetContextNodeMap(
+    mapIds.context,
+    subjects,
+    conditionNodeMap,
+    place
+  )
   const groupNodeMap = buildNodeMap<FacetGroupAuthored<S>>().define(
     mapIds.group,
     ({ map, nodes }) => {
@@ -891,11 +900,12 @@ function createPlaceFacetNodeMap<P extends FacetPlace>(
   const mapIds = facetPlaceMapIds(place)
   return createFacetNodeMap<FacetPlaceSubject<P>>(
     mapIds,
-    FACET_PLACES[place].subjects,
+    facetPlaceSubjects(place),
     createFacetConditionNodeMap(
       mapIds.condition,
       createFacetPredicateNodeMap(`${mapIds.condition}.predicate`, 'PARENT', place)
-    )
+    ),
+    place
   )
 }
 

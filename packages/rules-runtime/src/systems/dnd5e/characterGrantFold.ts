@@ -13,6 +13,7 @@ import {
   dnd5eAcceptedModifierApplicability,
   dnd5eModifierApplies
 } from './modifierApplicability.js'
+import { hasSubclassSpecialization } from './subclassSpecialization.js'
 
 type Proficiency = CharacterGrantFoldOutput['proficiencies'][number]
 type Sense = CharacterGrantFoldOutput['senses'][number]
@@ -211,13 +212,7 @@ export function evaluateDnd5e2014CharacterGrantFold(
           someSelected(condition.secondaryRequiredIds, input.base.optionIds)
         )
       case 'SUBCLASS_SPECIALIZATION':
-        return input.base.classes.some(
-          ({ subclassId, specializationId }) =>
-            subclassId !== null &&
-            (condition.requiredIds.length === 0 || condition.requiredIds.includes(subclassId)) &&
-            specializationId !== null &&
-            (condition.mode === 'ALL' || condition.secondaryRequiredIds.includes(specializationId))
-        )
+        return hasSubclassSpecialization(condition, input.base.classes)
       case 'SPELL_OBTAINED':
         return someSelected(condition.requiredIds, [
           ...input.upstreamSpellIds,

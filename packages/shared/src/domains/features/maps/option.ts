@@ -153,6 +153,25 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
         'effects',
         groupArray(['effects'], 'Effects', () => EFFECT_NODE_MAP, effects)
       )
+    // Builder offers a Character its options by these; a Creature holds every one it has.
+    if (!creature)
+      map.set(
+        'restrictions',
+        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.FEATURE_OPTION, {
+          presentation: 'inline',
+          section: OPTION_SECTIONS.restrictions,
+          order: 30,
+          authoring: {
+            actions: [
+              {
+                type: 'collection.add',
+                label: 'Add',
+                presentation: AUTHORING_ACTION_PRESENTATIONS.button
+              }
+            ]
+          }
+        })
+      )
     map
       .set(
         'rollDefinitions',
@@ -173,23 +192,6 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
             local.field(['attributes']).contains(['LIMITED_USE']),
             local.holds(['charges'])
           ])
-        })
-      )
-      .set(
-        'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.FEATURE_OPTION, {
-          presentation: 'inline',
-          section: OPTION_SECTIONS.restrictions,
-          order: 30,
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
-          }
         })
       )
       .set(

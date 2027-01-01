@@ -84,14 +84,13 @@ function normalizeCondition(
 
   switch (condition.predicateCode) {
     case 'ABILITY_SCORE':
-      return condition.authoringModeKind === 'SELECTED'
-        ? {
-            ...baseCondition(condition, 'ABILITY_SCORE'),
-            abilityId: condition.abilities,
-            min: condition.min ?? null,
-            max: condition.max ?? null
-          }
-        : baseCondition(condition, 'UNAVAILABLE')
+      return {
+        ...baseCondition(condition, 'ABILITY_SCORE'),
+        mode: 'SELECTED',
+        abilityId: condition.abilities,
+        min: condition.min,
+        max: condition.max ?? null
+      }
     case 'HERITAGE':
       return {
         ...baseCondition(condition, 'HERITAGE'),
@@ -219,7 +218,7 @@ function normalizeCondition(
       }
     default: {
       const unhandled: never = condition
-      return baseCondition(unhandled, 'UNAVAILABLE')
+      return baseCondition(unhandled, 'UNSUPPORTED')
     }
   }
 }

@@ -30,6 +30,23 @@ describe('Creature-only Feature authoring fields (D51, D57)', () => {
   })
 })
 
+describe('Creature restrictions, which nothing reads (RULES-10)', () => {
+  it('offers no Restrictions of a Creature feature or option, nor On Use ones of their effects', () => {
+    for (const [creature, other] of [
+      [CREATURE_FEATURE_NODE_MAP, FEATURE_NODE_MAP],
+      [CREATURE_OPTION_NODE_MAP, OPTION_NODE_MAP]
+    ] as const) {
+      expect(creature.nodes).not.toHaveProperty('restrictions')
+      expect(other.nodes).toHaveProperty('restrictions')
+      const paths = (map: typeof creature | typeof other) =>
+        childMap(childMap(map.nodes.effects).nodes.paths).nodes
+      const { useRestrictions, ...kept } = paths(other)
+      expect(useRestrictions).toBeDefined()
+      expect(paths(creature)).toEqual(kept)
+    }
+  })
+})
+
 describe('Creature spellCast authoring (REACTION-4.T3h)', () => {
   it('authors a cast level from core nodes, only in Creature editors', () => {
     const creatureEffect = childMap(CREATURE_FEATURE_NODE_MAP.nodes.effects).nodes

@@ -1,6 +1,6 @@
 import {
   FACET_PLACE_CODES,
-  FACET_PLACES,
+  facetPlaceSubjects,
   facetPlaceMapIds,
   type NodeSubjectCode
 } from '@artificer-toolkit/shared/core'
@@ -254,7 +254,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   durationValue: ['durationValue'],
   diceExpression: ['featureRollExpression'],
   effect: ['effect', 'featureEffect', 'spellEffect'],
-  effectPath: ['effectPath', 'manifestBehaviorPath'],
+  effectPath: ['effectPath', 'creatureEffectPath', 'manifestBehaviorPath'],
   equipmentEffect: ['equipmentEffect'],
   facet: ['characterFacet', ...facetMapIds.map(({ facet }) => facet)],
   facetBody: ['facetBody'],
@@ -430,7 +430,7 @@ export function getAuthoringDefaultKind(mapId: string): AuthoringDefaultKind {
 const soleSubjectByContextMapId = new Map<string, NodeSubjectCode>([
   ['characterFacetContext', 'CHARACTER'],
   ...FACET_PLACE_CODES.flatMap((place): [string, NodeSubjectCode][] => {
-    const [subject, ...others] = FACET_PLACES[place].subjects
+    const [subject, ...others] = facetPlaceSubjects(place)
     return others.length === 0 ? [[facetPlaceMapIds(place).context, subject]] : []
   })
 ])

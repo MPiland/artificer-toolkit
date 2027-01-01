@@ -6,6 +6,7 @@ import type {
 } from '#authored'
 import { EQUIPMENT_GRIP_OPTIONS, EQUIPMENT_PROPERTY_OPTIONS } from '#core'
 import { EFFECT_NODE_MAP } from '../../effects/maps/effect.js'
+import { PATH_NODE_MAP } from '../../effects/maps/path.js'
 import { buildNodeMap, type NodeMap } from '#utils'
 
 const spellCast = buildNodeMap<FeatureSpellCastAuthored>()
@@ -58,18 +59,36 @@ const WEAPON_ATTACK_NODE_MAP = weaponAttack.define('featureWeaponAttack', ({ map
   )
 })
 
+const { useRestrictions: _useRestrictions, ...creaturePathNodes } = PATH_NODE_MAP.nodes
+
+/** An Outcome Path of a Creature's action, whose use nothing restricts. */
+const CREATURE_PATH_NODE_MAP = buildNodeMap<EffectPathAuthored>().define(
+  'creatureEffectPath',
+  ({ map }) => {
+    map.merge(creaturePathNodes)
+  },
+  PATH_NODE_MAP.authoring
+)
+
+const { paths: _paths, ...effectNodes } = EFFECT_NODE_MAP.nodes
 const featureEffect = buildNodeMap<FeatureEffectAuthored>()
 
 /**
- * The shared effect editor plus the optional grip of a versatile weapon attack, which authors one
- * effect per grip, the spell an action casts, and an attack made with each wielded weapon. The
- * Feature and Creature schemas enforce them on save.
+ * A Creature's effect editor: the shared one plus the optional grip of a versatile weapon attack,
+ * which authors one effect per grip, the spell an action casts, and an attack made with each wielded
+ * weapon. The Feature and Creature schemas enforce them on save.
  */
 export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
   'featureEffect',
   ({ map, nodes }) => {
     map
-      .merge(EFFECT_NODE_MAP.nodes as NodeMap<FeatureEffectAuthored>['nodes'])
+      .merge(effectNodes as NodeMap<FeatureEffectAuthored>['nodes'])
+      .set(
+        'paths',
+        nodes.groupArray(['paths'], 'Outcome Paths', () => CREATURE_PATH_NODE_MAP, {
+          presentation: 'branch'
+        })
+      )
       .set(
         'grip',
         nodes.selectSingle(['grip'], 'Versatile grip', {

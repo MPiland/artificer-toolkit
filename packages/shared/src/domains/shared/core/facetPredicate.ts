@@ -159,7 +159,11 @@ export type PredicatePayloadByCode = {
     heritageIds: string[]
   }>
   SKILL_PROFICIENCY: Selectable<{ skillIds: string[] }, { level: ScalingAmountKind }>
-  ABILITY_SCORE: Selectable<{ abilities: string }, { min: number; max?: number }>
+  ABILITY_SCORE: {
+    abilities: string
+    min: number
+    max?: number
+  }
   WHILE_SOURCE_CARRIED: EmptyObject
   WHILE_SOURCE_EQUIPPED: EmptyObject
   WHILE_SOURCE_ATTUNED: EmptyObject
@@ -189,7 +193,6 @@ export const SELECTABLE_PREDICATE_CODES = [
   'DAMAGE_TYPE',
   'HERITAGE',
   'SKILL_PROFICIENCY',
-  'ABILITY_SCORE',
   'CREATURE_TYPE',
   'SOURCE_CREATURE_TYPE',
   'SOURCE_TRAIT',
@@ -543,7 +546,8 @@ export const PREDICATE_REGISTRY = {
     code: 'WHILE_SOURCE_CARRIED',
     label: 'While Carried',
     description: 'Applies while the item is carried by the character.',
-    subjects: { CHARACTER: GRANT_FOLD }
+    // Not on an item: its own restrictions are read only while it is carried.
+    subjects: { CHARACTER: ['MODIFIER_GRANT', 'FEATURE'] }
   },
 
   WHILE_SOURCE_EQUIPPED: {
@@ -611,7 +615,7 @@ export function getPredicateOptionsForSubject<S extends NodeSubjectCode>(
 }
 
 type PlacesHolding<S> = {
-  [P in FacetPlace]: S extends (typeof FACET_PLACES)[P]['subjects'][number] ? P : never
+  [P in FacetPlace]: S extends keyof (typeof FACET_PLACES)[P]['subjects'] ? P : never
 }[FacetPlace]
 
 /** Every place a predicate names, and every one it names under a subject that place does not hold. */

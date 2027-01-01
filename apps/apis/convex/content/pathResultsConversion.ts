@@ -17,6 +17,7 @@ import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/casting
 import type { CastingTimeAuthored, FacetAuthored } from '@artificer-toolkit/shared/authored'
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
 import {
+  creatureRestrictionIssues,
   facetPlaceIssues,
   pathFacetPlace,
   type DamageDefenseKind,
@@ -949,6 +950,28 @@ function facetPlacesOf(
   }
 }
 
+const text = (value: JsonValue | undefined) => (typeof value === 'string' ? value : undefined)
+
+/** Refuses the restrictions of a Creature's features, options and On Use paths, which nothing read. */
+function refuseCreatureRestrictions(creature: { [key: string]: JsonValue }) {
+  for (const feature of recordsOf(creature.features))
+    for (const owner of [feature, ...recordsOf(feature.options)]) {
+      const [issue] = creatureRestrictionIssues({
+        restrictions: owner.restrictions,
+        effects: recordsOf(owner.effects).map(({ paths }) => ({
+          paths: recordsOf(paths).map(({ pathCode, restrictions }) => ({
+            pathCode: text(pathCode),
+            restrictions
+          }))
+        }))
+      })
+      if (issue)
+        throw new Error(
+          `"${text(creature.label)}": "${text(owner.label)}": ${issue.message} Nothing read them; remove them first.`
+        )
+    }
+}
+
 /** Refuses what a facet asks where nothing read it (RULES-10), by its record's name and its place. */
 function refuseUnreadConditions(
   record: { [key: string]: JsonValue },
@@ -958,11 +981,11 @@ function refuseUnreadConditions(
   for (const [field, place] of Object.entries(facetPlacesOf(record, isOption))) {
     const facet = record[field]
     if (!place || !isRecord(facet)) continue
-    const text = (value: JsonValue | undefined) => (typeof value === 'string' ? value : undefined)
     const [issue] = facetPlaceIssues(place, {
       groups: recordsOf(facet.groups).map((group) => ({
         contexts: recordsOf(group.contexts).map((context) => ({
           subject: text(context.subject),
+          authoringModeKind: text(context.authoringModeKind),
           conditions: recordsOf(context.conditions).map(({ kind, predicateCode }) => ({
             kind: text(kind),
             predicateCode: text(predicateCode)
@@ -979,7 +1002,7 @@ function refuseUnreadConditions(
  * `value` without the modifiers and conditions no longer in the format (RULES-10). A modifier that
  * changed nothing goes, and so does the Restrictions of a grant that always applied;
  * `removedValues` reports both. A condition is refused instead: without it, what it limited would
- * apply everywhere.
+ * apply everywhere. An Ability Score condition names its ability, so it has no mode.
  */
 function withoutRetiredOptions(value: JsonValue, label = '', isOption = false): JsonValue {
   if (Array.isArray(value))
@@ -992,11 +1015,21 @@ function withoutRetiredOptions(value: JsonValue, label = '', isOption = false): 
       `A restriction asks for ${String(value.predicateCode)}, which is no longer a condition. Remove it first.`
     )
   const holder = typeof value.label === 'string' ? value.label : label
+  const isAbilityScore = value.predicateCode === 'ABILITY_SCORE'
+  if (isAbilityScore && value.authoringModeKind === 'ALL')
+    throw new Error(
+      `"${holder}": an Ability Score condition on every ability was never met. Choose one ability first.`
+    )
+  // Of the stored records only a Creature states its ability scores beside its features.
+  if (isRecord(value.abilityScores)) refuseCreatureRestrictions(value)
   const unread = holdsUnreadRestrictions(value)
   if (!unread) refuseUnreadConditions(value, holder, isOption)
   return Object.fromEntries(
     Object.entries(value)
-      .filter(([key]) => !unread || key !== 'restrictions')
+      .filter(
+        ([key]) =>
+          !(unread && key === 'restrictions') && !(isAbilityScore && key === 'authoringModeKind')
+      )
       .map(([key, child]) => [key, withoutRetiredOptions(child, holder, key === 'options')])
   )
 }

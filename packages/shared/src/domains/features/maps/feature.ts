@@ -201,6 +201,30 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
           }
         })
       )
+    // The grant fold gates a Character's feature by these; a Creature always has its own.
+    if (!creature)
+      map.set(
+        'restrictions',
+        groupObject(
+          ['restrictions'],
+          'Restrictions',
+          () => FACET_PLACE_NODE_MAPS.FEATURE as NodeMap<FacetAuthored>,
+          {
+            presentation: 'inline',
+            section: FEATURE_SECTIONS.restrictions,
+            order: 30,
+            authoring: {
+              actions: [
+                {
+                  type: 'collection.add',
+                  label: 'Add',
+                  presentation: AUTHORING_ACTION_PRESENTATIONS.button
+                }
+              ]
+            }
+          }
+        )
+      )
     map
       .set(
         'rollDefinitions',
@@ -222,28 +246,6 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
             local.holds(['charges'])
           ])
         })
-      )
-      .set(
-        'restrictions',
-        groupObject(
-          ['restrictions'],
-          'Restrictions',
-          () => FACET_PLACE_NODE_MAPS.FEATURE as NodeMap<FacetAuthored>,
-          {
-            presentation: 'inline',
-            section: FEATURE_SECTIONS.restrictions,
-            order: 30,
-            authoring: {
-              actions: [
-                {
-                  type: 'collection.add',
-                  label: 'Add',
-                  presentation: AUTHORING_ACTION_PRESENTATIONS.button
-                }
-              ]
-            }
-          }
-        )
       )
       .set(
         'grants',

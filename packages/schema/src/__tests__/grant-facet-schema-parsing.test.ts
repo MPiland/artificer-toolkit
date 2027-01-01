@@ -827,7 +827,24 @@ describe('grant and facet schema parsing', () => {
           {
             id: 'group-1',
             order: 0,
-            contexts: [{ id: 'context-1', order: 0, subject, authoringModeKind: 'ALL' }]
+            contexts: [
+              {
+                id: 'context-1',
+                order: 0,
+                subject,
+                authoringModeKind: 'ALL',
+                conditions: [
+                  {
+                    id: 'condition-1',
+                    order: 0,
+                    kind: 'PREDICATE',
+                    constraint: 'INCLUDE',
+                    predicateCode: 'CHARACTER_LEVEL',
+                    min: 5
+                  }
+                ]
+              }
+            ]
           }
         ]
       }

@@ -591,7 +591,6 @@ export function heavyArmorStrengthModifier(
         kind: 'PREDICATE' as const,
         constraint: 'INCLUDE' as const,
         predicateCode: 'ABILITY_SCORE' as const,
-        authoringModeKind: 'SELECTED' as const,
         abilities: 'STRENGTH' as const,
         min: 1,
         max: strengthRequirement - 1

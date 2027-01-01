@@ -1,13 +1,24 @@
 import { buildNodeMap, type NodeMap } from '#utils'
 import type { FacetConditionAuthored, FacetContextAuthored } from '#authored'
-import { AUTHORING_MODE_KIND_OPTIONS, NODE_SUBJECT_OPTIONS, type NodeSubjectCode } from '#core'
+import {
+  AUTHORING_MODE_KIND_OPTIONS,
+  facetPlaceEmptyContext,
+  getPredicateOptionsForSubject,
+  NODE_SUBJECT_OPTIONS,
+  type FacetPlace,
+  type NodeSubjectCode
+} from '#core'
 import { LOGIC_CONDITION_AUTHORING } from './facetLogicAuthoring.js'
 
-/** A context of one of `subjects`: which of them it covers, then the conditions asked of it. */
+/**
+ * A context of one of `subjects`: which of them it covers, then the conditions asked of it, once a
+ * subject with conditions is picked. They are required where the context alone says nothing in `place`.
+ */
 export function createFacetContextNodeMap<S extends NodeSubjectCode>(
   mapId: string,
   subjects: readonly S[],
-  conditionNodeMap: NodeMap<FacetConditionAuthored>
+  conditionNodeMap: NodeMap<FacetConditionAuthored>,
+  place?: FacetPlace
 ): NodeMap<FacetContextAuthored<S>> {
   return buildNodeMap<FacetContextAuthored>().define(
     mapId,
@@ -118,6 +129,25 @@ export function createFacetContextNodeMap<S extends NodeSubjectCode>(
         groupArray(['conditions'], 'Conditions', () => conditionNodeMap, {
           presentation: 'inline',
           order: 100,
+          hiddenBehavior: 'CLEAR',
+          showIf: or(
+            subjects
+              .filter((subject) => getPredicateOptionsForSubject(subject, place).length > 0)
+              .map((subject) => local.field(['subject']).eq(subject))
+          ),
+          requiredIf: or(
+            subjects.flatMap((subject) => {
+              const isSubject = local.field(['subject']).eq(subject)
+              switch (place && facetPlaceEmptyContext(place, subject)) {
+                case 'NEEDS_CONDITION':
+                  return [isSubject]
+                case 'READ_WHEN_SELECTED':
+                  return [and([isSubject, local.field(['authoringModeKind']).eq('ALL')])]
+                default:
+                  return []
+              }
+            })
+          ),
           ...LOGIC_CONDITION_AUTHORING
         })
       )

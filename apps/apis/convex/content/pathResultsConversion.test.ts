@@ -1423,7 +1423,14 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     expect(() => convertPathResults(restrictedTo('EQUIPMENT'))).toThrow(
       `"Armored Mind": Equipment cannot be used in a feature option's Restrictions.`
     )
-    expect(convertPathResults(restrictedTo('CHARACTER'))).toEqual(restrictedTo('CHARACTER'))
+    expect(() => convertPathResults(restrictedTo('CHARACTER'))).toThrow(
+      `"Armored Mind": Character needs a condition in a feature option's Restrictions.`
+    )
+    const levelled: JsonValue = {
+      label: 'Invocations',
+      options: [{ label: 'Armored Mind', restrictions: asks('CHARACTER', 'CHARACTER_LEVEL') }]
+    }
+    expect(convertPathResults(levelled)).toEqual(levelled)
   })
 
   const path = (pathCode: string, restrictions: JsonValue): JsonValue => ({
@@ -1484,6 +1491,63 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     ]
   ])('refuses what %s asks and never read, by its record and place', (_where, stored, message) => {
     expect(() => convertPathResults(stored)).toThrow(message)
+  })
+
+  it('refuses a Creature’s own restrictions and its On Use ones, by the Creature and the feature', () => {
+    const rat = (feature: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Rat',
+      abilityScores: { STRENGTH: 2 },
+      features: [{ label: 'Keen Smell', ...feature }]
+    })
+    const own = "Restrictions cannot be used on a Creature's feature or option."
+    expect(() => convertPathResults(rat({ restrictions: asks('CHARACTER') }))).toThrow(
+      `"Rat": "Keen Smell": ${own}`
+    )
+    expect(() =>
+      convertPathResults(rat({ options: [{ label: 'Sniff', restrictions: asks('CHARACTER') }] }))
+    ).toThrow(`"Rat": "Sniff": ${own}`)
+    expect(() =>
+      convertPathResults(
+        rat({
+          effects: [{ paths: [{ pathCode: 'ON_USE', restrictions: asks('CHARACTER', 'CAN_ACT') }] }]
+        })
+      )
+    ).toThrow(`"Keen Smell": On Use restrictions cannot be used on a Creature's action.`)
+    const read = rat({
+      effects: [
+        { paths: [{ pathCode: 'ON_HIT', restrictions: asks('CREATURE', 'CREATURE_SIZE') }] }
+      ]
+    })
+    expect(convertPathResults(read)).toEqual(read)
+  })
+
+  it('takes the mode off an Ability Score condition, and refuses one on every ability', () => {
+    const strength = (authoringModeKind?: string): JsonValue => ({
+      label: 'Grappler',
+      prerequisites: {
+        groups: [
+          {
+            contexts: [
+              {
+                subject: 'CHARACTER',
+                conditions: [
+                  {
+                    predicateCode: 'ABILITY_SCORE',
+                    min: 13,
+                    ...(authoringModeKind && { authoringModeKind })
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    expect(convertPathResults(strength('SELECTED'))).toEqual(strength())
+    expect(convertPathResults(strength())).toEqual(strength())
+    expect(() => convertPathResults(strength('ALL'))).toThrow(
+      '"Grappler": an Ability Score condition on every ability was never met.'
+    )
   })
 
   it('refuses a related subject, which nothing looked up', () => {
