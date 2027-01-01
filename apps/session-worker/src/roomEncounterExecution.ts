@@ -226,6 +226,14 @@ export async function executeEncounterCommand(
           type: 'COMMAND_COMMITTED'
         })
     } catch (error) {
+      // A walk sealed against a Character that changed can't be declined onward, so its void cancels
+      // it where the token stands, as the Encounter path cancels every stale decision.
+      if (
+        command.type === 'VOID_RULE_OCCURRENCE' &&
+        error instanceof EncounterDomainRejection &&
+        error.data.reason === 'DECISION_STALE'
+      )
+        return commitRoomEncounterCommand(host, { socket, admission, value }, command, fingerprint)
       host.rejectSceneCommand(socket, command.commandId, error, undefined)
     }
     return
