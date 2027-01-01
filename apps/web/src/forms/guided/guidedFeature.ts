@@ -19,7 +19,7 @@ export const GUIDED_FEATURE_HOLDERS: Record<
     getLabel: string
     benefitKinds: readonly BenefitKind[]
     /** Absent while no form offers what this holder's features do in play. */
-    play?: CardCopy
+    play: CardCopy | undefined
   }
 > = {
   character: {
@@ -49,12 +49,12 @@ export const GUIDED_FEATURE_HOLDERS: Record<
     question: 'Should the stat block handle any of it?',
     getLabel: 'What does it get?',
     benefitKinds: [],
-    ...(FEATURE_HOLDERS.VEHICLE.offersActions && {
-      play: {
-        title: 'It is used in play',
-        description: 'It heals, deals damage, moves or affects a creature.'
-      }
-    })
+    play: FEATURE_HOLDERS.VEHICLE.offersActions
+      ? {
+          title: 'It is used in play',
+          description: 'It heals, deals damage, moves or affects a creature.'
+        }
+      : undefined
   }
 }
 

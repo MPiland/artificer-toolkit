@@ -45,6 +45,7 @@ describe('a Vehicle feature once what it does in play is switched on (D250)', ()
         features={[{ ...playedVehicleFeature, effects: [], options: [], optionChoices: [] }]}
         holder='vehicle'
         system={authoredRouteStorySystem}
+        onAdvanced={undefined}
         onChange={() => undefined}
       />
     )
