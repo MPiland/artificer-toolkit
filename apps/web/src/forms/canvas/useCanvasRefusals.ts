@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import type { AuthoredValidationIssueDto } from '@artificer-toolkit/schema/api/content'
 import { useAuthoringActions, useAuthoringSession } from '../layout/AuthoringFormContext'
 import { toAuthoringFieldName } from '../utils/pathUtils'
@@ -26,7 +26,13 @@ export function useCanvasRefusals(
   useEffect(() => {
     for (const issue of gone) clearValidationIssues(toAuthoringFieldName(undefined, issue.path))
   })
-  return placed.flatMap(({ issue, fieldName }) =>
-    fieldName === undefined ? [] : [{ fieldName, message: issue.message }]
+  // The same list until a refusal or a value changes, for what is drawn from it.
+  return useMemo(
+    () =>
+      placed.flatMap(({ issue, fieldName }) =>
+        fieldName === undefined ? [] : [{ fieldName, message: issue.message }]
+      ),
+    // `placed` is read from these two alone.
+    [validationIssues, values]
   )
 }

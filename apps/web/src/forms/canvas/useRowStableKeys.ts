@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useMemo, useState } from 'react'
 import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
 
 /**
@@ -12,13 +12,17 @@ export function useRowStableKeys(
   initial?: ReadonlySet<string>
 ) {
   const [stored, setStored] = useState<ReadonlySet<string>>(() => initial ?? new Set())
-  const place = (keys: ReadonlySet<string>, at: Record<string, unknown>) =>
-    new Set([...keys].flatMap((key) => toRowPositionKey(key, at) ?? []))
   const set = (update: (keys: ReadonlySet<string>) => Iterable<string>) =>
     setStored((keys) => {
       const at = current()
       return new Set([...update(place(keys, at))].map((key) => toRowIdKey(key, at)))
     })
 
-  return [place(stored, values), set, stored] as const
+  // The same set until a key or the rows move, so what is drawn from it is not drawn again for nothing.
+  const placed = useMemo(() => place(stored, values), [stored, values])
+
+  return [placed, set, stored] as const
 }
+
+const place = (keys: ReadonlySet<string>, at: Record<string, unknown>) =>
+  new Set([...keys].flatMap((key) => toRowPositionKey(key, at) ?? []))

@@ -1,5 +1,5 @@
 import { HelpIcon } from '#app/ui/primitives/HelpIcon'
-import { useEffect } from 'react'
+import { memo, useEffect } from 'react'
 import { Handle, Position, useUpdateNodeInternals, type NodeProps } from '@xyflow/react'
 import { ActionIcon, Menu } from '@mantine/core'
 import { Copy, CopyPlus, Ellipsis, Trash2 } from 'lucide-react'
@@ -9,7 +9,12 @@ import { getCanvasPartIcon, ROOT_PART_ICON } from './canvasPartIcons'
 import { AuthoringCanvasText } from './AuthoringCanvasText'
 import * as styles from './AuthoringCanvas.css'
 
-export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowNode>) {
+/** Drawn again only when its own contents, or whether it is the selected one, change. */
+export const AuthoringCanvasNode = memo(function AuthoringCanvasNode({
+  data,
+  id,
+  selected
+}: NodeProps<AuthoringCanvasFlowNode>) {
   const { description, isDetail, kindUnlisted, onCopy, onDuplicate, onRemove, parentTitle, rows } =
     data
   const { title } = data
@@ -30,7 +35,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
           : `${title}, ${isDetail ? 'detail of' : 'under'} ${parentTitle}`
       }
       data-canvas-node={id}
-      data-selected={data.isSelected || undefined}
+      data-selected={selected || undefined}
       tabIndex={-1}
       onFocusCapture={data.onSelect}
     >
@@ -97,4 +102,4 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
       <AuthoringCanvasBoxBody data={data} inFlow />
     </div>
   )
-}
+})

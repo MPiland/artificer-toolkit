@@ -10,7 +10,6 @@ export type AuthoringCanvasNodeData = {
   kind?: string
   kindUnlisted: boolean
   isRoot: boolean
-  isSelected: boolean
   isDetail?: boolean
   /** The lines other nodes connect to, each with what adds to it. */
   rows: readonly {

@@ -1,4 +1,12 @@
-import { memo, useDeferredValue, useEffect, useRef, useState, type KeyboardEvent } from 'react'
+import {
+  memo,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type KeyboardEvent
+} from 'react'
 import { useStore } from '@tanstack/react-form'
 import { useQueries } from '@tanstack/react-query'
 import {
@@ -66,7 +74,7 @@ import {
 } from './authoringCanvasModel'
 import { CANVAS_NODE_OPEN_WIDTH, CANVAS_NODE_WIDTH } from './authoringCanvasLayout'
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
-import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
+import type { AuthoringCanvasFlowNode, AuthoringCanvasNodeData } from './authoringCanvasNode.types'
 import { getKeysOpening } from './canvasFieldGroups'
 import { holdOpenCanvasKeys } from './canvasCarry'
 import { changesOneValue, useCanvasHistory } from './useCanvasHistory'
@@ -194,35 +202,30 @@ const AuthoringCanvasTree = withForm({
     const [asksRepeated, setAsksRepeated] = useState(false)
     const [listsIssues, setListsIssues] = useState(false)
 
-    const openedRecords = new Set(
-      [...expanded].flatMap((key) => (key.startsWith(SHARED) ? [key.slice(SHARED.length)] : []))
-    )
-    const savedIds = collectIds(form.options.defaultValues)
-    const editedFieldNames = new Set(
-      Object.entries(fieldMeta).flatMap(([name, meta]) => (meta?.isDirty ? [name] : []))
-    )
-    const read = (recordModels?: ReadonlyMap<string, NodeRuntimeResolveResponseDto>) =>
-      buildAuthoringCanvasGraph({
-        editedFieldNames,
+    // The tree is read again only when what it is read from changes: selecting a box, or opening a
+    // menu on one, leaves every box as it was, and none of them is drawn again.
+    const savedValues = form.options.defaultValues
+    const drawn = useMemo(
+      () => ({
+        editedFieldNames: new Set(
+          Object.entries(fieldMeta).flatMap(([name, meta]) => (meta?.isDirty ? [name] : []))
+        ),
         expanded,
         model,
-        openedRecords,
-        recordModels,
+        openedRecords: new Set(
+          [...expanded].flatMap((key) => (key.startsWith(SHARED) ? [key.slice(SHARED.length)] : []))
+        ),
         rootKindLabel,
-        savedIds,
+        savedIds: collectIds(savedValues),
         values
-      })
-    // Which results a list can hold comes from resolving a blank record of its own.
-    const unread = read()
-    const resultSlots = unread.flatMap((node) =>
-      node.rows.flatMap((row) => {
-        const slot = row.result?.records ?? row.slot
-        return slot?.group.authoring.part?.applies ? [slot] : []
-      })
+      }),
+      [expanded, fieldMeta, model, rootKindLabel, savedValues, values]
     )
-    // Holders of the same kind share a blank record, and so one query.
-    const blankKey = (slot: CanvasSlot) => JSON.stringify([slot.group.childMapId, slot.holderKind])
-    const blankSlots = [...new Map(resultSlots.map((slot) => [blankKey(slot), slot])).values()]
+    // Which results a list can hold comes from resolving a blank record of its own.
+    const unread = useMemo(() => buildAuthoringCanvasGraph(drawn), [drawn])
+    const blankSlots = [
+      ...new Map(listResultSlots(unread).map((slot) => [blankKey(slot), slot])).values()
+    ]
     const blankModels = useQueries({
       queries: blankSlots.map((slot) => ({
         ...getNodeRuntimeResolve({
@@ -232,18 +235,26 @@ const AuthoringCanvasTree = withForm({
           parentValues: slot.holderKind
         }),
         select: expandNodeRuntimeResponse
-      }))
+      })),
+      // The same list for as long as no blank record resolves anew.
+      combine: readResolvedModels
     })
-    const recordModels = new Map(
-      resultSlots.flatMap((slot) => {
-        const index = blankSlots.findIndex((other) => blankKey(other) === blankKey(slot))
-        const data = blankModels[index]?.data
-        return data ? [[slot.fieldName, data] as const] : []
-      })
-    )
+    const recordModels = useMemo(() => {
+      const slots = listResultSlots(unread)
+      const keys = [...new Set(slots.map(blankKey))]
+      return new Map(
+        slots.flatMap((slot) => {
+          const data = blankModels[keys.indexOf(blankKey(slot))]
+          return data ? [[slot.fieldName, data] as const] : []
+        })
+      )
+    }, [blankModels, unread])
     // Without one there is nothing more to read into the tree.
-    const graph = recordModels.size ? read(recordModels) : unread
-    const missing = listMissing(model, values)
+    const graph = useMemo(
+      () => (recordModels.size ? buildAuthoringCanvasGraph({ ...drawn, recordModels }) : unread),
+      [drawn, recordModels, unread]
+    )
+    const missing = useMemo(() => listMissing(model, values), [model, values])
     const { measure, positions, setFlow, setFocus, sizes } = useCanvasView({
       container: containerRef,
       form: canvasForm,
@@ -491,36 +502,12 @@ const AuthoringCanvasTree = withForm({
       return () => setSubmitGate(undefined)
     }, [setSubmitGate])
 
-    const nodesById = new Map(graph.map((node) => [node.id, node]))
-    const followedIds = new Set(graph.map((node) => node.parentId))
-    // Read once for the whole tree, instead of once for each row and box.
-    const ledToBy = new Map<string, string[]>()
-    for (const { id, parentId, parentRow } of graph) {
-      if (parentId === undefined) continue
-      const key = `${parentId} ${parentRow}`
-      ledToBy.set(key, [...(ledToBy.get(key) ?? []), id])
-    }
-    const missingIn = new Map<string, typeof missing>()
-    for (const entry of missing) {
-      const id = locateCanvasField(graph, entry.fieldName)?.node.id
-      if (id !== undefined) missingIn.set(id, [...(missingIn.get(id) ?? []), entry])
-    }
-    // A node is named by the result it follows, which shared settings in between do not change.
-    const parentTitleOf = (node: CanvasNode): string | undefined => {
-      const parent = node.parentId === undefined ? undefined : nodesById.get(node.parentId)
-      if (!parent) return undefined
-      if (parent.isShared) return parentTitleOf(parent)
-      const row = parent.rows.find((candidate) => candidate.id === node.parentRow)
-      return row?.result?.code === undefined ? parent.title : row.label
-    }
+    const nodesById = useMemo(() => new Map(graph.map((node) => [node.id, node])), [graph])
     // Read from the live values, so the message leaves as soon as the two differ.
-    const repeated = asksRepeated ? findRepeatedRecord(graph, values) : undefined
-    // A box says everything publication refused about it, in the order it was told.
-    const refusals = new Map<string, string>()
-    for (const { fieldName, message } of refused) {
-      const box = locateRefusedBox(graph, fieldName)
-      if (box) refusals.set(box.id, [refusals.get(box.id), message].filter(Boolean).join(' '))
-    }
+    const repeated = useMemo(
+      () => (asksRepeated ? findRepeatedRecord(graph, values) : undefined),
+      [asksRepeated, graph, values]
+    )
     const isRefused =
       missing.some((entry) => failedNames.has(entry.fieldName)) ||
       Boolean(repeated) ||
@@ -562,177 +549,268 @@ const AuthoringCanvasTree = withForm({
         })
       ]
     }
-    const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => {
-      const nodeRemoval = readOnly ? undefined : node.removal
-      // A box asks for its empty fields once the author has moved on past it, or tried to activate.
-      const isAsking = followedIds.has(node.id) || failedNames.size > 0
-      const nodeMissing = (missingIn.get(node.id) ?? []).filter(
-        (entry) => isAsking || entry.invalid
-      )
-      const hasOpenField =
-        node.isDetail ||
-        node.blocks.some((block) => block.fields.some((field) => expanded.has(field.fieldName)))
-      const fields = (
-        <MissingFieldMarking value={isAsking ? failedNames : null}>
-          <AuthoringCanvasFields
-            form={form}
-            expanded={expanded}
-            guard={guard}
-            missing={nodeMissing}
-            node={node}
-            onOpenShared={(recordId) => {
-              setExpanded((keys) => new Set([...keys, `${SHARED}${recordId}`]))
-              setSelectedId(recordId)
-              setFocus({ nodeId: recordId })
-            }}
-            onSplit={(field) => void split(node, field)}
-            readOnly={readOnly}
-            onRemove={({ fieldName, label }) =>
-              askRemoval({ title: label, target: { fieldName }, nextSelectedId: node.id })
-            }
-            onToggle={toggleExpanded}
-            onToggleField={toggleField}
-            systemId={systemId}
-          />
-        </MissingFieldMarking>
-      )
-      const resultList = sharedResultList(node.rows)
-      // A row that only adds, or that nothing was set on, has nothing to say on a locked record.
-      const shownRows = readOnly
-        ? node.rows.filter(
-            (row) =>
-              !row.plain && (row.connected || row.value || row.toggle || row.choice?.hasContent)
+    // What a box does is read when it is done, so a box is not drawn again to be told of it.
+    const acts = {
+      add,
+      addShaped,
+      askRemoval,
+      copy,
+      duplicate,
+      moveRow,
+      setExpanded,
+      setFocus,
+      setSelectedId,
+      split,
+      toggleExpanded,
+      toggleField,
+      toggleRow
+    }
+    const latest = useRef(acts)
+    useEffect(() => {
+      latest.current = acts
+    })
+    const isFixed = readOnly || guard.blocked || isBusy
+    /** Each box's contents, the same for as long as nothing it is drawn from has changed. */
+    const flowData = useMemo(() => {
+      const followedIds = new Set(graph.map((node) => node.parentId))
+      // Read once for the whole tree, instead of once for each row and box.
+      const ledToBy = new Map<string, string[]>()
+      for (const { id, parentId, parentRow } of graph) {
+        if (parentId === undefined) continue
+        const key = `${parentId} ${parentRow}`
+        ledToBy.set(key, [...(ledToBy.get(key) ?? []), id])
+      }
+      const missingIn = new Map<string, typeof missing>()
+      for (const entry of missing) {
+        const id = locateCanvasField(graph, entry.fieldName)?.node.id
+        if (id !== undefined) missingIn.set(id, [...(missingIn.get(id) ?? []), entry])
+      }
+      // A node is named by the result it follows, which shared settings in between do not change.
+      const parentTitleOf = (node: CanvasNode): string | undefined => {
+        const parent = node.parentId === undefined ? undefined : nodesById.get(node.parentId)
+        if (!parent) return undefined
+        if (parent.isShared) return parentTitleOf(parent)
+        const row = parent.rows.find((candidate) => candidate.id === node.parentRow)
+        return row?.result?.code === undefined ? parent.title : row.label
+      }
+      // A box says everything publication refused about it, in the order it was told.
+      const refusals = new Map<string, string>()
+      for (const { fieldName, message } of refused) {
+        const box = locateRefusedBox(graph, fieldName)
+        if (box) refusals.set(box.id, [refusals.get(box.id), message].filter(Boolean).join(' '))
+      }
+      return new Map(
+        graph.map((node) => {
+          const nodeRemoval = readOnly ? undefined : node.removal
+          // A box asks for its empty fields once the author has moved on past it, or tried to activate.
+          const isAsking = followedIds.has(node.id) || failedNames.size > 0
+          const nodeMissing = (missingIn.get(node.id) ?? []).filter(
+            (entry) => isAsking || entry.invalid
           )
-        : node.rows
-      const rows = shownRows.map((row, rowIndex) => {
-        const menuKey = `${node.id} ${row.id}`
-        const { choice, slot, toggle } = row
-        const rowRemoval = readOnly ? undefined : row.removal
-        const leadsTo = ledToBy.get(`${node.id} ${row.id}`) ?? []
-        return {
-          id: row.id,
-          label: row.label,
-          value: row.value,
-          description: row.description,
-          fieldNames: row.fieldNames,
-          connected: row.connected,
-          unlisted: row.unlisted,
-          place: row.place,
-          join: row.join,
-          plain: row.plain,
-          missing: markRow(
-            nodeMissing,
-            { toggle, fieldNames: row.fieldNames.filter((name) => name !== resultList) },
-            failedNames
-          ),
-          open: toggle?.open,
-          onToggle: toggle && (() => toggleRow(toggle)),
-          onJump:
-            isMobile && (toggle || leadsTo.length)
-              ? () => {
-                  // A closed row is opened on the way, and shows its box first.
-                  const shown = toggle && !toggle.open
-                  if (shown) toggleRow(toggle)
-                  const [first, ...rest] = shown ? [toggle.holds?.[0] ?? toggle.fieldName] : leadsTo
-                  // Several parts are shown where they stand in the list, to pick from.
-                  setTrail(rest.length ? [] : [...trail, node.id])
-                  setSelectedId(rest.length ? undefined : first)
-                  setOutlineSpot(first)
-                }
-              : undefined,
-          onRemove:
-            rowRemoval &&
-            (() => askRemoval({ title: row.label, target: rowRemoval, nextSelectedId: node.id })),
-          // Once chosen, the choice is changed on the box it opens.
-          control:
-            choice && !toggle ? (
-              <AuthoringCanvasChoiceMenu
-                disabled={readOnly || guard.blocked}
-                field={choice}
-                onChoose={(nextValue) =>
-                  guard.request({
-                    commit: () => canvasForm.setFieldValue(choice.fieldName, nextValue),
-                    fieldName: choice.fieldName,
-                    label: choice.node.label,
-                    nextValue
+          const fields = (
+            <MissingFieldMarking value={isAsking ? failedNames : null}>
+              <AuthoringCanvasFields
+                form={form}
+                expanded={expanded}
+                guard={guard}
+                missing={nodeMissing}
+                node={node}
+                onOpenShared={(recordId) => {
+                  latest.current.setExpanded((keys) => new Set([...keys, `${SHARED}${recordId}`]))
+                  latest.current.setSelectedId(recordId)
+                  latest.current.setFocus({ nodeId: recordId })
+                }}
+                onSplit={(field) => void latest.current.split(node, field)}
+                readOnly={readOnly}
+                onRemove={({ fieldName, label }) =>
+                  latest.current.askRemoval({
+                    title: label,
+                    target: { fieldName },
+                    nextSelectedId: node.id
                   })
                 }
-              />
-            ) : slot && !readOnly ? (
-              <AuthoringCanvasAddMenu
-                disabled={isBusy || guard.blocked}
-                // A result's effects go to whichever record takes their kind, known once picked.
-                fullReason={
-                  row.result ? undefined : getFullListReason(form.state.values, slot.fieldName)
-                }
-                label={row.result ? `Add to ${row.label}` : `Add ${slot.label.toLocaleLowerCase()}`}
-                onAdd={(chosen, kind) => void add(row, chosen, kind)}
-                rowItem={row.plain ? slot.label : undefined}
-                // Mid-box, a bare + would not say which of the box's lists it adds to.
-                rowName={row.plain && rowIndex < shownRows.length - 1 ? row.label : undefined}
-                paste={
-                  copied && slot.group.childMapId === copied.mapId
-                    ? { title: copied.title, kind: copied.kind }
-                    : undefined
-                }
-                onPaste={(chosen) => {
-                  const pasted = cloneAuthoringGroupValue(copied?.value, 0)
-                  if (isRecord(pasted)) void add(row, chosen, copied?.kind, pasted)
-                }}
-                onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
-                onShape={(shape) => void addShaped(row, shape)}
-                opened={menuId === menuKey}
-                shapes={row.result?.shapes}
-                sheetTitle={isMobile ? `Add to ${row.label}` : undefined}
-                slots={[slot]}
+                onToggle={(key) => latest.current.toggleExpanded(key)}
+                onToggleField={(field) => latest.current.toggleField(field)}
                 systemId={systemId}
               />
-            ) : null
-        }
-      })
+            </MissingFieldMarking>
+          )
+          const resultList = sharedResultList(node.rows)
+          // A row that only adds, or that nothing was set on, has nothing to say on a locked record.
+          const shownRows = readOnly
+            ? node.rows.filter(
+                (row) =>
+                  !row.plain && (row.connected || row.value || row.toggle || row.choice?.hasContent)
+              )
+            : node.rows
+          const rows = shownRows.map((row, rowIndex) => {
+            const menuKey = `${node.id} ${row.id}`
+            const { choice, slot, toggle } = row
+            const rowRemoval = readOnly ? undefined : row.removal
+            const leadsTo = ledToBy.get(`${node.id} ${row.id}`) ?? []
+            return {
+              id: row.id,
+              label: row.label,
+              value: row.value,
+              description: row.description,
+              fieldNames: row.fieldNames,
+              connected: row.connected,
+              unlisted: row.unlisted,
+              place: row.place,
+              join: row.join,
+              plain: row.plain,
+              missing: markRow(
+                nodeMissing,
+                { toggle, fieldNames: row.fieldNames.filter((name) => name !== resultList) },
+                failedNames
+              ),
+              open: toggle?.open,
+              onToggle: toggle && (() => latest.current.toggleRow(toggle)),
+              onJump:
+                isMobile && (toggle || leadsTo.length)
+                  ? () => {
+                      // A closed row is opened on the way, and shows its box first.
+                      const shown = toggle && !toggle.open
+                      if (shown) latest.current.toggleRow(toggle)
+                      const [first, ...rest] = shown
+                        ? [toggle.holds?.[0] ?? toggle.fieldName]
+                        : leadsTo
+                      // Several parts are shown where they stand in the list, to pick from.
+                      setTrail(rest.length ? [] : [...trail, node.id])
+                      latest.current.setSelectedId(rest.length ? undefined : first)
+                      setOutlineSpot(first)
+                    }
+                  : undefined,
+              onRemove:
+                rowRemoval &&
+                (() =>
+                  latest.current.askRemoval({
+                    title: row.label,
+                    target: rowRemoval,
+                    nextSelectedId: node.id
+                  })),
+              // Once chosen, the choice is changed on the box it opens.
+              control:
+                choice && !toggle ? (
+                  <AuthoringCanvasChoiceMenu
+                    disabled={readOnly || guard.blocked}
+                    field={choice}
+                    onChoose={(nextValue) =>
+                      guard.request({
+                        commit: () => canvasForm.setFieldValue(choice.fieldName, nextValue),
+                        fieldName: choice.fieldName,
+                        label: choice.node.label,
+                        nextValue
+                      })
+                    }
+                  />
+                ) : slot && !readOnly ? (
+                  <AuthoringCanvasAddMenu
+                    disabled={isBusy || guard.blocked}
+                    // A result's effects go to whichever record takes their kind, known once picked.
+                    fullReason={
+                      row.result ? undefined : getFullListReason(form.state.values, slot.fieldName)
+                    }
+                    label={
+                      row.result ? `Add to ${row.label}` : `Add ${slot.label.toLocaleLowerCase()}`
+                    }
+                    onAdd={(chosen, kind) => void latest.current.add(row, chosen, kind)}
+                    rowItem={row.plain ? slot.label : undefined}
+                    // Mid-box, a bare + would not say which of the box's lists it adds to.
+                    rowName={row.plain && rowIndex < shownRows.length - 1 ? row.label : undefined}
+                    paste={
+                      copied && slot.group.childMapId === copied.mapId
+                        ? { title: copied.title, kind: copied.kind }
+                        : undefined
+                    }
+                    onPaste={(chosen) => {
+                      const pasted = cloneAuthoringGroupValue(copied?.value, 0)
+                      if (isRecord(pasted))
+                        void latest.current.add(row, chosen, copied?.kind, pasted)
+                    }}
+                    onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
+                    onShape={(shape) => void latest.current.addShaped(row, shape)}
+                    opened={menuId === menuKey}
+                    shapes={row.result?.shapes}
+                    sheetTitle={isMobile ? `Add to ${row.label}` : undefined}
+                    slots={[slot]}
+                    systemId={systemId}
+                  />
+                ) : null
+            }
+          })
 
-      return {
-        id: node.id,
-        type: 'authoring',
-        position: positions.get(node.id) ?? { x: 0, y: 0 },
-        width: hasOpenField ? CANVAS_NODE_OPEN_WIDTH : CANVAS_NODE_WIDTH,
-        measured: sizes[node.id],
-        zIndex: node.id === selectedId ? 1 : 0,
-        data: {
-          title: node.title,
-          description: node.description,
-          parentTitle: parentTitleOf(node),
-          kind: node.kind,
-          kindUnlisted: node.kindUnlisted,
-          isRoot: node.parentId === undefined,
-          isDetail: node.isDetail,
-          rows,
-          onMoveRow: readOnly || guard.blocked || isBusy ? undefined : moveRow,
-          missingResult: resultList
-            ? markRow(nodeMissing, { fieldNames: [resultList] }, failedNames)
-            : undefined,
-          problem: repeated?.nodeId === node.id ? repeated.message : refusals.get(node.id),
-          isSelected: node.id === selectedId || Boolean(menuId?.startsWith(`${node.id} `)),
-          onSelect: () => setSelectedId(node.id),
-          onCopy: node.entry && (() => copy(node)),
-          onDuplicate:
-            takesDuplicate(node) && !readOnly && !isBusy && !guard.blocked
-              ? () => void duplicate(node)
+          const data: AuthoringCanvasNodeData = {
+            title: node.title,
+            description: node.description,
+            parentTitle: parentTitleOf(node),
+            kind: node.kind,
+            kindUnlisted: node.kindUnlisted,
+            isRoot: node.parentId === undefined,
+            isDetail: node.isDetail,
+            rows,
+            onMoveRow: isFixed
+              ? undefined
+              : (place, toIndex) => latest.current.moveRow(place, toIndex),
+            missingResult: resultList
+              ? markRow(nodeMissing, { fieldNames: [resultList] }, failedNames)
               : undefined,
-          onRemove: nodeRemoval
-            ? () =>
-                askRemoval({
-                  title: node.title,
-                  target: nodeRemoval,
-                  nextSelectedId: node.parentId
-                })
-            : undefined,
-          fields:
-            node.blocks.every((block) => !block.fields.length) && node.rows.length ? null : fields
-        }
-      }
-    })
-    const flowData = new Map(flowNodes.map((node) => [node.id, node.data]))
+            problem: repeated?.nodeId === node.id ? repeated.message : refusals.get(node.id),
+            onSelect: () => latest.current.setSelectedId(node.id),
+            onCopy: node.entry && (() => latest.current.copy(node)),
+            onDuplicate:
+              takesDuplicate(node) && !isFixed
+                ? () => void latest.current.duplicate(node)
+                : undefined,
+            onRemove: nodeRemoval
+              ? () =>
+                  latest.current.askRemoval({
+                    title: node.title,
+                    target: nodeRemoval,
+                    nextSelectedId: node.parentId
+                  })
+              : undefined,
+            fields:
+              node.blocks.every((block) => !block.fields.length) && node.rows.length ? null : fields
+          }
+          return [node.id, data] as const
+        })
+      )
+    }, [
+      canvasForm,
+      copied,
+      expanded,
+      failedNames,
+      form,
+      graph,
+      guard,
+      isBusy,
+      isFixed,
+      isMobile,
+      menuId,
+      missing,
+      nodesById,
+      readOnly,
+      refused,
+      repeated,
+      systemId,
+      trail
+    ])
+    const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => ({
+      id: node.id,
+      type: 'authoring',
+      position: positions.get(node.id) ?? { x: 0, y: 0 },
+      width:
+        node.isDetail ||
+        node.blocks.some((block) => block.fields.some((field) => expanded.has(field.fieldName)))
+          ? CANVAS_NODE_OPEN_WIDTH
+          : CANVAS_NODE_WIDTH,
+      measured: sizes[node.id],
+      zIndex: node.id === selectedId ? 1 : 0,
+      // A box whose menu is open is marked as the one being worked on.
+      selected: node.id === selectedId || Boolean(menuId?.startsWith(`${node.id} `)),
+      data: flowData.get(node.id)!
+    }))
     const selectionLines = listSelectionLines(graph, selectedId)
     const lines = graph.flatMap((node) =>
       node.parentId === undefined
@@ -976,6 +1054,21 @@ function listMissing(
     )
   ]
 }
+
+function listResultSlots(nodes: readonly CanvasNode[]): CanvasSlot[] {
+  return nodes.flatMap((node) =>
+    node.rows.flatMap((row) => {
+      const slot = row.result?.records ?? row.slot
+      return slot?.group.authoring.part?.applies ? [slot] : []
+    })
+  )
+}
+
+/** Holders of the same kind share a blank record, and so one query. */
+const blankKey = (slot: CanvasSlot) => JSON.stringify([slot.group.childMapId, slot.holderKind])
+
+const readResolvedModels = (results: readonly { data?: NodeRuntimeResolveResponseDto }[]) =>
+  results.map((result) => result.data)
 
 function collectIds(value: unknown, ids = new Set<string>()): ReadonlySet<string> {
   if (Array.isArray(value)) value.forEach((entry) => collectIds(entry, ids))
