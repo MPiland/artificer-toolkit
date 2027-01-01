@@ -88,6 +88,11 @@ import {
   tokenFacingLabel
 } from './vttTokenFacing'
 import {
+  addTokenTargetMarks,
+  tokenCrosshairLabel,
+  tokenTargetableLabel
+} from './vttTokenTargetMarks'
+import {
   darknessZoneLabelPrefix,
   drawDarknessZoneCues,
   dashedOutline,
@@ -268,13 +273,11 @@ const outerRingMargin = 2
 const outerRingGap = 0.07
 const selectionOutlineOffset = 16
 const tokenBodyLabel = 'token-body'
-const tokenCrosshairLabel = 'token-crosshair'
 const tokenFillLabel = 'token-fill'
 const tokenHaloLabelPrefix = 'token-halo:'
 const tokenOuterRingLabel = 'token-outer-ring'
 const tokenOverflowSegmentLabel = 'token-status-overflow'
 const tokenRingLabel = 'token-ring'
-const tokenTargetableLabel = 'token-targetable'
 const tokenSegmentLabel = 'token-status-segment'
 const tokenSelectionLabel = 'token-selection'
 const zoomFactor = 1.1
@@ -1614,23 +1617,7 @@ export async function createVttSceneRenderer(
       )
     }
     if (presentation?.facing) visual.addChild(createFacingIndicator(pixi, token))
-    if (presentation?.marked) {
-      const crosshair = new pixi.Graphics()
-        .moveTo(-token.width / 2 - 5, 0)
-        .lineTo(token.width / 2 + 5, 0)
-        .moveTo(0, -token.height / 2 - 5)
-        .lineTo(0, token.height / 2 + 5)
-        .stroke({ alpha: 0.9, color: 0x22b8cf, width: 2 })
-      crosshair.label = tokenCrosshairLabel
-      visual.addChild(crosshair)
-    }
-    if (presentation?.targetable) {
-      const targetable = new pixi.Graphics()
-        .ellipse(0, 0, token.width / 2 + 14, token.height / 2 + 14)
-        .stroke({ alpha: 0.95, color: 0xfab005, width: 3 })
-      targetable.label = tokenTargetableLabel
-      visual.addChild(targetable)
-    }
+    if (presentation) addTokenTargetMarks(pixi, visual, token, presentation)
     addStatusRing(visual, token, presentation?.statuses ?? [])
     visual.on('pointerdown', (event) => {
       if (current?.targeting) {
