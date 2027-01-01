@@ -7011,9 +7011,9 @@
                 "bv": 5,
                 "tc": 3,
                 "rr": 3,
-                "size": 3
+                "size": 8
               },
-              "text": "Offer the same modifier to a player whose Character fails a save, so homebrew Characters, items and features can use it."
+              "text": "Offer the modifier to a player whose Character fails an action, area or follow-up save, with a choice between sources and the use spent on the Sheet, so homebrew Characters, items and features can use it. Creatures with several sources, scaled uses or restrictions work too."
             },
             {
               "id": "RULES-9.T5",
@@ -7086,6 +7086,18 @@
                 "size": 13
               },
               "text": "Damage defenses become feature modifiers on creatures and summoned stat blocks: creature features' defense modifiers take effect, the attack restriction applies to defenses, the stat block lines are read from the modifiers, and the damageDefenses list and the modifier's bypassedBy field are removed with SRD data and stored content converted. Condition immunities move to feature modifiers in the same conversion."
+            },
+            {
+              "id": "RULES-9.T11",
+              "status": "TODO",
+              "closes": ["RULES-9.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 5,
+                "size": 8
+              },
+              "text": "Offer the same choice, to Creatures and Characters, on saves it misses today: repeat saves at turn start and end, zones and auras, Concentration, damage-triggered saves and death saves."
             }
           ]
         },
