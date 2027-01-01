@@ -32,9 +32,11 @@ describe('red subtle and light buttons', () => {
   it.each(['dark', 'light'] as const)(
     'stay readable on every %s surface, with and without their red tint',
     (scheme) => {
-      const variables = { ...defaults.variables, ...defaults[scheme], ...ours[scheme] }
+      const variables = new Map(
+        Object.entries({ ...defaults.variables, ...defaults[scheme], ...ours[scheme] })
+      )
       const color = (name: string): string => {
-        const value = variables[name]!
+        const value = variables.get(name)!
         const reference = /^var\((.+)\)$/.exec(value)
         return reference ? color(reference[1]!) : value
       }
