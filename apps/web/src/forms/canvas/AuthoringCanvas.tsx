@@ -1,14 +1,6 @@
-import {
-  memo,
-  useDeferredValue,
-  useEffect,
-  useLayoutEffect,
-  useRef,
-  useState,
-  type KeyboardEvent
-} from 'react'
+import { memo, useDeferredValue, useEffect, useRef, useState, type KeyboardEvent } from 'react'
 import { useStore } from '@tanstack/react-form'
-import { useQueries, useQueryClient } from '@tanstack/react-query'
+import { useQueries } from '@tanstack/react-query'
 import {
   ActionIcon,
   Button,
@@ -19,29 +11,18 @@ import {
   useComputedColorScheme,
   VisuallyHidden
 } from '@mantine/core'
-import { notifications } from '@mantine/notifications'
-import {
-  Background,
-  BackgroundVariant,
-  Controls,
-  ReactFlow,
-  type NodeChangeset,
-  type ReactFlowInstance
-} from '@xyflow/react'
-import { useConvex } from 'convex/react'
+import { Background, BackgroundVariant, Controls, ReactFlow } from '@xyflow/react'
 import { Redo2, Undo2 } from 'lucide-react'
 import '@xyflow/react/style.css'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
-import { fetchNodeRuntimeResolve, getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
-import { errorMessage } from '#app/lib/errorMessage'
+import { getNodeRuntimeResolve } from '#app/data/nodeRuntime/queries'
 import { withForm } from '../app-form/AppForm'
 import { useAuthoringSession } from '../layout/AuthoringFormContext'
 import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
 import { AuthoringCanvasOutline } from './AuthoringCanvasOutline'
 import { listCanvasOutline, listsCanvasEntries } from './listCanvasOutline'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
-import { moveAndRenumberCollectionRows } from '../rendering/collectionOrdering'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import { ShortRows } from '../rendering/shortRows'
 import { StructuralChangeConfirmationModal } from '../rendering/StructuralChangeConfirmationModal'
@@ -64,40 +45,31 @@ import { AuthoringCanvasChoiceMenu } from './AuthoringCanvasChoiceMenu'
 import { AuthoringCanvasFields } from './AuthoringCanvasFields'
 import { buildAuthoringCanvasGraph } from './authoringCanvasGraph'
 import {
-  attachCanvasPart,
-  CanvasListFullError,
   findRepeatedRecord,
   getFullListReason,
   locateRefusedBox,
   isMergedPart,
-  isSameOrInside,
   locateCanvasField,
   markRow,
   getOpenKey,
   getShutKey,
   sharedResultList,
-  removeCanvasPart,
   type CanvasField,
   type CanvasForm,
   type CanvasNode,
-  type CanvasRemoval,
   type CanvasRow,
   type CanvasSlot
 } from './authoringCanvasModel'
-import {
-  CANVAS_NODE_OPEN_WIDTH,
-  CANVAS_NODE_WIDTH,
-  layoutAuthoringCanvas,
-  type CanvasPosition,
-  type CanvasSize
-} from './authoringCanvasLayout'
+import { CANVAS_NODE_OPEN_WIDTH, CANVAS_NODE_WIDTH } from './authoringCanvasLayout'
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
-import { getGroupKeysHolding, getRevealKey } from './canvasFieldGroups'
+import { getGroupKeysHolding } from './canvasFieldGroups'
 import { changesOneValue, isTextEntry, useCanvasHistory } from './useCanvasHistory'
+import { useCanvasParts } from './useCanvasParts'
+import { useCanvasView } from './useCanvasView'
 import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
 import { useRowStableKeys } from './useRowStableKeys'
-import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
+import { createDefaultCanvasPart } from './createCanvasPart'
 import { AuthoringCanvasText } from './AuthoringCanvasText'
 import * as styles from './AuthoringCanvas.css'
 
@@ -108,13 +80,6 @@ type AuthoringCanvasProps = {
   /** What the root node is, such as "Spell". */
   rootKindLabel: string
   systemId: string
-}
-
-type CanvasFocus = { nodeId: string; fieldName?: string }
-type PendingRemoval = {
-  title: string
-  target: CanvasRemoval
-  nextSelectedId?: string
 }
 
 const nodeTypes = { authoring: AuthoringCanvasNode }
@@ -168,8 +133,6 @@ const AuthoringCanvasTree = withForm({
     fieldMeta
   }) {
     const canvasForm: CanvasForm = form
-    const convex = useConvex()
-    const queryClient = useQueryClient()
     const guard = useStructuralChangeGuard({ form, rootMapId: model.mapId, rootSystemId: systemId })
     /**
      * Settings opened while empty, by row id, each with the blank it was given to show its fields.
@@ -189,7 +152,6 @@ const AuthoringCanvasTree = withForm({
     const colorScheme = useComputedColorScheme('dark')
     const { isMobile } = useBreakpoints()
     const containerRef = useRef<HTMLDivElement>(null)
-    const [flow, setFlow] = useState<ReactFlowInstance<AuthoringCanvasFlowNode>>()
     /** The open part's sheet on a phone, which is drawn outside the workspace. */
     const [sheet, setSheet] = useState<HTMLElement | null>(null)
     /** The sheets a phone's reader came through, to go back to as each one closes. */
@@ -202,29 +164,8 @@ const AuthoringCanvasTree = withForm({
     const setSelectedId = (id: string | undefined) =>
       setSelection(() => (id === undefined ? [] : [id]))
     const [menuId, setMenuId] = useState<string>()
-    const [sizes, setSizes] = useState<Record<string, CanvasSize>>({})
-    const [focus, setFocus] = useState<CanvasFocus>()
-    const [removal, setRemoval] = useState<PendingRemoval>()
-    /** The control that asked for a removal, which gets the focus back when it is called off. */
-    const removalOpener = useRef<HTMLElement | null>(null)
-    useEffect(() => {
-      if (removal) return
-      removalOpener.current?.focus()
-      removalOpener.current = null
-    }, [removal])
-    /** The entry last copied, with the node map its list reads entries by. */
-    const [copied, setCopied] = useState<{
-      mapId: string
-      kind?: string
-      title: string
-      value: unknown
-    }>()
-    const [isBusy, setIsBusy] = useState(false)
     const [failedNames, setFailedNames] = useRowStableKeys(values, readValues)
     const [asksRepeated, setAsksRepeated] = useState(false)
-    const handledFocus = useRef(focus)
-    const hasFitted = useRef(false)
-    const anchor = useRef<{ id: string; position: CanvasPosition }>(undefined)
 
     const openedRecords = new Set(
       [...expanded].flatMap((key) => (key.startsWith(SHARED) ? [key.slice(SHARED.length)] : []))
@@ -275,68 +216,14 @@ const AuthoringCanvasTree = withForm({
     )
     // Without one there is nothing more to read into the tree.
     const graph = recordModels.size ? read(recordModels) : unread
-    const positions = layoutAuthoringCanvas(graph, sizes)
     const missing = listMissing(model, values)
-    const isMeasured = graph.every((node) => sizes[node.id])
-    const selectedPosition = selectedId === undefined ? undefined : positions.get(selectedId)
-
-    useEffect(() => {
-      if (!flow || !isMeasured || hasFitted.current) return
-      hasFitted.current = true
-      void flow.fitView({ minZoom: 0.65, maxZoom: 1, padding: 40 })
-    }, [flow, isMeasured])
-
-    // The tree is arranged again whenever a node changes size. Moving the view by the same amount
-    // keeps the node being edited where it is on the screen.
-    useLayoutEffect(() => {
-      const previous = anchor.current
-      anchor.current =
-        selectedId !== undefined && selectedPosition
-          ? { id: selectedId, position: selectedPosition }
-          : undefined
-      if (!flow || !selectedPosition || !previous || previous.id !== selectedId) return
-
-      const { x, y } = previous.position
-      if (x === selectedPosition.x && y === selectedPosition.y) return
-      const viewport = flow.getViewport()
-      void flow.setViewport({
-        ...viewport,
-        x: viewport.x + (x - selectedPosition.x) * viewport.zoom,
-        y: viewport.y + (y - selectedPosition.y) * viewport.zoom
-      })
-    }, [flow, selectedId, selectedPosition])
-
-    useEffect(() => {
-      if (!sheet || !focus || handledFocus.current === focus) return
-      // A sheet takes the focus itself when it opens, so only a field that was asked for is given it.
-      const element = findFocusElement(sheet, focus)
-      if (!element) return
-      handledFocus.current = focus
-      if (!focus.fieldName) return
-      // A sheet that is still opening gives its focus to the first element marked so, once it is
-      // open: the field takes the mark from where a sheet starts.
-      sheet.querySelector('[data-autofocus]')?.removeAttribute('data-autofocus')
-      element.dataset.autofocus = 'true'
-      element.focus()
-      canvasForm.validateField(focus.fieldName, 'blur')
-    }, [canvasForm, focus, sheet])
-
-    useEffect(() => {
-      if (!flow || !focus || handledFocus.current === focus) return
-      const position = positions.get(focus.nodeId)
-      const size = sizes[focus.nodeId]
-      if (!position || !size) return
-
-      handledFocus.current = focus
-      const element = findFocusElement(containerRef.current, focus)
-      element?.focus({ preventScroll: true })
-      if (focus.fieldName) canvasForm.validateField(focus.fieldName, 'blur')
-      if (element && isInside(element, containerRef.current)) return
-
-      // Not animated: the tree may still be rearranging around what was just opened or added.
-      const y = position.y + Math.min(size.height / 2, 260)
-      void flow.setCenter(position.x + size.width / 2, y, { zoom: Math.max(flow.getZoom(), 0.75) })
-    }, [canvasForm, flow, focus, positions, sizes])
+    const { measure, positions, setFlow, setFocus, sizes } = useCanvasView({
+      container: containerRef,
+      form: canvasForm,
+      graph,
+      selectedId,
+      sheet
+    })
 
     const toggleExpanded = (key: string) =>
       setExpanded((current) => {
@@ -384,194 +271,36 @@ const AuthoringCanvasTree = withForm({
       }
       toggleExpanded(fieldName)
     }
-    const measure = (changes: NodeChangeset<AuthoringCanvasFlowNode>) => {
-      const measured = changes
-        .toArray()
-        .flatMap((change) =>
-          change.type === 'dimensions' && change.dimensions
-            ? [[change.id, change.dimensions] as const]
-            : []
-        )
-      if (measured.length) setSizes((current) => ({ ...current, ...Object.fromEntries(measured) }))
-    }
-    const reportFailure = (title: string) =>
-      notifications.show({
-        color: 'red',
-        title,
-        message: 'Your values are still here. Check your connection and try again.'
-      })
-
-    // While a new part is on its way, nothing may move the place it was asked for.
-    const askRemoval = (pending: PendingRemoval) => {
-      if (isBusy) return
-      removalOpener.current =
-        document.activeElement instanceof HTMLElement ? document.activeElement : null
-      setRemoval(pending)
-    }
-    const moveRow = (place: NonNullable<CanvasRow['place']>, toIndex: number) => {
-      const rows = getAuthoringFieldValue(form.state.values, place.list)
-      if (Array.isArray(rows))
-        canvasForm.setFieldValue(
-          place.list,
-          moveAndRenumberCollectionRows(rows, place.index, toIndex, place.orderPath)
-        )
-    }
-    const build = (
-      slot: CanvasSlot,
-      kind?: string,
-      shape?: Record<string, string>,
-      pasted?: Record<string, unknown>
-    ) => {
-      const rows = getAuthoringFieldValue(form.state.values, slot.fieldName)
-      return createCanvasPart({
-        convex,
-        kind,
-        pasted,
-        queryClient,
-        rowCount: Array.isArray(rows) ? rows.length : 0,
-        shape,
-        slot,
-        systemId
-      })
-    }
-    const change = async (failure: string, apply: () => Promise<string>) => {
-      if (isBusy) return
-      setIsBusy(true)
-      try {
-        const id = await history.group(apply)
+    const {
+      add,
+      addShaped,
+      askRemoval,
+      cancelRemoval,
+      confirmRemoval,
+      copied,
+      copy,
+      duplicate,
+      isBusy,
+      moveRow,
+      removal,
+      reportFailure,
+      resolveCurrent,
+      setIsBusy,
+      split
+    } = useCanvasParts({
+      form: canvasForm,
+      graph,
+      group: history.group,
+      model,
+      recordModels,
+      rootKindLabel,
+      setExpanded,
+      show: (id) => {
         setSelectedId(id)
-        setFocus({ nodeId: id })
-      } catch (error) {
-        if (error instanceof CanvasListFullError) {
-          notifications.show({
-            color: 'yellow',
-            title: 'Nothing was added',
-            message: errorMessage(error)
-          })
-        } else reportFailure(failure)
-      } finally {
-        setIsBusy(false)
-      }
-    }
-    /** Opens a part just added. What was open stays open: an only entry is no longer the only one. */
-    const opened = (id: string) => {
-      const open = graph
-        .flatMap((node) => node.rows)
-        .flatMap((entry) => (entry.toggle?.open ? [entry.toggle.fieldName] : []))
-      setExpanded((keys) => new Set([...keys, ...[...open, id].map(getOpenKey)]))
-      return id
-    }
-    /** Adds a new part of `kind`, or `pasted` in its place. */
-    const add = (
-      row: CanvasRow,
-      slot: CanvasSlot,
-      kind?: string,
-      pasted?: Record<string, unknown>
-    ) =>
-      change('The part was not added', async () => {
-        const { result } = row
-        if (!result) {
-          return opened(
-            attachCanvasPart(canvasForm, slot, await build(slot, kind, undefined, pasted))
-          )
-        }
-
-        let list = result.join(kind)
-        if (!list) {
-          const blocks = result.grow()
-          const records = blocks ?? result.records
-          const record = await build(records, blocks ? undefined : result.code)
-          attachCanvasPart(canvasForm, records, record)
-          list = buildAuthoringCanvasGraph({
-            model: await resolveCurrent(),
-            openAll: true,
-            recordModels,
-            rootKindLabel,
-            values: form.state.values
-          })
-            .flatMap((node) => node.rows)
-            .find((candidate) => candidate.id === row.id)
-            ?.result?.join(kind)
-        }
-        if (!list) throw new Error('No record accepts the new effect.')
-        return opened(
-          attachCanvasPart(canvasForm, list, await build(list, kind, undefined, pasted))
-        )
-      })
-    const copy = (node: CanvasNode) => {
-      setCopied({
-        mapId: node.entry!.slot.group.childMapId,
-        kind: node.kind,
-        title: node.title,
-        value: getAuthoringFieldValue(form.state.values, node.id)
-      })
-      notifications.show({
-        title: `Copied ${node.title}`,
-        message: 'Paste it from any + that takes this kind of entry.'
-      })
-    }
-    // The copy goes right after its original, in the same list.
-    const duplicate = (node: CanvasNode) =>
-      change('The copy was not added', async () => {
-        const { index, slot } = node.entry!
-        const value = getAuthoringFieldValue(form.state.values, node.id)
-        return opened(
-          attachCanvasPart(canvasForm, slot, cloneAuthoringGroupValue(value, index + 2), index + 1)
-        )
-      })
-    const addShaped = ({ result }: CanvasRow, shape: Record<string, string>) =>
-      change('The part was not added', async () => {
-        const { records, code } = result!
-        return opened(attachCanvasPart(canvasForm, records, await build(records, code, shape)))
-      })
-    // A new effect leaves the record it shares, so that the setting does not reach the others.
-    const split = (node: CanvasNode, field: CanvasField) =>
-      change('The setting was not added', async () => {
-        const { index, list, listOrderPath, result, soleChoice, ...holder } = node.sharedRecord!
-        const { code, recordId, records } = result?.fieldNames.includes(field.fieldName)
-          ? { ...result, code: undefined }
-          : holder
-        const held = getAuthoringFieldValue(form.state.values, list)
-        const effects: unknown[] = Array.isArray(held) ? held : []
-        const relative = (fieldName: string) => fieldName.slice(recordId.length + 1)
-        // The effect keeps what its record already says; only the new setting tells the two apart.
-        const source = getAuthoringFieldValue(form.state.values, recordId)
-        const own = ['id', 'order', relative(list).split(/[.[]/)[0]]
-        const kept = Object.fromEntries(
-          Object.entries(isRecord(source) ? source : {}).filter(([key]) => !own.includes(key))
-        )
-        let record = setAuthoringFieldValue(
-          // Its record goes on holding the others: what is taken over is a copy, with ids of its own.
-          {
-            ...(await build(records, code)),
-            ...(cloneAuthoringGroupValue(kept, 0) as typeof kept)
-          },
-          relative(list),
-          [effects[index]]
-        )
-        if (soleChoice) {
-          record = setAuthoringFieldValue(record, relative(soleChoice.fieldName), soleChoice.value)
-        }
-        removeCanvasPart(canvasForm, {
-          fieldName: list,
-          rowIndex: index,
-          orderPath: listOrderPath,
-          restores: effects.length === 2 ? soleChoice : undefined
-        })
-        const id = attachCanvasPart(canvasForm, records, record)
-        const fieldName = `${id}.${relative(field.fieldName)}`
-        if (field.node.kind === 'GROUP' && field.node.groupKind === 'OBJECT') {
-          canvasForm.setFieldValue(fieldName, createDefaultAuthoringObjectItem(field.node))
-        }
-        setExpanded((keys) => new Set([...keys, fieldName, getRevealKey(fieldName)]))
-        return `${id}.${relative(list)}[0]`
-      })
-    const resolveCurrent = () =>
-      fetchNodeRuntimeResolve(queryClient, {
-        mapId: model.mapId,
-        systemId,
-        values: toResolvedNodeValues(form.state.values)
-      })
+        if (id !== undefined) setFocus({ nodeId: id })
+      },
+      systemId
+    })
 
     // Opens every closed definition on the way to a node.
     const reveal = (all: readonly CanvasNode[], nodeIds: readonly string[]) => {
@@ -1076,33 +805,15 @@ const AuthoringCanvasTree = withForm({
             centered
             returnFocus={false}
             opened={removal !== undefined}
-            onClose={() => setRemoval(undefined)}
+            onClose={cancelRemoval}
             title={`Remove ${removal?.title}?`}
           >
             <Text size='sm'>This discards its values and every part attached to it.</Text>
             <Group justify='flex-end' mt='md'>
-              <Button type='button' variant='default' onClick={() => setRemoval(undefined)}>
+              <Button type='button' variant='default' onClick={cancelRemoval}>
                 Cancel
               </Button>
-              <Button
-                type='button'
-                color='red'
-                onClick={() => {
-                  if (!removal) return
-                  const { nextSelectedId, target } = removal
-                  removeCanvasPart(canvasForm, target)
-                  // A removed row drops its own open keys; a removed object has to be told.
-                  if (target.rowIndex === undefined)
-                    setExpanded(
-                      (keys) =>
-                        new Set([...keys].filter((key) => !isSameOrInside(key, target.fieldName)))
-                    )
-                  removalOpener.current = null
-                  setRemoval(undefined)
-                  setSelectedId(nextSelectedId)
-                  if (nextSelectedId !== undefined) setFocus({ nodeId: nextSelectedId })
-                }}
-              >
+              <Button type='button' color='red' onClick={confirmRemoval}>
                 Remove
               </Button>
             </Group>
@@ -1131,30 +842,6 @@ function listMissing(
   ]
 }
 
-function findFocusElement(container: HTMLElement | null, { fieldName, nodeId }: CanvasFocus) {
-  const node = container?.querySelector<HTMLElement>(`[data-canvas-node="${nodeId}"]`)
-  if (!node || !fieldName) return node
-
-  const controls = [...node.querySelectorAll<HTMLInputElement>('input, textarea')]
-  const index = controls.findIndex((control) => control.name === fieldName)
-  if (index >= 0) {
-    // A select keeps the field name on a hidden input that follows the control the author uses.
-    return controls
-      .slice(0, index + 1)
-      .filter((control) => control.type !== 'hidden')
-      .at(-1)
-  }
-  const row =
-    [...node.querySelectorAll<HTMLElement>('[data-field-name]')].find((candidate) =>
-      isSameOrInside(fieldName, candidate.dataset.fieldName ?? '')
-    ) ??
-    [...node.querySelectorAll<HTMLElement>('[data-row-fields]')].find((candidate) =>
-      candidate.dataset.rowFields?.split(' ').includes(fieldName)
-    )
-  return row?.querySelector<HTMLElement>('[contenteditable="true"], button') ?? node
-}
-
-/** Every id held anywhere in a value. */
 function collectIds(value: unknown, ids = new Set<string>()): ReadonlySet<string> {
   if (Array.isArray(value)) value.forEach((entry) => collectIds(entry, ids))
   else if (isRecord(value)) {
@@ -1174,15 +861,3 @@ function withoutIds(value: Record<string, unknown>): Record<string, unknown> {
 }
 
 const strip = (entry: unknown) => (isRecord(entry) ? withoutIds(entry) : entry)
-
-function isInside(element: HTMLElement, container: HTMLElement | null) {
-  if (!container) return false
-  const inner = element.getBoundingClientRect()
-  const outer = container.getBoundingClientRect()
-  return (
-    inner.top >= outer.top &&
-    inner.bottom <= outer.bottom &&
-    inner.left >= outer.left &&
-    inner.right <= outer.right
-  )
-}
