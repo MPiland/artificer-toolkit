@@ -1,4 +1,4 @@
-import { useId, useState, type ComponentPropsWithRef } from 'react'
+import { useEffect, useId, useRef, useState, type ComponentPropsWithRef } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Combobox, Drawer, Loader, Tooltip, useCombobox, VisuallyHidden } from '@mantine/core'
 import { ClipboardPaste, Plus } from 'lucide-react'
@@ -58,6 +58,11 @@ export function AuthoringCanvasAddMenu({
   systemId
 }: AuthoringCanvasAddMenuProps) {
   const combobox = useCombobox({ opened, onOpenedChange })
+  /** The + that opened the menu. Closing takes the search box away, so the focus goes back to it. */
+  const opener = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (!opened && document.activeElement === document.body) opener.current?.focus()
+  }, [opened])
   const trigger = ({ children, ...button }: ComponentPropsWithRef<'button'>) =>
     rowItem === undefined ? (
       <button
@@ -155,7 +160,10 @@ export function AuthoringCanvasAddMenu({
         {trigger({
           'aria-haspopup': 'listbox',
           'aria-expanded': opened,
-          onClick: () => onOpenedChange(!opened)
+          onClick: (event) => {
+            opener.current = event.currentTarget
+            onOpenedChange(!opened)
+          }
         })}
       </Combobox.Target>
       <Combobox.Dropdown>{options}</Combobox.Dropdown>

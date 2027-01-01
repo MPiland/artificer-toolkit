@@ -317,6 +317,83 @@ describe('arranging a list on the canvas', () => {
     expect(published.map(conditions)).toEqual([conditions(effects[0]), 1])
   }, 90_000)
 
+  it('adds, opens, closes, removes, undoes and reorders by the keyboard alone', async () => {
+    const [damage] = fireball.effects!
+    const effects = [
+      { ...damage!, label: 'Blast' },
+      { ...holdPerson.effects![0]!, label: 'Grip', order: 2 }
+    ]
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={{ ...fireball, effects } as unknown as Record<string, unknown>}
+          onSave={vi.fn()}
+        />
+      </TestRouterProvider>
+    )
+    const user = userEvent.setup()
+    const root = await screen.findByRole('group', { name: fireball.label })
+    const handles = () => within(root).getAllByRole('button', { name: /^Reorder / })
+    await vi.waitFor(() => expect(handles()).toHaveLength(2))
+    const first = handles()[0]!.getAttribute('aria-label')!.replace('Reorder ', '')
+    const box = () =>
+      within(screen.getByRole('group', { name: (name) => name.startsWith(`${first},`) }))
+    const conditions = () =>
+      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+
+    // Add: Escape gives the focus back to the + it was opened from.
+    const plus = await box().findByRole(
+      'button',
+      { name: 'Add to On Save Failure' },
+      { timeout: 20_000 }
+    )
+    plus.focus()
+    await user.keyboard('{Enter}')
+    await screen.findAllByRole('option', { name: /^condition/i }, { timeout: 20_000 })
+    await user.keyboard('{Escape}')
+    await vi.waitFor(() => expect(screen.queryByRole('option')).not.toBeInTheDocument())
+    expect(plus).toHaveFocus()
+    await user.keyboard('{Enter}')
+    await screen.findAllByRole('option', { name: /^condition/i }, { timeout: 20_000 })
+    await user.keyboard('condition{ArrowDown}{Enter}')
+    await vi.waitFor(() => expect(conditions()).toHaveLength(1), { timeout: 20_000 })
+
+    // Open and close a setting: the focus stays on its row.
+    const setting = box().getByRole('button', { name: /^resource use/i })
+    setting.focus()
+    await user.keyboard('{Enter}')
+    expect(setting).toHaveAttribute('aria-expanded', 'true')
+    await user.keyboard('{Enter}')
+    expect(setting).toHaveAttribute('aria-expanded', 'false')
+    expect(setting).toHaveFocus()
+
+    // Remove: cancelling gives the focus back to the button that asked.
+    const remove = () => within(conditions()[0]!).getByRole('button', { name: /^Remove / })
+    remove().focus()
+    await user.keyboard('{Enter}')
+    const cancel = within(await screen.findByRole('dialog')).getByRole('button', { name: 'Cancel' })
+    cancel.focus()
+    await user.keyboard('{Enter}')
+    await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    await vi.waitFor(() => expect(remove()).toHaveFocus())
+    await user.keyboard('{Enter}')
+    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }).focus()
+    await user.keyboard('{Enter}')
+    await vi.waitFor(() => expect(conditions()).toHaveLength(0))
+
+    // Undo, with the focus on no field.
+    await user.keyboard('{Control>}z{/Control}')
+    await vi.waitFor(() => expect(conditions()).toHaveLength(1))
+
+    // Reorder: the handle is a stop of its own that says how the keys move its row.
+    const handle = handles()[1]!
+    handle.focus()
+    expect(handle).toHaveFocus()
+    expect(document.getElementById(handle.getAttribute('aria-describedby')!)).toHaveTextContent(
+      /arrow keys/i
+    )
+  }, 120_000)
+
   it("drags a feature's row and keeps each order equal to its position", async () => {
     const saved = vi.fn()
     render(

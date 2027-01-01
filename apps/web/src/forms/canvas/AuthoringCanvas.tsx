@@ -205,6 +205,13 @@ const AuthoringCanvasTree = withForm({
     const [sizes, setSizes] = useState<Record<string, CanvasSize>>({})
     const [focus, setFocus] = useState<CanvasFocus>()
     const [removal, setRemoval] = useState<PendingRemoval>()
+    /** The control that asked for a removal, which gets the focus back when it is called off. */
+    const removalOpener = useRef<HTMLElement | null>(null)
+    useEffect(() => {
+      if (removal) return
+      removalOpener.current?.focus()
+      removalOpener.current = null
+    }, [removal])
     /** The entry last copied, with the node map its list reads entries by. */
     const [copied, setCopied] = useState<{
       mapId: string
@@ -397,6 +404,8 @@ const AuthoringCanvasTree = withForm({
     // While a new part is on its way, nothing may move the place it was asked for.
     const askRemoval = (pending: PendingRemoval) => {
       if (isBusy) return
+      removalOpener.current =
+        document.activeElement instanceof HTMLElement ? document.activeElement : null
       setRemoval(pending)
     }
     const moveRow = (place: NonNullable<CanvasRow['place']>, toIndex: number) => {
@@ -1084,6 +1093,7 @@ const AuthoringCanvasTree = withForm({
                       (keys) =>
                         new Set([...keys].filter((key) => !isSameOrInside(key, target.fieldName)))
                     )
+                  removalOpener.current = null
                   setRemoval(undefined)
                   setSelectedId(nextSelectedId)
                   if (nextSelectedId !== undefined) setFocus({ nodeId: nextSelectedId })
