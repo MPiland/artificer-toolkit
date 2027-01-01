@@ -6,7 +6,7 @@ import { authoredSubjectKindSchema } from '../projections/identity.js'
 
 export const IMPORT_MAX_ENTRIES = 25
 export const IMPORT_MAX_CUSTOM_CONTENT_CHOICES = 1000
-export const IMPORT_MAX_ENTRY_BYTES = 10 * 1024 * 1024
+export const IMPORT_MAX_ENTRY_BYTES = AUTHORED_LIMITS.storedDocumentBytes
 export const IMPORT_MAX_BATCH_BYTES = 25 * 1024 * 1024
 export const IMPORT_MAX_FOUNDRY_ITEMS = AUTHORED_LIMITS.nestedCollectionItems
 export const IMPORT_MAX_PORTABLE_REFERENCES = AUTHORED_LIMITS.referenceCollectionItems

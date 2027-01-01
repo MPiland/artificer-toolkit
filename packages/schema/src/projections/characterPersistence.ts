@@ -1,6 +1,5 @@
 import { z, lazySchema, lazySchemaParts } from '../zod.js'
 import type { CharacterBuilderDraftDto } from '../api/characterBuilder.js'
-import { IMPORT_MAX_ENTRY_BYTES } from '../api/imports.js'
 import { normalizedImageCropSchema } from '../api/media.js'
 import { AUTHORED_LIMITS, authoredIdentifierSchema } from '../shared/authoredLimits.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
@@ -155,7 +154,7 @@ export const CHARACTER_DRAFT_PAYLOAD_CHUNK_MAX_BYTES = 240 * 1024
  */
 export const CHARACTER_DRAFT_PAYLOAD_INLINE_MAX_BYTES = 960 * 1024
 export const CHARACTER_DRAFT_PAYLOAD_MAX_CHUNKS = Math.ceil(
-  IMPORT_MAX_ENTRY_BYTES / CHARACTER_DRAFT_PAYLOAD_CHUNK_MAX_BYTES
+  AUTHORED_LIMITS.storedDocumentBytes / CHARACTER_DRAFT_PAYLOAD_CHUNK_MAX_BYTES
 )
 
 const characterStoredDraftPayloadFields = lazySchemaParts(() => ({
@@ -176,7 +175,11 @@ export const characterStoredDraftPayloadHeadSchema = lazySchema(() =>
       z.number().check(z.int()).check(z.positive()).check(z.lte(CHARACTER_DRAFT_PAYLOAD_MAX_CHUNKS))
     ),
     totalByteLength: z.optional(
-      z.number().check(z.int()).check(z.positive()).check(z.lte(IMPORT_MAX_ENTRY_BYTES))
+      z
+        .number()
+        .check(z.int())
+        .check(z.positive())
+        .check(z.lte(AUTHORED_LIMITS.storedDocumentBytes))
     )
   })
 )
@@ -198,7 +201,7 @@ export const characterStoredDraftPayloadSchema = lazySchema(() =>
         .number()
         .check(z.int())
         .check(z.positive())
-        .check(z.lte(IMPORT_MAX_ENTRY_BYTES))
+        .check(z.lte(AUTHORED_LIMITS.storedDocumentBytes))
     })
   ])
 )

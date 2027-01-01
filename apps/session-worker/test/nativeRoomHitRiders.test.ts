@@ -924,7 +924,8 @@ describe('seeded SRD Creature hit riders in the room', () => {
       playerAutoRoll: false,
       rolls: [18]
     })
-    const batch = await settle(room, 1)
+    // A natural 6 fails by less than 5, short of the row that also puts it to sleep.
+    const batch = await settle(room, 6)
     expect(batch.nestedD20).toMatchObject({ defenseOrDc: 10, resultPath: 'ON_SAVE_FAIL' })
     expect(batch.targetTransition.after.conditionIds).toContain(conditionId('POISONED'))
     // One active effect times the poison: 10 of the Character's turns, with no repeated save.
