@@ -82,7 +82,8 @@ const resolved: EncounterCommandResultDto = {
   projection: tabletopGmEncounter,
   roll: null,
   occurrence: null,
-  evidenceRoll: null
+  evidenceRoll: null,
+  failedSaveUseGone: null
 }
 
 /** The stage owns the picked target, so the drawer is rendered under a holder of it. */

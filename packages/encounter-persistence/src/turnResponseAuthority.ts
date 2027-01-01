@@ -1,7 +1,10 @@
 import type { ResolveRuleOccurrenceInputDto } from '@artificer-toolkit/schema/api/encounters'
 import type { EncounterRunState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { serverRuleExecutionReceiptCommandMetadataDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionReceiptCommandMetadata'
-import { turnPendingActorId } from '@artificer-toolkit/rules-runtime/encounterTurnPending'
+import {
+  turnOfferedFailedSave,
+  turnPendingActorId
+} from '@artificer-toolkit/rules-runtime/encounterTurnPending'
 import { readRunActor } from './documents.js'
 import { requireEncounterActorControl } from './actorController.js'
 import { readPendingSnapshot } from './pendingSnapshots.js'
@@ -10,7 +13,7 @@ import type { EncounterReadTransaction } from './ports.js'
 
 /**
  * A player answers only the turn decisions that belong to an actor they control: its initiative
- * declaration, its turn-effect saves, a granted Creature's Recharge dice and Legendary Action
+ * declaration, its turn-effect saves and its choice about a failed one, a granted Creature's Recharge dice and Legendary Action
  * choice (with a target they can see) and dice, and the saves a Legendary Action forces on it.
  * A replay returns only to the user who answered, and a declaration replay also requires current
  * control. Every other turn step is the GM's.
@@ -69,9 +72,11 @@ export async function requireTurnResponseController(
             resolution.kind === 'SYSTEM_ROLL') &&
           snapshot.request.requestId === resolution.requestId
         ? turnPendingActorId(snapshot)
-        : context?.kind === 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE' &&
-            snapshot &&
-            (resolution.kind === 'DECLINE' || resolution.kind === 'LEGENDARY_OPTION')
+        : snapshot &&
+            (context?.kind === 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE'
+              ? resolution.kind === 'DECLINE' || resolution.kind === 'LEGENDARY_OPTION'
+              : turnOfferedFailedSave(snapshot.applicationContext) &&
+                (resolution.kind === 'DECLINE' || resolution.kind === 'OPTION'))
           ? turnPendingActorId(snapshot)
           : null
   const actor = actorId ? await readRunActor(ctx, state, actorId) : null

@@ -1133,7 +1133,8 @@ export async function movementRoom(config: MovementRoomConfig) {
      * (`OTHER_PLAYER`), whom the room's admission and actor control judge as any other player.
      */
     async asPlayer(who: 'PLAYER' | 'OTHER_PLAYER' = 'PLAYER') {
-      return commandsOn(await connectPlayer(base, who))
+      const player = await connectPlayer(base, who)
+      return { ...player, ...commandsOn(player) }
     },
     pending,
     /**

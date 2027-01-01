@@ -168,7 +168,7 @@ export type AreaPlanBase = {
   activeEffectsByActorId: Map<string, ActiveRuleEffectRecord[]>
   loadTarget: (
     actor: EncounterRunActorState,
-    effectsByActorId?: Map<string, ActiveRuleEffectRecord[]>
+    offeredCharacter?: Parameters<typeof prepareNativeLiveMovementTarget>[0]['offeredCharacter']
   ) => Promise<MovementTargets>
   capture: (
     request: LiveSessionEncounterRulesRequest

@@ -584,7 +584,7 @@ describe('a failed movement-reaction save against Legendary Resistance', () => {
       // (D219), read and answered as any action's while the move is SUSPENDED, where it was a
       // phase of the move's decision.
       const choice = await readPendingActionDecision(room.base.stub)
-      if (choice?.pending.kind !== 'LEGENDARY_RESISTANCE_CHOICE')
+      if (choice?.pending.kind !== 'FAILED_SAVE_CHOICE')
         throw new Error('Expected the Legendary Resistance choice.')
       const answered = await room.respondToChild(
         selection === 'USE'
@@ -610,10 +610,10 @@ describe('a failed movement-reaction save against Legendary Resistance', () => {
       })
       if (reaction.outputs.kind !== 'ENCOUNTER_ACTOR_MECHANICS_BATCH')
         throw new Error('Expected a Creature movement reaction target.')
-      expect(reaction.outputs.legendaryResistance?.originalExecution.outputs.resultPath).toBe(
+      expect(reaction.outputs.failedSaveChoice?.originalExecution.outputs.resultPath).toBe(
         'ON_SAVE_FAIL'
       )
-      expect(reaction.outputs.legendaryResistance?.use).toBe(selection === 'USE')
+      expect(reaction.outputs.failedSaveChoice?.use).toBe(selection === 'USE')
       expect(reaction.outputs.targetFeatureResourceConsumption).toEqual(
         selection === 'USE' ? expect.objectContaining({ beforeUsed: 0, afterUsed: 1 }) : null
       )

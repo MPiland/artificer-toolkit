@@ -234,6 +234,7 @@ describe('Creature mechanics batch plan', () => {
       itemDegradationTransition: null,
       itemDrawTransition: null,
       itemReleaseTransition: null,
+      failedSavePoolConsumptions: [],
       stateChanged: true,
       shouldAdvance: false,
       characterUpdate: null
@@ -2007,7 +2008,7 @@ describe('0 hit points (D63)', () => {
           planEncounterMechanicsBatch({
             batch: {
               ...characterBatch([]),
-              deathSave: { rawDie, addedTotal: 0 },
+              deathSave: { rawDie, addedTotal: 0, turnedIntoSuccess: false },
               forceVersionAdvance: true
             },
             actor,

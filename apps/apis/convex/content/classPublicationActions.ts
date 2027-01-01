@@ -27,7 +27,8 @@ import {
   compilePublicationDocument,
   parsePublicationDocument,
   refuseInvalidFields,
-  refusePublication
+  refusePublication,
+  refuseUnofferedFailedSaveChoice
 } from './publicationDocument'
 
 const classPublishDraftInputSchema = z.extend(authoredPublishDraftInputSchema, {
@@ -134,6 +135,7 @@ export const publishDraft = action({
       parsePublicationDocument('CLASS', normalized.values, context)
     )
     refuseInvalidFields((context) => featuresPublicationSchema.parse(subject.document, context))
+    refuseUnofferedFailedSaveChoice(subject)
     const checksum = checksumRuleDocument(subject.document)
     const sourceChecksums = nodeRuntimeSourceChecksumsSchema.parse(
       await Promise.all(

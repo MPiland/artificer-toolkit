@@ -65,6 +65,7 @@ const rolledResult = validated(encounterCommandResultDtoSchema)({
   projection: tabletopGmEncounter,
   occurrence: null,
   evidenceRoll: evidence,
+  failedSaveUseGone: null,
   roll: rollRecordDtoSchema.parse({
     id: evidence.rollId,
     normalizedExpression: '1d20',

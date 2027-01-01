@@ -11,6 +11,10 @@ import {
   prepareEncounterTurn
 } from '@artificer-toolkit/rules-runtime/encounterTurnPreparation'
 import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
+import {
+  encounterOfferedCharacters,
+  type OfferedCharacter
+} from '@artificer-toolkit/rules-runtime/encounterSealedCharacters'
 import { prepareEncounterTurnResponse } from '@artificer-toolkit/rules-runtime/encounterTurnResponse'
 import { restoreEncounterInitiativeTurnActors } from '@artificer-toolkit/rules-runtime/encounterTurnInitiativeReplay'
 import { validateInitiativeCursor } from '@artificer-toolkit/rules-runtime/encounterInitiativeCursor'
@@ -129,11 +133,17 @@ export async function planNativeLiveEncounterTurn(
     left.id.localeCompare(right.id)
   )
   for (const { id } of departedActors) activeEffectsByActorId.set(id, [])
+  const offered = admission.snapshot
+    ? encounterOfferedCharacters(admission.snapshot)
+    : new Map<string, OfferedCharacter>()
   const targetReads = new Map<string, ReturnType<typeof prepareNativeLiveMovementTarget>>()
-  async function loadTarget(actorId: string) {
+  /** The turn's creature, a Character whose failed save was offered its pools as it was then. */
+  const loadTarget = (actorId: string) => readTarget(actorId, offered.get(actorId))
+  async function readTarget(actorId: string, offeredCharacter?: OfferedCharacter) {
     const actor = liveActors.find((candidate) => candidate.id === actorId)
     if (!actor) return undefined
-    let read = targetReads.get(actorId)
+    const key = offeredCharacter ? `${actorId}:offered` : actorId
+    let read = targetReads.get(key)
     if (!read) {
       read = prepareNativeLiveMovementTarget({
         scope: initial,
@@ -141,9 +151,10 @@ export async function planNativeLiveEncounterTurn(
         actor,
         activeEffectsByActorId,
         captures,
+        ...(offeredCharacter ? { offeredCharacter } : {}),
         random: execution.random
       })
-      targetReads.set(actorId, read)
+      targetReads.set(key, read)
     }
     const prepared = await read
     revisions = mergeNativeRulesRevisions(revisions, prepared.revisions)
@@ -157,6 +168,7 @@ export async function planNativeLiveEncounterTurn(
       activeEffectsByActorId,
       capture,
       loadTarget,
+      loadLiveTarget: (actorId) => readTarget(actorId),
       readCampaignClockMinute: captures.readCampaignClockMinute,
       ...execution,
       onSceneRead: (fence) => {

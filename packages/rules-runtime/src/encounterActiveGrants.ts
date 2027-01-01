@@ -599,7 +599,7 @@ export function encounterSourceConditionImmunities(input: {
  * `spellCastSystemId` names the System of the spell it comes from. Condition immunities and saves
  * against a source both read it, so a source trait has one home.
  */
-function sourceWithSpellCastTraits(source: GrantSource, spellCastSystemId: string | null) {
+export function sourceWithSpellCastTraits(source: GrantSource, spellCastSystemId: string | null) {
   return spellCastSystemId === null
     ? source
     : {

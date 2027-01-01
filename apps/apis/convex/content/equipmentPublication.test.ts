@@ -19,6 +19,7 @@ import {
 } from '@artificer-toolkit/shared/subjects/compilers'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { toCharacterBuilderEquipmentCatalogRecord } from '@artificer-toolkit/rules-runtime/character/builderCatalog'
+import { failedSaveSuccessGrant } from '@artificer-toolkit/rules-runtime/testing/failedSaveSuccess'
 import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import { api } from '../_generated/api'
 import {
@@ -119,6 +120,58 @@ describe('native Equipment publication', () => {
       )
     }
   )
+
+  it('publishes a variant that turns a failed save into a success only with charges, its own or its base item’s', async () => {
+    const { first } = await fixture()
+    const save = (draft: AuthoredDraftResult, payload: Record<string, unknown>) =>
+      first.caller.mutation(api.content.drafts.save, {
+        subjectKind: 'EQUIPMENT',
+        subjectId: draft.subjectId,
+        systemId: draft.systemId,
+        label: `${draft.label} ${draft.subjectId}`,
+        payload: { ...draft.payload, ...payload }
+      })
+    const charges = {
+      id: crypto.randomUUID(),
+      limitKind: 'FIXED_AMOUNT',
+      scalingKind: 'NONE',
+      resetKind: 'LONG_REST',
+      amount: 1
+    }
+    const base = await copy(first.caller, club.id)
+    await first.caller.mutation(publish, input(base))
+    const variant = await copy(first.caller, clubPlus1.id)
+    const granting = {
+      parentEquipmentId: base.subjectId,
+      modifiers: [failedSaveSuccessGrant(crypto.randomUUID())]
+    }
+    const withoutCharges = await save(variant, granting)
+    await expect(first.caller.mutation(publish, input(withoutCharges))).rejects.toMatchObject({
+      data: {
+        issues: [
+          {
+            path: ['modifiers', 0, 'valueDomainCode'],
+            message: 'This item needs uses: turning a failed save into a success spends one.'
+          }
+        ]
+      }
+    })
+
+    const charged = await first.caller.mutation(api.content.drafts.duplicate, {
+      subjectKind: 'EQUIPMENT',
+      subjectId: club.id
+    })
+    await first.caller.mutation(
+      publish,
+      input(await save(charged, { attributes: ['LIMITED_USE'], charges }))
+    )
+    await expect(
+      first.caller.mutation(
+        publish,
+        input(await save(withoutCharges, { ...granting, parentEquipmentId: charged.subjectId }))
+      )
+    ).resolves.toBeDefined()
+  })
 
   it('rejects wrong-kind and cross-System parents at the current-source boundary', async () => {
     const { t, first } = await fixture()

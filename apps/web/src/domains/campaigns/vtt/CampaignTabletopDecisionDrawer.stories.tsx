@@ -11,7 +11,11 @@ import { pendingEncounterRuleOccurrenceSummaryDtoSchema } from '@artificer-toolk
 import { offeredRollModes } from '../../../test/offeredRollModes'
 import { validated } from '../../../test/validatedFixture'
 import { CampaignTabletopDecisionDrawer } from './CampaignTabletopDecisionDrawer'
-import { tabletopGmEncounter } from './CampaignTabletop.stories.fixtures'
+import {
+  createTabletopCampaign,
+  tabletopCurrentUserId,
+  tabletopGmEncounter
+} from './CampaignTabletop.stories.fixtures'
 import { reachByKeyboard } from './CampaignTabletop.stories.keyboard'
 
 const occurrenceId = '77777777-7777-4777-8777-777777777790'
@@ -57,14 +61,14 @@ const areaPending = validated(pendingEncounterRuleOccurrenceSummaryDtoSchema)({
       derivedRollModeReasons: []
     }
   })),
-  legendaryResistance: [],
+  failedSaveChoice: [],
   windows: [],
   allowedResponses: [
     'ENTER_DICE',
     'SYSTEM_ROLL',
     'ROLL_WINDOW_DECLINE',
     'ROLL_WINDOW_USE',
-    'AREA_LEGENDARY_RESISTANCE'
+    'AREA_FAILED_SAVE_CHOICE'
   ]
 })
 
@@ -161,6 +165,7 @@ async function resolveDecisionCommand(
       projection: tabletopGmEncounter,
       roll: null,
       occurrence: null,
+      failedSaveUseGone: null,
       evidenceRoll: {
         rollId: appRollId,
         occurrenceId: command.occurrenceId,
@@ -183,7 +188,8 @@ async function resolveDecisionCommand(
       status: 'COMPLETE',
       pending: null
     },
-    evidenceRoll: null
+    evidenceRoll: null,
+    failedSaveUseGone: null
   }
 }
 
@@ -249,6 +255,70 @@ export const MovementReaction: Story = {
   }
 }
 
+const failedSavePending = validated(pendingEncounterRuleOccurrenceSummaryDtoSchema)({
+  kind: 'FAILED_SAVE_CHOICE',
+  occurrenceId,
+  occurrenceVersion: 2,
+  encounterVersion: tabletopGmEncounter.version,
+  targetActorId: tabletopGmEncounter.actors[0]!.id,
+  saveAbility: 'WISDOM',
+  options: [
+    { optionId: 'a'.repeat(64), label: 'Iron Will', remaining: 1 },
+    { optionId: 'b'.repeat(64), label: 'Old Soldier', remaining: 2 }
+  ],
+  allowedResponses: ['DECLINE', 'OPTION']
+})
+
+// A failed save the player may turn into a success: a modal that opens itself and can be set aside.
+export const FailedSave: Story = {
+  args: {
+    canVoid: false,
+    pending: failedSavePending,
+    viewer: {
+      campaign: createTabletopCampaign('PLAYER'),
+      currentUserId: tabletopCurrentUserId
+    }
+  },
+  play: async ({ canvasElement }) => {
+    resolveDecision.mockClear()
+    const page = within(canvasElement.ownerDocument.body)
+    const modal = await page.findByRole('dialog', { name: 'Pending decision' })
+    await waitFor(() => expect(within(modal).getByText('Your Wisdom save failed')).toBeVisible())
+    await waitFor(() => expect(modal).toContainElement(document.activeElement as HTMLElement))
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
+    await userEvent.click(
+      page.getByRole('button', {
+        name: 'Open pending decision',
+        description: 'Your Wisdom save failed'
+      })
+    )
+    await userEvent.click(await page.findByRole('button', { name: 'Use Old Soldier, 2 left' }))
+    await waitFor(() => expect(resolveDecision).toHaveBeenCalledTimes(1))
+    await expect(resolveDecision).toHaveBeenCalledWith(
+      expect.objectContaining({ resolution: { kind: 'OPTION', optionId: 'b'.repeat(64) } })
+    )
+  }
+}
+
+export const GmFailedSave: Story = {
+  args: {
+    viewer: {
+      campaign: createTabletopCampaign('OWNER'),
+      currentUserId: tabletopCurrentUserId
+    },
+    pending: {
+      ...failedSavePending,
+      targetActorId: tabletopGmEncounter.actors[1]!.id,
+      options: [{ optionId: 'a'.repeat(64), label: 'Legendary Resistance (3/Day)', remaining: 2 }]
+    }
+  },
+  play: async ({ canvasElement }) => {
+    const page = within(canvasElement.ownerDocument.body)
+    const cancel = await page.findByRole('button', { name: 'Cancel the action' })
+    await waitFor(() => expect(cancel).toBeVisible())
+  }
+}
 // A committed attack's reaction offer (D219): untimed, one button per reaction the reactor may take.
 export const ReactionOffer: Story = {
   args: {

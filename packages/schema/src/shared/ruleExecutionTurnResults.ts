@@ -530,10 +530,12 @@ export const encounterTurnActiveEffectsBatchRuleExecutionResultDtoSchema = lazyS
               execution.d20.modifier &&
             execution.execution.evidence.facts[repeatSave.contributorChecksumFactKey] ===
               execution.d20.contributorChecksum &&
-            // A condition that fails the save unrolled (D94) fails it whatever the total.
+            // A condition that fails the save unrolled (D94) fails it whatever the total, and a failure
+            // its creature turned into a success (D245) passes it whatever the total.
             execution.d20.resultPath ===
+              (repeatResult.inputs.outcomeRule === 'SAVE_AUTO_SUCCESS' ||
               (repeatResult.inputs.outcomeRule !== 'SAVE_AUTO_FAIL' &&
-              execution.d20.total >= execution.d20.defenseOrDc
+                execution.d20.total >= execution.d20.defenseOrDc)
                 ? 'ON_SAVE_SUCCESS'
                 : 'ON_SAVE_FAIL')
           const repeatedSaveTerminal =

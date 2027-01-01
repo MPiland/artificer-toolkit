@@ -4,6 +4,7 @@ import {
   offerConsequenceRolls,
   withDeathSaveFacts
 } from '@artificer-toolkit/rules-runtime/encounterConsequenceRolls'
+import { interceptionUsesSpent } from '@artificer-toolkit/rules-runtime/encounterDamageInterception'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
 import { effectiveHitPointMaximum } from '@artificer-toolkit/rules-runtime/character/activeEffectGrantTotals'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
@@ -54,6 +55,8 @@ export type EncounterMechanicsBatchResult = {
   itemDegradationTransition: EncounterMechanicsBatchPlan['itemDegradationTransition']
   /** The "until healed" grants a heal in this batch ended: the action's undo gives them back. */
   endedGrants: ActiveRuleEffectRecord[]
+  /** The uses turned failed saves spent on their Character's own Sheet, in order. */
+  failedSavePoolConsumptions: EncounterMechanicsBatchPlan['failedSavePoolConsumptions']
 }
 
 function validateInput(input: EncounterMechanicsBatchInput): EncounterMechanicsBatchInput {
@@ -151,18 +154,7 @@ async function spendDamageInterceptions<CharacterSources>(
   target: Awaited<ReturnType<typeof readEncounterMechanicsBatchTarget>>,
   receiptApplications: EncounterMechanicsBatchPlan['receiptApplications']
 ) {
-  const namedIds = receiptApplications.flatMap((application) =>
-    application.kind === 'DAMAGE'
-      ? [
-          ...(application.interceptionSaves ?? []).flatMap(({ effectId, spent }) =>
-            spent ? [effectId] : []
-          ),
-          ...(application.interceptedBy === undefined ? [] : [application.interceptedBy])
-        ]
-      : application.kind === 'KILL_NEGATED'
-        ? [application.negatedBy]
-        : []
-  )
+  const namedIds = interceptionUsesSpent(receiptApplications)
   if (!namedIds.length) return []
   const held = await createActiveRuleEffectStore(ctx).list(
     turnEffectOwner(target.actor, target.state.id)
@@ -280,6 +272,7 @@ export async function persistEncounterMechanicsBatchPlan<CharacterSources>(
       itemReleaseTransition: plan.itemReleaseTransition,
       itemDrawTransition: plan.itemDrawTransition,
       itemDegradationTransition: null,
+      failedSavePoolConsumptions: [],
       endedGrants: [
         ...(await spendDamageInterceptions(ctx, target, plan.receiptApplications)),
         ...(await endGrantsOnRegain(ctx, target, plan.targetTransition))
@@ -357,6 +350,7 @@ export async function persistEncounterMechanicsBatchPlan<CharacterSources>(
     itemReleaseTransition: plan.itemReleaseTransition,
     itemDrawTransition: plan.itemDrawTransition,
     itemDegradationTransition: plan.itemDegradationTransition,
+    failedSavePoolConsumptions: plan.failedSavePoolConsumptions,
     endedGrants: [
       ...(await spendDamageInterceptions(ctx, target, plan.receiptApplications)),
       ...(await endGrantsOnRegain(ctx, target, plan.targetTransition))

@@ -6,10 +6,10 @@ import type {
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type {
   ServerKernelRuleExecutionPendingSnapshotDto,
+  ServerRuleExecutionContinuationDto,
   StoredRuleExecutionResultDto
 } from '@artificer-toolkit/schema/shared/rulesExecution'
 import {
-  movementReactionActionEvidenceCommandDtoSchema,
   movementRuleResolutionCommandDtoSchema,
   serverKernelRuleExecutionPendingSnapshotDtoSchema,
   storedRuleExecutionResultDtoSchema
@@ -29,23 +29,23 @@ import { z } from 'zod'
 
 import type { CharacterRuleActionApplication } from './characterRuleActionSystemAdapter.js'
 import {
-  executeTargetBoundActiveRuleEffectWithPause,
   reconstructTargetBoundActiveRuleEffectCompletion,
-  resumeTargetBoundActiveRuleEffectWithAnswer,
-  type TargetBoundActiveRuleEffectExecutionPaused,
-  type TargetBoundActiveRuleEffectExecutionInput,
   type TargetBoundActiveRuleEffectExecutionResult
 } from './targetBoundActiveRuleEffectExecutor.js'
+import { advanceEffect, type PausedEffectEvidence } from './encounterEffectAdvance.js'
+import {
+  decidedEffectInput,
+  moveFailedSaveSpendsOf,
+  type EffectFailedSaveDiscovery
+} from './encounterEffectFailedSave.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 import {
-  settleAutomaticSpatialEvidence,
   spatialCandidateEvidence,
   spatialExecutionInput,
   spatialExecutionOutcome,
   spatialExecutionStopsMovement,
   toSpatialInstances,
   zoneSightContactFacts,
-  type SpatialD20Roll,
   type SpatialMovementTarget,
   type SpatialTargetState
 } from './encounterSpatialCandidateExecution.js'
@@ -53,7 +53,7 @@ import { zoneMovementContacts } from './encounterZoneContacts.js'
 import { EncounterConflictError, EncounterValidationError } from './encounterErrors.js'
 import { checksumSpatialCurrentness } from './encounterSpatialMovementCurrentness.js'
 import type { EncounterAutoRollByActorId } from './encounterEvidenceMode.js'
-import type { EncounterEvidenceAnswer } from './encounterEvidenceAnswer.js'
+import type { EncounterResponseAnswer } from './encounterEvidenceAnswer.js'
 export { checksumSpatialCurrentness } from './encounterSpatialMovementCurrentness.js'
 
 type SpatialBatch = Extract<
@@ -102,14 +102,38 @@ export type SpatialMovementRuleRoot = {
 
 /**
  * An answer to the pending spatial contact: d20 faces (entered dice or the roller's app roll) for
- * its save, or one integer for a die of the zone's damage.
+ * its save, one integer for a die of the zone's damage, or the choice about its failed save.
  */
 type SpatialMovementRuleResolution = Extract<
-  EncounterEvidenceAnswer,
-  { kind: 'ENTER_DICE' | 'ENTER_INTEGER' | 'SYSTEM_ROLL' }
+  EncounterResponseAnswer,
+  { kind: 'ENTER_DICE' | 'ENTER_INTEGER' | 'SYSTEM_ROLL' | 'DECLINE' | 'OPTION' }
 >
-type SpatialResolutionCommand = z.infer<typeof movementReactionActionEvidenceCommandDtoSchema>
 type MovementRuleResolutionCommand = z.infer<typeof movementRuleResolutionCommandDtoSchema>
+
+/** A move's response as the answer to its pending spatial contact, with the command that recorded it. */
+export function spatialContactAnswer(
+  resolution: EncounterResponseAnswer,
+  command: MovementRuleResolutionCommand
+): { resolution: SpatialMovementRuleResolution; resolutionCommand: MovementRuleResolutionCommand } {
+  switch (resolution.kind) {
+    case 'DECLINE':
+    case 'OPTION':
+      return { resolution, resolutionCommand: command }
+    case 'ENTER_DICE':
+    case 'ENTER_INTEGER':
+    case 'SYSTEM_ROLL':
+      return {
+        resolution,
+        resolutionCommand: movementRuleResolutionCommandDtoSchema.parse({
+          ...command,
+          kind: resolution.kind,
+          requestId: resolution.requestId
+        })
+      }
+    default:
+      throw new Error('Movement response does not match the issued spatial evidence.')
+  }
+}
 type MovementReactionPendingContext = Extract<
   ServerKernelRuleExecutionPendingSnapshotDto['applicationContext'],
   { kind: 'ENCOUNTER_MOVEMENT_REACTION' }
@@ -239,7 +263,13 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
   /** Server-discovered reactions retained when spatial evidence pauses before their first boundary. */
   initialReactionTimeline?: MovementReactionTimelineDto
   resolution?: SpatialMovementRuleResolution
-  resolutionCommand?: SpatialResolutionCommand
+  resolutionCommand?: MovementRuleResolutionCommand
+  /** What a creature that failed a contact's save may turn it into a success with. */
+  discoverFailedSave(
+    input: { targetActorId: string } & Omit<Parameters<EffectFailedSaveDiscovery>[0], 'target'>
+  ): ReturnType<EffectFailedSaveDiscovery>
+  /** How many of the move's contacts are already committed, and so are the uses their saves took. */
+  committedExecutions: number
   /** Zero-based random integer below `maxExclusive`, for every die the server rolls. */
   random: (maxExclusive: number) => number
   /**
@@ -682,7 +712,8 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
       target,
       state,
       d20Policy: sealed?.d20Policy ?? null,
-      diceStage: sealed?.diceStage ?? null
+      diceStage: sealed?.diceStage ?? null,
+      failedSaveChoice: sealed?.failedSaveChoice
     })
     const effectInput = spatialExecutionInput({
       effect,
@@ -701,7 +732,11 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
     const stored = completedPrefix[candidateIndex]
     if (stored) {
       const reconstructed = reconstructTargetBoundActiveRuleEffectCompletion({
-        executionInput: effectInput,
+        executionInput: decidedEffectInput(
+          effectInput,
+          stored.candidate.failedSaveChoice,
+          stored.d20
+        ),
         execution: stored.execution,
         d20Evidence: stored.d20
       })
@@ -743,32 +778,33 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
       if (!expected || !sameRemainingPendingCandidate(currentCandidate, expected))
         throw new EncounterConflictError('The frozen spatial contact suffix is stale.')
     }
-    let d20: SpatialD20Roll | null = null
-    let result:
-      | TargetBoundActiveRuleEffectExecutionResult
-      | TargetBoundActiveRuleEffectExecutionPaused
-    if (pendingSpatialCandidate && ordinal === pendingSpatialCandidate.ordinal) {
-      const resumed = await resumeSpatial({
-        effectInput,
-        pendingSnapshot: input.pendingSnapshot!,
-        pending: pendingSpatialCandidate,
-        resolution: input.resolution!,
-        random: input.random
-      })
-      result = resumed.result
-      d20 = resumed.d20
-    } else {
-      result = await executeTargetBoundActiveRuleEffectWithPause(effectInput)
-    }
-    ;({ result, d20 } = await settleAutomaticSpatialEvidence({
+    const advanced = await advanceEffect({
       effectInput,
       candidate,
-      result,
-      d20,
+      answered:
+        pendingSpatialCandidate && ordinal === pendingSpatialCandidate.ordinal
+          ? {
+              evidence: pendingSpatialCandidate,
+              continuation: pendingContinuation(input.pendingSnapshot!),
+              resolution: input.resolution
+            }
+          : null,
+      discoverFailedSave: (answering) =>
+        input.discoverFailedSave({
+          targetActorId: candidate.targetActorId,
+          definition: effect.definition,
+          answering,
+          spent: moveFailedSaveSpendsOf({
+            contacts: [...appliedExecutions, ...executions],
+            committedExecutions: input.committedExecutions,
+            sourceCommandId: input.executionCommandId,
+            actorId: candidate.targetActorId
+          })
+        }),
       autoRoll: input.autoRoll,
       random: input.random
-    }))
-    if ('continuation' in result) {
+    })
+    if (advanced.kind === 'PAUSED') {
       const contactPosition = pathPointAtDistance(root.originalPath, candidate.pathDistance)
       if (!contactPosition)
         throw new EncounterConflictError('The spatial contact has no authoritative path position.')
@@ -778,8 +814,7 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
         effect,
         target,
         state,
-        d20Policy: result.evidencePolicy,
-        diceStage: d20
+        ...advanced.evidence
       })
       const pendingRemaining = candidates.slice(candidateIndex + 1).map((remaining, offset) => {
         const remainingEffect = lockedEffects.get(remaining.effectId)!
@@ -811,7 +846,7 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
           : null)
       const nextPendingSnapshot = reactionRemainder
         ? movementReactionSpatialPendingSnapshot({
-            paused: result,
+            continuation: advanced.continuation,
             reactionRemainder,
             root,
             completedExecutions: [...appliedExecutions, ...executions],
@@ -823,7 +858,7 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
             currentSceneVersion
           })
         : pendingSnapshot({
-            paused: result,
+            continuation: advanced.continuation,
             root,
             selectionChecksum,
             completedExecutions: executions,
@@ -843,10 +878,12 @@ export async function evaluateEncounterSpatialMovementRuleBatch(input: {
     }
     const { execution: completed, state: completedState } = completeExecution({
       ordinal,
-      pending: currentCandidate,
+      pending: advanced.failedSaveChoice
+        ? { ...currentCandidate, failedSaveChoice: advanced.failedSaveChoice }
+        : currentCandidate,
       target,
       state,
-      result
+      result: advanced.result
     })
     stageExecution({
       execution: completed,
@@ -1045,15 +1082,15 @@ function sameSpatialRoot(
   )
 }
 
-function pendingCandidate(input: {
-  ordinal: number
-  candidate: SpatialMovementCandidate
-  effect: EncounterSpatialRuleEffectRecord
-  target: SpatialMovementTarget
-  state: SpatialTargetState
-  d20Policy: TargetBoundActiveRuleEffectExecutionPaused['evidencePolicy']
-  diceStage: SpatialD20Roll | null
-}) {
+function pendingCandidate(
+  input: {
+    ordinal: number
+    candidate: SpatialMovementCandidate
+    effect: EncounterSpatialRuleEffectRecord
+    target: SpatialMovementTarget
+    state: SpatialTargetState
+  } & PausedEffectEvidence
+) {
   return {
     ordinal: input.ordinal,
     candidate: input.candidate,
@@ -1097,12 +1134,12 @@ function stageExecution(input: {
 
 function appendResolutionCommand(input: {
   history: readonly MovementRuleResolutionCommand[]
-  command: SpatialResolutionCommand
+  command: MovementRuleResolutionCommand
   resolution: SpatialMovementRuleResolution
   actorUserId: string
   proposedOccurrenceVersion: number | undefined
 }): MovementRuleResolutionCommand[] {
-  const command = movementReactionActionEvidenceCommandDtoSchema.parse(input.command)
+  const { command, resolution } = input
   const proposedOccurrenceVersion = input.proposedOccurrenceVersion
   if (
     typeof proposedOccurrenceVersion !== 'number' ||
@@ -1111,8 +1148,11 @@ function appendResolutionCommand(input: {
     proposedOccurrenceVersion !== input.history.length + 1 ||
     command.expectedOccurrenceVersion !== proposedOccurrenceVersion - 1 ||
     command.actorUserId !== input.actorUserId ||
-    command.requestId !== input.resolution.requestId ||
-    command.kind !== input.resolution.kind
+    command.kind !== resolution.kind ||
+    ('requestId' in command ? command.requestId : null) !==
+      ('requestId' in resolution ? resolution.requestId : null) ||
+    ('optionId' in command ? command.optionId : null) !==
+      ('optionId' in resolution ? resolution.optionId : null)
   )
     throw new EncounterConflictError('The spatial resolution command is stale.')
   if (input.history.some((entry) => entry.commandId === command.commandId))
@@ -1120,34 +1160,18 @@ function appendResolutionCommand(input: {
   return [...input.history, command]
 }
 
-async function resumeSpatial(input: {
-  effectInput: TargetBoundActiveRuleEffectExecutionInput
-  pendingSnapshot: ServerKernelRuleExecutionPendingSnapshotDto
-  pending: PendingContext['currentCandidate']
-  resolution: SpatialMovementRuleResolution
-  random: (maxExclusive: number) => number
-}): Promise<{
-  result: TargetBoundActiveRuleEffectExecutionResult | TargetBoundActiveRuleEffectExecutionPaused
-  d20: SpatialD20Roll | null
-}> {
-  const {
-    optionalCombatSnapshotChecksum: _optionalCombatSnapshotChecksum,
-    applicationContext: _applicationContext,
-    snapshotKind: _snapshotKind,
-    ...continuation
-  } = input.pendingSnapshot
-  return resumeTargetBoundActiveRuleEffectWithAnswer({
-    effectInput: input.effectInput,
-    continuation,
-    policy: input.pending.d20Policy,
-    diceStage: input.pending.diceStage,
-    answer: input.resolution,
-    random: input.random
-  })
+/** The effect graph a contact paused in, without what its move seals around it. */
+function pendingContinuation({
+  optionalCombatSnapshotChecksum: _optionalCombatSnapshotChecksum,
+  applicationContext: _applicationContext,
+  snapshotKind: _snapshotKind,
+  ...continuation
+}: ServerKernelRuleExecutionPendingSnapshotDto): ServerRuleExecutionContinuationDto {
+  return continuation
 }
 
 function pendingSnapshot(input: {
-  paused: TargetBoundActiveRuleEffectExecutionPaused
+  continuation: ServerRuleExecutionContinuationDto
   root: SpatialMovementRuleRoot
   selectionChecksum: string
   completedExecutions: readonly SpatialExecution[]
@@ -1159,10 +1183,9 @@ function pendingSnapshot(input: {
   currentPosition: ScenePoint
   currentSceneVersion: number
 }): ServerKernelRuleExecutionPendingSnapshotDto {
-  const paused = input.paused
   return serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
     snapshotKind: 'KERNEL_EVIDENCE',
-    ...paused.continuation,
+    ...input.continuation,
     applicationContext: {
       kind: 'ENCOUNTER_SPATIAL_MOVEMENT',
       schemaVersion: 1,
@@ -1183,7 +1206,7 @@ function pendingSnapshot(input: {
 }
 
 function movementReactionSpatialPendingSnapshot(input: {
-  paused: TargetBoundActiveRuleEffectExecutionPaused
+  continuation: ServerRuleExecutionContinuationDto
   reactionRemainder: MovementReactionSpatialPendingRemainder
   root: SpatialMovementRuleRoot
   completedExecutions: readonly SpatialExecution[]
@@ -1196,7 +1219,7 @@ function movementReactionSpatialPendingSnapshot(input: {
 }): ServerKernelRuleExecutionPendingSnapshotDto {
   return serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
     snapshotKind: 'KERNEL_EVIDENCE',
-    ...input.paused.continuation,
+    ...input.continuation,
     applicationContext: {
       kind: 'ENCOUNTER_MOVEMENT_REACTION',
       schemaVersion: 1,

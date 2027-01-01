@@ -84,7 +84,7 @@ describe('single-target action save: window, then Legendary Resistance', () => {
     })
     expect(used.type, JSON.stringify(used)).toBe('COMMAND_COMMITTED')
     const decision = await target.pendingDecision()
-    if (decision.pending.kind !== 'LEGENDARY_RESISTANCE_CHOICE')
+    if (decision.pending.kind !== 'FAILED_SAVE_CHOICE')
       throw new Error(`Expected the Legendary Resistance choice, got ${decision.pending.kind}.`)
     return { decision, pending: decision.pending }
   }
@@ -188,7 +188,7 @@ describe('area save: window, then Legendary Resistance', () => {
     expect(used.type, JSON.stringify(used)).toBe('COMMAND_COMMITTED')
     const choice = await area(target)
     expect(choice.pending.windows).toEqual([])
-    expect(choice.pending.legendaryResistance.map(({ actorId }) => actorId)).toEqual([TARGET_ID])
+    expect(choice.pending.failedSaveChoice.map(({ actorId }) => actorId)).toEqual([TARGET_ID])
     return { target, choice }
   }
 
@@ -196,13 +196,15 @@ describe('area save: window, then Legendary Resistance', () => {
     'offers it after the die fails to save, and settles on %s',
     async (selection) => {
       const { target, choice } = await offered()
-      const [offer] = choice.pending.legendaryResistance
+      const [offer] = choice.pending.failedSaveChoice
       const answered = await target.send(
         target.resolveCommand(choice.decision, {
-          kind: 'AREA_LEGENDARY_RESISTANCE',
+          kind: 'AREA_FAILED_SAVE_CHOICE',
           actorId: TARGET_ID,
           decision:
-            selection === 'USE' ? { kind: 'USE', optionId: offer!.optionId } : { kind: 'DECLINE' }
+            selection === 'USE'
+              ? { kind: 'USE', optionId: offer!.options[0]!.optionId }
+              : { kind: 'DECLINE' }
         })
       )
       expect(answered.type, JSON.stringify(answered)).toBe('COMMAND_COMMITTED')
@@ -218,7 +220,7 @@ describe('area save: window, then Legendary Resistance', () => {
       expect(batch.targetFeatureResourceConsumption).toEqual(
         selection === 'USE' ? expect.objectContaining({ beforeUsed: 0, afterUsed: 1 }) : null
       )
-      expect(batch.legendaryResistance).toMatchObject({ use: selection === 'USE' })
+      expect(batch.failedSaveChoice).toMatchObject({ use: selection === 'USE' })
       // The die the window spent ends with the area either way.
       expect(history.activeEffects.map(({ id }) => id)).not.toContain(DIE_ID)
     },
@@ -265,7 +267,7 @@ describe('movement-reaction save: window, then Legendary Resistance', () => {
     })
     expect(used.type, JSON.stringify(used)).toBe('COMMAND_COMMITTED')
     const choice = (await readPendingActionDecision(mover.base.stub))?.pending
-    if (choice?.kind !== 'LEGENDARY_RESISTANCE_CHOICE')
+    if (choice?.kind !== 'FAILED_SAVE_CHOICE')
       throw new Error('Expected the Legendary Resistance choice after the window.')
     return { choice, reaction }
   }
@@ -296,7 +298,7 @@ describe('movement-reaction save: window, then Legendary Resistance', () => {
         throw new Error('Expected a Creature movement reaction target.')
       const result = storedRuleExecutionResultDtoSchema.parse(resume.result)
       if (result.status !== 'MOVEMENT_COMPLETE') throw new Error(`Got ${result.status}.`)
-      expect(application.legendaryResistance?.use).toBe(selection === 'USE')
+      expect(application.failedSaveChoice?.use).toBe(selection === 'USE')
       expect(application.targetFeatureResourceConsumption).toEqual(
         selection === 'USE' ? expect.objectContaining({ beforeUsed: 0, afterUsed: 1 }) : null
       )

@@ -36,7 +36,8 @@ const result = encounterCommandResultDtoSchema.parse({
   projection: tabletopGmEncounter,
   roll: null,
   occurrence: null,
-  evidenceRoll: null
+  evidenceRoll: null,
+  failedSaveUseGone: null
 })
 
 const heldRoom: HeldEncounterSession = {

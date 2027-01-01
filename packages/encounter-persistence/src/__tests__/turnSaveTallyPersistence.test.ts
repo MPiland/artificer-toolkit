@@ -145,6 +145,7 @@ async function stagedPhase(scene: Awaited<ReturnType<typeof seeded>>, face: numb
     state: scene.state,
     listEffects: async () => scene.store.list(scene.owner),
     loadMaintainedState: () => Promise.reject(new Error('No maintained state is loaded.')),
+    discoverFailedSave: async () => null,
     loadTarget: async (actorId) =>
       srdCreatureTarget(
         scene.actors.find((actor) => actor.id === actorId)!,

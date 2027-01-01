@@ -120,6 +120,8 @@ function evaluate(options: Evaluation = {}) {
         return found && options.locked ? options.locked(found) : found
       }
     },
+    discoverFailedSave: async () => null,
+    committedExecutions: 0,
     loadTargets: async (actorIds) =>
       new Map(
         actorIds.map((actorId) => [

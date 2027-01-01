@@ -11,7 +11,8 @@ import {
   type DamageSaveApplicationDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionConcentration'
 import { movementPendingDamageSave } from '@artificer-toolkit/schema/shared/ruleExecutionSpatialPendingContexts'
-import type { EncounterEvidenceAnswer } from './encounterEvidenceAnswer.js'
+import type { EncounterEvidenceAnswer, EncounterResponseAnswer } from './encounterEvidenceAnswer.js'
+import type { HeldDamageSaveDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import {
   serverKernelRuleExecutionPendingSnapshotDtoSchema,
   type ServerKernelRuleExecutionPendingSnapshotDto
@@ -34,13 +35,21 @@ import {
   type FrozenMovementReactionRemainder
 } from './encounterSpatialMovementRuleService.js'
 import { nativeConcentrationDamageApplications } from './encounterConcentrationDamage.js'
+import type { EncounterD20Roll } from './encounterD20Settlement.js'
 import { planDamageSaveChain } from './encounterDamageSaveChain.js'
+import {
+  moveFailedSaveSpendsOf,
+  type EffectFailedSaveDiscovery
+} from './encounterEffectFailedSave.js'
 import { incomingDamageGrantRecords } from './encounterEndedEffectRelease.js'
+import { settleFailedDamageSave } from './encounterFailedDamageSave.js'
 import { movementContactDamageEnds } from './encounterSpatialDamageEnds.js'
 import { turnEffectOwner } from './encounterTurnEffectState.js'
 import {
   createNativeConcentrationContext,
+  damageSaveContinuation,
   completeNativeConcentrationResult,
+  damageSaveWindowRoll,
   evaluateNativeConcentrationEvidence,
   type NativeConcentrationContext,
   type prepareEncounterConcentrationState
@@ -80,23 +89,6 @@ import type { ServerRuleExecutionContinuationDto } from '@artificer-toolkit/sche
 
 type DamageSource = { executionOrdinal: number }
 type DiceResolution = Exclude<EncounterEvidenceAnswer, { kind: 'ENTER_INTEGER' }>
-type RetainedD20 = Pick<
-  MovementConcentrationExecutionDto['result']['applicationOutputs']['d20'],
-  'rawFaces' | 'rollMode'
->
-
-/** The kernel continuation a pending snapshot sealed, without the room's own envelope around it. */
-function sealedContinuation(snapshot: ServerKernelRuleExecutionPendingSnapshotDto) {
-  const {
-    snapshotKind: _kind,
-    applicationContext: _context,
-    optionalCombatSnapshotChecksum: _policy,
-    phaseReceipts: _receipts,
-    deferredCleaving: _cleaving,
-    ...continuation
-  } = snapshot
-  return continuation
-}
 
 function movementConcentrationDamageSource(
   remainder: FrozenMovementReactionRemainder,
@@ -182,13 +174,14 @@ export async function prepareEncounterMovementConcentration<
     source: DamageSource
     targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
     projection?: TProjection
-    /** The saves this contact already settled, replayed from their recorded dice. */
-    retainedSaves?: {
-      concentrationChecks?: readonly MovementConcentrationExecutionDto[]
-      repeatSaves?: readonly MovementRepeatSaveExecutionDto[]
-      massiveDamageSaves?: readonly MovementMassiveDamageSaveExecutionDto[]
+    resume?: {
+      snapshot: ServerKernelRuleExecutionPendingSnapshotDto
+      /** The roller's d20, or the creature's answer to what its failed save was offered. */
+      resolution: Extract<
+        EncounterResponseAnswer,
+        { kind: 'ENTER_DICE' | 'SYSTEM_ROLL' | 'DECLINE' | 'OPTION' }
+      >
     }
-    resume?: { snapshot: ServerKernelRuleExecutionPendingSnapshotDto; resolution: DiceResolution }
   },
   callbacks: {
     /** Every Concentration state the actor holds after the preceding contact, in casting order. */
@@ -205,6 +198,11 @@ export async function prepareEncounterMovementConcentration<
     >
     runtime(): Promise<RulesRuntimeService>
     random(max: number): number
+    discoverFailedSave: EffectFailedSaveDiscovery
+    /** How many of the move's contacts were committed when this command began. */
+    committedExecutions: number
+    /** The creature as it is now, where `targets` holds one that was offered its pools as it was then. */
+    loadLiveTarget(actorId: string): Promise<MovementTarget<TCharacterFacts> | undefined>
     /** Every held state of a holder the contact defeated or left unable to act (D95); none otherwise. */
     findEnds(
       actorId: string,
@@ -263,6 +261,11 @@ export async function prepareEncounterMovementConcentration<
     [...targets.values()].map(({ actor }) => [actor.id, actor.disposition])
   )
   let remaining: DamageSaveApplicationDto[] = []
+  const currentHolder = () => {
+    const target = targets.get(source.holderActorId)
+    if (!target) throw new Error('Movement damage holder is unavailable.')
+    return target
+  }
   /**
    * The projection after a save's cleanup: later saves and contacts observe it. A zone the cleanup
    * removed makes none of its later contacts (D220), and the contacts after it close up their ordinals.
@@ -355,12 +358,7 @@ export async function prepareEncounterMovementConcentration<
       )
         throw new Error('Movement Concentration retained damage is unavailable.')
   } else if (input.state.automationMode !== 'MANUAL') {
-    const holderActorId = source.holderActorId
-    const currentHolder = () => {
-      const target = targets.get(holderActorId)
-      if (!target) throw new Error('Movement damage holder is unavailable.')
-      return target
-    }
+    const { holderActorId } = source
     // D220: the contact's one DAMAGED(AFTER) raise ends what its damage meets, then gives the grants
     // the holder's passive damage triggers owe, before any of its saves.
     const raised = movementContactDamageEnds({
@@ -490,13 +488,14 @@ export async function prepareEncounterMovementConcentration<
   }
   const runtime = remaining.length ? await callbacks.runtime() : null
   let resume = input.resume
-  /** The move waits on one save's d20; the phase names which save. */
+  /** The move waits on one save's d20, or its creature's choice once it failed; the phase names which save. */
   const pendingSave = (
     continuation: ServerRuleExecutionContinuationDto,
     save:
       | { kind: 'CONCENTRATION_EVIDENCE'; concentration: NativeConcentrationContext }
       | { kind: 'REPEAT_SAVE_EVIDENCE'; repeatSave: NativeEffectRepeatSaveContext }
-      | { kind: 'MASSIVE_DAMAGE_SAVE_EVIDENCE'; massiveDamageSave: NativeMassiveDamageSaveContext }
+      | { kind: 'MASSIVE_DAMAGE_SAVE_EVIDENCE'; massiveDamageSave: NativeMassiveDamageSaveContext },
+    heldDamageSave?: HeldDamageSaveDto
   ) => {
     const { currentSpatialCandidate: _candidate, ...movement } = remainder
     return {
@@ -514,23 +513,63 @@ export async function prepareEncounterMovementConcentration<
           ...movement,
           reactionSelectionChecksum: checksumRuleDocument(movement.reactionTimeline),
           phase: { ...save, damageSource: input.source }
-        }
+        },
+        ...(heldDamageSave ? { heldDamageSave } : {})
       })
     }
   }
-  /** A save's d20: its recorded dice when the contact replays, else its roller's answer or an auto-roll. */
-  const diceResolution = (
-    requestId: string,
-    retained: { result: { applicationOutputs: { d20: RetainedD20 } } } | undefined
-  ): DiceResolution =>
-    retained
-      ? {
-          kind: 'ENTER_DICE',
-          requestId,
-          rawFaces: retained.result.applicationOutputs.d20.rawFaces,
-          rollMode: retained.result.applicationOutputs.d20.rollMode
-        }
-      : (resume?.resolution ?? { kind: 'AUTO_ROLL', requestId })
+  /** A save's d20: the one it was held with, else its roller's answer or an auto-roll. */
+  const saveD20 = (
+    requestId: string
+  ): { window: { requestId: string; roll: EncounterD20Roll } } | { resolution: DiceResolution } => {
+    const held = resume?.snapshot.heldDamageSave
+    if (held) return { window: { requestId, roll: damageSaveWindowRoll(held.d20) } }
+    const resolution = resume?.resolution ?? { kind: 'AUTO_ROLL' as const, requestId }
+    if (resolution.kind === 'DECLINE' || resolution.kind === 'OPTION')
+      throw new Error('The movement damage save waits for its d20.')
+    return { resolution }
+  }
+  /** A save that failed its roll: what its creature made of it, or what the move waits to hear. */
+  const settleFailed = async (
+    failed: Pick<
+      Parameters<typeof settleFailedDamageSave>[0],
+      'occurrenceId' | 'requestId' | 'save' | 'saveAbilityDefinitionId' | 'roll'
+    > & { definition: ActiveRuleEffectRecord['definition'] | null }
+  ) => {
+    const { definition, ...save } = failed
+    const { holderActorId: actorId } = source
+    const held = resume?.snapshot.heldDamageSave
+    const settled = await settleFailedDamageSave<TCharacterFacts>({
+      ...save,
+      runtime: runtime!,
+      encounter: input.state,
+      occurredAt: input.occurredAt,
+      discover: callbacks.discoverFailedSave,
+      offered: {
+        target: currentHolder(),
+        definition,
+        spent: moveFailedSaveSpendsOf({
+          contacts: remainder.completedSpatialExecutions,
+          committedExecutions: callbacks.committedExecutions,
+          sourceCommandId: input.sourceCommandId,
+          actorId
+        })
+      },
+      answered:
+        resume && held
+          ? {
+              held,
+              resolution: resume.resolution,
+              userId: input.userId,
+              live: await callbacks.loadLiveTarget(actorId)
+            }
+          : null
+    })
+    // What settles behind the save meets the creature as it is now, less the use it just took.
+    if (settled?.kind === 'DECIDED')
+      adoptCleanup({ targets: new Map(targets).set(actorId, settled.target), projection }, [])
+    return settled
+  }
   while (remaining.length) {
     const bound = remaining[0]!
     const application = unboundDamageSaveApplication(bound)
@@ -566,8 +605,9 @@ export async function prepareEncounterMovementConcentration<
       const started = sealed ? null : await executeTargetBoundActiveRuleEffectWithPause(effectInput)
       const paused = started && 'continuation' in started ? started : null
       const d20Policy = paused?.evidencePolicy ?? sealed?.d20Policy
+      const abilityId = d20Policy?.savingThrowAbilityDefinitionId
       const vocabulary = await callbacks.readVocabulary()
-      if (!d20Policy || !vocabulary || !('damageTypes' in vocabulary.document))
+      if (!d20Policy || !abilityId || !vocabulary || !('damageTypes' in vocabulary.document))
         throw new Error('The movement repeat save did not request bounded d20 evidence.')
       const context = createEffectRepeatSaveContext({
         effect,
@@ -589,24 +629,14 @@ export async function prepareEncounterMovementConcentration<
         sourceLabels: [],
         damagerActorId: source.damagerActorId
       })
-      const retained = input.retainedSaves?.repeatSaves?.find(
-        (save) =>
-          save.result.occurrenceId === occurrenceId &&
-          save.sourceCommandId === input.sourceCommandId
-      )
-      if (paused && input.autoRoll[application.targetActorId] !== true) {
-        if (retained)
-          throw new Error('A movement repeat save cannot consume unissued player evidence.')
+      if (paused && input.autoRoll[application.targetActorId] !== true)
         return pendingSave(paused.continuation, {
           kind: 'REPEAT_SAVE_EVIDENCE',
           repeatSave: context
         })
-      }
-      if (input.retainedSaves && !retained)
-        throw new Error('Prepared movement repeat save evidence is missing.')
       let continuation = paused?.continuation
       if (resume) {
-        const stored = sealedContinuation(resume.snapshot)
+        const stored = damageSaveContinuation(resume.snapshot)
         if (
           checksumRuleDocument(context) !== checksumRuleDocument(sealed) ||
           stored.occurrenceId !== occurrenceId
@@ -625,11 +655,28 @@ export async function prepareEncounterMovementConcentration<
         effectInput,
         context,
         continuation,
-        resolution: diceResolution(continuation.request.requestId, retained),
+        ...saveD20(continuation.request.requestId),
         expectedOccurrenceId: occurrenceId,
         random: callbacks.random
       })
-      const made = effectRepeatSaveMade(evidence)
+      const settled = effectRepeatSaveMade(evidence)
+        ? null
+        : await settleFailed({
+            occurrenceId,
+            requestId: continuation.request.requestId,
+            save: d20Policy,
+            saveAbilityDefinitionId: abilityId,
+            roll: damageSaveWindowRoll(evidence.d20),
+            definition: effect.definition
+          })
+      if (settled?.kind === 'HELD')
+        return pendingSave(
+          continuation,
+          { kind: 'REPEAT_SAVE_EVIDENCE', repeatSave: context },
+          settled.heldDamageSave
+        )
+      const failedSaveChoice = settled?.choice
+      const made = effectRepeatSaveMade(evidence, failedSaveChoice)
       const released = made ? await callbacks.projectRelease(effect, targets, projection) : null
       const execution = movementRepeatSaveExecutionDtoSchema.parse({
         sourceCommandId: input.sourceCommandId,
@@ -637,6 +684,7 @@ export async function prepareEncounterMovementConcentration<
           context,
           continuation,
           evidence,
+          failedSaveChoice,
           removedConditionIds: made
             ? encounterEscapeEndedConditionIds(heldEffects, effect.id)
             : null,
@@ -646,8 +694,6 @@ export async function prepareEncounterMovementConcentration<
         release: released && { characterOwnerTransitions: released.characterOwnerTransitions },
         ownerTransitions: released?.ownerTransitions ?? []
       })
-      if (retained && checksumRuleDocument(execution) !== checksumRuleDocument(retained))
-        throw new Error('A prepared movement repeat save does not match current mechanics.')
       repeatSaves.push(execution)
       settlements.push({ kind: 'REPEAT_SAVE', execution })
       if (released) {
@@ -696,46 +742,53 @@ export async function prepareEncounterMovementConcentration<
         resume &&
         (frozen?.source !== 'MASSIVE_DAMAGE' ||
           checksumRuleDocument(context) !== checksumRuleDocument(frozen) ||
-          checksumRuleDocument(sealedContinuation(resume.snapshot)) !==
+          checksumRuleDocument(damageSaveContinuation(resume.snapshot)) !==
             checksumRuleDocument(started.continuation))
       )
         throw new Error('The movement massive-damage save facts or sealed check changed.')
-      const retained = input.retainedSaves?.massiveDamageSaves?.find(
-        (save) =>
-          save.result.occurrenceId === occurrenceId &&
-          save.sourceCommandId === input.sourceCommandId
-      )
-      if (input.autoRoll[application.targetActorId] !== true && !resume) {
-        if (retained)
-          throw new Error('A movement massive-damage save cannot consume unissued player evidence.')
+      if (input.autoRoll[application.targetActorId] !== true && !resume)
         return pendingSave(started.continuation, {
           kind: 'MASSIVE_DAMAGE_SAVE_EVIDENCE',
           massiveDamageSave: context
         })
-      }
-      if (input.retainedSaves && !retained)
-        throw new Error('Prepared movement massive-damage save evidence is missing.')
+      const { requestId } = started.continuation.request
+      const evidence = await evaluateMassiveDamageSaveEvidence({
+        gameSystemId: input.state.gameSystemId,
+        runtime: runtime!,
+        random: callbacks.random,
+        context,
+        rule: massiveRule,
+        continuation: started.continuation,
+        ...saveD20(requestId),
+        expectedOccurrenceId: occurrenceId
+      })
+      const settled = evidence.failed
+        ? await settleFailed({
+            occurrenceId,
+            requestId,
+            save: context.save,
+            saveAbilityDefinitionId: context.save.savingThrowAbilityDefinitionId,
+            roll: { ...evidence, natural: evidence.selectedNatural },
+            definition: null
+          })
+        : null
+      if (settled?.kind === 'HELD')
+        return pendingSave(
+          started.continuation,
+          { kind: 'MASSIVE_DAMAGE_SAVE_EVIDENCE', massiveDamageSave: context },
+          settled.heldDamageSave
+        )
       const execution = movementMassiveDamageSaveExecutionDtoSchema.parse({
         sourceCommandId: input.sourceCommandId,
         result: completeMassiveDamageSaveResult({
           context,
           continuation: started.continuation,
-          evidence: await evaluateMassiveDamageSaveEvidence({
-            gameSystemId: input.state.gameSystemId,
-            runtime: runtime!,
-            random: callbacks.random,
-            context,
-            rule: massiveRule,
-            continuation: started.continuation,
-            resolution: diceResolution(started.continuation.request.requestId, retained),
-            expectedOccurrenceId: occurrenceId
-          }),
+          evidence,
+          failedSaveChoice: settled?.choice,
           occurrenceVersion: 1,
           initialFactsChecksum: checksumRuleDocument(facts)
         })
       })
-      if (retained && checksumRuleDocument(execution) !== checksumRuleDocument(retained))
-        throw new Error('A prepared movement massive-damage save does not match current mechanics.')
       massiveDamageSaves.push(execution)
       settlements.push({ kind: 'MASSIVE_DAMAGE_SAVE', execution })
       retainChildren()
@@ -770,35 +823,43 @@ export async function prepareEncounterMovementConcentration<
       resume &&
       (frozen?.source !== 'CONCENTRATION' ||
         checksumRuleDocument(context) !== checksumRuleDocument(frozen) ||
-        checksumRuleDocument(sealedContinuation(resume.snapshot)) !==
+        checksumRuleDocument(damageSaveContinuation(resume.snapshot)) !==
           checksumRuleDocument(started.continuation))
     )
       throw new Error('The movement Concentration facts or sealed check changed.')
-    const retained = input.retainedSaves?.concentrationChecks?.find(
-      (check) =>
-        check.result.occurrenceId === occurrenceId &&
-        check.sourceCommandId === input.sourceCommandId
-    )
-    if (input.autoRoll[context.application.targetActorId] !== true && !resume) {
-      if (retained)
-        throw new Error('Movement Concentration cannot consume unissued player evidence.')
+    if (input.autoRoll[context.application.targetActorId] !== true && !resume)
       return pendingSave(started.continuation, {
         kind: 'CONCENTRATION_EVIDENCE',
         concentration: context
       })
-    }
-    if (input.retainedSaves && !retained)
-      throw new Error('Prepared movement Concentration evidence is missing.')
     const evidence = await evaluateNativeConcentrationEvidence({
       gameSystemId: input.state.gameSystemId,
       context,
       continuation: started.continuation,
-      resolution: diceResolution(started.continuation.request.requestId, retained),
+      ...saveD20(started.continuation.request.requestId),
       expectedOccurrenceId: occurrenceId,
       runtime: runtime!,
       random: callbacks.random
     })
-    const ended = evidence.failed
+    const settled = evidence.failed
+      ? await settleFailed({
+          occurrenceId,
+          requestId: started.continuation.request.requestId,
+          save: context.save,
+          saveAbilityDefinitionId: context.save.savingThrowAbilityDefinitionId,
+          roll: { ...evidence, natural: evidence.selectedNatural },
+          definition: null
+        })
+      : null
+    if (settled?.kind === 'HELD')
+      return pendingSave(
+        started.continuation,
+        { kind: 'CONCENTRATION_EVIDENCE', concentration: context },
+        settled.heldDamageSave
+      )
+    const failedSaveChoice = settled?.choice
+    const failed = evidence.failed && failedSaveChoice?.decision.selection !== 'USE'
+    const ended = failed
       ? await callbacks.projectEnd(
           { actorId: application.targetActorId, maintainedState: context.maintainedState },
           targets,
@@ -811,14 +872,14 @@ export async function prepareEncounterMovementConcentration<
         context,
         continuation: started.continuation,
         ...evidence,
+        failed,
+        failedSaveChoice,
         cleanup: ended?.cleanup ?? null,
         occurrenceVersion: 1,
         initialFactsChecksum: checksumRuleDocument(facts)
       }),
       ownerTransitions: ended?.ownerTransitions ?? []
     })
-    if (retained && checksumRuleDocument(execution) !== checksumRuleDocument(retained))
-      throw new Error('Prepared movement Concentration does not match current mechanics.')
     checks.push(execution)
     settlements.push({
       kind: 'CHECK',
@@ -833,20 +894,5 @@ export async function prepareEncounterMovementConcentration<
     retainChildren()
     resume = undefined
   }
-  if (
-    [
-      ...(input.retainedSaves?.concentrationChecks ?? []),
-      ...(input.retainedSaves?.repeatSaves ?? []),
-      ...(input.retainedSaves?.massiveDamageSaves ?? [])
-    ]
-      .filter((save) => save.sourceCommandId === input.sourceCommandId)
-      .some(
-        (save) =>
-          ![...checks, ...repeatSaves, ...massiveDamageSaves].some(
-            (value) => value.result.occurrenceId === save.result.occurrenceId
-          )
-      )
-  )
-    throw new Error('Prepared movement Concentration contains unused check evidence.')
   return { remainder, targets, projection, settlements, pendingSnapshot: null }
 }

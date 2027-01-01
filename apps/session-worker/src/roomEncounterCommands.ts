@@ -36,6 +36,7 @@ import {
   roomOwnsEncounterVoid
 } from './roomEncounterResponseRouting.js'
 import { answeringDecision, readStaleDecision } from './roomStaleDecision.js'
+import { readEmptiedFailedSaveUse } from './roomEmptiedFailedSaveUse.js'
 import { executeRoomCharacterSheetCommand } from './roomCharacterSheetCommands.js'
 import { projectRoomCharacterSheet } from './roomCharacterSheetProjection.js'
 import { executeRoomEncounterConcentrationResponse } from './roomEncounterConcentrationResponse.js'
@@ -490,7 +491,9 @@ export async function executeRoomEncounterCommand(input: {
           ...presented,
           roll: recipient === userId ? presented.roll : null,
           // The roll and its evidence are the presser's own, as on the Convex route.
-          evidenceRoll: recipient === userId ? presented.evidenceRoll : null
+          evidenceRoll: recipient === userId ? presented.evidenceRoll : null,
+          // What became of the answer itself, which an action it resumed says nothing of.
+          failedSaveUseGone: recipient === userId ? result.failedSaveUseGone : null
         }
       })
     )
@@ -737,7 +740,11 @@ export async function executeRoomEncounterCommand(input: {
   }
 
   async function executeResponse(command: ResolveRuleOccurrenceInputDto) {
-    return answeringDecision(await decisionReads(command), () => answerDecision(command))
+    const failedSaveUseGone = await readEmptiedFailedSaveUse(context, command)
+    const answered = await answeringDecision(await decisionReads(command), () =>
+      answerDecision(command)
+    )
+    return { ...answered, failedSaveUseGone }
   }
 
   async function answerDecision(command: ResolveRuleOccurrenceInputDto) {
@@ -972,7 +979,8 @@ export async function replayRoomEncounterCommand(input: {
             projection,
             roll: replayed.roll,
             occurrence: null,
-            evidenceRoll: null
+            evidenceRoll: null,
+            failedSaveUseGone: null
           }
   })
 }

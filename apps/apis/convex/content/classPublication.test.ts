@@ -2,6 +2,7 @@ import { makeFunctionReference } from 'convex/server'
 import { describe, expect, it, vi } from 'vitest'
 import * as nodeRuntime from '@artificer-toolkit/authoring/nodeRuntime'
 import * as effectAutomation from '@artificer-toolkit/rules-runtime/authoredEffectAutomation'
+import { failedSaveSuccessGrant } from '@artificer-toolkit/rules-runtime/testing/failedSaveSuccess'
 import { championMartialArchetype } from '@artificer-toolkit/source-data/srd/classes/champion.js'
 import { fighter } from '@artificer-toolkit/source-data/srd/classes/fighter.js'
 import { sorcerer } from '@artificer-toolkit/source-data/srd/classes/sorcerer.js'
@@ -862,6 +863,30 @@ describe('native Class publication', () => {
 
     await expect(first.caller.action(publish, publicationInput(draft))).rejects.toMatchObject({
       data: { issues: [{ path: ['features', 0, 'label'], message: 'Feature 1 needs a name.' }] }
+    })
+  })
+
+  it('refuses to publish a Class feature that turns a failed save into a success but has no uses', async () => {
+    const { first } = await fixture()
+    const copy = await copyDraft(first.caller, fighter.id)
+    const [feature, ...rest] = classAuthoredDtoSchema.parse(copy.payload).features ?? []
+    const { charges: _charges, ...unlimited } = feature!
+    const draft = await first.caller.mutation(api.content.drafts.save, {
+      subjectKind: 'CLASS',
+      subjectId: copy.subjectId,
+      systemId: copy.systemId,
+      label: copy.label,
+      payload: {
+        ...copy.payload,
+        features: [
+          { ...unlimited, grants: { modifiers: [failedSaveSuccessGrant(crypto.randomUUID())] } },
+          ...rest
+        ]
+      }
+    })
+
+    await expect(first.caller.action(publish, publicationInput(draft))).rejects.toMatchObject({
+      data: { issues: [{ path: ['features', 0, 'grants', 'modifiers', 0, 'valueDomainCode'] }] }
     })
   })
 

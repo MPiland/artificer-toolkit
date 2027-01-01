@@ -20,7 +20,7 @@ export async function insertActionEvidenceReceipt(
     rootFingerprint: string
     userId: string
     rootInitiatorUserId?: string
-    /** The request a Legendary Resistance decision answers; a dice or integer answer names its own. */
+    /** The request a failed-save decision answers; a dice or integer answer names its own. */
     answeredRequestId?: string
     commandResult?: EncounterCommandResultDto
     result: ReturnType<typeof storedRuleExecutionResultDtoSchema.parse>

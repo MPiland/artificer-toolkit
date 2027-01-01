@@ -60,6 +60,7 @@ function prepare(input: {
       loadTarget,
       autoRoll: true,
       createRuntime: async () => createSrdRulesRuntime(),
+      discoverFailedSave: async () => null,
       random: input.random ?? ((maxExclusive) => maxExclusive - 1),
       ...(input.pending ? { pending: input.pending } : {}),
       ...(input.resolution ? { resolution: input.resolution } : {})

@@ -141,7 +141,8 @@ export function projectCharacterRuleResources(
   const sourceFacts = grantFoldSources(grantFoldFacts)
   const inventoryById = new Map(character.state.equipment.inventory.map((item) => [item.id, item]))
   const itemsByInstanceId = new Map(snapshot.equipmentItems.map((item) => [item.instanceId, item]))
-  const featureDefinitions = [
+  // An acquired feature is listed beside the record that owns it, as one and the same rules.
+  const features = [
     ...resolution.registry.features,
     ...resolution.registry.races.flatMap((race) => [
       ...(race.features ?? []),
@@ -151,6 +152,7 @@ export function projectCharacterRuleResources(
     ...resolution.registry.backgrounds.flatMap((background) => background.features ?? []),
     ...(resolution.registry.feats ?? []).flatMap((feat) => feat.features ?? [])
   ]
+  const featuresById = new Map(features.map((feature) => [feature.id, feature]))
   const duplicateItemCopyLabels = new Map<string, string>()
   const policyItemIds = new Set(
     policy.resources
@@ -294,7 +296,7 @@ export function projectCharacterRuleResources(
           return { label: feat.label, description: presentation.feats[feat.id]?.description }
         }
         const featureDefinition = required(
-          featureDefinitions.filter((entry) => entry.id === snapshotFeature.featureId),
+          [featuresById.get(snapshotFeature.featureId)].filter((entry) => entry !== undefined),
           `feature definition ${snapshotFeature.featureId}`
         )
         const option = required(

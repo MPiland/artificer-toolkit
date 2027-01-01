@@ -74,6 +74,7 @@ async function startOfGoblinTurn(input: { seesZone: boolean; blinded?: boolean }
     actors,
     boundary: START,
     loadScene: async () => ({ effects: [zone], tokens, actorIdByTokenId }),
+    discoverFailedSave: async () => null,
     loadTarget: async (actorId) => srdCreatureTarget(actors.find((actor) => actor.id === actorId)!),
     loadSourceSight: async () => ({ occupantSeesSource: true, sourceSeesOccupant: true }),
     loadPointSight: async () => input.seesZone,

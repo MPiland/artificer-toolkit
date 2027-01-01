@@ -10,6 +10,7 @@ import type {
   EncounterRunState
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { MAX_ACTIVE_RULE_EFFECTS_PER_OWNER } from '@artificer-toolkit/schema/shared/activeRuleEffects'
+import type { EncounterFailedSaveChoicePinDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { DeadCharacterIds } from '@artificer-toolkit/rules-runtime/encounterActorDefeat'
 import {
   buildMovementTarget,
@@ -21,6 +22,7 @@ import { withInterceptionSaveRolls } from '@artificer-toolkit/rules-runtime/enco
 import { withEncounterConditionMechanics } from '@artificer-toolkit/rules-runtime/encounterConditionMechanics'
 import { liveSessionEncounterRulesInputSchema } from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
 import { hydrateSpellPins } from '@artificer-toolkit/encounter-persistence/spellPins'
+import { characterAsOffered } from './nativeCharacterPools.js'
 import type { LiveCaptureReads } from './nativeEncounterReads.js'
 import { nativeLiveHolderStateReads } from './nativeTurnUses.js'
 import { mergeNativeRulesRevisions } from './nativeRulesRevisions.js'
@@ -131,14 +133,20 @@ export async function prepareNativeLiveMovementTarget(input: {
   actor: EncounterRunActorState
   activeEffectsByActorId: Map<string, ActiveRuleEffectRecord[]>
   captures: LiveCaptureReads
+  /** Reads a Character whose failed save was offered its pools as that offer sealed them. */
+  offeredCharacter?: NonNullable<EncounterFailedSaveChoicePinDto['character']>
   /** Rolls the saves the target's damage interceptions ask, once, before any blow lands. */
   random(maximum: number): number
 }) {
   const { actor, state, scope } = input
-  const characterFacts =
+  const currentFacts =
     actor.kind === 'CHARACTER'
       ? await input.captures.prepareCharacter(liveSessionCharacterRulesScope(scope, actor))
       : null
+  const characterFacts =
+    currentFacts && input.offeredCharacter
+      ? await characterAsOffered(currentFacts, input.offeredCharacter)
+      : currentFacts
   const activeEffects = input.activeEffectsByActorId.get(actor.id)
   if (!activeEffects) throw new Error('Encounter actor effects are unavailable.')
   let revisions = characterFacts?.revisions ?? []

@@ -206,6 +206,7 @@ function prepare(input: {
       return [...input.effects]
     },
     loadMaintainedState: () => Promise.reject(new Error('No maintained state is loaded.')),
+    discoverFailedSave: async () => null,
     loadTarget: async (actorId) => {
       expect(actorId).toBe(GOBLIN_ID)
       return srdCreatureTarget(actor, [...input.effects])
@@ -646,6 +647,7 @@ describe('prepareEncounterTurnEffects on the source’s turns (SPELLS-33.T6n2)',
         return owner.targetActorId === HELD_ID ? [engulf] : []
       },
       loadMaintainedState: () => Promise.reject(new Error('No maintained state is loaded.')),
+      discoverFailedSave: async () => null,
       loadTarget: async (targetActorId) => {
         expect(targetActorId).toBe(HELD_ID)
         return srdCreatureTarget(held, [engulf])

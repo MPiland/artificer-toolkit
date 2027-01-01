@@ -1545,9 +1545,9 @@ export function CampaignVttStage({
               onLoadItemChoices={loadActionItemChoices}
             />
           ) : null}
-          {drawerDecision && activeEncounter ? (
+          {activeEncounter ? (
             <CampaignTabletopDecisionDrawer
-              canVoid={campaign.role === 'OWNER'}
+              viewer={{ campaign, currentUserId }}
               connected
               encounter={activeEncounter}
               latestRoll={latestEvidenceRoll}

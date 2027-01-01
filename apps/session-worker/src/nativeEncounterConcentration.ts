@@ -18,6 +18,7 @@ import { serverRuleExecutionReceiptCommandMetadataDtoSchema } from '@artificer-t
 import {
   completeNativeConcentrationResult,
   createNativeConcentrationContext,
+  damageSaveContinuation,
   damageSaveRolledD20,
   damageSaveWindowRoll,
   evaluateNativeConcentrationEvidence,
@@ -33,6 +34,13 @@ import {
   effectRepeatSaveMade,
   evaluateEffectRepeatSaveEvidence
 } from '@artificer-toolkit/rules-runtime/encounterEffectRepeatSave'
+import { effectFailedSaveDiscovery } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
+import {
+  heldDamageSaveDieEffectId,
+  settleFailedDamageSave
+} from '@artificer-toolkit/rules-runtime/encounterFailedDamageSave'
+import type { MovementTarget } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
+import type { DamageSaveFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import { planDamageSaveChain } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
 import { damagedHitRepeatTrigger } from '@artificer-toolkit/rules-runtime/events/encounterEventHooks'
 import {
@@ -98,6 +106,8 @@ import {
   readNativeLiveMaintenanceOwners,
   readNativeLiveMaintenanceSlot
 } from './nativeEncounterMaintenance.js'
+import { targetPoolLabels } from './nativeCharacterPools.js'
+import type { PreparedLiveCharacterSheet } from './nativeCharacterRules.js'
 import { bindEncounterD20Evidence } from './nativeD20Evidence.js'
 import {
   projectNativeLiveMaintenanceOwners,
@@ -167,6 +177,10 @@ export async function planNativeLiveConcentration(
             context: EncounterD20WindowPendingContextDto
             continuation: ServerRuleExecutionContinuationDto
           }
+          /** Set when the response answers what the failed save was offered: its creature as it is now. */
+          heldTarget?: MovementTarget<PreparedLiveCharacterSheet>
+          /** The user whose answer it is, who spends the use it takes. */
+          userId: string
         }
       }
   )
@@ -197,13 +211,13 @@ export async function planNativeLiveConcentration(
   // Grants their holder's incapacitation ends (D95), found by the same detection as Concentration.
   const endedGrants: ActiveRuleEffectRecord[] = []
   let pending: ServerKernelRuleExecutionPendingSnapshotDto | null = null
-  // The d20 window the answered save's roll opened (D168): the same occurrence pends on it.
-  const windowPause: { window: ServerKernelRuleExecutionPendingSnapshotDto | null } = {
-    window: null
+  // What the answered save waits on next: the d20 window its roll opened (D168), or its creature's
+  // choice once it failed. The same occurrence pends on it.
+  const answeredPause: { snapshot: ServerKernelRuleExecutionPendingSnapshotDto | null } = {
+    snapshot: null
   }
   let resumed: {
     result: ReturnType<typeof completeNativeConcentrationResult>
-    mutated: boolean
     selectedNatural: number
   } | null = null
   if (input.resume && (!input.applications.length || input.state.automationMode === 'MANUAL'))
@@ -216,7 +230,7 @@ export async function planNativeLiveConcentration(
       concentrationEnds,
       endedGrants,
       pending,
-      window: windowPause.window,
+      answeredPause: answeredPause.snapshot,
       resumed,
       nextState: state
     }
@@ -468,7 +482,7 @@ export async function planNativeLiveConcentration(
       concentrationEnds,
       endedGrants,
       pending,
-      window: windowPause.window,
+      answeredPause: answeredPause.snapshot,
       resumed,
       nextState: state
     }
@@ -588,6 +602,18 @@ export async function planNativeLiveConcentration(
   > {
     const { resume, continuation } = site
     const random = input.random ?? nextRollInt
+    const held = resume?.snapshot.heldDamageSave
+    if (held) {
+      const dieEffectId = heldDamageSaveDieEffectId(held)
+      if (dieEffectId !== null) spendHeldDie(site.effects, dieEffectId)
+      return {
+        kind: 'SETTLED',
+        window: {
+          requestId: continuation.request.requestId,
+          roll: damageSaveWindowRoll(held.d20)
+        }
+      }
+    }
     if (resume?.window) {
       const settled = await settleEncounterD20Window({
         runtime: input.runtime,
@@ -596,13 +622,7 @@ export async function planNativeLiveConcentration(
         selection: encounterD20WindowSelection(resume.response.resolution),
         random
       })
-      const { option } = settled
-      const spent = option ? site.effects.find(({ id }) => id === option.effectId) : undefined
-      if (option && !spent) throw new Error('The d20 window die is no longer held.')
-      if (spent) {
-        spentDiceIds.add(spent.id)
-        endedGrants.push(spent)
-      }
+      if (settled.option) spendHeldDie(site.effects, settled.option.effectId)
       return {
         kind: 'SETTLED',
         window: {
@@ -645,8 +665,97 @@ export async function planNativeLiveConcentration(
       heldDice: heldSaveDice(site.effects, site.abilityDefinitionId),
       optionalCombatSnapshotChecksum: state.optionalCombatSnapshotChecksum
     })
-    windowPause.window = opened.snapshot
+    answeredPause.snapshot = opened.snapshot
     return { kind: 'OPENED' }
+  }
+
+  /** Ends the effect whose die a d20 window added to the answered save. */
+  function spendHeldDie(effects: readonly ActiveRuleEffectRecord[], effectId: string) {
+    const spent = effects.find(({ id }) => id === effectId)
+    if (!spent) throw new Error('The d20 window die is no longer held.')
+    spentDiceIds.add(spent.id)
+    endedGrants.push(spent)
+  }
+
+  const discoverFailedSave = effectFailedSaveDiscovery({
+    encounter: state,
+    definitions: {
+      requireCurrent: async (definitionId) => {
+        const definition = await readDefinition(definitionId)
+        if (!definition) throw new Error('The failed-save choice definition is unavailable.')
+        return definition
+      }
+    },
+    loadLive: async (actorId) =>
+      (resumed === null ? input.resume?.heldTarget : undefined) ??
+      projection.projectedTargets.get(actorId),
+    poolLabels: targetPoolLabels
+  })
+
+  /**
+   * A save that failed its roll: held while its creature may turn it into a success, or as it answered
+   * that offer, with the use it took spent in the projection. Nothing when it has nothing to offer.
+   */
+  async function settleFailedSave(site: {
+    occurrenceId: string
+    context: NativeDamageSaveContext
+    save: Parameters<typeof damageSaveRolledD20>[0]['save']
+    abilityDefinitionId: string
+    target: NonNullable<ReturnType<typeof projection.projectedTargets.get>>
+    definition: ActiveRuleEffectRecord['definition'] | null
+    roll: EncounterD20Roll
+    continuation: ServerRuleExecutionContinuationDto
+    resume: NonNullable<typeof input.resume> | undefined
+  }): Promise<'HELD' | DamageSaveFailedSaveChoiceDto | undefined> {
+    const { continuation, resume } = site
+    const held = resume?.snapshot.heldDamageSave
+    const settled = await settleFailedDamageSave({
+      runtime: input.runtime,
+      encounter: state,
+      occurrenceId: site.occurrenceId,
+      requestId: continuation.request.requestId,
+      occurredAt: input.occurredAt,
+      save: site.save,
+      saveAbilityDefinitionId: site.abilityDefinitionId,
+      roll: site.roll,
+      discover: discoverFailedSave,
+      offered: { target: site.target, definition: site.definition, spent: [] },
+      answered:
+        resume && held
+          ? {
+              held,
+              resolution: resume.response.resolution,
+              userId: resume.userId,
+              live: resume.heldTarget
+            }
+          : null
+    })
+    if (!settled) return undefined
+    if (settled.kind === 'DECIDED') {
+      const { choice, target: settledTarget } = settled
+      if (choice.spent) mutated = true
+      projection = {
+        ...projection,
+        actors: projection.actors.map((actor) =>
+          actor.id === settledTarget.actor.id ? settledTarget.actor : actor
+        ),
+        projectedTargets: new Map(projection.projectedTargets).set(
+          settledTarget.actor.id,
+          settledTarget
+        )
+      }
+      return choice
+    }
+    const snapshot = serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
+      ...continuation,
+      snapshotKind: 'KERNEL_EVIDENCE',
+      applicationContext: site.context,
+      optionalCombatSnapshotChecksum: state.optionalCombatSnapshotChecksum,
+      heldDamageSave: settled.heldDamageSave
+    })
+    if (resume) answeredPause.snapshot = snapshot
+    else pending = snapshot
+    return 'HELD'
   }
 
   /** The dice a holder keeps for after the d20 of a save with this ability, none yet spent. */
@@ -741,14 +850,8 @@ export async function planNativeLiveConcentration(
     }
     const continuation = (() => {
       if (resume) {
-        const {
-          snapshotKind: _snapshotKind,
-          applicationContext: sealedContext,
-          optionalCombatSnapshotChecksum: _optionalCombatSnapshotChecksum,
-          phaseReceipts: _phaseReceipts,
-          deferredCleaving: _deferredCleaving,
-          ...stored
-        } = resume.snapshot
+        const sealedContext = resume.snapshot.applicationContext
+        const stored = damageSaveContinuation(resume.snapshot)
         if (
           checksumRuleDocument(sealedContext) !== checksumRuleDocument(resume.context) ||
           checksumRuleDocument(context) !== checksumRuleDocument(resume.context) ||
@@ -795,6 +898,20 @@ export async function planNativeLiveConcentration(
       expectedOccurrenceId: occurrenceId,
       random: input.random ?? nextRollInt
     })
+    const failedSaveChoice = effectRepeatSaveMade(evidence)
+      ? undefined
+      : await settleFailedSave({
+          occurrenceId,
+          context,
+          save: d20Policy,
+          abilityDefinitionId: abilityId,
+          target: unspent,
+          definition: effect.definition,
+          roll: damageSaveWindowRoll(evidence.d20),
+          continuation,
+          resume
+        })
+    if (failedSaveChoice === 'HELD') return 'PAUSED' as const
     for (const die of savingThrowSpentEffects(
       unspent.activeEffects,
       abilityScoreCapabilityRegistry.require(state.gameSystemId).abilityCode(abilityId)
@@ -802,11 +919,12 @@ export async function planNativeLiveConcentration(
       spentDiceIds.add(die.id)
       endedGrants.push(die)
     }
-    const made = effectRepeatSaveMade(evidence)
+    const made = effectRepeatSaveMade(evidence, failedSaveChoice)
     const result = completeEffectRepeatSaveResult({
       context,
       continuation,
       evidence,
+      failedSaveChoice,
       removedConditionIds: made ? encounterEscapeEndedConditionIds(heldEffects, effect.id) : null,
       occurrenceVersion: resume ? resume.response.expectedOccurrenceVersion + 1 : 1,
       initialFactsChecksum: checksumRuleDocument(continuation.facts)
@@ -828,13 +946,13 @@ export async function planNativeLiveConcentration(
           remainingEffects
         ),
         projectedTargets: new Map(projection.projectedTargets).set(holder.id, {
-          ...target,
+          ...projection.projectedTargets.get(holder.id)!,
           activeEffects: remainingEffects
         })
       }
       remaining = damageSaveApplicationsAfterRelease(remaining, effect.id)
     }
-    if (resume) resumed = { result, mutated: made, selectedNatural: evidence.d20.selectedNatural }
+    if (resume) resumed = { result, selectedNatural: evidence.d20.selectedNatural }
     else
       settled.push({
         result,
@@ -914,14 +1032,8 @@ export async function planNativeLiveConcentration(
     }
     const continuation = (() => {
       if (resume) {
-        const {
-          snapshotKind: _snapshotKind,
-          applicationContext: sealed,
-          optionalCombatSnapshotChecksum: _optionalCombatSnapshotChecksum,
-          phaseReceipts: _phaseReceipts,
-          deferredCleaving: _deferredCleaving,
-          ...stored
-        } = resume.snapshot
+        const sealed = resume.snapshot.applicationContext
+        const stored = damageSaveContinuation(resume.snapshot)
         if (
           checksumRuleDocument(sealed) !== checksumRuleDocument(resume.context) ||
           checksumRuleDocument(context) !== checksumRuleDocument(resume.context) ||
@@ -968,6 +1080,20 @@ export async function planNativeLiveConcentration(
           }),
       expectedOccurrenceId: occurrenceId
     })
+    const failedSaveChoice = evidence.failed
+      ? await settleFailedSave({
+          occurrenceId,
+          context,
+          save: context.save,
+          abilityDefinitionId: context.save.savingThrowAbilityDefinitionId,
+          target: unspent,
+          definition: null,
+          roll: { ...evidence, natural: evidence.selectedNatural },
+          continuation,
+          resume
+        })
+      : undefined
+    if (failedSaveChoice === 'HELD') return 'PAUSED' as const
     for (const die of savingThrowSpentEffects(
       unspent.activeEffects,
       abilityScoreCapabilityRegistry
@@ -981,10 +1107,11 @@ export async function planNativeLiveConcentration(
       context,
       continuation,
       evidence,
+      failedSaveChoice,
       occurrenceVersion: resume ? resume.response.expectedOccurrenceVersion + 1 : 1,
       initialFactsChecksum: checksumRuleDocument(facts)
     })
-    if (resume) resumed = { result, mutated: false, selectedNatural: evidence.selectedNatural }
+    if (resume) resumed = { result, selectedNatural: evidence.selectedNatural }
     else
       settled.push({
         result,
@@ -1057,14 +1184,8 @@ export async function planNativeLiveConcentration(
     }
     const continuation = (() => {
       if (resume) {
-        const {
-          snapshotKind: _snapshotKind,
-          applicationContext: sealed,
-          optionalCombatSnapshotChecksum: _optionalCombatSnapshotChecksum,
-          phaseReceipts: _phaseReceipts,
-          deferredCleaving: _deferredCleaving,
-          ...stored
-        } = resume.snapshot
+        const sealed = resume.snapshot.applicationContext
+        const stored = damageSaveContinuation(resume.snapshot)
         if (
           checksumRuleDocument(sealed) !== checksumRuleDocument(resume.context) ||
           checksumRuleDocument(context) !== checksumRuleDocument(resume.context) ||
@@ -1110,7 +1231,22 @@ export async function planNativeLiveConcentration(
       runtime: input.runtime,
       random: input.random ?? nextRollInt
     })
-    if (evidence.failed) mutated = true
+    const failedSaveChoice = evidence.failed
+      ? await settleFailedSave({
+          occurrenceId,
+          context,
+          save: context.save,
+          abilityDefinitionId: context.save.savingThrowAbilityDefinitionId,
+          target: unspent.target,
+          definition: null,
+          roll: { ...evidence, natural: evidence.selectedNatural },
+          continuation,
+          resume
+        })
+      : undefined
+    if (failedSaveChoice === 'HELD') break
+    const failed = evidence.failed && failedSaveChoice?.decision.selection !== 'USE'
+    if (failed) mutated = true
     for (const die of savingThrowSpentEffects(
       unspent.target.activeEffects,
       abilityScoreCapabilityRegistry
@@ -1120,11 +1256,13 @@ export async function planNativeLiveConcentration(
       spentDiceIds.add(die.id)
       endedGrants.push(die)
     }
-    const cleanup = evidence.failed ? await loseConcentration(loaded.maintained) : null
+    const cleanup = failed ? await loseConcentration(loaded.maintained) : null
     const result = completeNativeConcentrationResult({
       context,
       continuation,
       ...evidence,
+      failed,
+      failedSaveChoice,
       cleanup,
       occurrenceVersion: resume ? resume.response.expectedOccurrenceVersion + 1 : 1,
       initialFactsChecksum: checksumRuleDocument(facts)
@@ -1132,7 +1270,6 @@ export async function planNativeLiveConcentration(
     if (isResumed)
       resumed = {
         result,
-        mutated: evidence.failed,
         selectedNatural: evidence.selectedNatural
       }
     else
@@ -1178,7 +1315,7 @@ export async function planNativeLiveConcentration(
     concentrationEnds,
     endedGrants,
     pending,
-    window: windowPause.window,
+    answeredPause: answeredPause.snapshot,
     resumed,
     nextState
   }

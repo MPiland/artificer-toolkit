@@ -139,13 +139,19 @@ describe('Consequence roll offers (ATTACK-15.1)', () => {
   })
 
   it('offer a roll on a death save failed by 5 or more, never by 4', () => {
-    const save = (rawDie: number, addedTotal = 0) =>
-      offeredEvents(offer(withDeathSaveFacts(new Map(), { actorId: HERO, rawDie, addedTotal })))
+    const save = (rawDie: number, addedTotal = 0, turnedIntoSuccess = false) =>
+      offeredEvents(
+        offer(
+          withDeathSaveFacts(new Map(), { actorId: HERO, rawDie, addedTotal, turnedIntoSuccess })
+        )
+      )
     expect(save(5)).toEqual([[['DEATH_SAVE_FAILED']]])
     expect(save(6)).toEqual([])
     expect(save(9, -4)).toEqual([[['DEATH_SAVE_FAILED']]])
     expect(save(2)).toEqual([[['DEATH_SAVE_FAILED']]])
     expect(save(10)).toEqual([])
+    // A failure turned into a success fell short of nothing.
+    expect(save(1, 0, true)).toEqual([])
   })
 
   it('give Creatures no offers: their injuries are the GM’s ruling', () => {
@@ -158,7 +164,12 @@ describe('Consequence roll offers (ATTACK-15.1)', () => {
     const [first] = offer(consequenceRollDamageFacts([hit(HERO, { critical: true })]))
     const offered = first!.after
     const [merged] = offer(
-      withDeathSaveFacts(new Map(), { actorId: HERO, rawDie: 1, addedTotal: 0 }),
+      withDeathSaveFacts(new Map(), {
+        actorId: HERO,
+        rawDie: 1,
+        addedTotal: 0,
+        turnedIntoSuccess: false
+      }),
       {
         actors: [offered]
       }

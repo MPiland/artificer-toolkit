@@ -23,7 +23,8 @@ import {
   sourceApplicationsDtoSchema,
   stateEffectCreateReceiptDtoSchema,
   validateMaintainedEffectCreation,
-  validateStateEffectTransitions
+  validateStateEffectTransitions,
+  spendsItsCost
 } from './ruleExecutionMechanics.js'
 import {
   characterItemConsumptionReceiptDtoSchema,
@@ -42,6 +43,11 @@ import {
   escapeCheckApplicationOutputDtoSchema,
   sourceItemDrawDtoSchema
 } from './ruleExecutionEncounterApplications.js'
+import {
+  failedSavePoolConsumptionDtoSchema,
+  failedSaveChoiceRecordDtoSchema,
+  failedSaveChoiceSpendMatches
+} from './ruleExecutionFailedSaveChoice.js'
 import { damageSaveCheckApplicationOutputDtoSchema } from './ruleExecutionDamageSaveOutputs.js'
 import { checkActionApplicationOutputDtoSchema } from './ruleExecutionCheckAction.js'
 import {
@@ -89,6 +95,10 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
         z.nullable(encounterFeatureResourceReceiptDtoSchema),
         null
       ),
+      /** The target's choice to turn its failed save into a success, when it held for one. */
+      failedSaveChoice: z._default(z.nullable(failedSaveChoiceRecordDtoSchema), null),
+      /** The use that choice spent on the target's own Sheet; undo gives it back. */
+      targetPoolConsumption: z._default(z.nullable(failedSavePoolConsumptionDtoSchema), null),
       sourceItemUseStateTransition: z._default(
         z.nullable(characterItemUseStateTransitionDtoSchema),
         null
@@ -342,23 +352,14 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
         const resource = value.resourceConsumption
         const featureResource = value.featureResourceConsumption
         const targetFeatureResource = value.targetFeatureResourceConsumption
-        if (
-          resource &&
-          (resource.afterUsed !== resource.beforeUsed + resource.cost ||
-            resource.beforeRemaining < resource.cost ||
-            resource.afterRemaining !== resource.beforeRemaining - resource.cost)
-        )
+        if (resource && !spendsItsCost(resource))
           context.addIssue({
             code: 'custom',
             message: 'Resource receipt is invalid.'
           })
         if (
           featureResource &&
-          (featureResource.ownerActorId !== value.sourceActorId ||
-            featureResource.afterUsed !== featureResource.beforeUsed + featureResource.cost ||
-            featureResource.beforeRemaining < featureResource.cost ||
-            featureResource.afterRemaining !==
-              featureResource.beforeRemaining - featureResource.cost)
+          (featureResource.ownerActorId !== value.sourceActorId || !spendsItsCost(featureResource))
         )
           context.addIssue({
             code: 'custom',
@@ -374,16 +375,30 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
         if (
           targetFeatureResource &&
           (targetFeatureResource.ownerActorId !== value.targetActorId ||
-            targetFeatureResource.afterUsed !==
-              targetFeatureResource.beforeUsed + targetFeatureResource.cost ||
-            targetFeatureResource.beforeRemaining < targetFeatureResource.cost ||
-            targetFeatureResource.afterRemaining !==
-              targetFeatureResource.beforeRemaining - targetFeatureResource.cost)
+            !spendsItsCost(targetFeatureResource))
         )
           context.addIssue({
             code: 'custom',
             path: ['targetFeatureResourceConsumption'],
             message: 'Target Encounter feature resource receipt is invalid.'
+          })
+        const targetPool = value.targetPoolConsumption
+        if (
+          (targetPool && !spendsItsCost(targetPool)) ||
+          !failedSaveChoiceSpendMatches({
+            record: value.failedSaveChoice,
+            source: targetPool && {
+              kind: 'CHARACTER_POOL',
+              poolId: targetPool.poolId,
+              chargeId: targetPool.chargeId
+            },
+            cost: targetPool?.cost ?? 0
+          })
+        )
+          context.addIssue({
+            code: 'custom',
+            path: ['targetPoolConsumption'],
+            message: 'Target Sheet resource consumption does not match its failed-save choice.'
           })
         const contributorKeys = new Set<string>()
         for (const contributor of value.d20?.contributors ?? []) {
@@ -466,7 +481,18 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
             path: ['targetItemDegradation'],
             message: 'Target item degradation must match the target Character.'
           })
-        const hasTargetMutation = release !== null || degradation !== null
+        // A feature-held interception spends its pool even where the blow leaves the hit points alone.
+        const spendsInterceptionCharge = value.applications.some(
+          (application) =>
+            ('interceptionCharge' in application && application.interceptionCharge) ||
+            ('interceptionSaves' in application &&
+              application.interceptionSaves?.some(({ charge }) => charge))
+        )
+        const hasTargetMutation =
+          release !== null ||
+          degradation !== null ||
+          targetPool !== null ||
+          spendsInterceptionCharge
         if (
           stow &&
           (value.sourceCharacterId === null ||

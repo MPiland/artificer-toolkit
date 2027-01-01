@@ -1,6 +1,7 @@
 import type { EncounterSpatialRuleEffectRecord } from '@artificer-toolkit/schema/projections/spatialRuleEffectPersistence'
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { CharacterDeathSaves } from '@artificer-toolkit/schema/shared/characterDeathSaves'
+import type { EffectFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { ServerRuleExecutionD20EvidenceDto } from '@artificer-toolkit/schema/shared/ruleExecutionEvidence'
 import type { ServerCompletedRuleExecutionDto } from '@artificer-toolkit/schema/shared/ruleExecutionProtocol'
 import type { D20RolledAddedDieDto } from '@artificer-toolkit/schema/shared/d20AddedDice'
@@ -15,6 +16,7 @@ import {
   type HeldDamageInterception
 } from './encounterDamageInterception.js'
 import { settleEncounterD20Answer } from './encounterD20Settlement.js'
+import { effectSaveFailed } from './encounterEffectFailedSave.js'
 import { EncounterConflictError, EncounterValidationError } from './encounterErrors.js'
 import {
   resolveEncounterIntegerAnswer,
@@ -22,6 +24,7 @@ import {
 } from './encounterEvidenceAnswer.js'
 import type { EncounterAutoRollByActorId } from './encounterEvidenceMode.js'
 import type { ProjectableCharacterFacts } from './encounterActionProjection.js'
+import type { EncounterFailedSaveChoiceCandidate } from './encounterFailedSaveDiscovery.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 import { spatialPendingRollerActorId } from './encounterSpatialPendingRoller.js'
 import { isEncounterPassiveZone } from './encounterPassiveZones.js'
@@ -244,6 +247,7 @@ export function spatialCandidateEvidence(input: {
   state: SpatialTargetState
   d20Policy: TargetBoundActiveRuleEffectExecutionPaused['evidencePolicy']
   diceStage: SpatialD20Roll | null
+  failedSaveChoice?: EffectFailedSaveChoiceDto
 }) {
   const targetStateChecksum = checksumRuleDocument({
     targetActorId: input.target.actor.id,
@@ -281,7 +285,8 @@ export function spatialCandidateEvidence(input: {
         }
       : { kind: 'ENCOUNTER_ACTOR' as const, targetStateChecksum },
     d20Policy: input.d20Policy,
-    diceStage: input.diceStage
+    diceStage: input.diceStage,
+    ...(input.failedSaveChoice ? { failedSaveChoice: input.failedSaveChoice } : {})
   }
 }
 
@@ -395,9 +400,13 @@ export async function settleAutomaticSpatialEvidence(input: {
   d20: SpatialD20Roll | null
   autoRoll: EncounterAutoRollByActorId
   random: (maxExclusive: number) => number
+  /** What the creature may turn this save into a success with; omitted once it can't be asked. */
+  offerFailedSave?: () => Promise<EncounterFailedSaveChoiceCandidate | null>
 }): Promise<{
   result: TargetBoundActiveRuleEffectExecutionResult | TargetBoundActiveRuleEffectExecutionPaused
   d20: SpatialD20Roll | null
+  /** Set when the save failed and its creature is to be asked: nothing was rolled after it. */
+  failedSave: EncounterFailedSaveChoiceCandidate | null
 }> {
   let { result, d20 } = input
   const { effectInput, random } = input
@@ -424,6 +433,9 @@ export async function settleAutomaticSpatialEvidence(input: {
       expectedEvidencePolicy: result.evidencePolicy
     })
   }
+  const failedSave =
+    d20 && input.offerFailedSave && effectSaveFailed(result) ? await input.offerFailedSave() : null
+  if (failedSave) return { result, d20, failedSave }
   // Its damage dice, after the save or with none, belong to the zone source's controller, who may
   // auto-roll them.
   while (
@@ -456,5 +468,5 @@ export async function settleAutomaticSpatialEvidence(input: {
       expectedEvidencePolicy: result.evidencePolicy
     })
   }
-  return { result, d20 }
+  return { result, d20, failedSave: null }
 }

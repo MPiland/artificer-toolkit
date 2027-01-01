@@ -133,7 +133,7 @@ it.each(['PROMPT', 'AUTO_ROLL'] as const)(
       resistance = rolled.occurrence?.pending
       expect(await actorChecksums(value)).toEqual(beforePause)
     }
-    if (!resistance || resistance.kind !== 'LEGENDARY_RESISTANCE_CHOICE')
+    if (!resistance || resistance.kind !== 'FAILED_SAVE_CHOICE')
       throw new Error('Expected the reaction consequence choice after its TEST.')
     const declineCommand = command({
       encounterId: base.run.id,

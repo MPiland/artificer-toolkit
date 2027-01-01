@@ -282,16 +282,26 @@ export async function settleActionSourceSpend(
       spend.attackActionTransition
     )
   if (input.engages) settledSource = engageIdleTurnActor(settledSource)
-  if (checksumCanonicalJson(settledSource) !== checksumCanonicalJson(source)) {
-    const row = await ctx.db
-      .query('encounterRunActors')
-      .withIndex('by_encounterId_id', (q) =>
-        q.eq('encounterId', input.encounterId).eq('id', source.id)
-      )
-      .unique()
-    if (!row || row.stateChecksum !== checksumRunActorPlayState(source))
-      throw new Error('Encounter action source changed before settlement.')
-    await writeRunActor(ctx, row._id, settledSource)
-  }
-  return settledSource
+  return writeSettledActor(ctx, {
+    encounterId: input.encounterId,
+    before: source,
+    after: settledSource
+  })
+}
+
+/** Stores an actor its spends changed; the stored actor must still be exactly `before`. */
+export async function writeSettledActor(
+  ctx: EncounterWriteContext,
+  input: { encounterId: string; before: EncounterRunActorState; after: EncounterRunActorState }
+): Promise<EncounterRunActorState> {
+  const { encounterId, before, after } = input
+  if (checksumCanonicalJson(after) === checksumCanonicalJson(before)) return after
+  const row = await ctx.db
+    .query('encounterRunActors')
+    .withIndex('by_encounterId_id', (q) => q.eq('encounterId', encounterId).eq('id', before.id))
+    .unique()
+  if (!row || row.stateChecksum !== checksumRunActorPlayState(before))
+    throw new Error('Encounter action source changed before settlement.')
+  await writeRunActor(ctx, row._id, after)
+  return after
 }

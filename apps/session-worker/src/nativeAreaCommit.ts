@@ -18,11 +18,12 @@ import type {
 import { type EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { damageRowHits } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import { encounterAreaLegendaryResistanceAudits } from '@artificer-toolkit/rules-runtime/encounterAreaLegendaryResistance'
+import { encounterAreaFailedSaveChoiceAudits } from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
+import { settleEncounterAreaAction } from '@artificer-toolkit/rules-runtime/encounterAreaActionExecution'
 import {
-  bindingAfterHitPoints,
-  settleEncounterAreaAction
-} from '@artificer-toolkit/rules-runtime/encounterAreaActionExecution'
+  createEncounterHitCarry,
+  encounterHitTarget
+} from '@artificer-toolkit/rules-runtime/encounterHitCarry'
 import {
   collisionDamageCapability,
   collisionDamageDiceConfig
@@ -63,9 +64,12 @@ import {
 import {
   type AreaTargetRecord,
   type StruckSaves,
-  discoverNativeLegendaryResistance,
   replayAreaTargetSave
 } from './nativeAreaRevalidation.js'
+import {
+  currentNativeFailedSaveChoice,
+  discoverNativeFailedSaveChoice
+} from './nativeFailedSaveChoice.js'
 import type { planNativeLiveEncounterAreaCommit } from './nativeEncounterAreaRules.js'
 
 /**
@@ -88,6 +92,7 @@ async function settleForcedMovementCollisions(args: {
   caughtActorIds: readonly string[]
   settled: Awaited<ReturnType<typeof settleEncounterAreaAction>>
   struck: StruckSaves
+  audits: ReturnType<typeof encounterAreaFailedSaveChoiceAudits>
   movements: readonly LiveSessionForcedMovement[]
 }) {
   const { input, caster, areaOccurrenceId } = args
@@ -115,14 +120,12 @@ async function settleForcedMovementCollisions(args: {
     }))
   })
   if (owed) return none
-  const bindings = new Map<string, AreaPrepared['binding']>()
+  const hits = createEncounterHitCarry()
   for (const [index, { actor, target }] of args.kept.entries())
-    bindings.set(
+    hits.land(
       actor.id,
-      bindingAfterHitPoints(
-        bindings.get(actor.id) ?? target.prepared.binding,
-        args.settled[index]!.complete.applications
-      )
+      encounterHitTarget(target.prepared),
+      args.settled[index]!.complete.applications
     )
   const priorActorIds = [...args.caughtActorIds]
   for (const { targetActorId, feet } of landings) {
@@ -154,7 +157,7 @@ async function settleForcedMovementCollisions(args: {
     )
     if (prepared.plan.kind !== 'SINGLE_GRAPH')
       throw new Error('A forced-movement collision is one damage graph.')
-    const binding = bindings.get(mover.id) ?? prepared.binding
+    const unhit = encounterHitTarget(prepared)
     const [settled] = await executeEncounterActorsAction({
       runtime: input.runtime,
       random: input.random,
@@ -163,15 +166,16 @@ async function settleForcedMovementCollisions(args: {
       occurrenceId: areaOccurrenceId,
       rollsPerTarget: true,
       priorActorIds,
-      targets: [{ actorId: mover.id, binding }]
+      targets: [{ actorId: mover.id, ...hits.next(mover.id, unhit) }]
     })
-    bindings.set(mover.id, bindingAfterHitPoints(binding, settled!.complete.applications))
+    hits.land(mover.id, unhit, settled!.complete.applications)
     priorActorIds.push(mover.id)
     none.kept.push({ actor: mover, target: { prepared } })
     none.settled.push(settled!)
   }
   for (const [index, entry] of args.struck.entries.entries()) {
     const { actor, target, sealed } = entry
+    const unhit = encounterHitTarget(target.prepared)
     const [settledSave] = await settleEncounterAreaAction({
       runtime: input.runtime,
       random: input.random,
@@ -183,23 +187,17 @@ async function settleForcedMovementCollisions(args: {
           actorId: actor.id,
           occurrenceId: sealed.snapshot.occurrenceId,
           binding: target.prepared.binding,
-          currentBinding: bindings.get(actor.id),
+          currentBinding: hits.next(actor.id, unhit).binding,
           attackSight: target.prepared.attackSight,
           autoRoll: { SOURCE: false, TARGET: false },
-          discoverLegendaryResistance: discoverNativeLegendaryResistance(input, target.prepared)
+          discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, target.prepared)
         }
       ],
       tests: [args.struck.tests[index]!],
-      legendaryResistance: args.struck.audits,
+      failedSaveChoice: args.audits,
       rollsPerTarget: true
     })
-    bindings.set(
-      actor.id,
-      bindingAfterHitPoints(
-        bindings.get(actor.id) ?? target.prepared.binding,
-        settledSave!.complete.applications
-      )
-    )
+    hits.land(actor.id, unhit, settledSave!.complete.applications)
     none.struck.kept.push(entry)
     none.struck.settled.push(settledSave!)
   }
@@ -238,9 +236,12 @@ export async function completeAreaCommit(args: {
   settled: Awaited<ReturnType<typeof settleEncounterAreaAction>>
   /** Whether each entry of `kept` rolled its own dice (a projectile list) rather than sharing one set. */
   rollsPerTarget: boolean
-  /** The settled saves; only a Legendary Resistance audit reads one. */
-  tests: readonly Pick<Awaited<ReturnType<typeof replayAreaTargetSave>>, 'actorId' | 'boundary'>[]
-  audits: ReturnType<typeof encounterAreaLegendaryResistanceAudits>
+  /** The settled saves; only a failed-save audit reads one. */
+  tests: readonly Pick<
+    Awaited<ReturnType<typeof replayAreaTargetSave>>,
+    'occurrenceId' | 'boundary'
+  >[]
+  audits: ReturnType<typeof encounterAreaFailedSaveChoiceAudits>
   /** The creatures the area's movers struck, with the saves they sealed (none for a list of chosen creatures). */
   struck?: StruckSaves
   areaOccurrenceId: string
@@ -277,7 +278,7 @@ export async function completeAreaCommit(args: {
     rollsPerTarget,
     tests,
     audits,
-    struck = { entries: [], tests: [], audits: new Map() },
+    struck = { entries: [], tests: [] },
     areaOccurrenceId,
     areaSnapshot,
     caughtChecksum,
@@ -301,14 +302,14 @@ export async function completeAreaCommit(args: {
   )
   const caughtEntries = sealedEntries.filter((_, index) => !caught[index]!.lost)
   // A zone a failed save leaves around its target is left only when the creature it encloses failed
-  // that save and spent no Legendary Resistance against it.
+  // that save.
   const placement =
     args.placement?.zone.attachment === 'PRIMARY_TARGET' &&
     !caughtKept.some(
-      ({ actor }, index) =>
+      (_, index) =>
         caughtSettled.find(
           ({ occurrenceId }) => occurrenceId === caughtEntries[index]!.occurrenceId
-        )?.complete.d20?.resultPath === 'ON_SAVE_FAIL' && audits.get(actor.id)?.selection !== 'USE'
+        )?.complete.settledD20?.resultPath === 'ON_SAVE_FAIL'
     )
       ? null
       : args.placement
@@ -357,11 +358,11 @@ export async function completeAreaCommit(args: {
     caughtActorIds: namedActorIds,
     settled: caughtSettled,
     struck,
+    audits,
     movements: forcedMovements
   })
   const kept = [...caughtKept, ...collisions.kept, ...collisions.struck.kept]
   const settled = [...caughtSettled, ...collisions.settled, ...collisions.struck.settled]
-  const struckStart = caughtKept.length + collisions.kept.length
   // The cast ends the caster's effects that end on a cast (Invisibility), and releases the condition
   // each held alone: in the caster's spend batch, or on their first outcome when the area catches them.
   const dispositions = new Map(actors.map(({ id, disposition }) => [id, disposition]))
@@ -429,17 +430,15 @@ export async function completeAreaCommit(args: {
     caughtCount: caughtKept.length,
     passedGates,
     wards,
-    struckStart,
-    tests,
+    tests: [...tests, ...struck.tests],
     audits,
-    struck,
     formCreature,
     maintenance,
     holdingZone,
     dispositions,
     consumedGrants,
     sourceReleases,
-    discoverResistance: (prepared) => discoverNativeLegendaryResistance(input, prepared)
+    currentFailedSave: (prepared, spent) => currentNativeFailedSaveChoice(input, prepared, spent)
   })
   const { maintainedState, zoneMaintenanceTransition } = openZoneOnlyMaintenance({
     input,
