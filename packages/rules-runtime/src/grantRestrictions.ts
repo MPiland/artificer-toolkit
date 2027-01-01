@@ -129,9 +129,9 @@ const SOURCE_CONDITION_KINDS: ReadonlySet<string> = new Set([
   'SOURCE_TRAIT'
 ])
 
-const isSourceCondition = (condition: {
-  readonly kind: string
-}): condition is { readonly kind: SourceCondition['kind'] } =>
+const isSourceCondition = <Condition extends { readonly kind: string }>(
+  condition: Condition
+): condition is Condition & { readonly kind: SourceCondition['kind'] } =>
   SOURCE_CONDITION_KINDS.has(condition.kind)
 
 /**

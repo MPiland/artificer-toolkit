@@ -30,16 +30,17 @@ export type DamageDefense = {
 /** A damage defense such as "slashing from nonmagical attacks", decided where the damage is dealt. */
 export type SourceDamageDefense = DamageDefense & { sourceQualifier: GrantSourceQualifier }
 
+/** What a defense reads of the modifier that grants it. */
+type DefenseModifier = Pick<
+  CharacterGrantFoldModifier,
+  'modifierKind' | 'valueDomainCode' | 'scope' | 'payload'
+>
+
 /** A modifier its holder has, with the restrictions nothing has decided yet. */
-export type HeldGrant<
-  Modifier extends Pick<
-    CharacterGrantFoldModifier,
-    'modifierKind' | 'valueDomainCode' | 'scope' | 'payload'
-  > = Pick<
-    CharacterGrantFoldModifier,
-    'modifierKind' | 'valueDomainCode' | 'scope' | 'payload' | 'restrictions'
-  >
-> = { modifier: Modifier; restrictions: ModifierRestrictions }
+export type HeldGrant<Modifier extends DefenseModifier = DefenseModifier> = {
+  modifier: Modifier
+  restrictions: ModifierRestrictions
+}
 
 type FoldedModifier = CharacterGrantFoldOutput['modifiers'][number]
 
@@ -79,10 +80,7 @@ const immuneMagicSchoolIds = ({
     : []
 
 /** The damage defenses a modifier names, one for each of its damage types. */
-function namedDamageDefenses({
-  valueDomainCode,
-  payload
-}: HeldGrant['modifier'] | FoldedModifier): DamageDefense[] {
+function namedDamageDefenses({ valueDomainCode, payload }: DefenseModifier): DamageDefense[] {
   const kind = DEFENSE_KIND_BY_DOMAIN[valueDomainCode]
   if (!kind || payload === undefined || !('damageTypeIds' in payload)) return []
   const sourceEffectIds = [
@@ -115,10 +113,13 @@ const sourceDefenseKey = (defense: SourceDamageDefense): string =>
  * `encounterSourceConditionImmunities`. `describe` adds what the caller keeps of the granting
  * modifier, and `held` is what the holder has before its grants.
  */
-export function foldGrantedDefenses<Grant extends HeldGrant, Description extends object>(input: {
-  grants: readonly Grant[]
+export function foldGrantedDefenses<
+  Modifier extends DefenseModifier,
+  Description extends object
+>(input: {
+  grants: readonly HeldGrant<Modifier>[]
   holderState: Partial<EncounterHolderState>
-  describe: (modifier: Grant['modifier']) => Description
+  describe: (modifier: Modifier) => Description
   held?: {
     defenses: readonly (DamageDefense & Description)[]
     sourceDefenses: readonly (SourceDamageDefense & Description)[]
@@ -177,7 +178,7 @@ export function foldGrantedDefenses<Grant extends HeldGrant, Description extends
 }
 
 /** The grants whose damage defense the holder's state decides (Ring of the Split Mind). */
-const holderStateDefenseGrants = <Grant extends HeldGrant>(grants: readonly Grant[]): Grant[] =>
+const holderStateDefenseGrants = (grants: readonly HeldGrant[]): HeldGrant[] =>
   grants.filter(
     ({ modifier, restrictions }) =>
       modifier.modifierKind === 'ADD_OPTION' &&
