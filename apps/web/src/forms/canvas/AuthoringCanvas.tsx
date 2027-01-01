@@ -318,7 +318,8 @@ const AuthoringCanvasTree = withForm({
       reportFailure,
       resolveCurrent,
       setIsBusy,
-      split
+      split,
+      whenArrived
     } = useCanvasParts({
       form: canvasForm,
       graph,
@@ -413,6 +414,12 @@ const AuthoringCanvasTree = withForm({
      * fields that are not on screen have no validators, so the node map itself says what is.
      */
     const settle: AuthoringSubmitGate = async (submit) => {
+      // A part on its way from the server is added first, and saved with the rest.
+      const arriving = whenArrived()
+      if (arriving) {
+        await arriving
+        return latestSettle.current(submit)
+      }
       if (readOnly || isBusy || guard.blocked) return false
       setIsBusy(true)
       try {

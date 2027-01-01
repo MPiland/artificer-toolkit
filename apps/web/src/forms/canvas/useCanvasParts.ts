@@ -81,6 +81,17 @@ export function useCanvasParts({
     value: unknown
   }>()
   const [isBusy, setIsBusy] = useState(false)
+  /** Whether a change is on its way, and who waits for the canvas to have drawn what it brings. */
+  const arrival = useRef<{ isDue: boolean; waiting: (() => void)[] }>({
+    isDue: false,
+    waiting: []
+  }).current
+  useEffect(() => {
+    if (!isBusy) for (const arrived of arrival.waiting.splice(0)) arrived()
+  }, [isBusy])
+  /** Settles once the change on its way has been drawn, or is nothing when none is. */
+  const whenArrived = () =>
+    arrival.isDue ? new Promise<void>((resolve) => arrival.waiting.push(resolve)) : undefined
   const reportFailure = (title: string) =>
     notifications.show({
       color: 'red',
@@ -125,6 +136,7 @@ export function useCanvasParts({
   const change = async (failure: string, apply: () => Promise<string>) => {
     if (isBusy) return
     setIsBusy(true)
+    arrival.isDue = true
     try {
       const id = await group(apply)
       show(id)
@@ -137,6 +149,7 @@ export function useCanvasParts({
         })
       } else reportFailure(failure)
     } finally {
+      arrival.isDue = false
       setIsBusy(false)
     }
   }
@@ -290,6 +303,7 @@ export function useCanvasParts({
     reportFailure,
     resolveCurrent,
     setIsBusy,
-    split
+    split,
+    whenArrived
   }
 }

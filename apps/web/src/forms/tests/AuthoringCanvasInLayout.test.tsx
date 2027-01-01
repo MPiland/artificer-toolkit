@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { useRouterState } from '@tanstack/react-router'
@@ -270,6 +270,40 @@ describe('the canvas inside the authoring layout', () => {
     expect(payload.label).toBe('Fireball!')
     expect(payload.effects[0]).toEqual(stored.effects[0])
   }, 90_000)
+
+  it('waits for a part on its way from the server, and saves the draft with it', async () => {
+    const { user, name } = await openFireball()
+    await user.type(name, ' II')
+    let arrive = () => {}
+    const held = new Promise<void>((resolve) => {
+      arrive = resolve
+    })
+    const normalize = convexMocks.query.getMockImplementation()!
+    convexMocks.query.mockImplementation(async (reference, input) => {
+      await held
+      return normalize(reference, input)
+    })
+    await user.click(
+      await screen.findByRole('button', { name: 'Add to On Save Failure' }, { timeout: 20_000 })
+    )
+    // With portals off, the list sits on the pane, where jsdom cannot take a mouse press.
+    fireEvent.click(
+      (await screen.findAllByRole('option', { name: /^condition/i }, { timeout: 20_000 }))[0]!
+    )
+    await waitFor(() => expect(convexMocks.query).toHaveBeenCalled())
+
+    convexMocks.mutation.mockClear()
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    expect(convexMocks.mutation).not.toHaveBeenCalled()
+    arrive()
+
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled(), { timeout: 20_000 })
+    const [, args] = convexMocks.mutation.mock.calls.at(-1)!
+    const { payload } = args as {
+      payload: { effects: { paths: { results: { outcomes: unknown[] }[] }[] }[] }
+    }
+    expect(payload.effects[0]!.paths[0]!.results[0]!.outcomes).toHaveLength(2)
+  }, 60_000)
 
   it('is never held back from Activate, which leads to what is missing', async () => {
     const { user, name, button } = await openFireball()
