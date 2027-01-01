@@ -150,7 +150,7 @@ describe('the canvas inside the authoring layout', () => {
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
     expect(screen.getAllByRole('button', { name: 'Activate' })).toHaveLength(1)
     expect(button('Save Draft')).toBeInTheDocument()
-    expect(button('Undo')).toBeDisabled()
+    expect(button('Undo')).toHaveAttribute('aria-disabled', 'true')
   }, 60_000)
 
   it('offers to reset the form but not a step, having no steps to show', async () => {
@@ -202,7 +202,7 @@ describe('the canvas inside the authoring layout', () => {
     await waitFor(() => expect(button('Save Draft')).toBeDisabled(), { timeout: 10_000 })
 
     expect(casting()).toHaveAttribute('aria-expanded', 'true')
-    expect(button('Undo')).toBeEnabled()
+    expect(button('Undo')).toHaveAttribute('aria-disabled', 'false')
     await user.click(button('Undo'))
     expect(name).toHaveValue('Fireball')
     await waitFor(() => expect(button('Save Draft')).toBeEnabled())
@@ -356,7 +356,7 @@ describe('the canvas inside the authoring layout', () => {
       </TestRouterProvider>
     )
     const name = await screen.findByRole('textbox', { name: /^name/i }, { timeout: 20_000 })
-    expect(screen.getByRole('button', { name: 'Undo' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Undo' })).toHaveAttribute('aria-disabled', 'true')
     await user.type(name, 'Moonborn')
 
     expect((await saveDraft(user)).label).toBe('Moonborn')

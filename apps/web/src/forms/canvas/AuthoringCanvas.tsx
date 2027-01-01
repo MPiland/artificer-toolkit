@@ -815,6 +815,7 @@ const AuthoringCanvasTree = withForm({
                       ? `Not activated. ${refused[0].message}`
                       : ''}
               </VisuallyHidden>
+              {/* Not disabled, which would take the focus off the one that was just used up. */}
               <Tooltip label='Undo (Ctrl+Z)'>
                 <ActionIcon
                   type='button'
@@ -823,7 +824,8 @@ const AuthoringCanvasTree = withForm({
                   size='lg'
                   className={styles.barAction}
                   aria-label='Undo'
-                  disabled={!undo}
+                  aria-disabled={!undo}
+                  data-disabled={!undo || undefined}
                   onClick={undo}
                 >
                   <Undo2 size={18} aria-hidden='true' />
@@ -837,7 +839,8 @@ const AuthoringCanvasTree = withForm({
                   size='lg'
                   className={styles.barAction}
                   aria-label='Redo'
-                  disabled={!redo}
+                  aria-disabled={!redo}
+                  data-disabled={!redo || undefined}
                   onClick={redo}
                 >
                   <Redo2 size={18} aria-hidden='true' />

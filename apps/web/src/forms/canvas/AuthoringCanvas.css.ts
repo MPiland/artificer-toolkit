@@ -84,7 +84,7 @@ export const barKind = style({
 export const barAction = style({
   '@layer': {
     [app]: {
-      selectors: { '&:disabled': { backgroundColor: 'transparent' } }
+      selectors: { '&[data-disabled]': { backgroundColor: 'transparent' } }
     }
   }
 })

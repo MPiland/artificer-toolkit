@@ -36,6 +36,7 @@ export function useCanvasView({
   const handledFocus = useRef(focus)
   const hasFitted = useRef(false)
   const anchor = useRef<{ id: string; position: CanvasPosition }>(undefined)
+  const isPointing = useRef(false)
 
   const positions = layoutAuthoringCanvas(graph, sizes)
   const isMeasured = graph.every((node) => sizes[node.id])
@@ -74,6 +75,40 @@ export function useCanvasView({
       y: viewport.y + (y - selectedPosition.y) * viewport.zoom
     })
   }, [flow, selectedId, selectedPosition])
+
+  // The canvas does not scroll, so the browser cannot bring a stop the keyboard reaches into view:
+  // the view is moved by what the stop is short of it. A pointer only reaches what is in view.
+  useEffect(() => {
+    const workspace = container.current
+    if (!flow || !workspace) return
+    const onPointerDown = () => {
+      isPointing.current = true
+    }
+    const onKeyDown = () => {
+      isPointing.current = false
+    }
+    const bringIntoView = ({ target }: FocusEvent) => {
+      if (!isPointing.current) moveViewOver(flow, target)
+    }
+    workspace.addEventListener('pointerdown', onPointerDown, true)
+    workspace.addEventListener('keydown', onKeyDown, true)
+    workspace.addEventListener('focusin', bringIntoView)
+    return () => {
+      workspace.removeEventListener('pointerdown', onPointerDown, true)
+      workspace.removeEventListener('keydown', onKeyDown, true)
+      workspace.removeEventListener('focusin', bringIntoView)
+    }
+  }, [container, flow])
+
+  // Entering a box can rearrange the tree under the stop that was just reached.
+  useEffect(() => {
+    if (!flow || isPointing.current) return
+    const frame = requestAnimationFrame(() => {
+      const stop = document.activeElement
+      if (container.current?.contains(stop)) moveViewOver(flow, stop)
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [container, flow, selectedId])
 
   useEffect(() => {
     if (!sheet || !focus || handledFocus.current === focus) return
@@ -142,6 +177,26 @@ function findFocusElement(container: HTMLElement | null, { fieldName, nodeId }: 
       candidate.dataset.rowFields?.split(' ').includes(fieldName)
     )
   return row?.querySelector<HTMLElement>('[contenteditable="true"], button') ?? node
+}
+
+/** How far a span has to move to lie inside another with a margin, starting at its start if it cannot. */
+/** Moves the view by what a stop in it lies outside it. */
+function moveViewOver(flow: ReactFlowInstance<AuthoringCanvasFlowNode>, stop: unknown) {
+  if (!(stop instanceof HTMLElement)) return
+  const view = stop.closest('.react-flow')?.getBoundingClientRect()
+  if (!view?.width) return
+  const at = stop.getBoundingClientRect()
+  const x = distanceOutside(at.left, at.right, view.left, view.right)
+  const y = distanceOutside(at.top, at.bottom, view.top, view.bottom)
+  if (!x && !y) return
+  const viewport = flow.getViewport()
+  void flow.setViewport({ ...viewport, x: viewport.x + x, y: viewport.y + y })
+}
+
+function distanceOutside(start: number, end: number, from: number, to: number) {
+  const margin = 24
+  if (start < from + margin) return from + margin - start
+  return end > to - margin ? Math.max(to - margin - end, from + margin - start) : 0
 }
 
 function isInside(element: HTMLElement, container: HTMLElement | null) {
