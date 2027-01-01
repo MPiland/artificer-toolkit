@@ -16,7 +16,7 @@ import type { EncounterFailedSaveChoiceCandidate } from './encounterFailedSaveDi
 
 type ActionSource = Omit<
   Parameters<typeof continueNativeActionAfterTest>[0],
-  'boundary' | 'effectivePath' | 'failedSaveChoice' | 'resume'
+  'boundary' | 'effectivePath' | 'failedSaveChoice' | 'followUp' | 'followUpSaveChoice' | 'resume'
 >
 type RetainedOutcome = Extract<
   NonNullable<ResumedNativeActionGraphs['twoPhase']>,
@@ -37,6 +37,8 @@ export async function resolveNativeActionFailedSaveChoice(
   input: ActionSource &
     CurrentChoice & {
       offer: EncounterPausePayload<'FAILED_SAVE_CHOICE'>
+      /** The OUTCOME a held follow-up save was rolled in; null for a failed TEST. */
+      outcome: RetainedOutcome | null
       selection: EncounterSealedChoiceSelection
     }
 ) {
@@ -53,7 +55,9 @@ export async function resolveNativeActionFailedSaveChoice(
     execution: await continueNativeActionAfterTest({
       ...input,
       boundary,
-      failedSaveChoice: audit
+      onHit: input.outcome?.onHit ?? null,
+      failedSaveChoice: audit,
+      followUp: input.offer.followUp
     }),
     failedSave: encounterTargetFailedSaveChoice({ audit, candidate: input.candidate, boundary })
   }
@@ -76,7 +80,8 @@ export async function replayNativeActionFailedSaveChoice(
   })
   if (
     input.targetStateChecksum !== audit.targetStateChecksum ||
-    checksumRuleDocument(boundary.d20Policy) !== checksumRuleDocument(audit.d20)
+    (!audit.followUpD20 &&
+      checksumRuleDocument(boundary.d20Policy) !== checksumRuleDocument(audit.d20))
   )
     throw new Error('The retained failed-save decision is stale.')
   return encounterTargetFailedSaveChoice({ audit, candidate: input.candidate, boundary })

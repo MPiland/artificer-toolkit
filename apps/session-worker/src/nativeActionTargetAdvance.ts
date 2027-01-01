@@ -67,8 +67,13 @@ export async function advanceNativeActionTarget(input: {
     prepareReaction: input.prepareReaction,
     capture
   })
+  const failedSaveChoice = {
+    discover: discoverNativeFailedSaveChoice(captured, attack),
+    targetStateChecksum
+  }
   const settled = await settleNativePauseAnswer(input.pauseAnswer, {
     actionSource,
+    failedSaveChoice,
     currentFailedSave,
     onHitNow
   })
@@ -76,7 +81,9 @@ export async function advanceNativeActionTarget(input: {
     resume?.pending.twoPhase ??
     (input.pauseAnswer?.kind === 'FORCED_MOVEMENT'
       ? input.pauseAnswer.answer.outcomePhase
-      : undefined)
+      : input.pauseAnswer?.kind === 'FAILED_SAVE_CHOICE'
+        ? input.pauseAnswer.answer.outcome
+        : undefined)
   const castAnswer = input.pauseAnswer?.kind === 'CAST_REACTION' ? input.pauseAnswer.answer : null
   const hitOffer = castAnswer?.offer ?? input.resumedOffer
   /**
@@ -173,10 +180,7 @@ export async function advanceNativeActionTarget(input: {
             }
           }
         : {}),
-      failedSaveChoice: {
-        discover: discoverNativeFailedSaveChoice(captured, attack),
-        targetStateChecksum
-      },
+      failedSaveChoice,
       reaction: {
         discover: async (critical) => {
           const found = await discoverReaction({ critical })

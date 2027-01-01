@@ -69,10 +69,9 @@ import {
 } from './encounterDamageRollWindow.js'
 import type { EncounterD20RollMode, EncounterEvidenceAnswer } from './encounterEvidenceAnswer.js'
 import {
-  encounterFailedSaveChoicePin,
-  openEncounterFailedSaveChoice
+  holdForFailedSaveChoice,
+  type EncounterFailedSaveChoiceSource
 } from './encounterFailedSaveChoice.js'
-import type { EncounterFailedSaveChoiceCandidate } from './encounterFailedSaveDiscovery.js'
 import { holdForOnHitChoice, type EncounterOnHitCandidate } from './encounterOnHitChoice.js'
 import {
   encounterReactionPin,
@@ -101,13 +100,10 @@ export async function advanceNativeActionGraphs(input: {
   testBinding?: Omit<Parameters<CharacterRuleActionSystemAdapter['bindFacts']>[0], 'published'>
   afterTest(execution: ServerCompletedRuleExecutionDto): Promise<void>
   /**
-   * What the target may turn a failed TEST save into a success with. A found
-   * candidate holds the action before its OUTCOME for the target's choice.
+   * What the target may turn a failed save into a success with: its TEST, or the follow-up save of a hit.
+   * A found candidate holds the action, before anything the failure does, for the target's choice.
    */
-  failedSaveChoice?: {
-    discover(): Promise<EncounterFailedSaveChoiceCandidate | null>
-    targetStateChecksum: string
-  }
+  failedSaveChoice?: EncounterFailedSaveChoiceSource
   /**
    * The reactions the attacked target may use against a TEST that hit (`critical` when it hit
    * critically). Any found candidate holds the action before its OUTCOME for the target's choice.
@@ -221,6 +217,7 @@ export async function advanceNativeActionGraphs(input: {
           d20: outcome.testRollEvidence
         }),
         failedSaveChoice: outcome.failedSaveChoice,
+        followUpSaveChoice: failedSaveChoice,
         onHit: outcome.onHit,
         saveWindow,
         damageRerolls,
@@ -245,6 +242,7 @@ export async function advanceNativeActionGraphs(input: {
           d20: heldOnHit.offer.testD20
         }),
         onHit: heldOnHit.audit,
+        followUpSaveChoice: failedSaveChoice,
         saveWindow,
         damageRerolls
       })
@@ -318,38 +316,21 @@ export async function advanceNativeActionGraphs(input: {
         roller: 'TARGET',
         pause: { kind: 'CAST_REACTION', payload: heldHit.offer }
       }
-    /** What a choice about the sealed roll pins of it. */
-    const sealedRoll = () => ({
-      originalExecution: test.execution,
-      originalD20: test.d20,
-      d20: test.d20Policy,
-      originalExecutionChecksum: checksumRuleDocument(test.execution)
-    })
     const candidate =
       failedSaveChoice && test.d20.resultPath === 'ON_SAVE_FAIL'
         ? await failedSaveChoice.discover()
         : null
     if (failedSaveChoice && candidate) {
-      const choice = await openEncounterFailedSaveChoice({
+      return holdForFailedSaveChoice({
         runtime: input.runtime,
         occurrenceId: input.occurrenceId,
-        candidate
-      })
-      return {
-        kind: 'PENDING',
-        continuation: choice.continuation,
-        d20Policy: null,
+        candidate,
+        targetStateChecksum: failedSaveChoice.targetStateChecksum,
+        test,
+        failedPolicy: test.d20Policy,
         twoPhase: test.twoPhase,
-        roller: 'TARGET',
-        pause: {
-          kind: 'FAILED_SAVE_CHOICE',
-          payload: {
-            ...sealedRoll(),
-            targetStateChecksum: failedSaveChoice.targetStateChecksum,
-            pin: encounterFailedSaveChoicePin(candidate)
-          }
-        }
-      }
+        followUp: null
+      })
     }
     // An attack a decoy absorbed reaches nobody: its target is offered no reaction and its attacker no rider.
     const struck = !input.binding.absorbedByDecoy && isHitPath(test.d20.resultPath)
@@ -361,7 +342,13 @@ export async function advanceNativeActionGraphs(input: {
     const reactionCandidates = found?.candidates ?? []
     const [firstReaction] = reactionCandidates
     if (reaction && found && firstReaction) {
-      const hit = { ...sealedRoll(), targetStateChecksum: reaction.targetStateChecksum }
+      const hit = {
+        originalExecution: test.execution,
+        originalD20: test.d20,
+        d20: test.d20Policy,
+        originalExecutionChecksum: checksumRuleDocument(test.execution),
+        targetStateChecksum: reaction.targetStateChecksum
+      }
       const reactions = reactionCandidates.map(encounterReactionPin)
       return {
         kind: 'PENDING',
@@ -400,6 +387,7 @@ export async function advanceNativeActionGraphs(input: {
       ...action,
       testBinding,
       boundary: test,
+      followUpSaveChoice: failedSaveChoice,
       saveWindow,
       damageRerolls
     })

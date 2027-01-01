@@ -15,6 +15,7 @@ import { wolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
 import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
 import { characterMechanicsApplicationDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { isDamageRollWindow } from '@artificer-toolkit/schema/shared/ruleExecutionDamageRollWindow'
+import { sealFailedSaveChoicePin } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { SpatialSceneToken } from '@artificer-toolkit/shared/vtt'
@@ -329,6 +330,43 @@ async function answerSaves(
     })
   }
   return tests
+}
+
+/** A creature's decision to turn the failed save `boundary` sealed into a success. */
+const usedChoice = (
+  targetActorId: string,
+  boundary: Extract<EncounterAreaTargetTest, { kind: 'TESTED' }>['boundary']
+) => {
+  const option = {
+    label: 'Legendary Resistance',
+    source: {
+      kind: 'CREATURE_FEATURE' as const,
+      ownerFeatureId: 'legendary-resistance',
+      chargeId: 'legendary-resistance-charge'
+    },
+    cost: 1
+  }
+  return {
+    choiceExecution: boundary.execution,
+    selection: 'USE' as const,
+    chosen: option,
+    originalExecutionChecksum: checksumRuleDocument(boundary.execution),
+    targetStateChecksum: 'a'.repeat(64),
+    pin: sealFailedSaveChoicePin({
+      targetActorId,
+      options: [{ ...option, remaining: 2 }],
+      character: null,
+      definitionId: '00000000-0000-4000-8000-0000000f3001',
+      definitionVersion: 1,
+      definitionChecksum: 'b'.repeat(64),
+      choiceGraphDefinitionId: '00000000-0000-4000-8000-0000000f3002',
+      choiceGraphDefinitionVersion: 1,
+      choiceGraphDefinitionChecksum: 'c'.repeat(64),
+      useOutput: 'use'
+    }),
+    d20: boundary.d20Policy,
+    followUpD20: null
+  }
 }
 
 function applied(settled: Awaited<ReturnType<typeof settleEncounterAreaAction>>, actorId: string) {
@@ -772,35 +810,7 @@ describe('an area action executed as one occurrence', () => {
       tests,
       random: dice.random,
       // The choice graph's own execution is the room's; here it only has to be a sealed execution.
-      failedSaveChoice: new Map([
-        [
-          ALLY_ID,
-          {
-            choiceExecution: boundary.execution,
-            selection: 'USE' as const,
-            originalExecutionChecksum: checksumRuleDocument(boundary.execution),
-            targetStateChecksum: 'a'.repeat(64),
-            resistance: {
-              targetActorId: ALLY_ID,
-              ownerFeatureId: 'legendary-resistance',
-              chargeId: 'legendary-resistance-charge',
-              featureCost: 1,
-              poolBefore: 3,
-              poolRemaining: 2,
-              definitionId: '00000000-0000-4000-8000-0000000f3001',
-              definitionVersion: 1,
-              definitionChecksum: 'b'.repeat(64),
-              choiceGraphDefinitionId: '00000000-0000-4000-8000-0000000f3002',
-              choiceGraphDefinitionVersion: 1,
-              choiceGraphDefinitionChecksum: 'c'.repeat(64),
-              useOutput: 'use',
-              useOptionId: 'd'.repeat(64),
-              selectionChecksum: 'e'.repeat(64)
-            },
-            d20: boundary.d20Policy
-          }
-        ]
-      ])
+      failedSaveChoice: new Map([[ALLY_ID, usedChoice(ALLY_ID, boundary)]])
     })
 
     expect(applied(settled, ALLY_ID)).toEqual([13])
@@ -820,37 +830,9 @@ describe('an area action executed as one occurrence', () => {
         ...source,
         tests,
         random: scriptedRandom(EIGHT_D6).random,
-        failedSaveChoice: new Map([
-          [
-            ALLY_ID,
-            {
-              choiceExecution: boundary.execution,
-              selection: 'USE' as const,
-              originalExecutionChecksum: checksumRuleDocument(boundary.execution),
-              targetStateChecksum: 'a'.repeat(64),
-              resistance: {
-                targetActorId: ALLY_ID,
-                ownerFeatureId: 'legendary-resistance',
-                chargeId: 'legendary-resistance-charge',
-                featureCost: 1,
-                poolBefore: 3,
-                poolRemaining: 2,
-                definitionId: '00000000-0000-4000-8000-0000000f3001',
-                definitionVersion: 1,
-                definitionChecksum: 'b'.repeat(64),
-                choiceGraphDefinitionId: '00000000-0000-4000-8000-0000000f3002',
-                choiceGraphDefinitionVersion: 1,
-                choiceGraphDefinitionChecksum: 'c'.repeat(64),
-                useOutput: 'use',
-                useOptionId: 'd'.repeat(64),
-                selectionChecksum: 'e'.repeat(64)
-              },
-              d20: boundary.d20Policy
-            }
-          ]
-        ])
+        failedSaveChoice: new Map([[ALLY_ID, usedChoice(ALLY_ID, boundary)]])
       })
-    ).rejects.toThrow('Legendary Resistance outcome audit is stale')
+    ).rejects.toThrow('failed-save choice outcome audit is stale')
   })
 
   it('yields one Concentration damage entry for each damaged creature', async () => {

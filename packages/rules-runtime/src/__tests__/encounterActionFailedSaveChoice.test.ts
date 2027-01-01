@@ -16,6 +16,8 @@ import { advanceNativeActionGraphs } from '../encounterActionAdvance.js'
 import { resolveNativeActionFailedSaveChoice } from '../encounterActionFailedSaveChoice.js'
 import { failedSaveFeatureCharge } from '../encounterFailedSaveSuccesses.js'
 import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
+import { SRD, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
+import { creatureFeature, srdCreatureActor } from '../testing/dnd5eSrdEncounter.js'
 import { discoverCreatureFailedSave } from '../testing/failedSaveSuccess.js'
 import {
   creatureActor,
@@ -280,6 +282,7 @@ describe('answering the held Legendary Resistance offer', () => {
       candidate: state.candidate,
       targetStateChecksum: state.targetStateChecksum,
       selection,
+      outcome: null,
       random: scripted([]),
       ...overrides
     })
@@ -376,5 +379,133 @@ describe('answering the held Legendary Resistance offer', () => {
     await expect(answer(state, { kind: 'DECLINE' }, { candidate })).rejects.toThrow(
       'The failed-save choice evidence is stale.'
     )
+  })
+})
+
+describe('a hit whose follow-up save fails', () => {
+  const wolf = srdByLabel(SRD.creatures, 'Wolf')
+  const bite = creatureFeature(wolf, 'Bite')
+  /** Hits with a 15, then saves with a natural 1, rolling 3 on every damage die. */
+  const hitThenFail = () => {
+    const d20s = [14, FAILED]
+    return (maximum: number) => {
+      if (maximum !== 20) return 2
+      const index = d20s.shift()
+      if (index === undefined) throw new Error('A settled d20 was rolled again.')
+      return index
+    }
+  }
+
+  async function bitten(target: EncounterRunActorState) {
+    const attacker = srdCreatureActor({ id: SOURCE_ID, creature: wolf })
+    const action = await prepareCreatureAction({
+      actor: attacker,
+      target,
+      featureId: bite.id,
+      overridable: true
+    })
+    const source = {
+      runtime,
+      adapter: action.adapter,
+      plan: action.plan,
+      occurrenceId: OCCURRENCE_ID,
+      binding: action.binding,
+      autoRoll: { SOURCE: true, TARGET: true },
+      afterTest: async () => undefined
+    }
+    const execution = await advanceNativeActionGraphs({
+      ...source,
+      random: hitThenFail(),
+      failedSaveChoice: {
+        discover: () => discoverOn(target),
+        targetStateChecksum: checksumRuleDocument(target)
+      }
+    })
+    return { source, execution }
+  }
+
+  async function heldBite() {
+    const target = dragon()
+    const { source, execution } = await bitten(target)
+    if (execution.kind !== 'PENDING' || execution.pause?.kind !== 'FAILED_SAVE_CHOICE')
+      throw new Error('Expected the held choice.')
+    const outcome = execution.twoPhase
+    if (outcome?.phase !== 'OUTCOME')
+      throw new Error('Expected the OUTCOME the save was rolled in.')
+    const offer = execution.pause.payload
+    return {
+      offer,
+      outcome,
+      answer: async (
+        selection: Parameters<typeof resolveNativeActionFailedSaveChoice>[0]['selection']
+      ) =>
+        resolveNativeActionFailedSaveChoice({
+          ...source,
+          offer,
+          outcome,
+          candidate: (await discoverOn(target))!,
+          targetStateChecksum: checksumRuleDocument(target),
+          selection,
+          random: () => {
+            throw new Error('A rolled die was rolled again.')
+          }
+        })
+    }
+  }
+
+  const kinds = (applications: readonly { kind: string }[]) =>
+    applications.map(({ kind }) => kind).sort()
+
+  it('holds for the creature’s choice with the roll it failed', async () => {
+    const { offer, outcome } = await heldBite()
+    expect(offer.originalD20.resultPath).toBe('ON_HIT')
+    expect(offer.followUp?.d20).toMatchObject({ selectedNatural: 1, resultPath: 'ON_SAVE_FAIL' })
+    expect(
+      encounterActionPendingContextDtoSchema.safeParse({
+        kind: 'ENCOUNTER_ACTION',
+        schemaVersion: 1,
+        commandJson: '{}',
+        commandFingerprint: 'a'.repeat(64),
+        initiatorUserId: SOURCE_ID,
+        rollerActorId: DRAGON_ID,
+        currentnessChecksum: 'b'.repeat(64),
+        d20Policy: null,
+        twoPhase: outcome,
+        pause: { kind: 'FAILED_SAVE_CHOICE', payload: offer }
+      }).error
+    ).toBeUndefined()
+  })
+
+  it('keeps the hit’s damage and drops what the failure does when used', async () => {
+    const { offer, answer: answerBite } = await heldBite()
+    const { execution, failedSave } = await answerBite({
+      kind: 'OPTION',
+      optionId: offer.pin.options[0]!.useOptionId
+    })
+    if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
+    expect(kinds(execution.applications)).toEqual(['DAMAGE'])
+    expect(execution.applications).toMatchObject([{ appliedAmount: 8 }])
+    expect(execution.nestedD20).toMatchObject({
+      selectedNatural: 1,
+      resultPath: 'ON_SAVE_SUCCESS'
+    })
+    expect(failedSave).toMatchObject({
+      record: { selection: 'USE', followUpD20: { resultPath: 'ON_SAVE_FAIL' } },
+      use: { source: { ownerFeatureId: legendaryResistanceFeature.id } }
+    })
+  })
+
+  it('knocks it prone when declined, on the same dice', async () => {
+    const { answer: answerBite } = await heldBite()
+    const { execution, failedSave } = await answerBite({ kind: 'DECLINE' })
+    if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
+    expect(kinds(execution.applications)).toEqual(['CONDITION_APPLY', 'DAMAGE'])
+    expect(failedSave.use).toBeNull()
+  })
+
+  it('goes straight on when the creature has no use left', async () => {
+    const { execution } = await bitten(dragon(3))
+    if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
+    expect(kinds(execution.applications)).toEqual(['CONDITION_APPLY', 'DAMAGE'])
   })
 })

@@ -1,6 +1,7 @@
 import {
   sealFailedSaveChoicePin,
   type EncounterFailedSaveChoicePinDto,
+  type FailedFollowUpSaveDto,
   type FailedSaveChoiceAuditDto,
   type FailedSaveChoiceDecisionDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
@@ -17,6 +18,12 @@ import {
   type EncounterFailedSaveChoiceCandidate
 } from './encounterFailedSaveDiscovery.js'
 import type { FailedSaveSuccessUse } from './encounterFailedSaveSuccesses.js'
+import type { PendingNativeActionGraphs } from './encounterActionExecution.js'
+import type { NativeTwoPhase } from './encounterActionRequest.js'
+import type {
+  NativeActionBaseInput,
+  NativeActionTestBoundary
+} from './encounterActionTestBoundary.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 import {
   chosenEncounterSealedOption,
@@ -100,7 +107,13 @@ export function availableFailedSaveUse(
 function requireFailedSave(input: {
   execution: ServerCompletedRuleExecutionDto
   d20: ServerRuleExecutionD20EvidenceDto
+  followUp: FailedFollowUpSaveDto | null
 }) {
+  if (input.followUp) {
+    if (input.followUp.d20.resultPath !== 'ON_SAVE_FAIL')
+      throw new Error('A failed-save choice requires sealed failed-save evidence.')
+    return
+  }
   if (
     input.execution.status !== 'COMPLETE' ||
     input.execution.outputs.resultPath !== 'ON_SAVE_FAIL' ||
@@ -110,8 +123,68 @@ function requireFailedSave(input: {
     throw new Error('A failed-save choice requires sealed failed-save evidence.')
 }
 
+/** How an action finds what its target may turn a failed save into a success with. */
+export type EncounterFailedSaveChoiceSource = {
+  discover(): Promise<EncounterFailedSaveChoiceCandidate | null>
+  targetStateChecksum: string
+}
+
+/** Holds an action for its target's choice about the save it just failed: its TEST, or a hit's follow-up save. */
+export async function holdForFailedSaveChoice(input: {
+  runtime: RulesRuntimeService
+  occurrenceId: string
+  candidate: EncounterFailedSaveChoiceCandidate
+  targetStateChecksum: string
+  test: NativeActionTestBoundary
+  failedPolicy: ServerRuleExecutionD20PolicyDto
+  twoPhase: NativeTwoPhase
+  followUp: FailedFollowUpSaveDto | null
+}): Promise<PendingNativeActionGraphs> {
+  const { candidate, test } = input
+  const choice = await openEncounterFailedSaveChoice(input)
+  return {
+    kind: 'PENDING',
+    continuation: choice.continuation,
+    d20Policy: null,
+    twoPhase: input.twoPhase,
+    roller: 'TARGET',
+    pause: {
+      kind: 'FAILED_SAVE_CHOICE',
+      payload: {
+        originalExecution: test.execution,
+        originalD20: test.d20,
+        d20: input.failedPolicy,
+        originalExecutionChecksum: checksumRuleDocument(test.execution),
+        targetStateChecksum: input.targetStateChecksum,
+        pin: encounterFailedSaveChoicePin(candidate),
+        followUp: input.followUp
+      }
+    },
+    ...(input.followUp ? { phaseReceipts: test.phaseReceipts } : {})
+  }
+}
+
+/** The binding whose saves of the policy's ability succeed, whatever their dice and the target's conditions. */
+export function succeedingSaveBinding(
+  binding: NativeActionBaseInput['binding'],
+  { savingThrowAbilityDefinitionId: ability }: ServerRuleExecutionD20PolicyDto
+): NativeActionBaseInput['binding'] {
+  if (ability === undefined) throw new Error('The failed save names no ability.')
+  const rules = binding.conditionOutcomeRules
+  return {
+    ...binding,
+    conditionOutcomeRules: {
+      hitIsCritical: rules?.hitIsCritical ?? false,
+      saveAutoFails: (rules?.saveAutoFails ?? []).filter(
+        ({ abilityDefinitionId }) => abilityDefinitionId !== ability
+      ),
+      saveAutoSucceeds: [ability]
+    }
+  }
+}
+
 /** Starts the sealed two-option choice; nothing is published until a decision settles it. */
-export async function openEncounterFailedSaveChoice(input: {
+async function openEncounterFailedSaveChoice(input: {
   runtime: RulesRuntimeService
   occurrenceId: string
   candidate: EncounterFailedSaveChoiceCandidate
@@ -167,6 +240,8 @@ type EncounterFailedSaveChoiceOfferPin = {
   targetStateChecksum: string
   d20: ServerRuleExecutionD20PolicyDto
   pin: EncounterFailedSaveChoicePinDto
+  /** Set when a hit's follow-up save failed; its policy is proved by the OUTCOME that continues from it. */
+  followUp?: FailedFollowUpSaveDto | null
 }
 
 /** The interstitial audit a decided offer hands the sealed OUTCOME it selects. */
@@ -179,7 +254,8 @@ export function encounterFailedSaveChoiceAudit(
     originalExecutionChecksum: offer.originalExecutionChecksum,
     targetStateChecksum: offer.targetStateChecksum,
     pin: offer.pin,
-    d20: offer.d20
+    d20: offer.d20,
+    followUpD20: offer.followUp?.d20 ?? null
   }
 }
 
@@ -205,11 +281,16 @@ export async function decideEncounterFailedSaveChoice(input: {
   if (
     input.targetStateChecksum !== offer.targetStateChecksum ||
     checksumRuleDocument(boundary.execution) !== offer.originalExecutionChecksum ||
-    checksumRuleDocument(boundary.d20Policy) !== checksumRuleDocument(offer.d20) ||
+    (!offer.followUp &&
+      checksumRuleDocument(boundary.d20Policy) !== checksumRuleDocument(offer.d20)) ||
     !answersFailedSaveChoicePin(offer.pin, input.candidate)
   )
     throw new Error('The failed-save choice evidence is stale.')
-  requireFailedSave({ execution: boundary.execution, d20: boundary.d20 })
+  requireFailedSave({
+    execution: boundary.execution,
+    d20: boundary.d20,
+    followUp: offer.followUp ?? null
+  })
   const choice = await openEncounterFailedSaveChoice({
     runtime: input.runtime,
     occurrenceId: input.occurrenceId,

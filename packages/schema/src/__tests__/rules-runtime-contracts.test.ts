@@ -3111,7 +3111,8 @@ describe('rules runtime contracts', () => {
         execution: choiceExecution,
         originalExecution: execution,
         originalExecutionChecksum,
-        originalD20
+        originalD20,
+        followUpD20: null
       },
       d20: originalD20,
       targetTransition: {

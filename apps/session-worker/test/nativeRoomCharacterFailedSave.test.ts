@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from 'vitest'
 
 import { RoomEncounterStore } from '../src/roomEncounterStore.js'
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
-import { legendaryWolf } from '../src/testing/movementPlannerFixture.js'
+import { legendaryWolf, plainWolf } from '../src/testing/movementPlannerFixture.js'
 import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
 import { actionRoom, biteWolf, fireballWolf } from './actionRoomFixture.js'
 import { answerAllSaves, areaReceipts } from './areaRoomReads.js'
@@ -283,6 +283,78 @@ describe('a Character’s Sheet changed while it decides', () => {
     })
     expect(closed.type, JSON.stringify(closed)).toBe('COMMAND_COMMITTED')
     expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+  })
+})
+
+describe('a Character hit by an attack whose follow-up save it fails', () => {
+  /** A Wolf's Bite that hits with a 15, rolls its lowest damage, and is failed with a natural 1. */
+  async function bitten() {
+    const room = await actionRoom({
+      actors: [
+        srdCreatureActor({ id: WOLF_ID, creature: plainWolf }),
+        character(HERO_ID, HERO_CHARACTER_ID)
+      ],
+      characterClassFeatures: [ironWill, oldSoldier],
+      playerControlledActorIds: [HERO_ID],
+      ownerFeatureId: creatureFeature(plainWolf, 'Bite').id
+    })
+    const before = await sheetOf(room)
+    expect((await room.startAction(HERO_ID)).answer.type).toBe('COMMAND_COMMITTED')
+    const faces = [15, 1]
+    for (;;) {
+      const decision = await room.pendingDecision()
+      const { pending } = decision
+      if (pending.kind === 'FAILED_SAVE_CHOICE') return { room, before }
+      if (pending.kind !== 'D20_EVIDENCE' && pending.kind !== 'ACTION_OUTCOME_EVIDENCE')
+        throw new Error(`Expected a roll of the Bite, got ${pending.kind}.`)
+      const { request } = pending
+      const answer = await room.resolve(
+        decision,
+        pending.kind === 'D20_EVIDENCE'
+          ? {
+              kind: 'ENTER_DICE',
+              requestId: pending.request.requestId,
+              rawFaces: [faces.shift()!],
+              rollMode: pending.request.rollMode
+            }
+          : { kind: 'ENTER_INTEGER', requestId: request.requestId, value: 1 }
+      )
+      expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    }
+  }
+
+  it('takes the hit but not what the failure does, and spends the use', async () => {
+    const { room, before } = await bitten()
+    expect(await sheetOf(room)).toEqual(before)
+    const choice = await offered(room)
+    const answer = await room.sendAsPlayer(
+      room.resolveCommand(choice.decision, choice.use('Iron Will'))
+    )
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    const batch = (await outcomes(room)).get(HERO_ID)!
+    expect(lost(batch)).toBe(4)
+    expect(batch.targetTransition.after.conditionIds).toEqual([])
+    expect(batch).toMatchObject({
+      d20: { resultPath: 'ON_HIT' },
+      nestedD20: { selectedNatural: 1, resultPath: 'ON_SAVE_SUCCESS' },
+      failedSaveChoice: { selection: 'USE', spent: true },
+      targetPoolConsumption: { beforeUsed: 0, afterUsed: 1 }
+    })
+    expect(await sheetOf(room)).toMatchObject({
+      used: { 'Iron Will': 1 },
+      hitPoints: before.hitPoints - 4
+    })
+  })
+
+  it('suffers what the failure does when it keeps its uses', async () => {
+    const { room } = await bitten()
+    const { decision } = await offered(room)
+    const answer = await room.resolve(decision, { kind: 'DECLINE' })
+    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    const batch = (await outcomes(room)).get(HERO_ID)!
+    expect(lost(batch)).toBe(4)
+    expect(batch.targetTransition.after.conditionIds).toHaveLength(1)
+    expect((await sheetOf(room)).used).toEqual({})
   })
 })
 

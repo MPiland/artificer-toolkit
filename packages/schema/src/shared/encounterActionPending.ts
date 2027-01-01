@@ -193,11 +193,11 @@ export const encounterActionPendingContextDtoSchema = lazySchema(() =>
               ])
               if (
                 holdsActionD20 ||
-                !test ||
+                value.twoPhase?.phase !== (pause.payload.followUp ? 'OUTCOME' : 'TEST') ||
                 value.rollerActorId !== pause.payload.pin.targetActorId
               )
                 issue(
-                  'A failed-save choice belongs to a TEST held for the creature that failed it.'
+                  'A failed-save choice belongs to the TEST or follow-up save held for the creature that failed it.'
                 )
               break
             case 'CAST_REACTION':

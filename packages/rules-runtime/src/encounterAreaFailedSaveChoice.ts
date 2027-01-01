@@ -105,7 +105,8 @@ export function encounterTargetFailedSaveChoice(input: {
       execution: audit.choiceExecution,
       originalExecution: boundary.execution,
       originalExecutionChecksum: audit.originalExecutionChecksum,
-      originalD20: boundary.d20
+      originalD20: boundary.d20,
+      followUpD20: audit.followUpD20
     },
     use: use && audit.chosen ? availableFailedSaveUse(candidate, audit.chosen) : null
   }

@@ -1,4 +1,5 @@
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
+import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules/contracts'
 import { z, lazySchema } from '../zod.js'
 import { characterResourceUsageOwnerSchema } from '../projections/characterSheetState.js'
 import { authoredIdentifierSchema, MAX_FAILED_SAVE_CHOICE_OPTIONS } from './authoredLimits.js'
@@ -6,12 +7,15 @@ import { characterResourcePoolIdentitySchema } from './characterResourceIdentity
 import {
   serverRuleExecutionD20EvidenceDtoSchema,
   serverRuleExecutionD20PolicyDtoSchema,
+  serverRuleExecutionNestedD20EvidenceDtoSchema,
   type ServerRuleExecutionD20EvidenceDto,
-  type ServerRuleExecutionD20PolicyDto
+  type ServerRuleExecutionD20PolicyDto,
+  type ServerRuleExecutionNestedD20EvidenceDto
 } from './ruleExecutionEvidence.js'
 import { characterMechanicsResourceReceiptDtoSchema } from './ruleExecutionMechanics.js'
 import {
   ruleExecutionChecksumSchema as checksumSchema,
+  ruleExecutionIntegerSchema as integerSchema,
   ruleExecutionNonNegativeIntegerSchema as nonNegativeIntegerSchema,
   ruleExecutionPortNameSchema as portNameSchema,
   ruleExecutionPositiveIntegerSchema as positiveIntegerSchema,
@@ -163,6 +167,12 @@ export const failedSavePoolConsumptionDtoSchema = lazySchema(() =>
 )
 export type FailedSavePoolConsumptionDto = z.infer<typeof failedSavePoolConsumptionDtoSchema>
 
+/** A follow-up save that failed after its action's hit: its d20, and every die the OUTCOME had rolled by then. */
+export type FailedFollowUpSaveDto = {
+  d20: ServerRuleExecutionNestedD20EvidenceDto
+  dice: { requestId: string; value: number }[]
+}
+
 export type EncounterFailedSaveChoiceOfferDto = {
   originalExecution: ServerCompletedRuleExecutionDto
   originalD20: ServerRuleExecutionD20EvidenceDto
@@ -170,11 +180,13 @@ export type EncounterFailedSaveChoiceOfferDto = {
   originalExecutionChecksum: string
   targetStateChecksum: string
   pin: EncounterFailedSaveChoicePinDto
+  followUp: FailedFollowUpSaveDto | null
 }
 
 /**
- * A failed save held for its creature's choice to succeed instead: the failed TEST execution and its
- * d20, the exact TEST policy a later sealed OUTCOME continues from, and what was offered.
+ * A failed save held for its creature's choice to succeed instead: the sealed TEST execution and its
+ * d20, the exact policy of the failed save, and what was offered. The TEST is the failed save, or the
+ * hit whose follow-up save failed (`followUp`).
  */
 // Explicitly typed so the pending-context declarations stay within the compiler's size limit (TS7056).
 export const encounterFailedSaveChoiceOfferDtoSchema: z.ZodMiniType<EncounterFailedSaveChoiceOfferDto> =
@@ -185,7 +197,21 @@ export const encounterFailedSaveChoiceOfferDtoSchema: z.ZodMiniType<EncounterFai
       d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema),
       originalExecutionChecksum: checksumSchema,
       targetStateChecksum: checksumSchema,
-      pin: encounterFailedSaveChoicePinDtoSchema
+      pin: encounterFailedSaveChoicePinDtoSchema,
+      followUp: z.nullable(
+        z.strictObject({
+          d20: z.lazy(() => serverRuleExecutionNestedD20EvidenceDtoSchema),
+          dice: z
+            .array(
+              z.strictObject({
+                requestId: z.string().check(z.minLength(1)).check(z.maxLength(256)),
+                value: integerSchema
+              })
+            )
+            .check(z.minLength(1))
+            .check(z.maxLength(RULE_GRAPH_LIMITS.NODES))
+        })
+      )
     })
   )
 
@@ -194,6 +220,8 @@ export type FailedSaveChoiceAuditDto = FailedSaveChoiceDecisionDto & {
   targetStateChecksum: string
   pin: EncounterFailedSaveChoicePinDto
   d20: ServerRuleExecutionD20PolicyDto
+  /** The follow-up save that failed after the TEST's hit; null when the TEST itself failed. */
+  followUpD20: ServerRuleExecutionNestedD20EvidenceDto | null
 }
 
 /** Server-only evidence of a decided choice, retained by the OUTCOME that follows it. */
@@ -204,7 +232,8 @@ export const failedSaveChoiceAuditDtoSchema: z.ZodMiniType<FailedSaveChoiceAudit
       originalExecutionChecksum: checksumSchema,
       targetStateChecksum: checksumSchema,
       pin: encounterFailedSaveChoicePinDtoSchema,
-      d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema)
+      d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema),
+      followUpD20: z.nullable(z.lazy(() => serverRuleExecutionNestedD20EvidenceDtoSchema))
     })
 )
 
@@ -230,6 +259,8 @@ export type FailedSaveChoiceRecordDto = {
   originalExecution: ServerCompletedRuleExecutionDto
   originalExecutionChecksum: string
   originalD20: ServerRuleExecutionD20EvidenceDto
+  /** The follow-up save that failed after the original TEST's hit; null when that TEST is the failed save. */
+  followUpD20: ServerRuleExecutionNestedD20EvidenceDto | null
 }
 
 /** What a target's settled outcome records of the choice its failed save held for. */
@@ -257,7 +288,8 @@ export const failedSaveChoiceRecordDtoSchema: z.ZodMiniType<FailedSaveChoiceReco
         execution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
         originalExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema),
         originalExecutionChecksum: checksumSchema,
-        originalD20: z.lazy(() => serverRuleExecutionD20EvidenceDtoSchema)
+        originalD20: z.lazy(() => serverRuleExecutionD20EvidenceDtoSchema),
+        followUpD20: z.nullable(z.lazy(() => serverRuleExecutionNestedD20EvidenceDtoSchema))
       })
       .check(
         z.superRefine((value, context) => {
@@ -266,7 +298,8 @@ export const failedSaveChoiceRecordDtoSchema: z.ZodMiniType<FailedSaveChoiceReco
             value.use !== (value.selectedIndex === 1) ||
             (value.spent && !value.use) ||
             (value.selection === 'DECLINE') !== (value.chosen === null) ||
-            value.originalExecution.outputs.resultPath !== 'ON_SAVE_FAIL' ||
+            (value.followUpD20?.resultPath ?? value.originalExecution.outputs.resultPath) !==
+              'ON_SAVE_FAIL' ||
             checksumRuleDocument(value.originalExecution) !== value.originalExecutionChecksum
           )
             context.addIssue({

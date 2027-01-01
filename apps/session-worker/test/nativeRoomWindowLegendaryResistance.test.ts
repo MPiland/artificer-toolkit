@@ -202,7 +202,9 @@ describe('area save: window, then Legendary Resistance', () => {
           kind: 'AREA_FAILED_SAVE_CHOICE',
           actorId: TARGET_ID,
           decision:
-            selection === 'USE' ? { kind: 'USE', optionId: offer!.optionId } : { kind: 'DECLINE' }
+            selection === 'USE'
+              ? { kind: 'USE', optionId: offer!.options[0]!.optionId }
+              : { kind: 'DECLINE' }
         })
       )
       expect(answered.type, JSON.stringify(answered)).toBe('COMMAND_COMMITTED')

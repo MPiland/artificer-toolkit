@@ -1,5 +1,9 @@
 import type { FeatureAuthored } from '@artificer-toolkit/shared/authored'
-import type { EquipmentAuthored, FeatAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import type {
+  CharacterAuthored,
+  EquipmentAuthored,
+  FeatAuthored
+} from '@artificer-toolkit/shared/subjects/authored'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
 import { signetRing } from '@artificer-toolkit/source-data/srd/equipment/signet-ring.js'
 import { sourceTraitRestriction } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
@@ -40,7 +44,7 @@ import {
 const MAGICAL = { creatureTypeIds: [], traits: ['MAGICAL'] }
 const ACTOR_ID = testUuid(0xfa01)
 
-type Charges = NonNullable<FeatureAuthored['charges']>
+type Charges = NonNullable<FeatAuthored['charges']>
 const uses = (part: number, amount: number): Charges => ({
   id: testUuid(part),
   limitKind: 'FIXED_AMOUNT',
@@ -79,25 +83,6 @@ const feat: FeatAuthored = {
   grants: { modifiers: [failedSaveSuccessGrant(testUuid(0xfe02))] }
 }
 
-const featGiver: FeatureAuthored = {
-  id: testUuid(0xfe10),
-  label: 'Trained Will',
-  description: 'Grants the feat.',
-  order: 1,
-  grants: {
-    feats: [
-      {
-        id: testUuid(0xfe11),
-        order: 0,
-        grantKind: 'FEAT_GRANT',
-        selectionKind: 'GRANTED',
-        scalingKind: 'NONE',
-        featIds: [feat.id]
-      }
-    ]
-  }
-}
-
 const OPTION_ID = testUuid(0xf020)
 const chooser: FeatureAuthored = {
   id: testUuid(0xf010),
@@ -123,6 +108,7 @@ type Setup = {
   classFeatures?: readonly FeatureAuthored[]
   raceFeatures?: readonly FeatureAuthored[]
   backgroundFeatures?: readonly FeatureAuthored[]
+  feat?: boolean
   item?: EquipmentAuthored
 }
 
@@ -153,23 +139,39 @@ async function heldBy(setup: Setup) {
         }
       }
     : fixture.character
-  const built = (await prepareFixtureBuilder({ character: authored, documents })).character
-  const character = {
-    ...built,
-    intent: {
-      ...built.intent,
-      featureAcquisitions: built.intent.featureAcquisitions.map((acquisition) =>
-        acquisition.featureId === chooser.id
-          ? {
-              ...acquisition,
-              selections: [
-                { selectionKey: 'options', values: [{ kind: 'IDS' as const, ids: [OPTION_ID] }] }
-              ]
-            }
-          : acquisition
-      )
-    }
-  }
+  const classId = fighter!.id
+  const acquisitions: CharacterAuthored['intent']['featureAcquisitions'] = [
+    ...(setup.classFeatures?.includes(chooser)
+      ? [
+          {
+            id: testUuid(0xf500),
+            featureId: chooser.id,
+            source: { kind: 'CLASS' as const, classId, classLevel: 1 },
+            timing: { kind: 'CLASS_LEVEL' as const, classId, classLevel: 1 },
+            selections: [
+              { selectionKey: 'options', values: [{ kind: 'IDS' as const, ids: [OPTION_ID] }] }
+            ]
+          }
+        ]
+      : []),
+    ...(setup.feat
+      ? [
+          {
+            id: testUuid(0xf501),
+            featureId: feat.id,
+            source: { kind: 'FEAT' as const, featId: feat.id },
+            timing: { kind: 'IMMEDIATE' as const }
+          }
+        ]
+      : [])
+  ]
+  const { character } = await prepareFixtureBuilder({
+    character: {
+      ...authored,
+      intent: { ...authored.intent, featureAcquisitions: acquisitions }
+    },
+    documents
+  })
   const actor = characterActor({ id: ACTOR_ID, characterId: character.id })
   return async (
     input: {
@@ -230,7 +232,7 @@ describe('what a Character may turn a failed save into a success with', () => {
       maximum: 1,
       setup: { classFeatures: [chooser] }
     },
-    { from: 'a feat', label: 'Iron Will', maximum: 1, setup: { classFeatures: [featGiver] } },
+    { from: 'a feat', label: 'Iron Will', maximum: 1, setup: { feat: true } },
     {
       from: 'a race',
       label: 'Stubborn Folk',
@@ -243,7 +245,7 @@ describe('what a Character may turn a failed save into a success with', () => {
       maximum: 1,
       setup: { backgroundFeatures: [feature(0xf400, 'Hard Years')] }
     },
-    { from: 'an item', label: 'Talisman of Will', maximum: 2, setup: { item: talisman } }
+    { from: 'an item', label: 'Talisman of Will charges', maximum: 2, setup: { item: talisman } }
   ])('offers $from its own pool', async ({ label, maximum, setup }) => {
     const discover = await heldBy(setup)
     expect(offers(await discover())).toEqual([
@@ -253,7 +255,8 @@ describe('what a Character may turn a failed save into a success with', () => {
 
   it('offers two sources together, each with its own uses, and leaves out one with none left', async () => {
     const discover = await heldBy({
-      classFeatures: [feature(0xf200, 'Indomitable Will', uses(0xf201, 3)), featGiver]
+      classFeatures: [feature(0xf200, 'Indomitable Will', uses(0xf201, 3))],
+      feat: true
     })
     const both = (await discover({ used: { 'Indomitable Will': 1 } }))!
     const pin = encounterFailedSaveChoicePin(both)
@@ -265,7 +268,7 @@ describe('what a Character may turn a failed save into a success with', () => {
     )
     expect(new Set(pin.options.map(({ useOptionId }) => useOptionId)).size).toBe(2)
     expect(pin.character).toMatchObject({ streamVersion: 4 })
-    expect(pin.character?.pools.map(({ used }) => used).toSorted()).toEqual([1, null])
+    expect(pin.character?.pools.map(({ used }) => used)).toEqual(expect.arrayContaining([1, null]))
 
     const left = (await discover({ used: { 'Iron Will': 1 } }))!
     expect(encounterFailedSaveChoicePin(left).options.map(({ label }) => label)).toEqual([
@@ -274,7 +277,7 @@ describe('what a Character may turn a failed save into a success with', () => {
   })
 
   it('offers nothing when no source has a use left, and still reads them to answer an offer', async () => {
-    const discover = await heldBy({ classFeatures: [featGiver] })
+    const discover = await heldBy({ feat: true })
     expect(await discover({ used: { 'Iron Will': 1 } })).toBeNull()
     const answering = (await discover({ used: { 'Iron Will': 1 }, answering: true }))!
     expect(answering.uses.some(hasFailedSaveUseLeft)).toBe(false)

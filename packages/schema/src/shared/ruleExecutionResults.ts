@@ -336,8 +336,18 @@ export const storedRuleExecutionResultDtoSchema = lazySchema(() =>
               outputs: original.outputs,
               evidence: original.evidence
             })
+          // A failed follow-up save is the same roll as the OUTCOME's, which a used choice turns into a success.
+          const followUp = failedSaveChoice.followUpD20
+          const bindsFollowUp =
+            followUp === null ||
+            checksumRuleDocument(value.applicationOutputs.nestedD20) ===
+              checksumRuleDocument({
+                ...followUp,
+                resultPath: failedSaveChoice.use ? 'ON_SAVE_SUCCESS' : 'ON_SAVE_FAIL'
+              })
           if (
             !bindsOriginal ||
+            !bindsFollowUp ||
             value.applicationOutputs.d20 === null ||
             checksumRuleDocument(value.applicationOutputs.d20) !==
               checksumRuleDocument(failedSaveChoice.originalD20) ||
