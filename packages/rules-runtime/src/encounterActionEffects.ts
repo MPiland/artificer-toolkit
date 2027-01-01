@@ -262,7 +262,6 @@ type NativeActionEffectsInput<TCharacterFacts extends CharacterActionMovementFac
   /** The attack's transition on its actor's Attack action, which a gated hold reads. */
   attackAction?: EncounterAttackActionTransitionDto | null
   concealment?: Parameters<typeof prepareEncounterActionEffectPlans>[0]['concealment']
-  link?: Parameters<typeof prepareEncounterActionEffectPlans>[0]['link']
   form?: Parameters<typeof prepareEncounterActionEffectPlans>[0]['form']
   /** What triggered a reaction, which its effect may bind. */
   trigger?: { damageTypeIds: readonly string[] }
