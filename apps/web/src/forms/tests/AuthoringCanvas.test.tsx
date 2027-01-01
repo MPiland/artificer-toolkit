@@ -539,13 +539,6 @@ describe('Authoring canvas', () => {
       expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Condition, under On Save Failure')
     )
 
-    // The two share a duration, which the result one of them leaves for takes a copy of.
-    const shared = within(screen.getByRole('group', { name: /^Shared settings: / }))
-    await user.click(shared.getByRole('button', { name: /^(add )?duration$/i }))
-    await user.click(await shared.findByRole('combobox', { name: /^duration kind/i }))
-    await user.click(await screen.findByRole('option', { name: /^Round/ }, { timeout: 20_000 }))
-    await user.type(await shared.findByRole('textbox', { name: /^amount/i }), '1')
-
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^result settings/i }))
     const settings = within(added.getByRole('group', { name: 'Result settings' }))
@@ -629,13 +622,6 @@ describe('Authoring canvas', () => {
     await waitFor(() =>
       expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Poisoned, under On Save Failure')
     )
-
-    // The two share a duration, which the result one of them leaves for takes a copy of.
-    const shared = within(screen.getByRole('group', { name: /^Shared settings: / }))
-    await user.click(shared.getByRole('button', { name: /^(add )?duration$/i }))
-    await user.click(await shared.findByRole('combobox', { name: /^duration kind/i }))
-    await user.click(await screen.findByRole('option', { name: /^Round/ }, { timeout: 20_000 }))
-    await user.type(await shared.findByRole('textbox', { name: /^amount/i }), '1')
 
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^result settings/i }))

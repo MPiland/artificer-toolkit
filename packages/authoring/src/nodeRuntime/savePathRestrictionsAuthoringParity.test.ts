@@ -60,8 +60,8 @@ describe("a path's restrictions", () => {
     async (pathCode) => {
       expect(await subjects(PATH, pathCode)).toEqual(['CREATURE'])
       expect(await kinds(PATH, 'CREATURE', pathCode)).toEqual(['PREDICATE'])
-      expect((await properties(PATH, 'CREATURE', pathCode)).toSorted()).toEqual(
-        [...SAVE_TARGET_PREDICATE_CODES].toSorted()
+      expect([...(await properties(PATH, 'CREATURE', pathCode))].sort()).toEqual(
+        [...SAVE_TARGET_PREDICATE_CODES].sort()
       )
       // A subject stored before the path became a save result offers nothing to add to.
       expect(await properties(PATH, 'EQUIPMENT', pathCode)).toEqual([])

@@ -112,7 +112,7 @@ type Visit = Pick<
 /** A node already built, or one still to be read. */
 export type Pending = Visit | { node: CanvasNode; children: readonly Pending[] }
 
-type DraftRow = { row: CanvasRow; children: Pending[] }
+export type DraftRow = { row: CanvasRow; children: Pending[] }
 /** What one read of a map found, before it is placed on a node. */
 export type Draft = {
   blocks: (CanvasBlock & { fields: CanvasField[] })[]

@@ -36,6 +36,7 @@ import {
   createCanvasResultsReader,
   moveRows,
   type Draft,
+  type DraftRow,
   type PartMeta,
   type Pending
 } from './authoringCanvasResults'
