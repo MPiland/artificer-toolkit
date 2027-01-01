@@ -73,7 +73,6 @@ function renderDecision(props: Partial<Props> = {}) {
         <button type='button'>Map</button>
         <CampaignTabletopDecisionDrawer
           viewer={player}
-          canVoid={false}
           connected
           encounter={tabletopGmEncounter}
           latestRoll={null}
@@ -164,7 +163,6 @@ describe('the failed-save modal', () => {
 
   it('opens for the GM only when no player answers for the creature', async () => {
     renderDecision({
-      canVoid: true,
       pending: { ...failedSave, targetActorId: warden!.id },
       viewer: gm
     })
@@ -174,7 +172,7 @@ describe('the failed-save modal', () => {
   })
 
   it('waits behind the GM’s badge while a player answers', async () => {
-    const { user } = renderDecision({ canVoid: true, viewer: gm })
+    const { user } = renderDecision({ viewer: gm })
     expect(badge()).toHaveTextContent('Wisdom save failed')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
@@ -183,7 +181,6 @@ describe('the failed-save modal', () => {
   })
   it('lets the GM cancel the action, and says when a save must be answered instead', async () => {
     const { onResolve, user } = renderDecision({
-      canVoid: true,
       pending: { ...failedSave, targetActorId: warden!.id },
       viewer: gm
     })

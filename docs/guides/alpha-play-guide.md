@@ -72,7 +72,7 @@ Optional Campaign settings (frozen into each Encounter): **ammunition tracking**
 - **Start of a turn** runs in this order: Recharge rolls, then a death save if the Character is dying, then start-of-turn effects. Who rolls depends on the auto-roll preference of the controlling player (or the GM for monsters).
 - **Attacks and actions**: on your turn, open the action drawer and pick an action. Your choices appear in the drawer; targets must be creatures you can see (hidden or unseen ones are refused). The app applies advantage and disadvantage from conditions and range, and cover from the Scene, and shows the reason.
 - **Saves**: when an area catches several creatures, each creature gets its own save prompt, answered by whoever controls it (the GM for monsters), in any order. The area settles when the last answer is in, or immediately if every save is auto-rolled. The GM can remove a creature from a pending area.
-- **Legendary actions** open after other creatures' turns end. When your Character or creature fails a save and has something that turns it into a success, such as **Legendary Resistance**, a window opens by itself and asks whether to spend a use. **Look at the map**, Esc or a click outside sets it aside without answering; the button in the header brings it back.
+- **Legendary actions** open after other creatures' turns end. When your Character or creature fails a save and has something that turns it into a success, such as **Legendary Resistance**, a window opens by itself and asks whether to spend a use.
 
 ### Spells
 
@@ -88,11 +88,15 @@ Optional Campaign settings (frozen into each Encounter): **ammunition tracking**
 - **Sorcerer Metamagic**: all eight options in the SRD are offered with the cast when you can afford them and the spell fits: Careful, Distant, Empowered, Extended, Heightened, Quickened, Subtle and Twinned. The sorcery points are spent with the cast (Empowered is paid when you roll the damage). Twinned needs a spell that aims at one creature. Subtle only spends its point, since components are not checked. Wizard **Overchannel** (School of Evocation) is a GM ruling, not applied by the app.
 - **Items that let you hold a second Concentration** (such as a ring that allows one more, once per dawn): the extra Concentration is kept by spending one of the item's daily uses, a spent item replaces the old Concentration as normal, and a held Haste is replaced cleanly (its lethargy follows). The ring's advantage and disadvantage on each Concentration save are named on the roll.
 
-### Reactions
+### Answering a decision
 
-- A reaction prompt appears when a creature that can react is hit by an attack (Shield, Uncanny Dodge, Deflect Missiles), takes damage (Absorb Elements), sees a spell cast (Counterspell), or is left by a moving creature (opportunity attack; see [Moving tokens](#moving-tokens)).
+- A roll or a quick choice that is yours to make opens in a window by itself. The GM gets the window for the creatures they run, and a button in the header for a player's choices, which they can open and answer too.
+- **Look at the map**, Esc or a click outside sets the window aside without answering. The button in the header brings it back; the next decision opens by itself again.
+- Choices that need the map, such as an area's saves, a Legendary Action or a new target, open from the header button in a side panel.
+
+### Reactions- A reaction prompt appears when a creature that can react is hit by an attack (Shield, Uncanny Dodge, Deflect Missiles), takes damage (Absorb Elements), sees a spell cast (Counterspell), or is left by a moving creature (opportunity attack; see [Moving tokens](#moving-tokens)).
 - The reacting creature's controller answers **Use** or **Decline** (the GM for monsters; the GM can answer for anyone). The attacker's player cannot answer for someone else.
-- Until the prompt is answered, the hit or cast is held and nothing is applied. A prompt declines itself after the Campaign's **Reaction time (seconds)** (default 5, from 3 to 15), and at once if the player is marked away. The GM can also skip it.
+- Until the prompt is answered, the hit or cast is held and nothing is applied. A prompt declines itself after the Campaign's **Reaction time (seconds)** (default 5, from 3 to 15), and at once if the player is marked away. Setting it aside does not stop the time, which the header button keeps showing. Enter takes the first reaction. The GM can also skip it.
 - You get one reaction per round. Dead, unconscious and incapacitated creatures are not offered one.
 - A Shield bonus applies to the attack that triggered it, so a hit can become a miss. Counterspell with a slot at least as high as the spell counters it; a lower slot needs an ability check from the Counterspell holder, and a failed check still spends the slot.
 - With auto-roll on you are still asked whether to react; only the dice are rolled for you.

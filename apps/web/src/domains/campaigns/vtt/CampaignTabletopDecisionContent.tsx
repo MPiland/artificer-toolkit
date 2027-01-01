@@ -8,10 +8,11 @@ import {
   Select,
   Stack,
   Text,
-  Tooltip
+  Tooltip,
+  type ButtonProps
 } from '@mantine/core'
 import { CircleHelp, Map as MapIcon } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ComponentProps } from 'react'
 import type {
   EncounterD20RollModeDto,
   EncounterEvidenceRollDto,
@@ -43,9 +44,10 @@ import {
 } from './CampaignTabletopDecisionDrawer.model'
 import { foundationVars } from '#css/foundations.css'
 import { errorMessage } from '#app/lib/errorMessage'
-import { isTextEntry } from '#app/lib/isTextEntry'
 import { AREA_AIM_COPY } from './campaignTabletopAimCopy'
+import { decisionFirstFocus } from './decisionFirstFocus'
 import { useAimedArea } from './useAimedArea'
+import { useSecondsLeft } from './useSecondsLeft'
 import { GmRollVisibilityToggle } from '#app/components/dice/GmRollVisibilityToggle'
 import { useGmRollVisibilityPreference } from '#app/settings/useGmRollVisibilityPreference'
 import { CampaignTabletopEvidenceRollRow } from './CampaignTabletopEvidenceRollRow'
@@ -60,7 +62,6 @@ export function CampaignTabletopDecisionContent({
   connected,
   encounter,
   latestRoll,
-  opened,
   pending,
   skipped,
   submitting,
@@ -75,8 +76,6 @@ export function CampaignTabletopDecisionContent({
   encounter: EncounterGmProjectionDto | EncounterPlayerProjectionDto
   /** The viewer's latest "Roll dice" attempt for this decision's request, if any. */
   latestRoll: EncounterEvidenceRollDto | null
-  /** Whether its surface is open; a closing one answers no key. */
-  opened: boolean
   pending: PendingEncounterRuleOccurrenceSummaryDto
   /** The GM skipped this decision after it was shown (D39): says so instead of asking. */
   skipped: boolean
@@ -88,7 +87,7 @@ export function CampaignTabletopDecisionContent({
       | RollRuleEvidenceInputDto
       | VoidRuleOccurrenceInputDto
   ) => Promise<EncounterCommandResultDto>
-  /** Given by the modal, which covers the map: closes it without answering. */
+  /** Given by the modal, which covers the map: closes it without answering, or dismisses a skip. */
   onSetAside?: () => void
 }) {
   const timedOffer = timedReactionOffer(pending)
@@ -121,20 +120,6 @@ export function CampaignTabletopDecisionContent({
   }
 
   const secondsLeft = useSecondsLeft(timedOffer?.answerBy ?? null)
-  useEffect(() => {
-    if (!opened || !timedOffer || aim.aiming || disabled) return
-    const { take, decline } = timedOffer
-    // Capture runs before a focused button's own Enter, so one key press answers once.
-    function onKeyDown(event: KeyboardEvent) {
-      if (event.key !== 'Enter' && event.key !== 'Escape') return
-      if (isTextEntry(event.target)) return
-      event.preventDefault()
-      event.stopPropagation()
-      void resolve(event.key === 'Enter' ? take : decline)
-    }
-    window.addEventListener('keydown', onKeyDown, true)
-    return () => window.removeEventListener('keydown', onKeyDown, true)
-  })
 
   function commandTarget() {
     return {
@@ -227,11 +212,17 @@ export function CampaignTabletopDecisionContent({
     }
   }
 
+  const firstFocus =
+    onSetAside &&
+    decisionFirstFocus({
+      onEnter: timedOffer ? () => void resolve(timedOffer.take) : undefined,
+      onEscape: onSetAside
+    })
   return (
-    <Stack gap={onSetAside ? 'sm' : 'md'} aria-busy={localPending || undefined}>
+    <Stack aria-busy={localPending || undefined} gap={onSetAside ? 'sm' : 'md'} {...firstFocus}>
       <div>
         <DecisionTitle actors={encounter.actors} heading={decisionHeading(pending, canVoid)} />
-        {skipped || onSetAside || timedOffer ? null : (
+        {skipped || onSetAside ? null : (
           <Text c='dimmed' size='sm'>
             Closing this panel doesn’t answer. The decision stays open until someone does.
           </Text>
@@ -245,7 +236,7 @@ export function CampaignTabletopDecisionContent({
               : 'Time is up'}
           </Text>
           <Text c='dimmed' size='xs'>
-            Enter takes the first option. Esc declines.
+            Enter takes the first option. Esc sets this aside while the time runs.
           </Text>
         </Stack>
       ) : null}
@@ -320,13 +311,12 @@ export function CampaignTabletopDecisionContent({
               {movementPassageOptionLabel(option)}
             </Button>
           ))}
-          <Button
+          <DeclineButton
             disabled={disabled}
-            variant='default'
             onClick={() => void resolve({ kind: 'PASSAGE_DECLINE' })}
           >
             Decline passage
-          </Button>
+          </DeclineButton>
         </Stack>
       ) : pending.kind === 'REACTION_CHOICE' ? (
         <Stack gap='xs'>
@@ -348,14 +338,13 @@ export function CampaignTabletopDecisionContent({
               {pending.options.length === 1 ? 'Use reaction' : `Use ${option.actionId}`}
             </Button>
           ))}
-          <Button
+          <DeclineButton
             disabled={disabled}
             size='lg'
-            variant='default'
             onClick={() => void resolve({ kind: 'DECLINE' })}
           >
             Decline
-          </Button>
+          </DeclineButton>
         </Stack>
       ) : pending.kind === 'REACTION_OFFER' ? (
         <Stack gap='xs'>
@@ -377,14 +366,13 @@ export function CampaignTabletopDecisionContent({
               Use {option.label}
             </Button>
           ))}
-          <Button
+          <DeclineButton
             disabled={disabled}
             size='lg'
-            variant='default'
             onClick={() => void resolve({ kind: 'DECLINE' })}
           >
             Decline
-          </Button>
+          </DeclineButton>
         </Stack>
       ) : pending.kind === 'ON_HIT_CHOICE' ? (
         <Stack gap='xs'>
@@ -397,13 +385,9 @@ export function CampaignTabletopDecisionContent({
               {onHitOptionLabel(option)}
             </Button>
           ))}
-          <Button
-            disabled={disabled}
-            variant='default'
-            onClick={() => void resolve({ kind: 'DECLINE' })}
-          >
+          <DeclineButton disabled={disabled} onClick={() => void resolve({ kind: 'DECLINE' })}>
             Decline
-          </Button>
+          </DeclineButton>
         </Stack>
       ) : pending.kind === 'ROLL_WINDOW' ? (
         <Stack gap='xs'>
@@ -432,16 +416,15 @@ export function CampaignTabletopDecisionContent({
               {option.count}d{option.faces})
             </Button>
           ))}
-          <Button
+          <DeclineButton
             disabled={disabled}
             size='lg'
-            variant='default'
             onClick={() =>
               void resolve({ kind: 'ROLL_WINDOW_DECLINE', requestId: pending.requestId })
             }
           >
             Keep the roll
-          </Button>
+          </DeclineButton>
         </Stack>
       ) : pending.kind === 'DAMAGE_ROLL_WINDOW' ? (
         <DamageRollWindowControls
@@ -463,13 +446,9 @@ export function CampaignTabletopDecisionContent({
                 'Target'}
             </Button>
           ))}
-          <Button
-            disabled={disabled}
-            variant='default'
-            onClick={() => void resolve({ kind: 'DECLINE' })}
-          >
+          <DeclineButton disabled={disabled} onClick={() => void resolve({ kind: 'DECLINE' })}>
             Lose the action
-          </Button>
+          </DeclineButton>
         </Stack>
       ) : pending.kind === 'FAILED_SAVE_CHOICE' ? (
         <FailedSaveControls
@@ -500,13 +479,9 @@ export function CampaignTabletopDecisionContent({
                 'Target'}
             </Button>
           ))}
-          <Button
-            disabled={disabled}
-            variant='default'
-            onClick={() => void resolve({ kind: 'DECLINE' })}
-          >
+          <DeclineButton disabled={disabled} onClick={() => void resolve({ kind: 'DECLINE' })}>
             Decline cleaving
-          </Button>
+          </DeclineButton>
         </Stack>
       ) : pending.kind === 'INITIATIVE_ORDER' ? (
         <Stack gap='xs'>
@@ -539,12 +514,20 @@ export function CampaignTabletopDecisionContent({
           onSubmit={(resolution) => void resolve(resolution)}
         />
       ) : null}
-      <DecisionFooter
-        disabled={disabled}
-        pending={pending}
-        onSetAside={onSetAside}
-        onVoid={canVoid && !skipped ? () => void resolve('VOID') : undefined}
-      />
+      {skipped ? (
+        onSetAside ? (
+          <Button variant='default' onClick={onSetAside}>
+            OK
+          </Button>
+        ) : null
+      ) : (
+        <DecisionFooter
+          disabled={disabled}
+          pending={pending}
+          onSetAside={onSetAside}
+          onVoid={canVoid ? () => void resolve('VOID') : undefined}
+        />
+      )}
       {feedback ? (
         <Alert aria-live='polite' color='green'>
           {feedback}
@@ -579,6 +562,11 @@ export function DecisionTitle({
   )
 }
 
+/** The answer that changes nothing: quiet beside the others, but never dim enough to look disabled. */
+function DeclineButton(props: ButtonProps & Pick<ComponentProps<'button'>, 'onClick'>) {
+  return <Button c={foundationVars.color.text.primary} variant='default' {...props} />
+}
+
 /** Spend one of the offered uses to turn a failed save into a success, or keep the failure. */
 function FailedSaveControls({
   disabled,
@@ -606,14 +594,9 @@ function FailedSaveControls({
           Use {label}
         </Button>
       ))}
-      <Button
-        c={foundationVars.color.text.primary}
-        disabled={disabled}
-        variant='default'
-        onClick={onDecline}
-      >
+      <DeclineButton disabled={disabled} onClick={onDecline}>
         Keep the failure
-      </Button>
+      </DeclineButton>
     </Stack>
   )
 }
@@ -725,36 +708,14 @@ function DamageRollWindowControls({
           Reroll with {option.label} ({option.cost})
         </Button>
       ))}
-      <Button
+      <DeclineButton
         disabled={disabled}
-        variant='default'
         onClick={() => onSubmit({ kind: 'ROLL_WINDOW_DECLINE', requestId: pending.requestId })}
       >
         Keep the roll
-      </Button>
+      </DeclineButton>
     </Stack>
   )
-}
-
-/**
- * Whole seconds until `answerBy`, ticking while it is set; null without one, and until a new offer's
- * first tick reads the clock, so it never counts from the last tick of the offer before it.
- */
-function useSecondsLeft(answerBy: number | null): number | null {
-  const [clock, setClock] = useState(() => ({ answerBy, now: Date.now() }))
-  useEffect(() => {
-    if (answerBy === null) return
-    const tick = () => setClock({ answerBy, now: Date.now() })
-    const first = setTimeout(tick)
-    const timer = setInterval(tick, 250)
-    return () => {
-      clearTimeout(first)
-      clearInterval(timer)
-    }
-  }, [answerBy])
-  return answerBy === null || clock.answerBy !== answerBy
-    ? null
-    : Math.max(0, Math.ceil((answerBy - clock.now) / 1000))
 }
 
 /** A contest participant picks one of its checks, when offered several, and rolls its d20. */
@@ -916,13 +877,12 @@ function AreaSavesControls({
               {option.count}d{option.faces})
             </Button>
           ))}
-          <Button
+          <DeclineButton
             disabled={disabled}
-            variant='default'
             onClick={() => onSubmit({ kind: 'ROLL_WINDOW_DECLINE', requestId: window.requestId })}
           >
             Keep the roll
-          </Button>
+          </DeclineButton>
         </Stack>
       ))}
       {pending.failedSaveChoice.map((offer) => (

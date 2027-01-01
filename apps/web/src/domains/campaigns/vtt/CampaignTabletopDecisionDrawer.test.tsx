@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { screen, within } from '@testing-library/react'
+import { cleanup, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeAll, describe, expect, it, vi } from 'vitest'
 import {
@@ -15,7 +15,12 @@ import { renderWithAppProviders } from '#test/renderWithAppProviders'
 import { offeredRollModes } from '../../../test/offeredRollModes'
 import { validated } from '../../../test/validatedFixture'
 import { CampaignTabletopDecisionDrawer } from './CampaignTabletopDecisionDrawer'
-import { tabletopGmEncounter, tabletopLiveScene } from './CampaignTabletop.stories.fixtures'
+import {
+  createTabletopCampaign,
+  tabletopCurrentUserId,
+  tabletopGmEncounter,
+  tabletopLiveScene
+} from './CampaignTabletop.stories.fixtures'
 import type { LegendaryAreaAim } from './CampaignTabletopDecisionDrawer.model'
 
 vi.mock('#app/settings/useGmRollVisibilityPreference', () => ({
@@ -31,6 +36,14 @@ beforeAll(() => {
     value: vi.fn()
   })
 })
+
+/** The first actor's player, and a GM no player answers for. */
+const player = {
+  campaign: createTabletopCampaign('PLAYER'),
+  currentUserId: tabletopCurrentUserId
+}
+const gm = { campaign: createTabletopCampaign('OWNER'), currentUserId: tabletopCurrentUserId }
+const question = () => within(screen.getByRole('dialog', { name: 'Pending decision' }))
 
 const occurrenceId = '77777777-7777-4777-8777-777777777790'
 const pending = validated(pendingEncounterRuleOccurrenceSummaryDtoSchema)({
@@ -227,14 +240,156 @@ function resolved(occurrenceVersion = 3): EncounterCommandResultDto {
   })
 }
 
+describe('where a decision is asked', () => {
+  const [hero, warden] = tabletopGmEncounter.actors
+  const optionId = 'f'.repeat(64)
+  const envelope = {
+    occurrenceId,
+    occurrenceVersion: 7,
+    encounterVersion: tabletopGmEncounter.version
+  }
+  const d20 = { selectedNatural: 11, total: 14 }
+  const decline = ['DECLINE', 'OPTION']
+  const window = ['ROLL_WINDOW_DECLINE', 'ROLL_WINDOW_USE']
+  const parse = (pending: object) =>
+    pendingEncounterRuleOccurrenceSummaryDtoSchema.parse({ ...envelope, ...pending })
+  const initiative = parse({
+    kind: 'INITIATIVE_EVIDENCE',
+    request: { requestId: 'initiative', min: 1, max: 20 },
+    allowedResponses: ['ENTER_INTEGER', 'SYSTEM_ROLL']
+  })
+  const order = parse({
+    kind: 'INITIATIVE_ORDER',
+    requestId: 'order',
+    entityKind: 'ACTOR',
+    optionIds: [hero!.id, warden!.id],
+    allowedResponses: ['INITIATIVE_ENTITY']
+  })
+  const ownedByHero = [
+    { ...d20Pending, rollerActorId: hero!.id },
+    { ...actionOutcomePending, rollerActorId: hero!.id },
+    passagePending,
+    parse({
+      kind: 'RECHARGE_EVIDENCE',
+      rollerActorId: hero!.id,
+      request: { requestId: 'recharge', min: 1, max: 6 },
+      allowedResponses: ['ENTER_INTEGER', 'SYSTEM_ROLL']
+    }),
+    parse({
+      kind: 'ON_HIT_CHOICE',
+      attackerActorId: hero!.id,
+      options: [{ kind: 'FREE', optionId, riderId: occurrenceId, riderLabel: 'Trip' }],
+      allowedResponses: decline
+    }),
+    parse({
+      kind: 'REACTION_CHOICE',
+      targetActorId: hero!.id,
+      options: [{ optionId, actionId: 'shield' }],
+      allowedResponses: decline
+    }),
+    parse({
+      kind: 'REACTION_OFFER',
+      reactorActorId: hero!.id,
+      attackerActorId: warden!.id,
+      options: [{ optionId, actionId: 'riposte', label: 'Riposte' }],
+      allowedResponses: decline
+    }),
+    parse({
+      kind: 'ROLL_WINDOW',
+      rollerActorId: hero!.id,
+      requestId: 'window',
+      d20,
+      options: [{ optionId, label: 'Inspiration', count: 1, faces: 6, sign: 'ADD' }],
+      allowedResponses: window
+    })
+  ]
+
+  function show(pending: PendingEncounterRuleOccurrenceSummaryDto, viewer: typeof gm) {
+    renderWithAppProviders(
+      <CampaignTabletopDecisionDrawer
+        connected
+        encounter={tabletopGmEncounter}
+        latestRoll={null}
+        pending={pending}
+        skipped={null}
+        submitting={false}
+        viewer={viewer}
+        onResolve={vi.fn(async () => resolved())}
+      />
+    )
+  }
+
+  it.each(ownedByHero.map((pending) => [pending.kind, pending] as const))(
+    'opens %s by itself for the one who answers, and only a badge for the GM',
+    async (_kind, pending) => {
+      show(pending, player)
+      expect(
+        await within(await screen.findByRole('dialog')).findByRole('button', {
+          name: 'Look at the map'
+        })
+      ).toBeVisible()
+      cleanup()
+
+      show(pending, { ...gm, currentUserId: '12121212-1212-4121-8121-121212121299' })
+      expect(screen.getByRole('button', { name: 'Open pending decision' })).toBeVisible()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    }
+  )
+
+  it.each([initiative, order].map((pending) => [pending.kind, pending] as const))(
+    'opens %s, which no creature owns, for the GM',
+    async (_kind, pending) => {
+      show(pending, gm)
+      expect(await screen.findByRole('dialog', { name: 'Pending decision' })).toBeVisible()
+    }
+  )
+
+  it.each(
+    [legendaryPending, cleavingPending, retargetPending].map(
+      (pending) => [pending.kind, pending] as const
+    )
+  )('keeps %s, answered with the map in view, in the panel', async (_kind, pending) => {
+    const user = userEvent.setup()
+    show(pending, player)
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: 'Open pending decision' }))
+    expect(await screen.findByRole('button', { name: 'Close pending decision' })).toBeVisible()
+    expect(screen.queryByRole('button', { name: 'Look at the map' })).not.toBeInTheDocument()
+  })
+})
+
 describe('CampaignTabletopDecisionDrawer initiative declaration', () => {
+  it('keeps what was picked while the declaration is set aside, and takes the focus again', async () => {
+    const user = userEvent.setup()
+    renderWithAppProviders(
+      <CampaignTabletopDecisionDrawer
+        skipped={null}
+        viewer={player}
+        connected
+        encounter={tabletopGmEncounter}
+        latestRoll={null}
+        pending={pending}
+        submitting={false}
+        onResolve={vi.fn(async () => resolved())}
+      />
+    )
+    await user.click(await screen.findByRole('combobox', { name: 'Primary action' }))
+    await user.keyboard('{ArrowDown}{Enter}')
+    await user.click(screen.getByRole('button', { name: 'Look at the map' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+
+    await user.click(screen.getByRole('button', { name: 'Open pending decision' }))
+    const dialog = await screen.findByRole('dialog', { name: 'Pending decision' })
+    expect(screen.getByRole('combobox', { name: 'Primary action' })).toHaveValue('Longsword')
+    await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
+  })
   it('submits only the selected frozen primary and bonus identities', async () => {
     const user = userEvent.setup()
     const onResolve = vi.fn(async () => resolved())
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -268,7 +423,7 @@ describe('CampaignTabletopDecisionDrawer initiative declaration', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid
+        viewer={gm}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -298,7 +453,7 @@ describe('CampaignTabletopDecisionDrawer initiative declaration', () => {
     const { rerender } = renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -337,7 +492,7 @@ describe('CampaignTabletopDecisionDrawer initiative declaration', () => {
     rerender(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected={false}
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -357,7 +512,7 @@ describe('CampaignTabletopDecisionDrawer action outcome evidence', () => {
     const { rerender } = renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -368,7 +523,7 @@ describe('CampaignTabletopDecisionDrawer action outcome evidence', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Open pending decision' }))
-    expect(screen.getByText('Action outcome required')).toBeVisible()
+    expect(question().getByText('Action outcome required')).toBeVisible()
     await user.type(screen.getByLabelText('Result'), '7')
     await user.click(screen.getByRole('button', { name: 'Submit roll' }))
 
@@ -382,7 +537,7 @@ describe('CampaignTabletopDecisionDrawer action outcome evidence', () => {
     rerender(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected={false}
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -397,7 +552,7 @@ describe('CampaignTabletopDecisionDrawer action outcome evidence', () => {
     rerender(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -418,7 +573,7 @@ describe('CampaignTabletopDecisionDrawer void', () => {
     const { rerender } = renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid
+        viewer={gm}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -444,7 +599,7 @@ describe('CampaignTabletopDecisionDrawer void', () => {
     rerender(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -467,7 +622,7 @@ describe('CampaignTabletopDecisionDrawer void', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid
+        viewer={gm}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -514,7 +669,7 @@ describe('CampaignTabletopDecisionDrawer timed reaction offer (D207)', () => {
         <input aria-label='Chat message' />
         <CampaignTabletopDecisionDrawer
           skipped={null}
-          canVoid
+          viewer={gm}
           connected
           encounter={tabletopGmEncounter}
           latestRoll={null}
@@ -530,11 +685,13 @@ describe('CampaignTabletopDecisionDrawer timed reaction offer (D207)', () => {
     renderTimed(vi.fn(async () => resolved()))
 
     expect(await screen.findByRole('timer')).toHaveTextContent(/^[45] seconds to react$/)
-    expect(screen.getByText('Enter takes the first option. Esc declines.')).toBeVisible()
+    expect(
+      screen.getByText('Enter takes the first option. Esc sets this aside while the time runs.')
+    ).toBeVisible()
     expect(screen.getByRole('button', { name: 'Use reaction' })).toHaveAttribute('data-size', 'lg')
   })
 
-  it('takes the first option on Enter and declines on Esc', async () => {
+  it('takes the first option on Enter, and Esc sets it aside with the time running on its badge', async () => {
     const user = userEvent.setup()
     const onResolve = vi.fn(async () => resolved())
     renderTimed(onResolve)
@@ -548,10 +705,25 @@ describe('CampaignTabletopDecisionDrawer timed reaction offer (D207)', () => {
       })
     )
     await user.keyboard('{Escape}')
-    expect(onResolve).toHaveBeenLastCalledWith(
+    await waitFor(() => expect(screen.queryByRole('timer')).not.toBeInTheDocument())
+    const badge = screen.getByRole('button', { name: 'Open pending decision' })
+    expect(badge).toHaveTextContent(/^Reaction available · [1-5] s$/)
+    // The focus is on the badge now, where Enter opens the question again and takes nothing.
+    await user.keyboard('{Enter}')
+    expect(await screen.findByRole('timer')).toBeVisible()
+    expect(onResolve).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaves Enter to the button the reactor moved to', async () => {
+    const user = userEvent.setup()
+    const onResolve = vi.fn(async () => resolved())
+    renderTimed(onResolve)
+    await screen.findByRole('timer')
+    screen.getByRole('button', { name: 'Decline' }).focus()
+    await user.keyboard('{Enter}')
+    expect(onResolve).toHaveBeenCalledExactlyOnceWith(
       expect.objectContaining({ resolution: { kind: 'DECLINE' } })
     )
-    expect(onResolve).toHaveBeenCalledTimes(2)
   })
 
   it('leaves Enter and Esc to a text field, and answers nothing while a submit is in flight', async () => {
@@ -579,7 +751,7 @@ describe('CampaignTabletopDecisionDrawer movement skip', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid
+        viewer={gm}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -608,7 +780,7 @@ describe('CampaignTabletopDecisionDrawer movement skip', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={{ onDismiss }}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -622,7 +794,7 @@ describe('CampaignTabletopDecisionDrawer movement skip', () => {
     expect(await screen.findByText('The GM skipped this decision.')).toBeVisible()
     expect(screen.queryByRole('button', { name: /Overrun|Tumble/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Decline passage' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: 'Close pending decision' }))
+    await user.click(screen.getByRole('button', { name: 'OK' }))
     expect(onDismiss).toHaveBeenCalledOnce()
   })
 })
@@ -634,7 +806,7 @@ describe('CampaignTabletopDecisionDrawer passage choice', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -645,7 +817,7 @@ describe('CampaignTabletopDecisionDrawer passage choice', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Open pending decision' }))
-    expect(screen.getByText('Passage choice')).toBeVisible()
+    expect(question().getByText('Passage choice')).toBeVisible()
     await user.click(
       screen.getByRole('button', { name: 'Overrun · Strength (Athletics) · Action' })
     )
@@ -671,7 +843,7 @@ describe('CampaignTabletopDecisionDrawer passage choice', () => {
     const { rerender } = renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected={false}
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -690,7 +862,7 @@ describe('CampaignTabletopDecisionDrawer passage choice', () => {
     rerender(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -706,11 +878,11 @@ describe('CampaignTabletopDecisionDrawer passage choice', () => {
     rerender(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
-        pending={d20Pending}
+        pending={{ ...d20Pending, rollerActorId: tabletopGmEncounter.actors[0]!.id }}
         submitting={false}
         onResolve={onResolve}
       />
@@ -727,7 +899,7 @@ describe('CampaignTabletopDecisionDrawer attack retarget', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -794,7 +966,7 @@ describe('CampaignTabletopDecisionDrawer reaction to a hit (D219)', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -811,7 +983,7 @@ describe('CampaignTabletopDecisionDrawer reaction to a hit (D219)', () => {
     const onResolve = vi.fn(async () => resolved())
     const user = await openHit(onResolve)
 
-    expect(screen.getByText('Reaction available')).toBeVisible()
+    expect(question().getByText('Reaction available')).toBeVisible()
     expect(screen.getByRole('button', { name: 'Use shield' })).toBeVisible()
     await user.click(screen.getByRole('button', { name: 'Use absorb-elements' }))
     expect(onResolve).toHaveBeenCalledWith(
@@ -879,7 +1051,7 @@ describe('CampaignTabletopDecisionDrawer reaction offer (D219)', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -896,7 +1068,7 @@ describe('CampaignTabletopDecisionDrawer reaction offer (D219)', () => {
     const onResolve = vi.fn(async () => resolved())
     const user = await openOffer(onResolve)
 
-    expect(screen.getByText('Reaction available')).toBeVisible()
+    expect(question().getByText('Reaction available')).toBeVisible()
     expect(
       screen.getByText(
         `${tabletopGmEncounter.actors[1]!.label} attacked ${tabletopGmEncounter.actors[0]!.label}. Use a reaction?`
@@ -933,7 +1105,7 @@ describe('CampaignTabletopDecisionDrawer Legendary and Cleaving choices', () => 
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -990,7 +1162,7 @@ describe('CampaignTabletopDecisionDrawer Legendary and Cleaving choices', () => 
       <CampaignTabletopDecisionDrawer
         aim={nextAim}
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1030,7 +1202,7 @@ describe('CampaignTabletopDecisionDrawer Legendary and Cleaving choices', () => 
     const { rerender } = renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1059,7 +1231,7 @@ describe('CampaignTabletopDecisionDrawer Legendary and Cleaving choices', () => 
     rerender(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected={false}
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1075,7 +1247,7 @@ describe('CampaignTabletopDecisionDrawer Legendary and Cleaving choices', () => 
     rerender(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1127,7 +1299,7 @@ describe('CampaignTabletopDecisionDrawer roll rows', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1146,7 +1318,7 @@ describe('CampaignTabletopDecisionDrawer roll rows', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Open pending decision' }))
-    expect(screen.getByText('Concentration check')).toBeVisible()
+    expect(question().getByText('Concentration check')).toBeVisible()
     expect(
       screen.getByText('Concentration check for Vault Warden: took 12 fire from Fire Bolt (DC 10)')
     ).toBeVisible()
@@ -1168,7 +1340,7 @@ describe('CampaignTabletopDecisionDrawer roll rows', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1189,7 +1361,7 @@ describe('CampaignTabletopDecisionDrawer roll rows', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1238,7 +1410,7 @@ describe('CampaignTabletopDecisionDrawer roll rows', () => {
       const { unmount } = renderWithAppProviders(
         <CampaignTabletopDecisionDrawer
           skipped={null}
-          canVoid={canVoid}
+          viewer={canVoid ? gm : player}
           connected
           encounter={tabletopGmEncounter}
           latestRoll={null}
@@ -1264,7 +1436,7 @@ describe('CampaignTabletopDecisionDrawer roll rows', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={appRoll(3, [6, 15])}
@@ -1313,7 +1485,7 @@ describe('CampaignTabletopDecisionDrawer roll rows', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1364,7 +1536,7 @@ describe('CampaignTabletopDecisionDrawer roll rows', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1447,7 +1619,7 @@ describe('CampaignTabletopDecisionDrawer contest check', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={false}
+        viewer={player}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1458,7 +1630,7 @@ describe('CampaignTabletopDecisionDrawer contest check', () => {
     )
 
     await user.click(screen.getByRole('button', { name: 'Open pending decision' }))
-    expect(screen.getByText('Contest check')).toBeVisible()
+    expect(question().getByText('Contest check')).toBeVisible()
     expect(screen.getByText('Grapple: roll for Vault Warden')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Roll dice' })).toBeNull()
     await user.click(screen.getByRole('combobox', { name: 'Check' }))
@@ -1533,7 +1705,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
   async function openArea(
     area: PendingEncounterRuleOccurrenceSummaryDto,
     options: {
-      canVoid: boolean
+      viewer: typeof gm
       onResolve: Parameters<typeof CampaignTabletopDecisionDrawer>[0]['onResolve']
     }
   ) {
@@ -1541,7 +1713,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
     renderWithAppProviders(
       <CampaignTabletopDecisionDrawer
         skipped={null}
-        canVoid={options.canVoid}
+        viewer={options.viewer}
         connected
         encounter={tabletopGmEncounter}
         latestRoll={null}
@@ -1556,7 +1728,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
 
   it('shows the GM the caught list, a save row per creature and removes one with the seal', async () => {
     const onResolve = vi.fn(async () => resolved())
-    const user = await openArea(gmArea, { canVoid: true, onResolve })
+    const user = await openArea(gmArea, { viewer: gm, onResolve })
 
     expect(screen.getByText('Area saves')).toBeVisible()
     expect(screen.getByText('Caught in the area: Ember, Vault Warden, Phantom Wolf')).toBeVisible()
@@ -1580,7 +1752,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
     const onResolve = vi.fn(async () => {
       throw new Error('The area changed. Read it again.')
     })
-    const user = await openArea(gmArea, { canVoid: true, onResolve })
+    const user = await openArea(gmArea, { viewer: gm, onResolve })
 
     await user.click(
       within(screen.getByRole('group', { name: "Ember's Wake" })).getByRole('button', {
@@ -1599,7 +1771,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
           { actorId: warden!.id, targetActorId: warden!.id, request: saveRequest('save-warden') }
         ]
       },
-      { canVoid: false, onResolve }
+      { viewer: player, onResolve }
     )
 
     expect(screen.queryByText(/Caught in the area/)).not.toBeInTheDocument()
@@ -1639,7 +1811,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
           }
         ]
       },
-      { canVoid: false, onResolve }
+      { viewer: player, onResolve }
     )
 
     expect(screen.getByText('Vault Warden failed its Dexterity save')).toBeVisible()
@@ -1669,7 +1841,7 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
   it('tells the caster’s controller the caught creatures and that saves are pending', async () => {
     await openArea(
       { ...areaBase, caught: ['Ember', 'Vault Warden'] },
-      { canVoid: false, onResolve: vi.fn() }
+      { viewer: player, onResolve: vi.fn() }
     )
 
     expect(screen.getByText('Caught in the area: Ember, Vault Warden')).toBeVisible()

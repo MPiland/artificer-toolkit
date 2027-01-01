@@ -1,7 +1,11 @@
 import { Modal, VisuallyHidden } from '@mantine/core'
 import type { ReactNode } from 'react'
+import * as styles from './CampaignTabletopDecisionModal.css'
 
-/** A compact centred dialog over the map. Closing it only sets its decision aside. */
+/**
+ * A compact centred dialog over the map. Closing it only sets its decision aside. Its content names
+ * what takes the first focus (`data-autofocus`), which is never an answer.
+ */
 export function CampaignTabletopDecisionModal({
   children,
   opened,
@@ -17,6 +21,8 @@ export function CampaignTabletopDecisionModal({
   return (
     <Modal.Root
       centered
+      // What was typed or picked is still there when the decision is opened again.
+      keepMounted
       opened={opened}
       padding='md'
       returnFocus={false}
@@ -26,24 +32,12 @@ export function CampaignTabletopDecisionModal({
       onClose={onClose}
     >
       <Modal.Overlay backgroundOpacity={0.3} />
-      <Modal.Content>
+      <Modal.Content className={styles.content}>
         <Modal.Body>
           <VisuallyHidden>
             <Modal.Title>Pending decision</Modal.Title>
           </VisuallyHidden>
-          {/* The dialog takes the first focus, not an answer, so a key meant for the table answers nothing. */}
-          <div
-            data-autofocus
-            // Mantine's Esc would also close a drawer open beneath, so the dialog answers its own.
-            data-mantine-stop-propagation
-            style={{ outline: 'none' }}
-            tabIndex={-1}
-            onKeyDown={(event) => {
-              if (event.key === 'Escape' && event.target === event.currentTarget) onClose()
-            }}
-          >
-            {children}
-          </div>
+          {children}
         </Modal.Body>
       </Modal.Content>
     </Modal.Root>
