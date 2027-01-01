@@ -50,9 +50,16 @@ export const turnEffectCharacterTransitionDtoSchema = lazySchema(() =>
   })
 )
 
-const turnEffectExecutionOwnerDtoSchema = lazySchema(() =>
+/** Who holds a turn effect; a Character is pinned as the effect was planned against it. */
+export const turnEffectOwnerDtoSchema = lazySchema(() =>
   z.discriminatedUnion('kind', [
-    z.strictObject({ kind: z.literal('CHARACTER'), characterId: uuidSchema }),
+    z.strictObject({
+      kind: z.literal('CHARACTER'),
+      characterId: uuidSchema,
+      streamVersion: aggregateVersionSchema,
+      projectionChecksum: checksumSchema,
+      mechanicalContextChecksum: checksumSchema
+    }),
     z.strictObject({ kind: z.literal('ENCOUNTER_ACTOR') })
   ])
 )
@@ -459,7 +466,7 @@ export const turnEffectExecutionDtoSchema = lazySchema(() =>
     boundaryOrdinal: integerSchema.check(z.gte(0)).check(z.lte(1)),
     stage: z.enum(['START_OF_TURN', 'END_OF_TURN']),
     targetActorId: uuidSchema,
-    owner: turnEffectExecutionOwnerDtoSchema,
+    owner: turnEffectOwnerDtoSchema,
     activeEffectId: uuidSchema,
     /** The actor that placed the effect, who deals its damage; absent for an effect with no source. */
     damagerActorId: z.optional(uuidSchema),

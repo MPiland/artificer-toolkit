@@ -20,6 +20,8 @@ import { readRunActors, readRunState } from '@artificer-toolkit/encounter-persis
 import { isDepartedCharacterActor } from '@artificer-toolkit/encounter-persistence/characterStates'
 import { rejectDomain } from '@artificer-toolkit/encounter-persistence/domainRejections'
 import { liveSessionMovementPrepareInputSchema } from '@artificer-toolkit/schema/api/liveSessionMovementCommit'
+import type { LiveSessionEncounterRulesInput } from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
+import type { LiveSessionRulesRevisions } from '@artificer-toolkit/schema/api/liveSessionRulesRevisions'
 import type { LiveSessionRoomAuthorization } from '@artificer-toolkit/schema/api/liveSessionRoomAuthorization'
 import type { RulesRuntimeService } from '@artificer-toolkit/rules-runtime/rulesRuntimeService'
 import { projectGm } from '@artificer-toolkit/rules-runtime/encounterProjection'
@@ -41,6 +43,7 @@ import {
   stageRoomSceneGeometryFog
 } from './roomSceneGeometryPublication.js'
 import { readRoomEncounterTurnCapture } from './roomEncounterTurnCapture.js'
+import { answeringDecision } from './roomStaleDecision.js'
 import { readRoomSceneEntities, readRoomSceneHeader } from './roomSceneRead.js'
 import { prepareRoomLiveCharacterSheet } from './roomCharacterRules.js'
 import { readRoomMaintenanceCapture } from './roomMaintenanceCapture.js'
@@ -50,8 +53,7 @@ import { writeRoomSceneRow } from './roomSceneRecords.js'
 import { roomMovementSettlementCallbacks } from './roomMovementSettlementCallbacks.js'
 import { readRoomLiveMovementAdmission } from './roomSceneGeometryRead.js'
 
-/** The caller commits this complete Scene/Encounter write set with its room journal receipt. */
-export async function executeRoomSceneGeometry(input: {
+type SceneGeometryInput = {
   store: RoomEncounterStore
   transaction: RoomTransaction
   inputs: RoomInputs
@@ -64,7 +66,10 @@ export async function executeRoomSceneGeometry(input: {
   sceneTokens: RoomSceneTokens
   runtime: RulesRuntimeService
   random(maximum: number): number
-}) {
+}
+
+/** The caller commits this complete Scene/Encounter write set with its room journal receipt. */
+export async function executeRoomSceneGeometry(input: SceneGeometryInput) {
   const { store, transaction, inputs, authorization, campaignId, epoch, userId, command, context } =
     input
   const observed = inputs.revisions(campaignId, authorization.revisions)
@@ -82,6 +87,46 @@ export async function executeRoomSceneGeometry(input: {
     sceneTokens: input.sceneTokens
   })
   const { membership } = await ctx.ports.requireCampaignAuthority(campaignId, userId)
+  const actor = {
+    campaignId,
+    authorityEpoch: epoch,
+    expectedUserId: userId,
+    expectedRole: membership.role
+  }
+  const commit = () => commitSceneGeometry({ ...input, ctx, observed, actor })
+  return command.type === 'RESOLVE_RULE_OCCURRENCE' || command.type === 'VOID_RULE_OCCURRENCE'
+    ? answeringDecision(
+        {
+          ctx,
+          store,
+          transaction,
+          inputs,
+          observed,
+          occurrenceId: command.occurrenceId,
+          scope: {
+            ...actor,
+            encounterId: command.encounterId.toLowerCase(),
+            expectedVersion: command.expectedVersion
+          }
+        },
+        commit
+      )
+    : commit()
+}
+
+async function commitSceneGeometry(
+  input: SceneGeometryInput & {
+    ctx: Awaited<ReturnType<typeof roomEncounterWriteTransaction>>
+    observed: LiveSessionRulesRevisions
+    actor: Pick<
+      LiveSessionEncounterRulesInput,
+      'campaignId' | 'authorityEpoch' | 'expectedUserId' | 'expectedRole'
+    >
+  }
+) {
+  const { store, transaction, inputs, authorization, campaignId, epoch, userId, command, context } =
+    input
+  const { ctx, observed, actor } = input
   const begun = await stageRoomSceneGeometry({
     ctx,
     transaction,
@@ -109,12 +154,6 @@ export async function executeRoomSceneGeometry(input: {
   }
   const sceneInputs = { ctx, transaction, observed, presentation }
   const sceneCallbacks = roomSceneGeometryCallbacks(sceneInputs)
-  const actor = {
-    campaignId,
-    authorityEpoch: epoch,
-    expectedUserId: userId,
-    expectedRole: membership.role
-  }
   const stagedInput = begun.input
   const movement =
     stagedInput.type === 'MOVE_SCENE_TOKEN' && stagedInput.expectedEncounterVersion !== null

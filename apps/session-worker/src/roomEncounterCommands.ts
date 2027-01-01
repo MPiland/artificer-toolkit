@@ -35,6 +35,7 @@ import {
   requireEncounterDecisionResponder,
   roomOwnsEncounterVoid
 } from './roomEncounterResponseRouting.js'
+import { answeringDecision, readStaleDecision } from './roomStaleDecision.js'
 import { executeRoomCharacterSheetCommand } from './roomCharacterSheetCommands.js'
 import { projectRoomCharacterSheet } from './roomCharacterSheetProjection.js'
 import { executeRoomEncounterConcentrationResponse } from './roomEncounterConcentrationResponse.js'
@@ -71,7 +72,8 @@ import type {
   MoveZoneInputDto,
   ReleaseRelationshipInputDto,
   RemoveAreaTargetInputDto,
-  ResolveRuleOccurrenceInputDto
+  ResolveRuleOccurrenceInputDto,
+  VoidRuleOccurrenceInputDto
 } from '@artificer-toolkit/schema/api/encounterRuleCommands'
 import type { RulesRuntimeService } from '@artificer-toolkit/rules-runtime/rulesRuntimeService'
 import { executeEncounterActorTokenBinding } from '@artificer-toolkit/encounter-persistence/actorTokenBindingPersistence'
@@ -218,12 +220,15 @@ export async function executeRoomEncounterCommand(input: {
   if (!beforeRun) throw new Error('Encounter is unavailable.')
   // A completed Run keeps no snapshots, rounds or history to run a command against (Amendment 30).
   if (beforeRun.status === 'COMPLETED') rejectDomain('ENCOUNTER_NOT_ACTIVE')
+  const staleVoid =
+    command.type === 'VOID_RULE_OCCURRENCE' &&
+    (await readStaleDecision(await decisionReads(command))) !== null
   if (command.type === 'RESOLVE_RULE_OCCURRENCE' || command.type === 'VOID_RULE_OCCURRENCE') {
     const route = await readRoomEncounterResponseRoute(store, command)
     const routed =
       command.type === 'RESOLVE_RULE_OCCURRENCE'
         ? route !== null
-        : await roomOwnsEncounterVoid(store, command)
+        : staleVoid || (await roomOwnsEncounterVoid(store, command))
     // The presented Scene's movement path settles its own Run's movement first, so a movement
     // decision here belongs to an Encounter the presented Scene is not bound to (D42).
     if (route === 'MOVEMENT' && (command.type === 'RESOLVE_RULE_OCCURRENCE' || !routed))
@@ -709,7 +714,33 @@ export async function executeRoomEncounterCommand(input: {
     return (await removeAreaActionTarget(context, command)) ?? executeAction(command)
   }
 
+  async function decisionReads(
+    command: ResolveRuleOccurrenceInputDto | VoidRuleOccurrenceInputDto
+  ) {
+    const { membership } = await context.ports.requireCampaignAuthority(campaignId, userId)
+    return {
+      ctx: context,
+      store,
+      transaction,
+      inputs,
+      observed,
+      occurrenceId: command.occurrenceId,
+      scope: {
+        campaignId,
+        authorityEpoch: epoch,
+        expectedUserId: userId,
+        expectedRole: membership.role,
+        encounterId: command.encounterId.toLowerCase(),
+        expectedVersion: command.expectedVersion
+      }
+    }
+  }
+
   async function executeResponse(command: ResolveRuleOccurrenceInputDto) {
+    return answeringDecision(await decisionReads(command), () => answerDecision(command))
+  }
+
+  async function answerDecision(command: ResolveRuleOccurrenceInputDto) {
     const route = await readRoomEncounterResponseRoute(store, command)
     if (!input.turnExecution || route === null)
       throw new Error('Room response execution is unavailable.')
@@ -784,7 +815,7 @@ export async function executeRoomEncounterCommand(input: {
   async function executeVoid() {
     if (command.type !== 'VOID_RULE_OCCURRENCE')
       throw new Error('Room void execution is unavailable.')
-    const prepared = await prepareRuleOccurrenceVoid(context, command)
+    const prepared = await prepareRuleOccurrenceVoid(context, command, staleVoid)
     if (prepared.kind === 'COMPLETE') return prepared.result
     if (prepared.kind === 'DECLINE') await executeResponse(prepared.command)
     return recordRuleOccurrenceVoid(context, command)

@@ -108,6 +108,25 @@ function targetChecksum(
   })
 }
 
+/** Who holds a target's effects, with the pin a later answer checks the Character against. */
+function effectOwner({
+  actor,
+  characterFacts,
+  characterCurrentness
+}: Pick<
+  MovementTarget,
+  'actor' | 'characterFacts' | 'characterCurrentness'
+>): TurnExecution['owner'] {
+  return actor.kind === 'CHARACTER' && characterFacts && characterCurrentness
+    ? {
+        kind: 'CHARACTER',
+        characterId: actor.sourceId,
+        streamVersion: characterFacts.active.play.streamVersion,
+        ...characterCurrentness
+      }
+    : { kind: 'ENCOUNTER_ACTOR' }
+}
+
 function pendingCandidate(input: {
   ordinal: number
   boundary: TurnEffectBoundary
@@ -117,22 +136,12 @@ function pendingCandidate(input: {
   /** The evidence a paused candidate waits on: its save's policy, then that save's resolved d20. */
   sealed?: Pick<TurnPending['currentCandidate'], 'd20Policy' | 'diceStage'> | null
 }) {
-  const currentness = input.target.characterCurrentness
   return {
     ordinal: input.ordinal,
     boundaryOrdinal: input.boundary.ordinal,
     stage: input.boundary.stage,
     targetActorId: input.target.actor.id,
-    owner:
-      currentness && input.target.actor.kind === 'CHARACTER' && input.target.characterFacts
-        ? {
-            kind: 'CHARACTER' as const,
-            characterId: input.target.actor.sourceId,
-            streamVersion: input.target.characterFacts.active.play.streamVersion,
-            projectionChecksum: currentness.projectionChecksum,
-            mechanicalContextChecksum: currentness.mechanicalContextChecksum
-          }
-        : { kind: 'ENCOUNTER_ACTOR' as const },
+    owner: effectOwner(input.target),
     activeEffectId: input.effect.id,
     createdOrdinal: input.effect.createdOrdinal,
     effectVersion: input.effect.version,
@@ -341,10 +350,7 @@ function completeExecution(input: {
     boundaryOrdinal: input.boundary.ordinal,
     stage: input.boundary.stage,
     targetActorId: target.actor.id,
-    owner:
-      target.actor.kind === 'CHARACTER' && target.actor.sourceId
-        ? { kind: 'CHARACTER', characterId: target.actor.sourceId }
-        : { kind: 'ENCOUNTER_ACTOR' },
+    owner: effectOwner(target),
     activeEffectId: effect.id,
     ...(sourceActorId ? { damagerActorId: sourceActorId } : {}),
     createdOrdinal: effect.createdOrdinal,
