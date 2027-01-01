@@ -334,7 +334,9 @@ function getRowSummaryLabel(
           ? undefined
           : [`${amount > 0 ? '+' : ''}${formatNumber(amount)}`, unit].filter(Boolean).join(' ')
 
-      return [amountLabel, valueDomain, modifierKind !== 'Bonus' ? modifierKind : undefined]
+      // A bonus to a number and an addition to a set are what naming the number or the set says.
+      const isPlainKind = kind === 'BONUS' || kind === 'ADD_OPTION'
+      return [amountLabel, valueDomain, isPlainKind ? undefined : modifierKind]
         .filter(Boolean)
         .join(' ')
     }

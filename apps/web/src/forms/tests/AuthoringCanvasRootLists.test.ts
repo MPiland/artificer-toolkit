@@ -79,6 +79,9 @@ describe('the lists on a root', () => {
       rootKindLabel: 'Creature',
       openAll: true
     })
-    expect(opened.find((node) => node.id === 'proficiencies[1]')?.title).toBe('Skill proficiency')
+    // Its box says both, so that it is told from another of its kind.
+    expect(opened.find((node) => node.id === 'proficiencies[1]')?.title).toBe(
+      'Skill proficiency: Perception, Stealth'
+    )
   })
 })

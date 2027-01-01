@@ -249,7 +249,16 @@ export function buildAuthoringCanvasGraph({
                         orderPath: arranged.orderPath
                       }
                     },
-                    children: open ? [{ ...item, title, parentRow: item.id }] : []
+                    // Its box says both, so that two boxes of one kind are told apart.
+                    children: open
+                      ? [
+                          {
+                            ...item,
+                            title: said && said !== title ? `${title}: ${said}` : title,
+                            parentRow: item.id
+                          }
+                        ]
+                      : []
                   }
                 })
               : []

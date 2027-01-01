@@ -214,6 +214,27 @@ describe('authoring group row labels', () => {
       },
       expected: '+10 yards Sense Range'
     },
+    // Adding to a set is what naming the set already says; every other kind says itself.
+    {
+      node: createArrayNode('modifierGrant', 'Modifiers', 'modifier'),
+      row: { valueDomainCode: 'DAMAGE_RESISTANCE', modifierKind: 'ADD_OPTION' },
+      expected: 'Damage Resistance'
+    },
+    {
+      node: createArrayNode('modifierGrant', 'Modifiers', 'modifier'),
+      row: { valueDomainCode: 'DAMAGE_RESISTANCE', modifierKind: 'REMOVE_OPTION' },
+      expected: 'Damage Resistance Remove'
+    },
+    {
+      node: createArrayNode('modifierGrant', 'Modifiers', 'modifier'),
+      row: { valueDomainCode: 'SPEED', modifierKind: 'SET_VALUE', payload: { amount: 30 } },
+      expected: '+30 Speed Set Value'
+    },
+    {
+      node: createArrayNode('modifierGrant', 'Modifiers', 'modifier'),
+      row: { valueDomainCode: 'ATTACK_ROLL', modifierKind: 'PENALTY', payload: { amount: 1 } },
+      expected: '+1 Attack Rolls Penalty'
+    },
     {
       node: createArrayNode('effect', 'Effects', 'effect'),
       row: { invocation: { triggerCode: 'SAVING_THROW' } },

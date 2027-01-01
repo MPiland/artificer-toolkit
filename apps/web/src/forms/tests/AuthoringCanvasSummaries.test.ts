@@ -177,9 +177,28 @@ describe('Authoring canvas summaries', () => {
         .map((row) => [row.label, row.value])
     }
     expect(grantsOf('Defenses')).toEqual([
-      ['Damage Resistance Add', 'Necrotic'],
-      ['Damage Resistance Add', 'Bludgeoning, Piercing, Slashing, Source Trait: not Magical']
+      ['Damage Resistance', 'Necrotic'],
+      ['Damage Resistance', 'Bludgeoning, Piercing, Slashing, Source Trait: not Magical']
     ])
+    // Its box is titled by both, so that two boxes of one kind are told apart.
+    const boxTitlesOf = (label: string) => {
+      const index = vampire.features!.findIndex((feature) => feature.label === label)
+      return graph
+        .filter((node) => node.id.startsWith(`features[${index}].grants.modifiers[`))
+        .filter((node) => /\.modifiers\[\d+\]$/.test(node.id))
+        .map((node) => node.title)
+    }
+    expect(boxTitlesOf('Defenses')).toEqual([
+      'Damage Resistance: Necrotic',
+      'Damage Resistance: Bludgeoning, Piercing, Slashing, Source Trait: not Magical'
+    ])
+    // A title that already holds all its row says is not said twice.
+    expect(boxTitlesOf('Legendary Resistance (3/Day)')).toEqual([
+      'Turn a failed save into a success Enable'
+    ])
+    expect(graph.filter((node) => node.title.split(': ')[0] === node.title.split(': ')[1])).toEqual(
+      []
+    )
     // The value a roll influence is called by is not said twice.
     expect(grantsOf('Sunlight Hypersensitivity').slice(0, 2)).toEqual([
       ['Attack Rolls Disadvantage', 'Melee, Holder in Bright Light'],
@@ -238,8 +257,8 @@ describe('Authoring canvas summaries', () => {
       'Options'
     ])
     expect(labels(`features[${defenses}].grants`)).toEqual([
-      'Damage Resistance Add',
-      'Damage Resistance Add',
+      'Damage Resistance',
+      'Damage Resistance',
       'Modifier Grant',
       'Feat Grants',
       'Proficiency Grants',
