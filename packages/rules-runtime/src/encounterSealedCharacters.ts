@@ -1,4 +1,5 @@
 import type { ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
+import type { StoredRuleExecutionResultDto } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import type { TurnCoordinatorRootDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
 import { movementPendingDamageSave } from '@artificer-toolkit/schema/shared/ruleExecutionSpatialPendingContexts'
 
@@ -99,12 +100,17 @@ const ofDeathSave = (candidate: { actorId: string; streamVersion: number }): Sea
 /** The contacts of a paused walk still to settle: those already applied are behind it. */
 function ofMovement(move: {
   completedSpatialExecutions: readonly { candidate: SpatialContact }[]
-  appliedSpatialPrefix: { executions?: readonly unknown[] } | null
+  appliedSpatialPrefix: StoredRuleExecutionResultDto | null
   remainingSpatialCandidates: readonly SpatialContact[]
 }) {
+  const prefix = move.appliedSpatialPrefix
+  const applied =
+    prefix?.status === 'BATCH_COMPLETE' && prefix.batchKind === 'ENCOUNTER_SPATIAL_MOVEMENT'
+      ? prefix.executions.length
+      : 0
   return {
     completed: move.completedSpatialExecutions
-      .slice(move.appliedSpatialPrefix?.executions?.length ?? 0)
+      .slice(applied)
       .flatMap(({ candidate }) => ofContact(candidate)),
     remaining: move.remainingSpatialCandidates.flatMap(ofContact)
   }
