@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ComponentProps, type ReactNode } from 'react'
+import { useMemo, useState, type ComponentProps, type ReactNode } from 'react'
 import { useStore } from '@tanstack/react-form'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { getFunctionName } from 'convex/server'
@@ -6,13 +6,13 @@ import { api } from '@artificer-toolkit/apis/convex/api'
 import type { AuthoredValidationIssueDto } from '@artificer-toolkit/schema/api/content'
 import {
   nodeRuntimeNormalizeValuesRequestDtoSchema,
-  nodeRuntimeResolveRequestDtoSchema,
-  type NodeRuntimeResolveResponseDto
+  nodeRuntimeResolveRequestDtoSchema
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { useAppForm } from '#forms/app-form/AppForm'
 import { AuthoringCanvas } from '#forms/canvas/AuthoringCanvas'
+import { useResolvedNodeModel } from '#forms/hooks/useResolvedNodeModel'
 import {
   AuthoringSessionContext,
   useAuthoringActions,
@@ -82,16 +82,9 @@ function HarnessCanvas({
     onSubmit: ({ value }) => (onSave ?? activateValues)(value)
   })
   const values = useStore(form.store, (state) => state.values)
-  const [model, setModel] = useState<NodeRuntimeResolveResponseDto>()
-  useEffect(() => {
-    let isCurrent = true
-    void resolveFixtureNodeRuntime({ mapId, values }).then((resolved) => {
-      if (isCurrent) setModel(resolved)
-    })
-    return () => {
-      isCurrent = false
-    }
-  }, [mapId, values])
+  // Resolved as the authoring layout resolves it: a change of copy alone asks for nothing, and an
+  // unchanged resolution keeps the model it was, so the tree is not drawn twice for one keystroke.
+  const { model } = useResolvedNodeModel({ mapId, values, systemId: srdSystemRecord.id })
 
   if (!model) return <p role='status'>Loading the node map…</p>
 

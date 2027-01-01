@@ -105,7 +105,8 @@ describe('adding to the canvas over a network that fails or is slow', () => {
     })
     const builds = network.builds
     const added = within(conditions()[1]!)
-    await user.click(added.getByRole('button', { name: /^result settings/i }))
+    // The new box is drawn from the values at once; its rows follow when its resolution lands.
+    await user.click(await added.findByRole('button', { name: /^result settings/i }))
     await user.click(
       within(added.getByRole('group', { name: 'Result settings' })).getByRole('button', {
         name: 'Add Duration'

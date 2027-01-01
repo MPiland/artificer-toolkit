@@ -203,6 +203,7 @@ describe('undo and redo on the canvas', () => {
 })
 
 describe('a setting that was only looked at', () => {
+  // One keystroke is the change beside it: under act every keystroke draws the whole tree at once.
   it('is not brought back by undoing something else', async () => {
     const { user, save, button } = await openFireball()
     const effect = () => within(screen.getAllByRole('group', { name: /^Saving Throw/ })[0]!)
@@ -213,8 +214,7 @@ describe('a setting that was only looked at', () => {
     const name = within(screen.getByRole('group', { name: 'Fireball' })).getByRole('textbox', {
       name: /^name/i
     })
-    await user.clear(name)
-    await user.type(name, 'Cinderburst')
+    await user.type(name, 's')
     await user.click(setting())
 
     await user.click(button('Undo'))
@@ -234,8 +234,7 @@ describe('a setting that was only looked at', () => {
     const name = within(screen.getByRole('group', { name: 'Fireball' })).getByRole('textbox', {
       name: /^name/i
     })
-    await user.clear(name)
-    await user.type(name, 'Cinderburst')
+    await user.type(name, 's')
 
     await user.click(button('Undo'))
 
