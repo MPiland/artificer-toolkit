@@ -44,7 +44,15 @@ export function useCanvasView({
   useEffect(() => {
     if (!flow || !isMeasured || hasFitted.current) return
     hasFitted.current = true
-    void flow.fitView({ minZoom: 0.65, maxZoom: 1, padding: 40 })
+    void flow.fitView({ minZoom: 0.65, maxZoom: 1, padding: 40 }).then(() => {
+      // A tree too large to fit starts at its first box, not at its middle.
+      const first = graph[0] && positions.get(graph[0].id)
+      if (!first) return
+      const { x, y, zoom } = flow.getViewport()
+      const top = Math.min(...[...positions.values()].map((position) => position.y))
+      if (first.x * zoom + x >= 0 && top * zoom + y >= 0) return
+      void flow.setViewport({ x: 40 - first.x * zoom, y: 40 - top * zoom, zoom })
+    })
   }, [flow, isMeasured])
 
   // The tree is arranged again whenever a node changes size. Moving the view by the same amount

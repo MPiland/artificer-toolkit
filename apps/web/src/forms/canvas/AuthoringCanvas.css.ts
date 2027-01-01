@@ -844,6 +844,10 @@ globalStyle(`${canvas} [data-required-note]`, {
       fontSize: '0.6875rem',
       fontWeight: foundationVars.fontWeight.medium,
       lineHeight: 1.2,
+      // No wider than its control, so that two notes side by side never run into each other.
+      maxInlineSize: `calc(100% - 2 * ${foundationVars.space[2]})`,
+      overflow: 'hidden',
+      textOverflow: 'ellipsis',
       whiteSpace: 'nowrap',
       pointerEvents: 'none'
     }
