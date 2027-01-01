@@ -1361,25 +1361,25 @@ export const paladin: ClassAuthored = {
       )
     },
     {
-      id: classRowId(P, 3, 19),
-      label: 'Sacred Oath Feature',
-      description:
-        'When you reach 3rd level, you swear the oath that binds you as a paladin forever. Up to this time you have been in a preparatory stage, committed to the path but not yet sworn to it. Now you choose an oath, such as the Oath of Devotion.\n\nYour choice grants you features at 3rd level and again at 7th, 15th, and 20th level. Those features include oath spells and the Channel Divinity feature.',
-      availableAtLevel: 20,
-      order: 18
-    },
-    {
       id: classRowId(P, 3, 20),
       label: 'Ability Score Improvement',
       attributes: [FEATURE_ATTRIBUTE.HIDDEN_ON_SHEET],
       description: abilityScoreImprovementDescription,
       availableAtLevel: 19,
-      order: 19,
+      order: 18,
       optionChoices: [{ level: 19, count: 1 }],
       options: abilityScoreImprovementOptions(
         (entry) => classRowId(P, 9, entry),
         abilityScoreImprovementDescription
       )
+    },
+    {
+      id: classRowId(P, 3, 19),
+      label: 'Sacred Oath Feature',
+      description:
+        'When you reach 3rd level, you swear the oath that binds you as a paladin forever. Up to this time you have been in a preparatory stage, committed to the path but not yet sworn to it. Now you choose an oath, such as the Oath of Devotion.\n\nYour choice grants you features at 3rd level and again at 7th, 15th, and 20th level. Those features include oath spells and the Channel Divinity feature.',
+      availableAtLevel: 20,
+      order: 19
     }
   ]
 }

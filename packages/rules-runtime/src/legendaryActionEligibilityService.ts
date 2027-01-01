@@ -52,6 +52,8 @@ export interface LegendaryActionEligibilityAdapter {
   lifecycleDefinitionFamilyKey: string
   /** The lifecycle every Feature in the System's Legendary Actions section runs under (D245). */
   legendaryActionLifecycleDefinitionId: string
+  /** The lifecycle every Feature that turns a failed save into a success runs under (D245). */
+  failedSaveSuccessLifecycleDefinitionId: string
   requiredCapabilityDefinitionIds: readonly string[]
   evaluate(input: {
     runtime: RulesRuntimeService

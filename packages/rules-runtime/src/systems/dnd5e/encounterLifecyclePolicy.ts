@@ -1,5 +1,6 @@
 import {
   DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
+  DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID,
   dnd5eEncounterLifecycleReusableDefinitionDocumentDtoSchema
 } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { serverPublishedRuleDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
@@ -129,6 +130,7 @@ export const dnd5eLegendaryActionEligibilityAdapter: LegendaryActionEligibilityA
   gameSystemId: DND5E_SYSTEM_ID,
   lifecycleDefinitionFamilyKey: DND5E_ENCOUNTER_LIFECYCLE_DEFINITION_FAMILY_KEY,
   legendaryActionLifecycleDefinitionId: DND5E_LEGENDARY_ACTION_LIFECYCLE_DEFINITION_ID,
+  failedSaveSuccessLifecycleDefinitionId: DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID,
   requiredCapabilityDefinitionIds: [DND5E_ACTOR_ACTION_CAPABILITY_DEFINITION_ID],
   async evaluate(input) {
     if (

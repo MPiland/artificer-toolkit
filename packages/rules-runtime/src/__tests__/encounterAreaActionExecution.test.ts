@@ -981,13 +981,14 @@ describe('one damage roll window for the whole area (D208, SPELLS-31.T5e2b)', ()
   })
 })
 
-const LEGENDARY_RESISTANCE_DEFINITION_ID = '00000000-0000-4000-8000-0000000000e4'
 const DRAGON_ID = '00000000-0000-4000-8000-0000000f1005'
 const NO_RESISTANCE = { kind: 'DECLINE' } as const
 
 const legendaryResistanceFeature = (() => {
   const feature = adultBlackDragon.features?.find((entry) =>
-    entry.ruleDefinitionIds?.includes(LEGENDARY_RESISTANCE_DEFINITION_ID)
+    entry.grants?.modifiers?.some(
+      ({ valueDomainCode }) => valueDomainCode === 'FAILED_SAVE_SUCCESS'
+    )
   )
   if (!feature) throw new Error('SRD Legendary Resistance is missing.')
   return feature

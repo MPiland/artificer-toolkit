@@ -826,24 +826,24 @@ export const fighter: ClassAuthored = {
       )
     },
     {
-      id: classRowId(F, 3, 16),
-      label: 'Ability Score Improvement',
-      description: abilityScoreImprovementDescription,
-      availableAtLevel: 19,
-      order: 16,
-      optionChoices: [{ level: 19, count: 1 }],
-      options: abilityScoreImprovementOptions(
-        (optionEntry) => classRowId(F, 16, optionEntry),
-        abilityScoreImprovementDescription
-      )
-    },
-    {
       id: classRowId(F, 3, 17),
       label: 'Martial Archetype Feature',
       description:
         'At 3rd level, you choose an archetype that you strive to emulate in your combat styles and techniques, such as Champion. The archetype you choose grants you features at 3rd level and again at 7th, 10th, 15th, and 18th level.',
       availableAtLevel: 18,
-      order: 17
+      order: 16
+    },
+    {
+      id: classRowId(F, 3, 16),
+      label: 'Ability Score Improvement',
+      description: abilityScoreImprovementDescription,
+      availableAtLevel: 19,
+      order: 17,
+      optionChoices: [{ level: 19, count: 1 }],
+      options: abilityScoreImprovementOptions(
+        (optionEntry) => classRowId(F, 16, optionEntry),
+        abilityScoreImprovementDescription
+      )
     },
     {
       id: classRowId(F, 3, 19),

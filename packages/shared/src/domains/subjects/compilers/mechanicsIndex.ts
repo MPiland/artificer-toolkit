@@ -299,8 +299,7 @@ function nodeDescriptor(
         field('order', value.order),
         field('attributes', value.attributes),
         field('restrictions', value.restrictions),
-        field('rollDefinitions', value.rollDefinitions),
-        field('ruleDefinitionIds', value.ruleDefinitionIds)
+        field('rollDefinitions', value.rollDefinitions)
       )
     case 'MODIFIER_GRANT':
       return descriptor(

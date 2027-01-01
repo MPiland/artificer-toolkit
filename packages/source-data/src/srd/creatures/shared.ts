@@ -77,8 +77,6 @@ export { SRD_ABILITY_DEFINITION_IDS } from '../vocabulary.js'
 import { manualAdjudicationEffect } from '../srd-effect-builders.js'
 export { manualAdjudicationEffect }
 
-export { DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/encounterLifecycle'
-
 const SRD_RECHARGE_CHARGE_NAMESPACE = '2b7463a4-0980-4e55-8f3d-1b5704d06856'
 
 export function rechargeChargeId(featureId: string) {
@@ -452,6 +450,27 @@ export function flybyGrants(
         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
         id: grantId(creatureIndex, localIndex),
         valueDomainCode: VALUE_DOMAIN_CODE.OPPORTUNITY_ATTACK_IMMUNITY,
+        domain: {},
+        order: 0
+      }
+    ]
+  }
+}
+
+/** A limited-use feature whose uses turn the Creature's failed saves into successes. */
+export function failedSaveSuccessGrants(
+  creatureIndex: number,
+  localIndex: number
+): NonNullable<FeatureAuthored['grants']> {
+  return {
+    modifiers: [
+      {
+        grantKind: GRANT_KIND.MODIFIER_GRANT,
+        modifierKind: MODIFIER_KIND.ENABLE,
+        scope: MODIFIER_SCOPE_KIND.GLOBAL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        id: grantId(creatureIndex, localIndex),
+        valueDomainCode: VALUE_DOMAIN_CODE.FAILED_SAVE_SUCCESS,
         domain: {},
         order: 0
       }

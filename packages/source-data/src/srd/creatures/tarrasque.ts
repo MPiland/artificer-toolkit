@@ -43,7 +43,7 @@ export const tarrasque: CreatureAuthored = {
   features: [
     {
       id: S.featureId(268, 1),
-      ruleDefinitionIds: [S.DND5E_LEGENDARY_RESISTANCE_LIFECYCLE_DEFINITION_ID],
+      grants: S.failedSaveSuccessGrants(268, 1001),
       label: 'Legendary Resistance (3/Day)',
       description:
         'Legendary Resistance (3/Day). If the tarrasque fails a saving throw, it can choose to succeed instead.',
