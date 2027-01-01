@@ -2,20 +2,9 @@
 
 > Questions waiting for the user's answer only; keep this file short. Answer inline under **Answer** (or in chat). Answered items move to [Resolved](v0.1.0-decisions.md#resolved) with the decision; decisions made on the user's behalf, approved implementation decisions and resolved questions live in [v0.1.0-decisions.md](v0.1.0-decisions.md).
 >
-> Updated: 2027-01-01 (Q31 added).
+> Updated: 2027-01-01 (Q31 answered, D250).
 
 ## Open
-
-### Q31 (2027-01-01) Should Vehicle features stop offering effects, options and limited uses?
-
-**Context:** nothing runs a Vehicle feature's effects, options or charges in play; only its text is read. RULES-10.7 removes fields that do nothing, and RULES-10.T7 stays open for this.
-
-**Options:**
-
-- A (recommended): remove them until Vehicles can act in an Encounter. A weapon is described in text.
-- B: keep them, so they can be authored ahead of Vehicle play.
-
-**Answer:**
 
 ### Q29 (2026-10-21) Should a Troll at 0 hit points stay up until its regeneration fails?
 
