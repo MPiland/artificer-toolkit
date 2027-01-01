@@ -64,7 +64,7 @@ Authoring metadata carries product intent, never platform implementation:
 authoring: {
   actions: [{
     type: 'collection.add',
-    label: 'Add condition',
+    label: 'Add context',
     presentation: {
       default: { display: 'text', emphasis: 'quiet', density: 'compact', width: 'content' },
       compact: { display: 'button', emphasis: 'primary', density: 'comfortable', width: 'full' }

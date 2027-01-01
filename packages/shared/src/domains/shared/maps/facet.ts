@@ -44,7 +44,7 @@ const FACET_BODY_GROUP_NODE_MAP = facetBodyGroupNode.define('facetBodyGroup', ({
   const { groupArray } = nodes
   map.set(
     'conditions',
-    groupArray(['conditions'], 'Conditions', () => FACET_BODY_CONDITION_NODE_MAP, {
+    groupArray(['conditions'], 'Requirements', () => FACET_BODY_CONDITION_NODE_MAP, {
       presentation: 'inline',
       ...LOGIC_CONDITION_AUTHORING
     })

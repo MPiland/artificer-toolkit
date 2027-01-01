@@ -131,7 +131,7 @@ export function createFacetContextNodeMap<S extends NodeSubjectCode>(
         )
       map.set(
         'conditions',
-        groupArray(['conditions'], 'Conditions', () => conditionNodeMap, {
+        groupArray(['conditions'], 'Requirements', () => conditionNodeMap, {
           presentation: 'inline',
           order: 100,
           hiddenBehavior: 'CLEAR',

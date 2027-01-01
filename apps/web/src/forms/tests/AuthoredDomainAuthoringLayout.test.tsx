@@ -8,6 +8,7 @@ import {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { getFunctionName } from 'convex/server'
 import { api } from '@artificer-toolkit/apis/convex/api'
@@ -986,6 +987,74 @@ describe('non-character authored domain layout coverage', () => {
     expect(saved).toHaveProperty('payload.challengeRatingId', rated!.id)
     expect(saved).toHaveProperty('payload.xp', undefined)
   }, 20_000)
+
+  it('restricts a creature immunity to attacks without an attack trait', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const { id: bludgeoning } = srdSystemRecord.damageTypes.find(
+      ({ code }) => code === 'BLUDGEONING'
+    )!
+    const hide = defensesFeature(creature.id, 1, {
+      damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: [bludgeoning] }]
+    })
+    render(
+      <TestRouterProvider>
+        <AuthoringLayout
+          data={{
+            ...authoringData,
+            response: {
+              ...authoringData.response,
+              item: { ...creature, features: [{ ...hide, label: 'Moonstone Hide' }] }
+            }
+          }}
+          domain='creature'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+    await user.click(await screen.findByRole('link', { name: /^features/i }))
+    await user.click((await screen.findAllByRole('button', { name: 'Moonstone Hide' })).at(-1)!)
+    await user.click(await screen.findByRole('button', { name: 'Expand Grants' }))
+    await user.click((await screen.findAllByText('Modifiers', { exact: true })).at(-1)!)
+    await user.click(await screen.findByRole('button', { name: /^Edit .*immunity/i }))
+    const editor = within(await screen.findByRole('dialog'))
+    const choose = async (field: RegExp, option: string) => {
+      await user.click(await editor.findByRole('combobox', { name: field }))
+      await user.click(await screen.findByRole('option', { name: option }))
+    }
+    await user.click(await editor.findByRole('button', { name: 'Add' }))
+    await user.click(await editor.findByRole('button', { name: 'Add option' }))
+    await user.click(await editor.findByRole('button', { name: 'Add context' }))
+    await choose(/^Context/, 'Creature')
+    await user.click(await editor.findByRole('button', { name: 'Add requirement' }))
+    await choose(/^Constraint/, 'Must Not Match')
+    await choose(/^Property/, 'Source Trait')
+    await choose(/^Authoring Mode/, 'Selected')
+    await choose(/^Attack Traits/, 'Magical')
+    await user.click(editor.getByRole('button', { name: 'Save' }))
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toHaveProperty(
+      'payload.features.0.grants.modifiers.0.restrictions.groups.0.contexts',
+      [
+        expect.objectContaining({
+          subject: 'CREATURE',
+          conditions: [
+            expect.objectContaining({
+              kind: 'PREDICATE',
+              constraint: 'EXCLUDE',
+              predicateCode: 'SOURCE_TRAIT',
+              authoringModeKind: 'SELECTED',
+              traits: ['MAGICAL']
+            })
+          ]
+        })
+      ]
+    )
+  }, 30_000)
 
   it('restates the order of the rows that stay after a row is removed', async () => {
     const user = userEvent.setup()
