@@ -435,7 +435,6 @@ describe('target creature-type checks of reduced restrictions', () => {
             id: testUuid(0xf12),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: 'ALL',
             conditions: [
               {
                 id: testUuid(0xf13),
@@ -505,7 +504,6 @@ describe('target size checks of reduced restrictions (RULES-7)', () => {
             id: testUuid(0xf22),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: 'ALL',
             conditions: [
               authoringModeKind === 'ALL'
                 ? {

@@ -51,15 +51,14 @@ function conditionFacts(condition: FacetConditionAuthored<'CHARACTER'>): Eligibi
 
   switch (condition.predicateCode) {
     case 'ABILITY_SCORE':
-      return condition.authoringModeKind === 'SELECTED'
-        ? [
-            predicate(condition, 'ABILITY_SCORE', {
-              abilityId: condition.abilities,
-              min: condition.min ?? null,
-              max: condition.max ?? null
-            })
-          ]
-        : [unsupported(condition)]
+      return [
+        predicate(condition, 'ABILITY_SCORE', {
+          authoringMode: 'SELECTED',
+          abilityId: condition.abilities,
+          min: condition.min,
+          max: condition.max ?? null
+        })
+      ]
     case 'HERITAGE':
       return [
         predicate(condition, 'HERITAGE', {

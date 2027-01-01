@@ -44,7 +44,6 @@ import {
   type Trigger
 } from '#core'
 import {
-  AUTHORING_ACTION_PRESENTATIONS,
   buildNodeMap,
   type BuildNodeMap,
   type NodeEntry,
@@ -54,7 +53,6 @@ import {
 import type { AllUnionFields } from 'type-fest'
 import {
   DURATION_NODE_MAP,
-  FACET_NODE_MAP,
   RANGE_NODE_MAP,
   SAVING_THROW_NODE_MAP,
   SHAPE_NODE_MAP,
@@ -91,6 +89,7 @@ import {
   FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP
 } from './followUpSaveRepeat.js'
 import { PATH_CLEARED_NODES } from './pathClearedNodes.js'
+import { PATH_RESTRICTIONS_NODE_MAP } from './pathRestrictions.js'
 import { MANIFEST_CAMOUFLAGE_NODE_MAP } from './manifestCamouflage.js'
 import { MANIFEST_ZONE_MOVE_NODE_MAP } from './manifestZoneMove.js'
 import { MANIFEST_LIGHT_NODE_MAP } from './manifestLight.js'
@@ -2045,14 +2044,6 @@ const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
     )
 })
 
-const PATH_RESTRICTIONS_GROUP = {
-  presentation: 'inline',
-  authoring: {
-    actions: [
-      { type: 'collection.add', label: 'Add', presentation: AUTHORING_ACTION_PRESENTATIONS.button }
-    ]
-  }
-} as const
 export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
   'effectPath',
   ({ map, nodes, cond }) => {
@@ -2091,10 +2082,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
         'originKind',
         selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
       )
-      .set(
-        'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, PATH_RESTRICTIONS_GROUP)
-      )
+      .merge(PATH_RESTRICTIONS_NODE_MAP.nodes as NodeMap<EffectPathAuthored>['nodes'])
       .set('usage', selectSingle(['usage'], 'Usage Limit', inlineOptions(PATH_USAGE_OPTIONS)))
       .set(
         'rangeOverride',
@@ -2218,10 +2206,6 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
       .set(
         'originKind',
         selectSingle(['originKind'], 'Starts From', inlineOptions(PATH_ORIGIN_KIND_OPTIONS))
-      )
-      .set(
-        'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, PATH_RESTRICTIONS_GROUP)
       )
       .set('usage', selectSingle(['usage'], 'Usage Limit', inlineOptions(PATH_USAGE_OPTIONS)))
       .set(

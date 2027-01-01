@@ -65,9 +65,6 @@ export const lemure: CreatureAuthored = {
       id: S.featureId(182, 3),
       label: 'Language Limitation',
       description: "understands Infernal but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(182, 1, 'INFERNAL')]
-      },
       order: 3
     },
     {

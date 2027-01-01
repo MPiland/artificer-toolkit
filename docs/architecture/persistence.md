@@ -1243,15 +1243,25 @@ movement reaction that named a graph other than the System's, by table, id, reco
 named the Concentration rule gets a `CONCENTRATION_SAVE` restriction; one that named any other rule is refused, because dropping it
 would widen the modifier to every save. A condition's own capability suppressions are kept: the runtime reads them.
 
-A creature states no XP its challenge rating decides (RULES-10, D246): the run takes `xp` off every stored creature, except an
-amount its rating leaves to the author (0 or 10 at challenge rating 0). The report's `removedValues` lists each amount
-that was not what the rating gives, by table, id, creature, kind and text. The same list holds each modifier the run
+A creature stores XP only where it differs from what its challenge rating fills in (RULES-10, D246): the run takes an equal
+amount off every stored creature and keeps any other. An amount on a creature with no rating goes too, and the report's
+`removedValues` lists it by table, id, creature, kind and text. The same list holds each modifier the run
 removes because its value domain or kind left the format: publication always refused it and nothing applied it. A row with
 a restriction on a condition that left the format is refused, since dropping the condition would widen what it limits; its
 author removes the condition. Nothing evaluated these: charge limit or reset kind, creature category, mount, companion,
 vehicle category or size, condition type, armor class, range, duration, spellcasting, spellcasting ability, saving throw
 ability and saving throw DC. Two were read only for Builder options: skill score, which was never compared with a score, and
-saving throw bonus. A Feature option with a restriction on anything but the Character is refused by the option's name.
+saving throw bonus. What a restriction asks in a place that never read it (a Class on a modifier, a spell filter's damage
+type) is refused too, by the name of its record and its place, from the registry publication reads (`facetPlaceIssues`), as is a
+context that says nothing without a condition. A Creature's feature, option and On Use restrictions, and every restriction on a
+Vehicle's features, are refused by the record and the feature (`unreadFeatureParts`), and a manifest behavior's by the record that
+holds it. A Creature context loses its `ALL` mode and a Subclass or Resource one its `SELECTED` mode, which were the only ones
+that meant anything; a Creature context that named some, and a Subclass or Resource one on all, are refused. An Ability Score condition names one ability and loses its `SELECTED`
+mode; one on every ability, which was never met, is refused, in a feat's prerequisites as well. The two proficiency toggles of
+an ability check modifier become its one `proficiency`; a modifier with both on, which covered no check, is refused. The
+Restrictions of a proficiency, sense or feat grant are removed instead and listed as `UNREAD_RESTRICTIONS`: nothing read
+them, so the grant applied without them and still does. A Creature feature's proficiencies, senses and feats, a Creature option's
+grants and a Vehicle feature's or option's grants are removed and listed as `UNREAD_GRANTS`: nothing applied them.
 
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;

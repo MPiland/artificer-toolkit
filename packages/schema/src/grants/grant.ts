@@ -4,7 +4,6 @@ import {
   authoredIdentifierSchema,
   authoredNestedCollectionSchema
 } from '../shared/authoredLimits.js'
-import { facetDtoSchema } from '../shared/facet.js'
 import {
   authoringModeKindSchema,
   authoringSelectionDuplicatePolicySchema,
@@ -48,8 +47,7 @@ export const staticGrantSelectionDtoSchema = lazySchema(() =>
 export const staticGrantBaseDtoSchema = lazySchema(() =>
   z.object({
     id: authoredIdentifierSchema,
-    order: z.number().check(z.int()),
-    restrictions: z.optional(facetDtoSchema)
+    order: z.number().check(z.int())
   })
 )
 

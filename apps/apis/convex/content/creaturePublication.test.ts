@@ -254,7 +254,7 @@ describe('native Creature publication', () => {
     ).rejects.toThrow('The Game System does not define "ENORMOUS" at size.')
   })
 
-  it('leaves XP to the challenge rating, and asks for it only where the rating has a choice', async () => {
+  it('fills in XP from the challenge rating, keeps another amount, and asks only where the rating has a choice', async () => {
     const { first, t } = await fixture()
     const draft = await copyDraft(first.caller)
     const copied = creatureAuthoredDtoSchema.parse(draft.payload)
@@ -296,6 +296,9 @@ describe('native Creature publication', () => {
     expect(
       await publishedDocument({ challengeRatingId: ratingId('CR_5'), xp: 1800 })
     ).not.toHaveProperty('xp')
+    expect(
+      await publishedDocument({ challengeRatingId: ratingId('CR_5'), xp: 2000 })
+    ).toMatchObject({ xp: 2000 })
   })
 
   it('publishes a Creature sense and refuses a sense the room could not run', async () => {

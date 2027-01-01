@@ -160,8 +160,6 @@ function holderMeets(
             id: part(3),
             order: 1,
             subject,
-            // A Creature context states its authoring mode; any Creature holder qualifies.
-            ...(subject === 'CREATURE' ? { authoringModeKind: 'ALL' as const } : {}),
             conditions: predicateCodes.map((predicateCode, conditionIndex) => ({
               id: part(4 + conditionIndex),
               order: conditionIndex + 1,

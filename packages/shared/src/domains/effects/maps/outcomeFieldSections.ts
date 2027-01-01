@@ -104,5 +104,5 @@ export const PathSections = {
     map
       .sectionRest(details)
       .inSection(reach, ['rangeOverride', 'targetingOverride'])
-      .inSection(limits, ['restrictions', 'usage'])
+      .inSection(limits, ['usage'])
 }

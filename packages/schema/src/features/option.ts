@@ -1,7 +1,7 @@
 import { z, lazySchema } from '../zod.js'
 
 import { authoredIdentifierSchema } from '../shared/authoredLimits.js'
-import { characterFacetDtoSchema } from '../shared/facet.js'
+import { characterFacetDtoSchema, facetAt } from '../shared/facet.js'
 import { featureBaseDtoObject } from './base.js'
 
 /**
@@ -19,7 +19,7 @@ export const featureOptionDtoSchema = lazySchema(() =>
   z
     .extend(featureBaseDtoObject, {
       actionReference: z.optional(featureOptionActionReferenceDtoSchema),
-      restrictions: z.optional(characterFacetDtoSchema)
+      restrictions: z.optional(facetAt('FEATURE_OPTION', characterFacetDtoSchema))
     })
     .check(
       z.superRefine((option, context) => {

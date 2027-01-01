@@ -1,6 +1,7 @@
 import { z, lazySchema } from '../zod.js'
 
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
+import { characterGrantFoldRestrictionSchema } from './characterGrantFoldRules.js'
 
 const integerSchema = lazySchema(() => z.number().check(z.int()))
 const booleanSchema = lazySchema(() => z.boolean())
@@ -48,10 +49,8 @@ const characterSpellAccessCandidateSchema = lazySchema(() =>
     activeSourceLevel: integerSchema.check(z.gte(1)).check(z.lte(20)),
     featureAvailableAtLevel: integerSchema.check(z.gte(1)).check(z.lte(20)),
     inheritedFeatureDuplicate: booleanSchema,
-    specializationId: z.nullable(boundedIdentitySchema),
-    specializationRestrictionIds: z.nullable(
-      z.array(boundedIdentitySchema).check(z.maxLength(100))
-    ),
+    /** What the grant asks of the Character's subclass specialization; empty for nothing. */
+    restrictions: characterGrantFoldRestrictionSchema,
     selectionKind: z.enum(['GRANTED', 'CHOSEN']),
     authoringMode: z.enum(['ALL', 'SELECTED']),
     scalingKind: z.enum(['NONE', 'PER_LEVEL']),

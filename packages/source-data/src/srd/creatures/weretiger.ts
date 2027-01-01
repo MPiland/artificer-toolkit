@@ -86,9 +86,6 @@ export const weretiger: CreatureAuthored = {
       id: S.featureId(290, 4),
       label: 'Speech Limitation',
       description: "Common (can't speak in tiger form)",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(290, 2, 'COMMON')]
-      },
       order: 4
     },
     {

@@ -64,6 +64,22 @@ const LANGUAGE_FEATURE_LABELS = new Set([
   'Speech Limitation'
 ])
 
+/** The languages a creature's Languages line traits name; the longest first, so Giant Eagle is not Giant. */
+function languagesNamedIn(creature: CreatureAuthored) {
+  const languages = [...SRD_LANGUAGES].sort((a, b) => b.label.length - a.label.length)
+  return creature.features
+    .filter(({ label }) => label !== 'Telepathy' && LANGUAGE_FEATURE_LABELS.has(label))
+    .flatMap(({ description }) => {
+      let text = (description ?? '').toLowerCase()
+      return languages.flatMap(({ code, label }) => {
+        const unnamed = text.replaceAll(label.toLowerCase(), '')
+        const isNamed = unnamed !== text
+        text = unnamed
+        return isNamed ? [code] : []
+      })
+    })
+}
+
 type Defense = NonNullable<SrdCreatureStatBlock['damageResistances']>[number]
 
 const senseNameById = new Map(SRD_SENSE_DEFINITIONS.map((sense) => [sense.id, sense.label]))
@@ -87,11 +103,7 @@ function structuredSense(sense: NonNullable<CreatureAuthored['senses']>[number])
 
 /** Each field's printed and authored values, compared as JSON. */
 function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock) {
-  const proficiencies = [
-    ...creature.proficiencies,
-    ...creature.features.flatMap((feature) => feature.grants?.proficiencies ?? [])
-  ]
-  const saveAbilities = proficiencies.flatMap((grant) =>
+  const saveAbilities = creature.proficiencies.flatMap((grant) =>
     grant.proficiencyKind === 'SAVE_ABILITY' && 'abilities' in grant ? (grant.abilities ?? []) : []
   )
   const skillLevels = new Map<string, string>(
@@ -205,16 +217,18 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
     conditionImmunities: [sorted(block.conditionImmunities), codes(authored.conditionImmunities)],
     senses: [(block.senses ?? []).map(parsePrintedSense), creature.senses.map(structuredSense)],
     passivePerception: [block.passivePerception, creature.passivePerception],
+    // A language it understands but cannot speak is its trait's text alone.
     languages: [
       sorted(block.languageCodes),
       sorted([
-        ...new Set(
-          proficiencies.flatMap((grant) =>
+        ...new Set([
+          ...creature.proficiencies.flatMap((grant) =>
             grant.proficiencyKind === 'LANGUAGE' && 'languageIds' in grant
               ? codes(grant.languageIds)
               : []
-          )
-        )
+          ),
+          ...languagesNamedIn(creature)
+        ])
       ])
     ],
     telepathy: [

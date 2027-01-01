@@ -1306,31 +1306,27 @@ describe('the XP a creature stated (RULES-10)', () => {
     ...(code && { challengeRatingId: ratingId(code) }),
     ...(xp !== undefined && { xp })
   })
-  const reported = (text: string) => [{ label: 'Ash Hound', kind: 'TYPED_XP', text }]
 
   it('goes without a word when it is what the challenge rating gives', () => {
     expect(convertPathResults(creature('CR_5', 1800))).toEqual(creature('CR_5'))
     expect(removedValues(creature('CR_5', 1800))).toEqual([])
   })
 
-  it('goes and is reported when it is not', () => {
-    expect(convertPathResults(creature('CR_5', 2000))).toEqual(creature('CR_5'))
-    expect(removedValues(creature('CR_5', 2000))).toEqual(
-      reported('2000 XP; its challenge rating gives 1800')
-    )
-    expect(convertPathResults(creature('CR_0', 25))).toEqual(creature('CR_0'))
-    expect(removedValues(creature('CR_0', 25))).toEqual(
-      reported('25 XP; its challenge rating gives 0 or 10')
-    )
-    expect(convertPathResults(creature(undefined, 25))).toEqual(creature(undefined))
-    expect(removedValues(creature(undefined, 25))).toEqual(
-      reported('25 XP; its challenge rating gives none')
-    )
+  it.each([
+    ['CR_5', 2000],
+    ['CR_0', 25],
+    ['CR_0', 0],
+    ['CR_0', 10]
+  ])('stays where challenge rating %s does not fill in %d', (code, xp) => {
+    expect(convertPathResults(creature(code, xp))).toEqual(creature(code, xp))
+    expect(removedValues(creature(code, xp))).toEqual([])
   })
 
-  it.each([0, 10])('stays at %d, which challenge rating 0 leaves to the author', (xp) => {
-    expect(convertPathResults(creature('CR_0', xp))).toEqual(creature('CR_0', xp))
-    expect(removedValues(creature('CR_0', xp))).toEqual([])
+  it('goes and is reported where there is no challenge rating', () => {
+    expect(convertPathResults(creature(undefined, 25))).toEqual(creature(undefined))
+    expect(removedValues(creature(undefined, 25))).toEqual([
+      { label: 'Ash Hound', kind: 'TYPED_XP', text: '25 XP; it has no challenge rating' }
+    ])
   })
 
   it('is not read from a System challenge rating, which also held one', () => {
@@ -1378,7 +1374,11 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     const kept = feature(modifier('RANGE', 'BONUS'), {
       ...armor,
       payload: { valueKind: 'PROFICIENCY_BONUS' },
-      restrictions: { groups: [{ conditions: [{ predicateCode: 'DAMAGE_TYPE' }] }] }
+      restrictions: {
+        groups: [
+          { contexts: [{ subject: 'SPELL', conditions: [{ predicateCode: 'DAMAGE_TYPE' }] }] }
+        ]
+      }
     })
     expect(convertPathResults(kept)).toEqual(kept)
     expect(removedValues(kept)).toEqual([])
@@ -1407,14 +1407,313 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     ).toThrow(`${predicateCode}, which is no longer a condition`)
   })
 
+  const asks = (subject: string, predicateCode?: string): JsonValue => ({
+    groups: [{ contexts: [{ subject, conditions: predicateCode ? [{ predicateCode }] : [] }] }]
+  })
+
   it('refuses a Feature option restricted by what Builder never read', () => {
     const restrictedTo = (subject: string): JsonValue => ({
       label: 'Invocations',
-      options: [{ label: 'Armored Mind', restrictions: { groups: [{ contexts: [{ subject }] }] } }]
+      options: [{ label: 'Armored Mind', restrictions: asks(subject) }]
     })
     expect(() => convertPathResults(restrictedTo('EQUIPMENT'))).toThrow(
-      'The option "Armored Mind" has a EQUIPMENT restriction'
+      `"Armored Mind": Equipment cannot be used in a feature option's Restrictions.`
     )
-    expect(convertPathResults(restrictedTo('CHARACTER'))).toEqual(restrictedTo('CHARACTER'))
+    expect(() => convertPathResults(restrictedTo('CHARACTER'))).toThrow(
+      `"Armored Mind": Character needs a condition in a feature option's Restrictions.`
+    )
+    const levelled: JsonValue = {
+      label: 'Invocations',
+      options: [{ label: 'Armored Mind', restrictions: asks('CHARACTER', 'CHARACTER_LEVEL') }]
+    }
+    expect(convertPathResults(levelled)).toEqual(levelled)
+  })
+
+  const path = (pathCode: string, restrictions: JsonValue): JsonValue => ({
+    label: 'Arcane Reserve',
+    effects: [{ paths: [{ pathCode, restrictions }] }]
+  })
+  it.each<[string, JsonValue, string]>([
+    [
+      'a modifier',
+      feature({ ...armor, restrictions: asks('CLASS') }),
+      `"Arcane Reserve": CLASS cannot be used in a modifier's Restrictions.`
+    ],
+    [
+      'a spell filter',
+      feature({ grantKind: 'SPELL_GRANT', filters: asks('SPELL', 'DAMAGE_TYPE') }),
+      `"Arcane Reserve": Damage Type cannot be used in a spell grant's Filters.`
+    ],
+    [
+      'a spell grant',
+      feature({ grantKind: 'SPELL_GRANT', restrictions: asks('CHARACTER') }),
+      `"Arcane Reserve": Character cannot be used in a spell grant's Restrictions.`
+    ],
+    [
+      'a feature',
+      { label: 'Arcane Reserve', restrictions: asks('CHARACTER', 'CAN_ACT') },
+      `cannot be used in a feature's Restrictions.`
+    ],
+    [
+      'an item',
+      { label: 'Keen Blade', category: 'WEAPON', restrictions: asks('SUBCLASS') },
+      `"Keen Blade": Subclass cannot be used in an item's Restrictions.`
+    ],
+    [
+      'an item effect',
+      { label: 'Keen Blade', effects: [{ requirements: asks('CHARACTER', 'CAN_ACT') }] },
+      `cannot be used in an item effect's Requirements.`
+    ],
+    [
+      'starting equipment',
+      { label: 'Sage', options: [{ eligibility: asks('CHARACTER', 'SIZE') }] },
+      `"Sage": Size cannot be used in a starting equipment option's Eligibility.`
+    ],
+    ['an On Use path', path('ON_USE', asks('EQUIPMENT')), 'cannot be used in On Use restrictions.'],
+    [
+      'an On Hit path',
+      path('ON_HIT', asks('EQUIPMENT', 'TARGET_HAS_NOT_TAKEN_TURN')),
+      'cannot be used in On Hit and On Crit restrictions.'
+    ],
+    [
+      'a failed save path',
+      path('ON_SAVE_FAIL', asks('EQUIPMENT')),
+      'cannot be used in saving throw result restrictions.'
+    ],
+    [
+      'a basic action',
+      { kind: 'BASIC_ACTION', label: 'Dash', restrictions: asks('SPELL') },
+      `"Dash": Spell cannot be used in a basic action's restrictions.`
+    ]
+  ])('refuses what %s asks and never read, by its record and place', (_where, stored, message) => {
+    expect(() => convertPathResults(stored)).toThrow(message)
+  })
+
+  it('refuses a Creature’s own restrictions and its On Use ones, by the Creature and the feature', () => {
+    const rat = (feature: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Rat',
+      abilityScores: { STRENGTH: 2 },
+      features: [{ label: 'Keen Smell', ...feature }]
+    })
+    const own = "Restrictions cannot be used on a Creature's feature or option."
+    expect(() => convertPathResults(rat({ restrictions: asks('CHARACTER') }))).toThrow(
+      `"Rat": "Keen Smell": ${own}`
+    )
+    expect(() =>
+      convertPathResults(rat({ options: [{ label: 'Sniff', restrictions: asks('CHARACTER') }] }))
+    ).toThrow(`"Rat": "Sniff": ${own}`)
+    expect(() =>
+      convertPathResults(
+        rat({
+          effects: [{ paths: [{ pathCode: 'ON_USE', restrictions: asks('CHARACTER', 'CAN_ACT') }] }]
+        })
+      )
+    ).toThrow(`"Keen Smell": On Use restrictions cannot be used on a Creature's action.`)
+    const read = rat({
+      effects: [
+        { paths: [{ pathCode: 'ON_HIT', restrictions: asks('CREATURE', 'CREATURE_SIZE') }] }
+      ]
+    })
+    expect(convertPathResults(read)).toEqual(read)
+  })
+
+  it('takes the mode off an Ability Score condition, and refuses one on every ability', () => {
+    const strength = (authoringModeKind?: string): JsonValue => ({
+      label: 'Grappler',
+      prerequisites: {
+        groups: [
+          {
+            contexts: [
+              {
+                subject: 'CHARACTER',
+                conditions: [
+                  {
+                    predicateCode: 'ABILITY_SCORE',
+                    min: 13,
+                    ...(authoringModeKind && { authoringModeKind })
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    expect(convertPathResults(strength('SELECTED'))).toEqual(strength())
+    expect(convertPathResults(strength())).toEqual(strength())
+    expect(() => convertPathResults(strength('ALL'))).toThrow(
+      '"Grappler": an Ability Score condition on every ability was never met.'
+    )
+  })
+
+  it('turns the two proficiency toggles of a check modifier into one choice, and refuses both', () => {
+    const checks = (domain: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Reliable Talent',
+      grants: {
+        modifiers: [{ valueDomainCode: 'ABILITY_CHECK', modifierKind: 'BONUS', domain }]
+      }
+    })
+    const converted = (domain: { [key: string]: JsonValue }) => convertPathResults(checks(domain))
+    expect(converted({ ability: 'STRENGTH', proficientOnly: true })).toEqual(
+      checks({ ability: 'STRENGTH', proficiency: 'PROFICIENT' })
+    )
+    expect(converted({ proficientOnly: false, unproficientOnly: true })).toEqual(
+      checks({ proficiency: 'NOT_PROFICIENT' })
+    )
+    expect(converted({ proficientOnly: false })).toEqual(checks({}))
+    expect(converted({ proficiency: 'PROFICIENT' })).toEqual(checks({ proficiency: 'PROFICIENT' }))
+    expect(() => converted({ proficientOnly: true, unproficientOnly: true })).toThrow(
+      '"Reliable Talent": a modifier on checks that both add proficiency and add none covers no check.'
+    )
+  })
+
+  it('refuses a related subject, which nothing looked up', () => {
+    const restrictions = {
+      groups: [
+        {
+          contexts: [
+            { subject: 'CHARACTER', conditions: [{ kind: 'EXISTS', relationCode: 'FEATURE' }] }
+          ]
+        }
+      ]
+    }
+    expect(() => convertPathResults({ label: 'Arcane Reserve', restrictions })).toThrow(
+      `"Arcane Reserve": Related Subject cannot be used in a feature's Restrictions.`
+    )
+    // A feat's prerequisites keep it.
+    const feat = { label: 'Grappler', prerequisites: restrictions }
+    expect(convertPathResults(feat)).toEqual(feat)
+  })
+
+  it('takes the Restrictions off a grant that never read them, and reports each', () => {
+    const grants = (restricted: boolean): JsonValue => ({
+      label: 'Keen Senses',
+      grants: Object.fromEntries(
+        ['PROFICIENCY_GRANT', 'SENSE_GRANT', 'FEAT_GRANT'].map((grantKind) => [
+          grantKind,
+          [
+            {
+              id: `${grantKind}-id`,
+              grantKind,
+              ...(restricted && { restrictions: asks('CHARACTER', 'CHARACTER_LEVEL') })
+            }
+          ]
+        ])
+      )
+    })
+    expect(convertPathResults(grants(true))).toEqual(grants(false))
+    expect(removedValues(grants(true))).toEqual(
+      ['PROFICIENCY_GRANT', 'SENSE_GRANT', 'FEAT_GRANT'].map((grantKind) => ({
+        label: 'Keen Senses',
+        kind: 'UNREAD_RESTRICTIONS',
+        text: `${grantKind} ${grantKind}-id`
+      }))
+    )
+    expect(removedValues(grants(false))).toEqual([])
+  })
+
+  it('takes the grants nothing read off a Creature or a Vehicle, and reports each', () => {
+    const grant = (id: string) => [{ id }]
+    const creature = (unread: boolean): JsonValue => ({
+      label: 'Hell Hound',
+      abilityScores: { STRENGTH: 17 },
+      features: [
+        {
+          label: 'Language Limitation',
+          ...(unread && { grants: { proficiencies: grant('infernal') } })
+        },
+        {
+          label: 'Pack Tactics',
+          grants: { modifiers: grant('advantage'), ...(unread && { senses: grant('scent') }) },
+          options: [{ label: 'Howl', ...(unread && { grants: { modifiers: grant('fear') } }) }]
+        }
+      ]
+    })
+    expect(convertPathResults(creature(true))).toEqual(creature(false))
+    expect(removedValues(creature(true))).toEqual(
+      [
+        'Language Limitation: proficiencies infernal',
+        'Pack Tactics: senses scent',
+        'Howl: modifiers fear'
+      ].map((text) => ({ label: 'Hell Hound', kind: 'UNREAD_GRANTS', text }))
+    )
+    expect(removedValues(creature(false))).toEqual([])
+
+    const vehicle = (feature: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Warship',
+      category: 'WATER',
+      features: [{ label: 'Ram', ...feature }]
+    })
+    expect(convertPathResults(vehicle({ grants: { modifiers: grant('hull') } }))).toEqual(
+      vehicle({})
+    )
+    expect(() =>
+      convertPathResults(vehicle({ restrictions: asks('CHARACTER', 'CAN_ACT') }))
+    ).toThrow(`"Warship": "Ram": Restrictions cannot be used on a Vehicle's feature or option.`)
+  })
+
+  it('leaves a Creature or Subclass context no mode, and refuses the one that meant nothing', () => {
+    const size = (context: { [key: string]: JsonValue }) =>
+      path('ON_HIT', {
+        groups: [
+          {
+            contexts: [{ ...context, conditions: [{ predicateCode: 'CREATURE_SIZE', sizes: [] }] }]
+          }
+        ]
+      })
+    expect(convertPathResults(size({ subject: 'CREATURE', authoringModeKind: 'ALL' }))).toEqual(
+      size({ subject: 'CREATURE' })
+    )
+    expect(convertPathResults(size({ subject: 'CREATURE' }))).toEqual(size({ subject: 'CREATURE' }))
+    expect(() =>
+      convertPathResults(size({ subject: 'CREATURE', authoringModeKind: 'SELECTED' }))
+    ).toThrow('a Creature context cannot name which ones')
+
+    const specialized = (context: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Circle Spells',
+      restrictions: {
+        groups: [
+          {
+            contexts: [
+              {
+                subject: 'SUBCLASS',
+                ...context,
+                conditions: [{ predicateCode: 'SUBCLASS_SPECIALIZATION' }]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    expect(
+      convertPathResults(specialized({ authoringModeKind: 'SELECTED', subclassIds: ['land'] }))
+    ).toEqual(specialized({ subclassIds: ['land'] }))
+    expect(() => convertPathResults(specialized({ authoringModeKind: 'ALL' }))).toThrow(
+      '"Circle Spells": a Subclass context must name which ones'
+    )
+  })
+
+  it('refuses the restrictions of a manifest’s behavior, by the record that holds it', () => {
+    const wall = (restricted: boolean): JsonValue => ({
+      label: 'Wall of Fire',
+      components: [
+        {
+          behaviors: [
+            {
+              paths: [
+                {
+                  pathCode: 'ON_USE',
+                  ...(restricted && { restrictions: asks('CHARACTER', 'CAN_ACT') })
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    })
+    expect(convertPathResults(wall(false))).toEqual(wall(false))
+    expect(() => convertPathResults(wall(true))).toThrow(
+      `"Wall of Fire": Restrictions cannot be used on a manifest's behavior.`
+    )
   })
 })

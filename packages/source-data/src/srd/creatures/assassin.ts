@@ -66,9 +66,6 @@ export const assassin: CreatureAuthored = {
       id: S.featureId(29, 4),
       label: 'Language Knowledge',
       description: "Thieves' cant plus any two languages",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(29, 3, 'THIEVES_CANT')]
-      },
       order: 4
     },
     {

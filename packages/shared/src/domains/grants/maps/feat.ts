@@ -7,8 +7,7 @@ import {
   SCALING_SOURCE_OPTIONS
 } from '#core'
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
-import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
-import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 type FeatGrantProgression = Extract<FeatGrantAuthored, { scalingKind: 'PER_LEVEL' }>['progression']
 type FeatGrantLevel = FeatGrantProgression['levels'][number]
@@ -203,21 +202,6 @@ export const FEAT_GRANT_NODE_MAP = featGrant.define('featGrant', ({ map, nodes, 
     .set(
       'charges',
       groupObject(['charges'], 'Charges', () => CHARGE_NODE_MAP, { presentation: 'inline' })
-    )
-    .set(
-      'restrictions',
-      groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
-        presentation: 'inline',
-        authoring: {
-          actions: [
-            {
-              type: 'collection.add',
-              label: 'Add',
-              presentation: AUTHORING_ACTION_PRESENTATIONS.button
-            }
-          ]
-        }
-      })
     )
     .set(
       'progression',

@@ -2,7 +2,7 @@ import { featureEffectDtoSchema } from '../effects/effect.js'
 import { z, lazySchema } from '../zod.js'
 
 import { authoredNestedCollectionSchema } from './authoredLimits.js'
-import { facetDtoSchema } from './facet.js'
+import { facetAt, facetDtoSchema } from './facet.js'
 import { postgresUuidSchema } from './postgresUuid.js'
 
 /**
@@ -27,7 +27,7 @@ export const basicActionReusableDefinitionDocumentDtoSchema = lazySchema(() =>
     gameSystemId: postgresUuidSchema,
     rulesText: z.string().check(z.trim()).check(z.minLength(1)).check(z.maxLength(4_000)),
     actionCost: basicActionCostDtoSchema,
-    restrictions: z.nullable(facetDtoSchema),
+    restrictions: z.nullable(facetAt('BASIC_ACTION', facetDtoSchema)),
     effects: authoredNestedCollectionSchema(featureEffectDtoSchema)
   })
 )

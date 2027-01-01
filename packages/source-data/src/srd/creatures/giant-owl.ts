@@ -54,9 +54,6 @@ export const giantOwl: CreatureAuthored = {
       id: S.featureId(129, 3),
       label: 'Language Limitation',
       description: 'understands Common',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(129, 3, 'COMMON')]
-      },
       order: 3
     },
     {

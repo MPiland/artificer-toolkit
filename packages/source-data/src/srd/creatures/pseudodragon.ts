@@ -57,9 +57,6 @@ export const pseudodragon: CreatureAuthored = {
       id: S.featureId(226, 4),
       label: 'Language Limitation',
       description: "understands Common and Draconic but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(226, 2, 'DRACONIC', 'COMMON')]
-      },
       order: 4
     },
     {

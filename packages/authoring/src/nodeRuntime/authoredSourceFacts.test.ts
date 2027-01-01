@@ -38,7 +38,8 @@ const factsShapeByVersion: Readonly<Record<number, string>> = {
   8: '993cfc77ae4b60c9dfffa2b64426b468b74fc0bca2af2099a01e8814227e3b89',
   9: '7a051265661fd9f2e457abcfdd8886539c3500e0cbef35c990e8db21f6077f20',
   10: '7a9aaa5997608b2e28d9a46287d6c6dfb23aff0cd3f135687520fba6e57a7cc3',
-  11: '46b8fc4aaf164a9b3ebcc18356ac2ee2b127b883fe5307005b4b0d0909b879e4'
+  11: '46b8fc4aaf164a9b3ebcc18356ac2ee2b127b883fe5307005b4b0d0909b879e4',
+  12: 'bc7c25bbe6ee2cfc60b91ec3e575a722117d33abfa2104b39f67e57cfa89dd45'
 }
 const subjectKinds = {
   backgrounds: 'BACKGROUND',
@@ -216,8 +217,13 @@ describe('authoredSourceFacts', () => {
   })
 
   it('projects a triggering-weapon damage outcome with no fixed damage type', () => {
-    const rogue = srdBaselineContent.subjects.classes.find(({ label }) => label === 'Rogue')
-    const damages = authoredSourceFacts(version('CLASS', rogue)).rows.damages ?? []
+    const [weapon] = srdBaselineContent.subjects.equipment.filter(({ effects }) => effects?.length)
+    const coated = JSON.parse(JSON.stringify(weapon), (key, value) =>
+      key === 'outcomes'
+        ? [{ id: 'bonus', effectKind: 'DAMAGE', usesTriggeringWeaponDamageType: true }]
+        : value
+    ) as unknown
+    const damages = authoredSourceFacts(version('EQUIPMENT', coated)).rows.damages ?? []
 
     expect(damages.some(({ damage_type_id }) => damage_type_id === null)).toBe(true)
   })

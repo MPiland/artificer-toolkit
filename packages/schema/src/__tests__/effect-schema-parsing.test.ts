@@ -786,14 +786,24 @@ describe('effect schema parsing', () => {
     for (const minFeet of [0, -5, undefined]) {
       expect(parse(gate({ predicateCode: 'MOVED_TOWARD_TARGET', minFeet })).success).toBe(false)
     }
-    expect(parse(gate({ predicateCode: 'TARGET_HAS_NOT_TAKEN_TURN' })).success).toBe(true)
 
-    for (const requiresDaylight of [true, false]) {
-      expect(
-        parse(gate({ predicateCode: 'HOLDER_IN_BRIGHT_LIGHT', requiresDaylight })).success
-      ).toBe(true)
-    }
-    expect(parse(gate({ predicateCode: 'HOLDER_IN_BRIGHT_LIGHT' })).success).toBe(false)
+    // Only a modifier reads these, so a path refuses them by name (RULES-10).
+    for (const [condition, label] of [
+      [{ predicateCode: 'TARGET_HAS_NOT_TAKEN_TURN' }, 'Target Has Not Taken a Turn'],
+      [
+        { predicateCode: 'HOLDER_IN_BRIGHT_LIGHT', requiresDaylight: true },
+        'Holder in Bright Light'
+      ],
+      [
+        { predicateCode: 'HOLDER_IN_BRIGHT_LIGHT', requiresDaylight: false },
+        'Holder in Bright Light'
+      ]
+    ] as const)
+      expect(parse(gate(condition)).error?.issues).toContainEqual(
+        expect.objectContaining({
+          message: `${label} cannot be used in On Hit and On Crit restrictions.`
+        })
+      )
   })
 
   it('lets only an ON_HIT or ON_CRIT path carry restrictions', () => {
