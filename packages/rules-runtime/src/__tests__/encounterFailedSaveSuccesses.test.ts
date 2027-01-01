@@ -437,10 +437,10 @@ describe('publishing what turns a failed save into a success (RULES-9.T4a)', () 
       offered: true
     },
     {
-      from: 'uses from a proficiency bonus, which a Creature does not resolve',
+      from: 'uses from a character level, which a Creature does not have',
       held: feature(0xf200, 'Stubborn Hide', {
         id: testUuid(0xf201),
-        limitKind: 'PROFICIENCY_BONUS',
+        limitKind: 'CHARACTER_LEVEL',
         scalingKind: 'NONE',
         resetKind: 'LONG_REST'
       }),

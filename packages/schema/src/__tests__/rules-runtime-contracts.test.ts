@@ -3162,6 +3162,28 @@ describe('rules runtime contracts', () => {
         evidence: choiceExecution.evidence
       })
     ).toThrow('terminal action binding')
+    // A follow-up save's record is the very roll the OUTCOME keeps, turned into a success.
+    const followUpD20 = {
+      ...originalD20,
+      requestNodeId: 'nested-save-d20',
+      resultPath: 'ON_SAVE_FAIL' as const
+    }
+    const withFollowUp = (nestedD20: unknown) => ({
+      ...terminal,
+      applicationOutputs: {
+        ...receipt,
+        failedSaveChoice: { ...receipt.failedSaveChoice, followUpD20 },
+        nestedD20
+      }
+    })
+    const succeeded = { ...followUpD20, resultPath: 'ON_SAVE_SUCCESS' as const }
+    expect(storedRuleExecutionResultDtoSchema.parse(withFollowUp(succeeded))).toMatchObject({
+      applicationOutputs: { nestedD20: { resultPath: 'ON_SAVE_SUCCESS' } }
+    })
+    for (const unbound of [followUpD20, { ...succeeded, requestId: 'another-save' }, null])
+      expect(() => storedRuleExecutionResultDtoSchema.parse(withFollowUp(unbound))).toThrow(
+        'terminal action binding'
+      )
     for (const d20 of [
       { ...originalD20, modifier: 4, total: 16 },
       { ...originalD20, defenseOrDc: 11 },
