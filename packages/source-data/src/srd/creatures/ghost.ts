@@ -141,41 +141,84 @@ export const ghost: CreatureAuthored = {
               pathCode: S.PATH_CODE.ON_SAVE_FAIL,
               groupType: S.PATH_GROUP_TYPE.SEQUENTIAL,
               originKind: 'SOURCE',
-              selectionKind: 'FIXED',
+              selectionKind: 'FAILED_BY_TIERS',
+              // "Or the effect ends for it" (the 24-hour immunity) stays in the description.
               results: [
                 {
-                  id: S.actionId(111, 206),
+                  id: S.actionId(111, 2230),
                   order: 1,
-                  resultKind: 'SEQUENCE',
-                  duration: { id: S.actionId(111, 207), durationKind: 'MINUTE', amount: 1 },
-                  outcomes: [
+                  failedBy: 1,
+                  resultBlocks: [
                     {
-                      id: S.actionId(111, 208),
-                      effectKind: S.EFFECT_KIND.CONDITION,
-                      conditionId: conditionTypeId('FRIGHTENED'),
-                      recordsSource: true
-                    },
+                      id: S.actionId(111, 206),
+                      order: 1,
+                      resultKind: 'SEQUENCE',
+                      duration: { id: S.actionId(111, 207), durationKind: 'MINUTE', amount: 1 },
+                      outcomes: [
+                        {
+                          id: S.actionId(111, 208),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('FRIGHTENED'),
+                          recordsSource: true
+                        },
+                        {
+                          id: S.actionId(111, 2210),
+                          effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                          timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                          savingThrow: {
+                            id: S.actionId(111, 2211),
+                            dcMethod: 'FIXED_DC',
+                            abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                            baseDc: 13
+                          },
+                          attempts: { kind: 'ONCE', repeatOnFailure: true },
+                          onSuccess: { kind: 'END' },
+                          onFailure: { kind: 'CONTINUE' }
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  id: S.actionId(111, 2231),
+                  order: 2,
+                  failedBy: 5,
+                  resultBlocks: [
                     {
-                      id: S.actionId(111, 2210),
-                      effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
-                      timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
-                      savingThrow: {
-                        id: S.actionId(111, 2211),
-                        dcMethod: 'FIXED_DC',
-                        abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
-                        baseDc: 13
-                      },
-                      attempts: { kind: 'ONCE', repeatOnFailure: true },
-                      onSuccess: { kind: 'END' },
-                      onFailure: { kind: 'CONTINUE' }
-                    },
-                    {
-                      id: S.actionId(111, 209),
-                      effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
-                      label: 'Aging',
-                      reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
-                      instructions:
-                        "If the save failed by 5 or more, the target also ages 1d4 × 10 years. A greater restoration spell can reverse the aging, but only within 24 hours of it occurring. A target whose frightened condition ends is also immune to this ghost's Horrifying Visage for the next 24 hours."
+                      id: S.actionId(111, 2232),
+                      order: 1,
+                      resultKind: 'SEQUENCE',
+                      duration: { id: S.actionId(111, 2233), durationKind: 'MINUTE', amount: 1 },
+                      outcomes: [
+                        {
+                          id: S.actionId(111, 2234),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('FRIGHTENED'),
+                          recordsSource: true
+                        },
+                        {
+                          id: S.actionId(111, 2235),
+                          effectKind: S.EFFECT_KIND.FOLLOW_UP_SAVE,
+                          timing: S.FOLLOW_UP_SAVE_TIMING.TARGET_TURN_END,
+                          savingThrow: {
+                            id: S.actionId(111, 2236),
+                            dcMethod: 'FIXED_DC',
+                            abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM,
+                            baseDc: 13
+                          },
+                          attempts: { kind: 'ONCE', repeatOnFailure: true },
+                          onSuccess: { kind: 'END' },
+                          onFailure: { kind: 'CONTINUE' }
+                        },
+                        {
+                          id: S.actionId(111, 209),
+                          effectKind: S.EFFECT_KIND.MANUAL_ADJUDICATION,
+                          label: 'Aging',
+                          reasonCode: MANUAL_ADJUDICATION_REASON.GM_CHOICE,
+                          instructions:
+                            'The target ages 1d4 × 10 years. A greater restoration spell can reverse the aging, but only within 24 hours of it occurring.'
+                        }
+                      ]
                     }
                   ]
                 }

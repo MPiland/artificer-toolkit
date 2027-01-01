@@ -180,38 +180,63 @@ export const mummy: CreatureAuthored = {
               pathCode: S.PATH_CODE.ON_SAVE_FAIL,
               groupType: S.PATH_GROUP_TYPE.SINGLE,
               originKind: 'SOURCE' as const,
-              selectionKind: 'FIXED' as const,
+              selectionKind: 'FAILED_BY_TIERS' as const,
+              // Both rows last until the end of the mummy's next turn: one round counted on the source's turns.
               results: [
                 {
-                  id: S.actionId(201, 803) + '__result',
+                  id: S.actionId(201, 943),
                   order: 1,
-                  resultKind: 'SINGLE' as const,
-                  // Until the end of the mummy's next turn: one round counted on the source's turns.
-                  duration: {
-                    id: S.actionId(201, 940),
-                    durationKind: 'ROUND' as const,
-                    amount: 1
-                  },
-                  lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
-                  // Failing by 5 or more also paralyzes it for the same duration.
-                  failureMarginRider: {
-                    id: S.actionId(201, 941),
-                    failedBy: 5,
-                    outcomes: [
-                      {
-                        id: S.actionId(201, 942),
-                        effectKind: S.EFFECT_KIND.CONDITION,
-                        conditionId: conditionTypeId('PARALYZED')
-                      }
-                    ],
-                    lifecycle: {}
-                  },
-                  outcomes: [
+                  failedBy: 1,
+                  resultBlocks: [
                     {
-                      id: S.actionId(201, 930),
-                      effectKind: S.EFFECT_KIND.CONDITION,
-                      conditionId: conditionTypeId('FRIGHTENED'),
-                      recordsSource: true
+                      id: S.actionId(201, 803) + '__result',
+                      order: 1,
+                      resultKind: 'SINGLE' as const,
+                      duration: {
+                        id: S.actionId(201, 940),
+                        durationKind: 'ROUND' as const,
+                        amount: 1
+                      },
+                      lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
+                      outcomes: [
+                        {
+                          id: S.actionId(201, 930),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('FRIGHTENED'),
+                          recordsSource: true
+                        }
+                      ]
+                    }
+                  ]
+                },
+                {
+                  id: S.actionId(201, 941),
+                  order: 2,
+                  failedBy: 5,
+                  resultBlocks: [
+                    {
+                      id: S.actionId(201, 944),
+                      order: 1,
+                      resultKind: 'SEQUENCE' as const,
+                      duration: {
+                        id: S.actionId(201, 948),
+                        durationKind: 'ROUND' as const,
+                        amount: 1
+                      },
+                      lifecycle: { turnAnchor: { actor: 'SOURCE', boundary: 'END_OF_TURN' } },
+                      outcomes: [
+                        {
+                          id: S.actionId(201, 949),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('FRIGHTENED'),
+                          recordsSource: true
+                        },
+                        {
+                          id: S.actionId(201, 942),
+                          effectKind: S.EFFECT_KIND.CONDITION,
+                          conditionId: conditionTypeId('PARALYZED')
+                        }
+                      ]
                     }
                   ]
                 }

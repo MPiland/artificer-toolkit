@@ -16,6 +16,7 @@ import {
   placedSpaceZone,
   type PlacedSpaceZone
 } from '../../encounterZonePlacement.js'
+import { resultTierOf } from '../../resultTiers.js'
 import { selectScalingRow } from '../../scalingRowSelection.js'
 import { scaledShapeMeasurements } from '../../shapeMeasurement.js'
 import { dnd5eAttackKind } from './attackKind.js'
@@ -584,6 +585,8 @@ function zoneComponentPlan(
       (entry) =>
         entry.resolutionKind !== 'DIRECT' ||
         !('outcome' in entry) ||
+        // A zone's save freezes one failure, so no tier of its results can be picked when it is made.
+        resultTierOf(entry) !== null ||
         (entry.pathCode !== 'ON_SAVE_FAIL' && entry.pathCode !== 'ON_SAVE_SUCCESS') ||
         entry.rangeOverride ||
         entry.targetingOverride

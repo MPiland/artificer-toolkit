@@ -26,24 +26,13 @@ export function withinHitPointBand(
   return currentHitPoints > above && currentHitPoints <= atMost
 }
 
-/** The ceilings of the tiers an action authors, once each, lowest first; none for an untiered action. */
-export function hitPointTierCeilings(entries: readonly object[]): number[] {
-  return [
-    ...new Set(
-      entries.flatMap(
-        (entry) => (entry as { hitPointTier?: { atMost: number } }).hitPointTier?.atMost ?? []
-      )
-    )
-  ].sort((left, right) => left - right)
-}
-
 /** The floor of the band a tier owns: the nearest lower ceiling among its siblings, if any. */
 export function hitPointTierFloor(ceilings: readonly number[], atMost: number): number {
   return Math.max(NO_HIT_POINT_FLOOR, ...ceilings.filter((ceiling) => ceiling < atMost))
 }
 
 /**
- * The one place a hit-point tier is chosen: exactly one tier applies, never several, the one whose
+ * Which hit-point tier a target is in: exactly one tier applies, never several, the one whose
  * band holds the target's current hit points. None holding them means no tier.
  */
 export function selectHitPointTier(
@@ -55,18 +44,4 @@ export function selectHitPointTier(
       withinHitPointBand(currentHitPoints, hitPointTierFloor(ceilings, atMost), atMost)
     ) ?? null
   )
-}
-
-/**
- * The plans of an action that hold for a target at its current hit points: every plan of the tier
- * its hit points pick, and every plan that names no tier. A tier that authors no plan (an instant
- * kill) still owns its band, so its targets get no tier plan.
- */
-export function selectHitPointTierPlans<TPlan extends { hitPointTier?: { atMost: number } }>(
-  ceilings: readonly number[],
-  plans: readonly TPlan[],
-  currentHitPoints: number
-): TPlan[] {
-  const atMost = selectHitPointTier(ceilings, currentHitPoints)
-  return plans.filter((plan) => !plan.hitPointTier || plan.hitPointTier.atMost === atMost)
 }

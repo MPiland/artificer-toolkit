@@ -9,7 +9,7 @@ import { damageDtoSchema } from './damage.js'
 import { hitPointMaximumReductionDtoSchema } from './hitPointMaximumReduction.js'
 import { scalarReductionDtoSchema } from './scalarReduction.js'
 import { forcedMovementDtoSchema } from './forcedMovement.js'
-import { createFollowUpSaveDtoSchema, failureMarginRiderDtoSchema } from './followUpSave.js'
+import { createFollowUpSaveDtoSchema, failedByDtoSchema } from './followUpSave.js'
 import { resultBlockGateDtoSchema } from './resultBlockGate.js'
 import { createFollowUpCheckDtoSchema } from './followUpCheck.js'
 import { healDtoSchema } from './heal.js'
@@ -223,7 +223,6 @@ const createResultBlockDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) =>
     maintenanceDefinitionId: z.optional(postgresUuidSchema),
     duration: z.optional(durationDtoSchema),
     lifecycle: z.optional(pathLifecycleDtoSchema),
-    failureMarginRider: z.optional(failureMarginRiderDtoSchema),
     gate: z.optional(resultBlockGateDtoSchema),
     suppressedByDamageTypeIds: z.optional(damageTypeFilterDtoSchema),
     outcomes: authoredNestedCollectionSchema(outcomePayloadDtoSchema)
@@ -253,6 +252,13 @@ const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
     id: authoredIdentifierSchema,
     order: z.number().check(z.int()),
     atMost: z.number().check(z.int()).check(z.gte(1)),
+    resultBlocks: resultBlocksDtoSchema
+  })
+
+  const failedByTierRowDtoSchema = z.object({
+    id: authoredIdentifierSchema,
+    order: z.number().check(z.int()),
+    failedBy: failedByDtoSchema,
     resultBlocks: resultBlocksDtoSchema
   })
 
@@ -319,6 +325,10 @@ const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
       z.object({
         selectionKind: z.literal('HIT_POINT_TIERS'),
         results: authoredNestedCollectionSchema(hitPointTierRowDtoSchema).check(z.minLength(1))
+      }),
+      z.object({
+        selectionKind: z.literal('FAILED_BY_TIERS'),
+        results: authoredNestedCollectionSchema(failedByTierRowDtoSchema).check(z.minLength(1))
       }),
       z.object({
         selectionKind: z.literal('ROLL_TABLE'),

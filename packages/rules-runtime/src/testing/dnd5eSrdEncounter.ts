@@ -17,6 +17,7 @@ import { reusableDefinitionCurrentDtoSchema } from '@artificer-toolkit/schema/sh
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import { resolvePathResults } from '@artificer-toolkit/shared/compilers'
 import {
   SRD_CONTENT_SOURCE,
   SRD_REUSABLE_DEFINITIONS,
@@ -290,15 +291,20 @@ export function creatureHoldingOnFailedSave(input: {
             ...feature,
             effects: feature.effects?.map((effect) => ({
               ...effect,
-              paths: effect.paths.flatMap((path) =>
-                path.selectionKind === 'FIXED' && path.pathCode === 'ON_SAVE_FAIL'
+              paths: effect.paths.flatMap((path) => {
+                const [block] = resolvePathResults(path)[0]?.resultBlocks ?? []
+                return block && path.pathCode === 'ON_SAVE_FAIL'
                   ? [
                       {
-                        ...path,
+                        id: path.id,
+                        order: path.order,
+                        pathCode: path.pathCode,
+                        originKind: path.originKind,
                         groupType: 'SINGLE' as const,
+                        selectionKind: 'FIXED' as const,
                         results: [
                           {
-                            id: path.results[0].id,
+                            id: block.id,
                             order: 1,
                             resultKind: 'SINGLE' as const,
                             outcomes: [hold]
@@ -307,7 +313,7 @@ export function creatureHoldingOnFailedSave(input: {
                       }
                     ]
                   : []
-              )
+              })
             }))
           }
     )
