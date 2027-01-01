@@ -9,10 +9,15 @@ type HistoryForm = {
   setFieldValue(field: string, value: unknown): void
 }
 
-/** Whether the author types into this element, which then has an undo of its own. */
+/**
+ * Whether the author types text into this element, which then has an undo of its own. A switch, a
+ * choice and a searched list do not: what they change is a step of the canvas.
+ */
 export const isTextEntry = (element: unknown) =>
   element instanceof Element &&
-  element.closest('input:not([readonly]), textarea, [contenteditable="true"]') !== null
+  element.closest(
+    'input:not([readonly], [type="checkbox"], [type="radio"], [aria-haspopup]), textarea, [contenteditable="true"]'
+  ) !== null
 
 /**
  * One history over the whole form value. A step is what one action changed: everything written in

@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
+import { isTextEntry } from '../canvas/useCanvasHistory'
 import '#test/canvasMeasurements'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 
@@ -152,4 +153,25 @@ describe('a setting that was only looked at', () => {
     expect(name).toHaveValue('Fireball')
     expect(setting()).toHaveAttribute('aria-expanded', 'true')
   }, 60_000)
+})
+
+describe('what has an undo of its own', () => {
+  const element = (html: string) => {
+    document.body.innerHTML = html
+    return document.body.firstElementChild
+  }
+
+  it('is a field the author types text into', () => {
+    expect(isTextEntry(element('<input type="text" />'))).toBe(true)
+    expect(isTextEntry(element('<textarea></textarea>'))).toBe(true)
+    expect(isTextEntry(element('<div contenteditable="true"></div>'))).toBe(true)
+  })
+
+  it('is not a switch, a choice or a searched list, whose changes are steps of the canvas', () => {
+    expect(isTextEntry(element('<input type="checkbox" role="switch" />'))).toBe(false)
+    expect(isTextEntry(element('<input type="radio" />'))).toBe(false)
+    expect(isTextEntry(element('<input type="text" readonly />'))).toBe(false)
+    // A searchable select: what is typed there only narrows its options.
+    expect(isTextEntry(element('<input type="text" aria-haspopup="listbox" />'))).toBe(false)
+  })
 })
