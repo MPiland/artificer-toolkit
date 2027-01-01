@@ -22,8 +22,6 @@ export const ankheg: CreatureAuthored = {
   hitPoints: 39,
   details: [],
   proficiencies: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 6,
     die: 10,

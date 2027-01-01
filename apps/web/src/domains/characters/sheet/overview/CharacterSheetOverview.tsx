@@ -125,7 +125,7 @@ function CharacterSheetDefensesPanel({
       </div>
       <div className={rowStyles.compactDataList}>
         {sheet.reference.defenses.map((defense) => (
-          <div className={rowStyles.compactDataRow} key={`${defense.kind}:${defense.damageTypeId}`}>
+          <div className={rowStyles.compactDataRow} key={`${defense.kind}:${defense.label}`}>
             <Text>{defense.label}</Text>
             <Text fw={800}>{defense.value}</Text>
           </div>

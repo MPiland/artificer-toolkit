@@ -204,9 +204,7 @@ describe('Creature holder of an active grant', () => {
           naturalArmorBonus: 1,
           abilityScores: scores,
           speeds: [],
-          senses: [],
-          damageDefenses: [],
-          conditionImmunities: []
+          senses: []
         },
         ruleFacts: creatureRuleFacts(scores)
       }
@@ -417,10 +415,6 @@ describe('Creature holder of an active grant', () => {
     const held = target([fire, brave])
     expect(held.defenses).toEqual([{ kind: 'RESISTANCE', damageTypeId: FIRE_DAMAGE_TYPE_ID }])
     expect(held.conditionImmunityIds).toEqual([FRIGHTENED_CONDITION_ID])
-    expect(held.targetDerivedFacts.targetProtection).toMatchObject({
-      defenses: [{ kind: 'RESISTANCE', damageTypeId: FIRE_DAMAGE_TYPE_ID }],
-      conditionImmunityIds: [FRIGHTENED_CONDITION_ID]
-    })
     expect(target([])).toMatchObject({ defenses: [], conditionImmunityIds: [] })
   })
 
@@ -436,11 +430,11 @@ describe('Creature holder of an active grant', () => {
                   ...contribution,
                   modifiers: contribution.modifiers.map((modifier) => {
                     const { payload } = modifier
-                    if (payload === undefined || !('damageTypeId' in payload))
+                    if (payload === undefined || !('damageTypeIds' in payload))
                       throw new Error('A defense grant names its damage type.')
                     return {
                       ...modifier,
-                      payload: { damageTypeId: payload.damageTypeId, sourceEffectIds: ids }
+                      payload: { damageTypeIds: payload.damageTypeIds, sourceEffectIds: ids }
                     }
                   })
                 }

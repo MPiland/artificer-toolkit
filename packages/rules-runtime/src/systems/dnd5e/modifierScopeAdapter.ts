@@ -1,5 +1,8 @@
 import type { ModifierScopeCapabilityAdapter } from '../../modifierScopeCapability.js'
-import { resolveDnd5eCreatureActiveBonuses } from './creatureFeatureGrantFold.js'
+import {
+  foldDnd5eCreatureFeatureGrants,
+  resolveDnd5eCreatureActiveBonuses
+} from './creatureFeatureGrantFold.js'
 import { DND5E_SYSTEM_ID } from './identity.js'
 import {
   DND5E_CHARACTER_WIDE_TARGET,
@@ -14,5 +17,6 @@ export const dnd5eModifierScopeCapabilityAdapter = {
   appliesCharacterWide: (modifier) =>
     dnd5eModifierApplies(dnd5eAcceptedModifierApplicability(modifier), DND5E_CHARACTER_WIDE_TARGET),
   saveRequiresSourceSight: dnd5eSaveRequiresSourceSight,
+  creatureFeatureModifiers: foldDnd5eCreatureFeatureGrants,
   creatureActiveBonuses: resolveDnd5eCreatureActiveBonuses
 } as const satisfies ModifierScopeCapabilityAdapter

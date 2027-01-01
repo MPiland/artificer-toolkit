@@ -6,6 +6,7 @@ import {
   MODIFIER_SCOPE_KIND,
   VALUE_DOMAIN_CODE
 } from '@artificer-toolkit/shared/core'
+import { sourceTraitRestriction } from '../classes/mechanics.js'
 import type { ModifierGrantAuthored } from '@artificer-toolkit/shared/authored'
 import {
   SRD_CONDITION_TYPES,
@@ -74,21 +75,25 @@ export const WEAPON_DAMAGE_TYPE_CODES = ['BLUDGEONING', 'PIERCING', 'SLASHING'] 
 /**
  * Resistance to the given damage types from nonmagical attacks (Stoneskin and Wind Walk's
  * "nonmagical weapons", Gaseous Form's "nonmagical damage"); a magical attack's damage is not
- * resisted.
+ * resisted. Uses ids `idFor(1..5)`.
  */
-export function nonmagicalResistanceGrants(
+export function nonmagicalResistanceGrant(
   damageTypeCodes: readonly string[],
-  idFor: (entry: number) => string
-): ModifierGrantAuthored[] {
-  return damageTypeCodes.map((code, index) => ({
-    id: idFor(index + 1),
-    order: index + 1,
+  idFor: (entry: number) => string,
+  order = 1
+): ModifierGrantAuthored {
+  return {
+    id: idFor(1),
+    order,
     grantKind: GRANT_KIND.MODIFIER_GRANT,
     valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
     domain: {},
     modifierKind: MODIFIER_KIND.ADD_OPTION,
     scope: MODIFIER_SCOPE_KIND.GLOBAL,
     selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-    payload: { damageTypeId: damageTypeId(code), bypassedBy: [DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL] }
-  }))
+    payload: { damageTypeIds: damageTypeCodes.map(damageTypeId) },
+    restrictions: sourceTraitRestriction((entry) => idFor(2 + entry), 'EXCLUDE', [
+      DAMAGE_DEFENSE_BYPASS_CODE.MAGICAL
+    ])
+  }
 }

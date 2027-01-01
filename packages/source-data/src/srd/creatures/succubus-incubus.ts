@@ -24,11 +24,6 @@ export const succubusIncubus: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 66,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING', 'POISON']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 8,
@@ -316,6 +311,12 @@ export const succubusIncubus: CreatureAuthored = {
       description:
         'Etherealness. The fiend magically enters the Ethereal Plane from the Material Plane, or vice versa.',
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SUCCUBUS_INCUBUS, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING', 'POISON']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ]
+    })
   ]
 }

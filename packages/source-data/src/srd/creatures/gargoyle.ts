@@ -21,14 +21,6 @@ export const gargoyle: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 52,
   details: [],
-  damageDefenses: [
-    S.damageDefense(
-      'RESISTANCE',
-      ['BLUDGEONING', 'PIERCING', 'SLASHING'],
-      ['MAGICAL', 'ADAMANTINE']
-    ),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 7,
     die: 8,
@@ -36,7 +28,6 @@ export const gargoyle: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [S.grantedLanguageProficiency(108, 1, 'TERRAN')],
-  conditionImmunities: ['exhaustion', 'petrified', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
@@ -101,6 +92,17 @@ export const gargoyle: CreatureAuthored = {
         })
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GARGOYLE, 5, {
+      damageDefenses: [
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'ADAMANTINE']
+        ),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['EXHAUSTION', 'PETRIFIED', 'POISONED']
+    })
   ]
 }

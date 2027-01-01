@@ -21,11 +21,6 @@ export const magmin: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 9,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['FIRE'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 6,
@@ -69,6 +64,12 @@ export const magmin: CreatureAuthored = {
         })
       ],
       order: 3
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.MAGMIN, 4, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['FIRE'])
+      ]
+    })
   ]
 }

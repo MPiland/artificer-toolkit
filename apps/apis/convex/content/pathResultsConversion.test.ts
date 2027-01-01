@@ -1,3 +1,10 @@
+import { normalizeCharacterGrantRestrictions } from '@artificer-toolkit/rules-runtime/character/characterGrantFoldRestrictionFacts'
+import { sourceTraitRestriction } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
+import {
+  defenseGrants,
+  defensesFeature,
+  type StatBlockDefenseRows
+} from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { describe, expect, it } from 'vitest'
 
 import { featureDtoSchema } from '@artificer-toolkit/schema/features/feature'
@@ -15,7 +22,7 @@ import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.j
 import formerPathShapes from '../../tests/fixtures/formerPathShapes.json'
 import {
   formerCastingTimeShape,
-  formerDamageDefenseShape
+  formerDefenseShape
 } from '../../tests/fixtures/pathResultsMigration'
 import repeatedPathShapes from '../../tests/fixtures/repeatedPathShapes.json'
 import {
@@ -23,7 +30,9 @@ import {
   convertStoredPathResults,
   keptCastingActivations,
   restatedCastingTimes,
-  unmappedDamageDefenses
+  convertPrintedStatBlock,
+  unmappedDefenses,
+  type StoredDefenseType
 } from './pathResultsConversion'
 
 // Four SRD spells as they were stored before ADR 0043, one per selection kind plus the repeat
@@ -615,15 +624,22 @@ describe('turn resets stated on a Feature’s uses (RULES-9, D245)', () => {
   })
 })
 
-describe('one damage defense list (D245)', () => {
-  const damageTypes = srdSystemRecord.damageTypes.map(({ id, code, label }) => ({
-    systemId: srdSystemRecord.id,
-    id,
-    code,
-    label
-  }))
-  const typeId = (code: string) => damageTypes.find((type) => type.code === code)!.id
-  const text = { damageTypes, systemId: srdSystemRecord.id }
+describe('defenses as modifiers (D245)', () => {
+  const stored =
+    (kind: StoredDefenseType['kind']) =>
+    ({ id, code, label }: { id: string; code: string; label: string }): StoredDefenseType => ({
+      systemId: srdSystemRecord.id,
+      kind,
+      id,
+      code,
+      label
+    })
+  const defenseTypes = [
+    ...srdSystemRecord.damageTypes.map(stored('DAMAGE_TYPE')),
+    ...srdSystemRecord.conditionTypes.map(stored('CONDITION_TYPE'))
+  ]
+  const typeId = (code: string) => defenseTypes.find((type) => type.code === code)!.id
+  const text = { defenseTypes, systemId: srdSystemRecord.id }
   const unlabelled: Record<string, JsonValue> = {
     damageVulnerabilities: ['radiant while in shadow', 'COLD'],
     damageResistances: [typeId('FIRE'), 'Fire', ' acid '],
@@ -632,83 +648,187 @@ describe('one damage defense list (D245)', () => {
       { kind: 'IMMUNITY', damageTypeIds: [typeId('SLASHING')], bypassedBy: ['SILVERED'] },
       { damageTypeIds: [] },
       { kind: 'RESISTANCE', damageTypeIds: [typeId('PIERCING')], bypassedBy: ['MAGICAL'] }
-    ]
+    ],
+    conditionImmunities: ['charmed', typeId('PRONE'), 'being lonely']
   }
-  const homebrew = { label: 'Ash Hound', systemId: srdSystemRecord.id, ...unlabelled }
-  const listed = [
-    { kind: 'VULNERABILITY', damageTypeIds: [typeId('COLD')] },
-    { kind: 'RESISTANCE', damageTypeIds: [typeId('FIRE'), typeId('ACID')] },
-    { kind: 'RESISTANCE', damageTypeIds: [typeId('PIERCING')], bypassedBy: ['MAGICAL'] },
-    { kind: 'IMMUNITY', damageTypeIds: [typeId('POISON')] },
-    { kind: 'IMMUNITY', damageTypeIds: [typeId('SLASHING')], bypassedBy: ['SILVERED'] },
-    { damageTypeIds: [] }
-  ]
+  const bite = { id: 'bite', label: 'Bite', order: 4 }
+  const homebrew = {
+    id: 'ash-hound',
+    label: 'Ash Hound',
+    systemId: srdSystemRecord.id,
+    features: [bite],
+    ...unlabelled
+  }
+  const rows: StatBlockDefenseRows = {
+    damageDefenses: [
+      { kind: 'VULNERABILITY', damageTypeIds: [typeId('COLD')] },
+      { kind: 'RESISTANCE', damageTypeIds: [typeId('FIRE'), typeId('ACID')] },
+      { kind: 'RESISTANCE', damageTypeIds: [typeId('PIERCING')], bypassedBy: ['MAGICAL'] },
+      { kind: 'IMMUNITY', damageTypeIds: [typeId('POISON')] },
+      { kind: 'IMMUNITY', damageTypeIds: [typeId('SLASHING')], bypassedBy: ['SILVERED'] }
+    ],
+    conditionTypeIds: [typeId('CHARMED'), typeId('PRONE')]
+  }
+  const converted = {
+    id: 'ash-hound',
+    label: 'Ash Hound',
+    systemId: srdSystemRecord.id,
+    features: [bite, defensesFeature('ash-hound', 5, rows)]
+  }
 
-  it('gives every SRD creature stored with four lists the one its record has', () => {
-    const creatures = jsonValueSchema.parse(
-      JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
-    )
-    const former = formerDamageDefenseShape(creatures)
+  it.each(['ONE_LIST', 'FOUR_LISTS'] as const)(
+    'gives every SRD creature stored with %s the feature its record has',
+    (shape) => {
+      const creatures = jsonValueSchema.parse(
+        JSON.parse(JSON.stringify(srdBaselineContent.subjects.creatures))
+      )
+      const former = formerDefenseShape(creatures, shape)
 
-    expect(former).not.toEqual(creatures)
-    expect(convertPathResults(former)).toEqual(creatures)
-    expect(unmappedDamageDefenses(former, text)).toEqual([])
-  })
+      expect(former).not.toEqual(creatures)
+      expect(convertPathResults(former)).toEqual(creatures)
+      expect(unmappedDefenses(former, text)).toEqual([])
+    }
+  )
 
-  it('reads text that names a damage type of the System, and reports what it leaves out', () => {
-    const converted = convertPathResults(homebrew, { damageTypes })
-
-    expect(converted).toEqual({
-      label: 'Ash Hound',
-      systemId: srdSystemRecord.id,
-      damageDefenses: listed
-    })
-    expect(convertPathResults(converted, { damageTypes })).toEqual(converted)
-    expect(unmappedDamageDefenses(homebrew, { damageTypes })).toEqual([
+  it('reads text that names a type of the System, and reports what it leaves out', () => {
+    expect(convertPathResults(homebrew, { defenseTypes })).toEqual(converted)
+    const again = jsonValueSchema.parse(converted)
+    expect(convertPathResults(again, { defenseTypes })).toEqual(converted)
+    expect(unmappedDefenses(homebrew, { defenseTypes })).toEqual([
       { label: 'Ash Hound', kind: 'VULNERABILITY', text: 'radiant while in shadow' },
-      { label: 'Ash Hound', kind: 'IMMUNITY', text: 'nonmagical weapon damage' }
+      { label: 'Ash Hound', kind: 'IMMUNITY', text: 'nonmagical weapon damage' },
+      { label: 'Ash Hound', kind: 'CONDITION_IMMUNITY', text: 'being lonely' }
     ])
-    expect(unmappedDamageDefenses(converted, { damageTypes })).toEqual([])
+    expect(unmappedDefenses(again, { defenseTypes })).toEqual([])
   })
 
-  it('matches text only to the damage types of the System the record belongs to', () => {
+  it('reports a defense whose draft never chose its kind, which no modifier can state', () => {
+    const draft = { id: 'draft', damageDefenses: [{ damageTypeIds: [typeId('FIRE')] }] }
+
+    expect(convertPathResults(draft, text)).toEqual({ id: 'draft' })
+    expect(unmappedDefenses(draft, text)).toEqual([
+      { label: '', kind: 'NOT_CHOSEN', text: typeId('FIRE') }
+    ])
+  })
+
+  it('matches text only to the types of the System the record belongs to', () => {
     const elsewhere = { ...homebrew, systemId: '00000000-0000-4000-8000-0000000000aa' }
 
-    expect(unmappedDamageDefenses(elsewhere, text).map((entry) => entry.text)).toEqual([
+    expect(unmappedDefenses(elsewhere, text).map((entry) => entry.text)).toEqual([
       'radiant while in shadow',
       'COLD',
       'Fire',
       ' acid ',
       'poison',
-      'nonmagical weapon damage'
+      'nonmagical weapon damage',
+      'charmed',
+      'being lonely'
     ])
   })
 
   it('converts a summoned stat block, a snapshot and a compiled projection', () => {
-    const summon = { systemId: srdSystemRecord.id, effects: [{ statBlock: unlabelled }] }
-    const projectionJson = canonicalizeRuleDocument(homebrew)
-
-    expect(convertPathResults(summon, { damageTypes })).toEqual({
+    const summon = {
       systemId: srdSystemRecord.id,
-      effects: [{ statBlock: { damageDefenses: listed } }]
+      effects: [{ id: 'summon', statBlock: unlabelled }]
+    }
+    // A compiled Creature keeps no features, so its projection only loses the lists.
+    const projectionJson = canonicalizeRuleDocument({ label: 'Ash Hound', ...unlabelled })
+
+    expect(convertPathResults(summon, { defenseTypes })).toEqual({
+      systemId: srdSystemRecord.id,
+      effects: [
+        { id: 'summon', statBlock: { grants: { modifiers: defenseGrants('summon', rows) } } }
+      ]
     })
-    const stored = convertStoredPathResults(
-      {
-        payload: unlabelled,
-        compilation: {
-          projectionJson,
-          projectionChecksum: checksumCanonicalRuleDocument(projectionJson)
-        }
-      },
-      text
-    )
-    const convertedJson = canonicalizeRuleDocument(convertPathResults(homebrew, text))
-    expect(stored).toEqual({
-      payload: { damageDefenses: listed },
+    const convertedJson = canonicalizeRuleDocument({ label: 'Ash Hound' })
+    expect(
+      convertStoredPathResults(
+        {
+          payload: homebrew,
+          compilation: {
+            projectionJson,
+            projectionChecksum: checksumCanonicalRuleDocument(projectionJson)
+          }
+        },
+        text
+      )
+    ).toEqual({
+      payload: converted,
       compilation: {
         projectionJson: convertedJson,
         projectionChecksum: checksumCanonicalRuleDocument(convertedJson)
       }
+    })
+  })
+
+  it('prints a finished Encounter stat block with its defense lines, once', () => {
+    const printed = convertPrintedStatBlock({ armorClass: 13, ...unlabelled }, text)
+
+    expect(printed).toEqual({
+      armorClass: 13,
+      damageDefenses: rows.damageDefenses!.map(({ bypassedBy, ...defense }) => ({
+        ...defense,
+        ...(bypassedBy && { restriction: { constraint: 'EXCLUDE', traits: bypassedBy } })
+      })),
+      conditionImmunities: rows.conditionTypeIds
+    })
+    expect(convertPrintedStatBlock(printed, text)).toEqual(printed)
+  })
+
+  describe('a modifier that named one type and what bypasses it', () => {
+    const resistance = {
+      id: 'ward',
+      valueDomainCode: 'DAMAGE_RESISTANCE',
+      payload: { damageTypeId: typeId('FIRE'), bypassedBy: ['MAGICAL'] }
+    }
+    const restriction = sourceTraitRestriction((entry) => `ward:source-trait:${entry}`, 'EXCLUDE', [
+      'MAGICAL'
+    ])
+    const condition = restriction.groups[0]!.contexts[0]!.conditions![0]!
+
+    it('lists the type and restricts the attack', () => {
+      expect(convertPathResults(resistance)).toEqual({
+        ...resistance,
+        payload: { damageTypeIds: [typeId('FIRE')] },
+        restrictions: restriction
+      })
+      expect(
+        convertPathResults({
+          id: 'calm',
+          valueDomainCode: 'CONDITION_IMMUNITY',
+          payload: { conditionTypeId: typeId('CHARMED') }
+        })
+      ).toMatchObject({ payload: { conditionTypeIds: [typeId('CHARMED')] } })
+    })
+
+    it('keeps a restriction it already had: each group also asks for the attack', () => {
+      const raging = { id: 'raging', subject: 'CHARACTER', order: 0, conditions: [] }
+      expect(
+        convertPathResults({
+          ...resistance,
+          restrictions: { id: 'held', groups: [{ id: 'group', order: 0, contexts: [raging] }] }
+        })
+      ).toMatchObject({
+        restrictions: {
+          id: 'held',
+          groups: [{ id: 'group', contexts: [raging, { order: 1, conditions: [condition] }] }]
+        }
+      })
+    })
+
+    it('restricts an active effect in the form the grant fold reads', () => {
+      expect(convertPathResults({ ...resistance, restrictions: [] })).toMatchObject({
+        restrictions: normalizeCharacterGrantRestrictions(restriction)
+      })
+    })
+
+    it('leaves a modifier of another kind alone', () => {
+      const replacement = {
+        id: 'ember',
+        valueDomainCode: 'DAMAGE_TYPE',
+        payload: { damageTypeId: typeId('FIRE') }
+      }
+      expect(convertPathResults(replacement)).toEqual(replacement)
     })
   })
 })

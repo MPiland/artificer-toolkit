@@ -20,8 +20,6 @@ export const wyvern: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 110,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 13,
     die: 10,

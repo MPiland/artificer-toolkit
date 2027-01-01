@@ -97,7 +97,6 @@ function evaluateTracerEncounterActors(candidate: unknown): EncounterActorRuleOu
       initiativeModifier: actor.initiativeAbilityDefinitionId
         ? (actor.abilityScores[actor.initiativeAbilityDefinitionId] ?? 0)
         : 0,
-      targetProtection: actor.targetProtection,
       featureResources: actor.featureResources.map((feature) => ({
         featureId: feature.featureId,
         maximum: null,
@@ -133,6 +132,7 @@ const tracerModifierScopeAdapter: ModifierScopeCapabilityAdapter = {
     modifier.scope === 'GLOBAL' && modifier.deferredRequirements.length === 0,
   saveRequiresSourceSight: () => false,
   // The tracer authors no flat bonus grants.
+  creatureFeatureModifiers: () => [],
   creatureActiveBonuses: () => ({
     savingThrow: () => 0,
     abilityCheck: () => 0,

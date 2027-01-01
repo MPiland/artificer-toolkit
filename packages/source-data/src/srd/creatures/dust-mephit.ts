@@ -22,10 +22,6 @@ export const dustMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 17,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['FIRE']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 5,
     die: 6,
@@ -36,7 +32,6 @@ export const dustMephit: CreatureAuthored = {
     S.grantedSkillProficiency(92, 1, 'PERCEPTION', 'STEALTH'),
     S.grantedLanguageProficiency(92, 2, 'AURAN', 'TERRAN')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_2,
@@ -209,6 +204,13 @@ export const dustMephit: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.DUST_MEPHIT, 5, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['FIRE']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

@@ -95,10 +95,15 @@ async function held(fixture: Room) {
     grants: characterEffects.map(({ definitionJson }) =>
       (
         JSON.parse(definitionJson) as {
-          stateContributions: { modifiers?: { valueDomainCode: string }[] }[]
+          stateContributions: {
+            modifiers?: { valueDomainCode: string; payload?: { damageTypeIds?: string[] } }[]
+          }[]
         }
       ).stateContributions.flatMap(({ modifiers = [] }) =>
-        modifiers.map(({ valueDomainCode }) => valueDomainCode)
+        modifiers.map(({ valueDomainCode, payload }) => ({
+          valueDomainCode,
+          damageTypeIds: payload?.damageTypeIds
+        }))
       )
     )
   }
@@ -110,12 +115,19 @@ describe('a self action that leaves several lasting results (RULES-6.1)', () => 
       characterClassFeatures: [emptyBody],
       characterPlay: { characterClass: monk, characterSubclass: wayOfTheOpenHand, classLevel: 18 }
     })
-    // One effect holds the condition and a resistance to every damage type but force.
+    // One effect holds the condition and one resistance, to every damage type but force.
     const invisibleAndResistant = {
       conditions: [conditionTypeId('INVISIBLE')],
       used: KI_COST,
       grants: [
-        SRD_DAMAGE_TYPES.filter(({ code }) => code !== 'FORCE').map(() => 'DAMAGE_RESISTANCE')
+        [
+          {
+            valueDomainCode: 'DAMAGE_RESISTANCE',
+            damageTypeIds: SRD_DAMAGE_TYPES.filter(({ code }) => code !== 'FORCE').map(
+              ({ id }) => id
+            )
+          }
+        ]
       ]
     }
     expect(await held(fixture)).toEqual(invisibleAndResistant)

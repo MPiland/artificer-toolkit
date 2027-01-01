@@ -47,16 +47,12 @@ function referenceIds(
     case 'magicSchools':
       return collect('magicSchoolId', 'magicSchoolIds')
     case 'damageTypes':
-      return kind === 'CREATURE'
-        ? collect('damageTypeId', 'damageTypeIds', { damageDefenses: item.damageDefenses })
-        : collect('damageTypeId', 'damageTypeIds')
+      return collect('damageTypeId', 'damageTypeIds')
     case 'conditionTypes':
-      return kind === 'CREATURE'
-        ? collect('conditionId', 'conditionIds', { conditionIds: item.conditionImmunities })
-        : [
-            ...collect('conditionTypeId', 'conditionTypeIds'),
-            ...collect('conditionId', 'conditionIds')
-          ]
+      return [
+        ...collect('conditionTypeId', 'conditionTypeIds'),
+        ...collect('conditionId', 'conditionIds')
+      ]
     case 'heritages':
       if (kind === 'EQUIPMENT') return collect('heritageId', 'heritageIds', item.restrictions)
       return collect('heritageId', 'heritageIds', { heritageIds: item.heritageIds })

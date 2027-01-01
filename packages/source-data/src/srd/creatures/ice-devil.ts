@@ -21,10 +21,6 @@ export const iceDevil: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 180,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL', 'SILVERED']),
-    S.damageDefense('IMMUNITY', ['COLD', 'FIRE', 'POISON'])
-  ],
   hitDice: {
     count: 19,
     die: 10,
@@ -35,7 +31,6 @@ export const iceDevil: CreatureAuthored = {
     S.grantedSaveProficiency(8846, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(8846, 3, 'INFERNAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_14,
@@ -373,6 +368,17 @@ export const iceDevil: CreatureAuthored = {
         }
       ],
       order: 8
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ICE_DEVIL, 9, {
+      damageDefenses: [
+        S.damageDefense(
+          'RESISTANCE',
+          ['BLUDGEONING', 'PIERCING', 'SLASHING'],
+          ['MAGICAL', 'SILVERED']
+        ),
+        S.damageDefense('IMMUNITY', ['COLD', 'FIRE', 'POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

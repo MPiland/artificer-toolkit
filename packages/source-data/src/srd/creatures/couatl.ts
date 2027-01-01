@@ -24,12 +24,6 @@ export const couatl: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 97,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['RADIANT']),
-    S.damageDefense('IMMUNITY', ['PSYCHIC']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 13,
     die: 8,
@@ -292,6 +286,13 @@ export const couatl: CreatureAuthored = {
         })
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.COUATL, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['RADIANT']),
+        S.damageDefense('IMMUNITY', ['PSYCHIC']),
+        S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ]
+    })
   ]
 }

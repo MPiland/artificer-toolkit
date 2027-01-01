@@ -11,6 +11,7 @@ import type {
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { CompiledActionEntryPoint } from '@artificer-toolkit/schema/projections/characterMechanics'
 import type { CharacterSheetState } from '@artificer-toolkit/schema/projections/characterSheetState'
+import { damageDefensesAgainstSource } from './grantedDefenses.js'
 import { prepareNativeCharacterActionState } from './character/characterNativeActionResources.js'
 import {
   buildCompiledActionTargetPolicy,
@@ -29,12 +30,11 @@ import {
   encounterAttackAddedDice,
   conditionImmunityIdsAgainstSource,
   type EncounterHolderLight,
-  type GrantSource,
-  sourceQualifierAdmits,
   encounterSavingThrowAfterRollDice,
   withSourceSaves,
   withSaveContributors
 } from './encounterActiveGrants.js'
+import { type GrantSource, sourceQualifierAdmits } from './grantRestrictions.js'
 import { ROLL_MODE_RULE_SOURCE_IDS } from '@artificer-toolkit/shared/rules'
 import {
   ENCOUNTER_CAST_MODIFIER_CONTRIBUTOR_SOURCE_ID,
@@ -890,8 +890,8 @@ export async function prepareEncounterActionMechanics<
     ammunition: characterActionState?.ammunition ?? null,
     attackAbility: characterActionState?.actionMechanic.attackAbility ?? null
   })
-  // Only attack damage meets "from nonmagical attacks" defenses; any other attack than a
-  // Character action's has its kind's traits and those its holder's grants give (Magic Weapons).
+  // Only an attack has traits. Any other attack than a Character action's has its kind's traits and
+  // those its holder's grants give (Magic Weapons).
   const attackTraits =
     attackKind === null
       ? null
@@ -1284,12 +1284,14 @@ export async function prepareEncounterActionMechanics<
       temporaryHitPoints: targetFacts.state.temporary,
       maximumHitPoints: targetFacts.effectiveMaximumHitPoints,
       targetScalarValues: targetFacts.effectiveScalarValues,
-      defenses: profile.attackDamageDefenses(
-        targetFacts.defenses,
-        targetFacts.qualifiedDefenses,
-        attackTraits,
-        source.kind === 'CHARACTER_ACTION' ? source.candidate.mechanicsOwner.id : null
-      ),
+      defenses: damageDefensesAgainstSource({
+        defenses: targetFacts.defenses,
+        sourceDefenses: targetFacts.sourceDefenses,
+        source: attackSource,
+        fromAttack: attackTraits !== null,
+        sourceContentId:
+          source.kind === 'CHARACTER_ACTION' ? source.candidate.mechanicsOwner.id : null
+      }),
       conditionImmunityIds: conditionImmunityIdsAgainstSource(
         targetFacts.conditionImmunityIds,
         targetFacts.sourceConditionImmunities,

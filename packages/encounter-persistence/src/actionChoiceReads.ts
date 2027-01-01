@@ -46,10 +46,8 @@ import { encounterActorGrantModifiers } from '@artificer-toolkit/rules-runtime/e
 import { readEncounterBoundSceneTokens } from './actionSceneInputs.js'
 import { readEncounterActorDefeated, readZeroHitPointActorIds } from './characterStates.js'
 import { discoverEncounterBasicActions } from '@artificer-toolkit/rules-runtime/encounterBasicActionCapabilityDiscovery'
-import {
-  holderStateRestrictionsHold,
-  withCreatureActiveGrantAttackBonuses
-} from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import { withCreatureActiveGrantAttackBonuses } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import { holderStateRestrictionsHold } from '@artificer-toolkit/rules-runtime/grantRestrictions'
 import { encounterBasicActionAdmission } from '@artificer-toolkit/rules-runtime/encounterBasicActionRestrictions'
 import { requireEncounterBasicActionDefinition } from '@artificer-toolkit/rules-runtime/encounterBasicActions'
 import { encounterBasicActionCheckLabel } from '@artificer-toolkit/rules-runtime/encounterMovementPassagePreparation'

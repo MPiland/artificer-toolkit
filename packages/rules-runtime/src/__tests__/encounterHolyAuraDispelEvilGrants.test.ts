@@ -3,7 +3,7 @@ import { ATTACK_DOMAIN_CODE } from '@artificer-toolkit/shared'
 import { SRD_SPEEDS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { creatureTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
 
-import { sourceQualifierAdmits } from '../encounterActiveGrants.js'
+import { sourceQualifierAdmits } from '../grantRestrictions.js'
 import { withEncounterHolderDefense } from '../encounterHolderDefense.js'
 import { buildMovementTarget } from '../encounterMovementTargets.js'
 import {

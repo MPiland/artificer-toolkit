@@ -1,3 +1,5 @@
+import { activeEffectGrants } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import { foldGrantedDefenses } from '@artificer-toolkit/rules-runtime/grantedDefenses'
 import { characterActor } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import type { EncounterRuleWarningCodeDto } from '@artificer-toolkit/schema/shared/encounterRuleWarnings'
 import { theFiend } from '@artificer-toolkit/source-data/srd/classes/the-fiend.js'
@@ -58,24 +60,33 @@ async function pick(fixture: Room, label: string, acknowledgedWarnings: typeof A
   expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
 }
 
-/** The resistances the Warlock's held effects grant, one entry per held effect. */
+/** The defenses the Warlock's held effects grant, one entry per held effect. */
 async function heldResistances(fixture: Room) {
   const { characterEffects } = await readRoomHistory(fixture.room.base.stub)
-  return characterEffects.map(({ definitionJson }) =>
-    (
-      JSON.parse(definitionJson).stateContributions as {
-        modifiers?: { valueDomainCode: string; payload: unknown }[]
-      }[]
-    ).flatMap(({ modifiers = [] }) =>
-      modifiers.map(({ valueDomainCode, payload }) => ({ valueDomainCode, payload }))
-    )
+  return characterEffects.map(
+    ({ definitionJson }) =>
+      foldGrantedDefenses({
+        grants: activeEffectGrants([{ id: 'held', definition: JSON.parse(definitionJson) }]),
+        holderState: { kind: 'CHARACTER' },
+        describe: () => ({})
+      }).sourceDefenses
   )
 }
 
 const resistance = (label: string) => [
   {
-    valueDomainCode: 'DAMAGE_RESISTANCE',
-    payload: { damageTypeId: damageTypeId(label), bypassedBy: ['MAGICAL', 'SILVERED'] }
+    kind: 'RESISTANCE',
+    damageTypeId: damageTypeId(label),
+    sourceQualifier: [
+      [
+        {
+          kind: 'SOURCE_TRAIT',
+          constraint: 'EXCLUDE',
+          mode: 'SELECTED',
+          requiredIds: ['MAGICAL', 'SILVERED']
+        }
+      ]
+    ]
   }
 ]
 

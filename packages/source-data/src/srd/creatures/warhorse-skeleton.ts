@@ -21,17 +21,12 @@ export const warhorseSkeleton: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 3,
     die: 10,
     modifier: 6
   },
   speeds: [...S.walk(60)],
-  conditionImmunities: ['exhaustion', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_2,
@@ -102,6 +97,13 @@ export const warhorseSkeleton: CreatureAuthored = {
         }
       ],
       order: 1
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WARHORSE_SKELETON, 2, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['BLUDGEONING']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['EXHAUSTION', 'POISONED']
+    })
   ]
 }

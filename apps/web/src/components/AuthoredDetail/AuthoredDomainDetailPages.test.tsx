@@ -277,8 +277,6 @@ const brassDragonResponse: NonNullable<CreatureResponseDto> = {
     details: [],
     proficiencies: [],
     senses: [],
-    damageDefenses: [],
-    conditionImmunities: [],
     description: '<p>A brass dragon.</p>',
     status: 'ACTIVE',
     category: 'MONSTER',

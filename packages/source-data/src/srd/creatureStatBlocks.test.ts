@@ -1,3 +1,4 @@
+import { isPrintedAsDefenses, printedDefenses } from '@artificer-toolkit/shared/core'
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import {
   printCreatureSenses,
@@ -113,10 +114,11 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
         .filter((defense) => !defense.bypassedBy && !defense.qualifier)
         .flatMap((defense) => defense.damageTypes)
     )
+  const authored = printedDefenses(creature.features)
   const authoredDefenses = (kind: DamageDefenseKind) =>
     codes(
-      creature.damageDefenses.flatMap((defense) =>
-        defense.kind === kind && !defense.bypassedBy ? defense.damageTypeIds : []
+      authored.damageDefenses.flatMap((defense) =>
+        defense.kind === kind && !defense.restriction ? defense.damageTypeIds : []
       )
     )
   const qualified = (kind: DamageDefenseKind, printed: readonly Defense[] | undefined) =>
@@ -177,12 +179,12 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
         ...qualified('RESISTANCE', block.damageResistances),
         ...qualified('IMMUNITY', block.damageImmunities)
       ],
-      creature.damageDefenses
-        .filter((defense) => defense.bypassedBy)
+      authored.damageDefenses
+        .filter((defense) => defense.restriction?.constraint === 'EXCLUDE')
         .map((defense) => ({
           kind: defense.kind,
           damageTypes: codes(defense.damageTypeIds),
-          bypassedBy: sorted(defense.bypassedBy)
+          bypassedBy: sorted(defense.restriction?.traits)
         }))
     ],
     unrepresentedDamageDefenses: [
@@ -195,7 +197,7 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
         .map((defense) => defense.qualifier),
       []
     ],
-    conditionImmunities: [sorted(block.conditionImmunities), codes(creature.conditionImmunities)],
+    conditionImmunities: [sorted(block.conditionImmunities), codes(authored.conditionImmunities)],
     senses: [(block.senses ?? []).map(parsePrintedSense), creature.senses.map(structuredSense)],
     passivePerception: [block.passivePerception, creature.passivePerception],
     languages: [
@@ -229,7 +231,13 @@ function nameDifferences(creature: CreatureAuthored, block: SrdCreatureStatBlock
     features: [
       [...block.traits, ...block.actions, ...(block.reactions ?? [])],
       creature.features
-        .filter((feature) => feature !== legendary && !LANGUAGE_FEATURE_LABELS.has(feature.label))
+        .filter(
+          (feature) =>
+            feature !== legendary &&
+            !LANGUAGE_FEATURE_LABELS.has(feature.label) &&
+            // The defense lines print it, and `statBlockFields` compares them.
+            !isPrintedAsDefenses(feature)
+        )
         .map((feature) => feature.label)
     ],
     legendaryActions: [

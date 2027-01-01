@@ -23,11 +23,6 @@ export const hezrou: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 136,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 13,
     die: 10,
@@ -38,7 +33,6 @@ export const hezrou: CreatureAuthored = {
     S.grantedSaveProficiency(162, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM'),
     S.grantedLanguageProficiency(162, 2, 'ABYSSAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_8,
@@ -224,6 +218,14 @@ export const hezrou: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.HEZROU, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

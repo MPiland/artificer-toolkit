@@ -22,8 +22,6 @@ export const giantOctopus: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 52,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 8,
     die: 10,

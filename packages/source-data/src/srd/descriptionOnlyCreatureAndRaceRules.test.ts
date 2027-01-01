@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { isPrintedAsDefenses } from '@artificer-toolkit/shared/core'
 import { srdCreatures } from './creatures/index.js'
 import { srdRaces } from './races/index.js'
 
@@ -124,6 +125,9 @@ const CREATURE_KINDS = [
 
 type Node = Record<string, unknown>
 
+const isDefenses = (feature: Node) =>
+  isPrintedAsDefenses(feature as Parameters<typeof isPrintedAsDefenses>[0])
+
 const isNode = (value: unknown): value is Node => typeof value === 'object' && value !== null
 
 /** Every node below `value` (inclusive) that satisfies `match`, depth first. */
@@ -148,14 +152,17 @@ describe.each([
     ).toEqual([])
   })
 
-  it('keeps a description on every feature', () => {
+  it('keeps a description on every feature a stat block prints by name', () => {
     const features = nodesWhere(subjects, (node) => Array.isArray(node.features)).flatMap(
       (node) => node.features as unknown[]
     )
     expect(features.length).toBeGreaterThan(0)
     expect(
       features.filter(
-        (feature) => !isNode(feature) || String(feature.description ?? '').trim() === ''
+        (feature) =>
+          !isNode(feature) ||
+          // The stat block's defense lines print the whole of such a feature.
+          (String(feature.description ?? '').trim() === '' && !isDefenses(feature))
       )
     ).toEqual([])
   })

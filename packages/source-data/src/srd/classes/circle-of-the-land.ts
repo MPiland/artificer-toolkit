@@ -318,12 +318,14 @@ export const circleOfTheLand: ClassAuthored = {
         modifiers: [
           ...againstCreatureTypes(
             (part, entry) => classRowId(D, 0x90 + part, entry),
-            (['CHARMED', 'FRIGHTENED'] as const).map((condition) => ({
-              valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
-              domain: {},
-              modifierKind: MODIFIER_KIND.ADD_OPTION,
-              payload: { conditionTypeId: conditionTypeId(condition) }
-            })),
+            [
+              {
+                valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
+                domain: {},
+                modifierKind: MODIFIER_KIND.ADD_OPTION,
+                payload: { conditionTypeIds: ['CHARMED', 'FRIGHTENED'].map(conditionTypeId) }
+              }
+            ],
             ['ELEMENTAL', 'FEY']
           ),
           {
@@ -334,7 +336,7 @@ export const circleOfTheLand: ClassAuthored = {
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { damageTypeId: damageTypeId('POISON') },
+            payload: { damageTypeIds: [damageTypeId('POISON')] },
             order: 3
           },
           {
@@ -345,7 +347,7 @@ export const circleOfTheLand: ClassAuthored = {
             modifierKind: MODIFIER_KIND.ADD_OPTION,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            payload: { conditionTypeId: conditionTypeId('POISONED') },
+            payload: { conditionTypeIds: [conditionTypeId('POISONED')] },
             order: 4
           }
         ]

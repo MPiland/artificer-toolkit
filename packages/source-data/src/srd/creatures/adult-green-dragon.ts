@@ -21,7 +21,6 @@ export const adultGreenDragon: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 207,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 18,
     die: 12,
@@ -34,7 +33,6 @@ export const adultGreenDragon: CreatureAuthored = {
     S.grantedSkillProficiency(9, 2, 'DECEPTION', 'INSIGHT', 'PERSUASION', 'STEALTH'),
     S.grantedLanguageProficiency(9, 3, 'COMMON', 'DRACONIC')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_15,
@@ -480,6 +478,10 @@ export const adultGreenDragon: CreatureAuthored = {
         amount: 3
       },
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ADULT_GREEN_DRAGON, 10, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

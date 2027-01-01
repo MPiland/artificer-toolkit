@@ -111,8 +111,6 @@ function creature(attackSlots: unknown) {
     details: [],
     proficiencies: [],
     senses: [],
-    damageDefenses: [],
-    conditionImmunities: [],
     features: [
       attackAction(biteId, 'Bite', 100),
       attackAction(clawsId, 'Claws', 200),

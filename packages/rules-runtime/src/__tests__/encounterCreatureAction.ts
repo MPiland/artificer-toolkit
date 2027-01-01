@@ -17,6 +17,10 @@ import {
   type AttackOccasionCode
 } from '@artificer-toolkit/shared/core'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import {
+  defensesFeature,
+  type StatBlockDefenseRows
+} from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { wolf } from '@artificer-toolkit/source-data/srd/creatures/wolf.js'
 import { SRD_SENSE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/senses.js'
 import {
@@ -29,6 +33,7 @@ import {
 } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
+import { foldDnd5eCreatureFeatureGrants } from '../systems/dnd5e/creatureFeatureGrantFold.js'
 import { compileDnd5eCreatureRuleFacts } from '../systems/dnd5e/creatureRuleFacts.js'
 import { withFeatureChargeUsed } from '../encounterActorState.js'
 import { executeNativeActionGraphs } from '../encounterActionExecution.js'
@@ -201,22 +206,21 @@ export function creatureActor(input: {
   features: readonly CreatureFeature[]
   disposition?: EncounterRunActorState['disposition']
   conditionIds?: readonly string[]
-  conditionImmunityIds?: readonly string[]
-  damageDefenses?: CreatureAuthored['damageDefenses']
+  /** What its stat block's defense lines print; they become a feature beside `features`. */
+  defenses?: StatBlockDefenseRows
   featureChargesUsed?: Readonly<Record<string, number>>
   hitPoints?: number
 }): EncounterRunActorState {
   const sourceId = crypto.randomUUID()
   const base = input.statBlock ?? wolf
   const hitPoints = input.hitPoints ?? base.hitPoints
+  const defenses = input.defenses ? [defensesFeature(sourceId, 100, input.defenses)] : []
   const payload = {
     ...base,
     id: sourceId,
     label: input.label,
     hitPoints,
-    damageDefenses: [...(input.damageDefenses ?? [])],
-    conditionImmunities: [...(input.conditionImmunityIds ?? [])],
-    features: [...input.features]
+    features: [...input.features, ...defenses]
   }
   return encounterRunActorStateSchema.parse({
     id: input.id,
@@ -260,7 +264,10 @@ export function creatureActor(input: {
       payload,
       ruleFacts: input.statBlock
         ? compileDnd5eCreatureRuleFacts({
-            creature: input.statBlock,
+            creature: {
+              ...input.statBlock,
+              features: [...input.statBlock.features, ...defenses]
+            },
             vocabulary: srdVocabularySnapshot()
           })
         : {
@@ -275,7 +282,7 @@ export function creatureActor(input: {
             saveProficiencyBonuses: {},
             resourceAbilityScores: wolf.abilityScores,
             initiativeAbilityDefinitionId: srdAbilityId('DEXTERITY'),
-            modifiers: []
+            modifiers: foldDnd5eCreatureFeatureGrants({ ...wolf, features: defenses })
           }
     }
   })

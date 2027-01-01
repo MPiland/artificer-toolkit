@@ -23,11 +23,6 @@ export const glabrezu: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 157,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 15,
     die: 10,
@@ -38,7 +33,6 @@ export const glabrezu: CreatureAuthored = {
     S.grantedSaveProficiency(142, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(142, 2, 'ABYSSAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_9,
@@ -235,6 +229,14 @@ export const glabrezu: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GLABREZU, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

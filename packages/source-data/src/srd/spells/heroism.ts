@@ -83,7 +83,7 @@ export const heroism: SpellAuthored = {
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
                         payload: {
-                          conditionTypeId: conditionTypeId('FRIGHTENED')
+                          conditionTypeIds: [conditionTypeId('FRIGHTENED')]
                         },
                         order: 1
                       }

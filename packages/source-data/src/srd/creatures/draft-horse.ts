@@ -22,8 +22,6 @@ export const draftHorse: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 3,
     die: 10,

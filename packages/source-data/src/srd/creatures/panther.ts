@@ -21,8 +21,6 @@ export const panther: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 3,
     die: 8,

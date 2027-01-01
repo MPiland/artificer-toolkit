@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
+import { encounterSourceConditionImmunities } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
 import {
-  encounterSourceConditionImmunities,
   sourceQualifierAdmits,
   type EncounterHolderState
-} from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+} from '@artificer-toolkit/rules-runtime/grantRestrictions'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
 import {
   SRD,
@@ -75,7 +75,7 @@ function homebrewWard(): FeatureAuthored {
               valueDomainCode: 'CONDITION_IMMUNITY',
               domain: {},
               modifierKind: 'ADD_OPTION',
-              payload: { conditionTypeId: conditionTypeId('CHARMED') }
+              payload: { conditionTypeIds: [conditionTypeId('CHARMED')] }
             }
           ],
           ['FIEND']
@@ -88,7 +88,7 @@ function homebrewWard(): FeatureAuthored {
           modifierKind: 'ADD_OPTION',
           scope: 'GLOBAL',
           selectionKind: 'GRANTED',
-          payload: { damageTypeId: damageTypeId('FIRE') },
+          payload: { damageTypeIds: [damageTypeId('FIRE')] },
           order: 2
         }
       ]

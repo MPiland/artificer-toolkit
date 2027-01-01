@@ -126,7 +126,7 @@ export const shield: SpellAuthored = {
           scope: MODIFIER_SCOPE_KIND.GLOBAL,
           selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
           payload: {
-            damageTypeId: damageTypeId('FORCE'),
+            damageTypeIds: [damageTypeId('FORCE')],
             sourceEffectIds: [SPELL_IDS.MAGIC_MISSILE]
           },
           order: 2

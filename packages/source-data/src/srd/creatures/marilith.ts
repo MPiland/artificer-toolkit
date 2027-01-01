@@ -23,11 +23,6 @@ export const marilith: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 189,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 18,
     die: 10,
@@ -38,7 +33,6 @@ export const marilith: CreatureAuthored = {
     S.grantedSaveProficiency(3284, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(3284, 2, 'ABYSSAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_16,
@@ -301,6 +295,14 @@ export const marilith: CreatureAuthored = {
         'Parry. The marilith adds 5 to its AC against one melee attack that would hit it. To do so, the marilith must see the attacker and be wielding a melee weapon.',
       effects: [S.parryReaction(192, 101, 5)],
       order: 9
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.MARILITH, 10, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

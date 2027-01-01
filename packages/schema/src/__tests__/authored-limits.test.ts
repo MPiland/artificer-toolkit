@@ -143,9 +143,7 @@ const authoredRootBoundaryCases: Array<{
       features: [],
       details: [],
       proficiencies: [],
-      senses: [],
-      damageDefenses: [],
-      conditionImmunities: []
+      senses: []
     }
   },
   {

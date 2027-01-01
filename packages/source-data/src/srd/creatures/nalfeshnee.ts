@@ -21,11 +21,6 @@ export const nalfeshnee: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 184,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 16,
     die: 10,
@@ -36,7 +31,6 @@ export const nalfeshnee: CreatureAuthored = {
     S.grantedSaveProficiency(203, 1, 'CONSTITUTION', 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),
     S.grantedLanguageProficiency(203, 2, 'ABYSSAL')
   ],
-  conditionImmunities: ['poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_13,
@@ -277,6 +271,14 @@ export const nalfeshnee: CreatureAuthored = {
         }
       ],
       order: 7
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.NALFESHNEE, 8, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'FIRE', 'LIGHTNING']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

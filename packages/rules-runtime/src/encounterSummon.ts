@@ -11,6 +11,8 @@ import { creatureSnapshotSize } from './encounterMovementTargets.js'
 import { summonBody } from './encounterActorBody.js'
 import type { EncounterActorFormCreature } from './encounterActorForm.js'
 import { snapshotStatBlock } from './encounterProjection.js'
+import { modifierScopeCapabilityRegistry } from './platformEncounterPolicy.js'
+import { summonGrantFeatures } from './summonFeatures.js'
 import type { FormSummonStats } from './spellSummonStatBlock.js'
 import { groupHitPointPool, summonHitPoints } from './summonHitPoints.js'
 
@@ -127,7 +129,8 @@ export function buildEncounterSummon(input: {
           statBlock: summon.statBlock,
           maxHitPoints: summonHitPoints(summon.statBlock, casterHitPointMaximum),
           systemId: caster.systemId,
-          label
+          label,
+          sourceEffectId
         })
       : creatureSummonBody(summon.creature, summon.creatureTypeId)
   // A group token holds the pool of every creature it stands for (D200).
@@ -199,15 +202,33 @@ function statBlockSummonBody(input: {
   maxHitPoints: number
   systemId: string | null
   label: string
+  sourceEffectId: string
 }) {
-  const { statBlock, maxHitPoints, systemId, label } = input
+  const { statBlock, maxHitPoints, systemId, label, sourceEffectId } = input
+  const features = summonGrantFeatures(sourceEffectId, statBlock)
   return {
     kind: 'CUSTOM' as const,
     sourceId: null,
     sourceRevision: null,
     systemId,
     maxHitPoints,
-    snapshot: { kind: 'CUSTOM', label, maxHitPoints, systemId, body: summonBody(statBlock) }
+    snapshot: {
+      kind: 'CUSTOM',
+      label,
+      maxHitPoints,
+      systemId,
+      body: summonBody(statBlock),
+      ...(systemId !== null &&
+        features.length > 0 && {
+          modifiers: modifierScopeCapabilityRegistry.require(systemId).creatureFeatureModifiers({
+            id: sourceEffectId,
+            systemId,
+            size: statBlock.size ?? null,
+            abilityScores: {},
+            features
+          })
+        })
+    }
   }
 }
 

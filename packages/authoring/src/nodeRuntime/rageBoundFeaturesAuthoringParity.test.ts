@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest'
 
 import { discoverCharacterActionCapabilities } from '@artificer-toolkit/rules-runtime/characterActionCapabilityDiscovery'
+import { encounterSourceConditionImmunities } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
 import {
-  encounterSourceConditionImmunities,
   holderStateRestrictionsHold,
   sourceQualifierAdmits,
   type EncounterHolderState
-} from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+} from '@artificer-toolkit/rules-runtime/grantRestrictions'
 import { compileCharacterActionEntryPoints } from '@artificer-toolkit/rules-runtime/encounterActionEntryPointCompiler'
 import { characterHeldDamageInterceptions } from '@artificer-toolkit/rules-runtime/encounterDamageInterception'
 import { endEventExemptAuthoredEffectIds } from '@artificer-toolkit/rules-runtime/encounterGrantLifetimes'
@@ -89,7 +89,7 @@ function homebrewFocus(): FeatureAuthored {
           modifierKind: 'ADD_OPTION',
           scope: 'GLOBAL',
           selectionKind: 'GRANTED',
-          payload: { conditionTypeId: conditionTypeId('POISONED') },
+          payload: { conditionTypeIds: [conditionTypeId('POISONED')] },
           order: 0,
           restrictions: {
             id: idFor(0x52, 0),

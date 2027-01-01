@@ -20,8 +20,6 @@ export const giantWeasel: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 9,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 2,
     die: 8,

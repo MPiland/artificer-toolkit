@@ -21,8 +21,6 @@ export const worg: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 26,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 4,
     die: 10,

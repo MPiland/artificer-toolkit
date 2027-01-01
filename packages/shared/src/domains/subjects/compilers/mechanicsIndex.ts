@@ -205,8 +205,6 @@ function rootDescriptor(
         field('hitPoints', value.hitPoints),
         field('hitDice', value.hitDice),
         field('passivePerception', value.passivePerception),
-        field('damageDefenses', value.damageDefenses),
-        field('conditionImmunities', value.conditionImmunities),
         field('challengeRatingId', value.challengeRatingId),
         field('xp', value.xp),
         field('cost', value.cost),

@@ -21,10 +21,6 @@ export const grick: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   proficiencies: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 6,
     die: 8,
@@ -180,6 +176,11 @@ export const grick: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.GRICK, 5, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ]
+    })
   ]
 }

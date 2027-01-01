@@ -2,6 +2,7 @@ type AuthoringDefaultKind =
   | 'abilityScores'
   | 'activation'
   | 'applyGrants'
+  | 'summonGrants'
   | 'actorRelationshipModule'
   | 'actorRelationshipRecurrence'
   | 'actorRelationshipRecurrenceOutcome'
@@ -40,7 +41,6 @@ type AuthoringDefaultKind =
   | 'creatureMountProfile'
   | 'creatureNpcProfile'
   | 'creatureSense'
-  | 'damageDefense'
   | 'duration'
   | 'durationScalingBreakpoint'
   | 'durationValue'
@@ -193,6 +193,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   abilityScores: ['abilityScores', 'summonAbilityScores'],
   activation: ['activation', 'castingTime'],
   applyGrants: ['applyGrants'],
+  summonGrants: ['summonGrants'],
   actorRelationshipModule: ['actorRelationshipModule'],
   actorRelationshipRecurrence: ['actorRelationshipRecurrence'],
   actorRelationshipRecurrenceOutcome: ['actorRelationshipRecurrenceOutcome'],
@@ -238,7 +239,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   attackSlotFiller: ['attackSlotFiller'],
   attackSlotSet: ['attackSlotSet'],
   creatureSense: ['creatureSense'],
-  damageDefense: ['damageDefense'],
   duration: ['duration'],
   durationScalingBreakpoint: ['durationScalingBreakpoint', 'targetCountScalingBreakpoint'],
   hitPointPool: ['hitPointPool'],

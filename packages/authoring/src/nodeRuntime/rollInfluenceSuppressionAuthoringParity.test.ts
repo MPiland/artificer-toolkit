@@ -1,9 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  encounterAttackAgainstContributors,
-  type EncounterHolderState
-} from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import { encounterAttackAgainstContributors } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
+import type { EncounterHolderState } from '@artificer-toolkit/rules-runtime/grantRestrictions'
 import {
   encounterAttackSightContributors,
   type EncounterAttackPerception

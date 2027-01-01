@@ -22,12 +22,6 @@ export const salamander: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 90,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['COLD']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['FIRE'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 12,
     die: 10,
@@ -120,6 +114,13 @@ export const salamander: CreatureAuthored = {
         })
       ],
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SALAMANDER, 6, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['COLD']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['FIRE'])
+      ]
+    })
   ]
 }

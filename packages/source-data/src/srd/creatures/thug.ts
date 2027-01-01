@@ -23,8 +23,6 @@ export const thug: CreatureAuthored = {
   hitPoints: 32,
   details: [],
   senses: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 5,
     die: 8,

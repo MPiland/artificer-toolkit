@@ -372,7 +372,7 @@ const defensePanelDtoSchema = lazySchema(() =>
     defenses: z.array(
       z.object({
         kind: z.enum(['IMMUNITY', 'RESISTANCE', 'VULNERABILITY']),
-        damageTypeId: uuidSchema,
+        damageTypeIds: z.array(uuidSchema).check(z.minLength(1)),
         label: stringSchema.check(z.minLength(1)),
         sourceLabel: stringSchema.check(z.minLength(1)),
         adjustmentId: z.optional(uuidSchema)

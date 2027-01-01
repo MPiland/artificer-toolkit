@@ -18,12 +18,13 @@ import {
   toFeatures,
   toSelectOption
 } from '#forms/guided/guidedValues'
-import { plainDamageTypeIds, withPlainDamageTypeIds } from './guidedDamageDefenses'
+import { guidedDefenseIds, splitGuidedDefenses, withGuidedDefense } from './guidedDefenses'
 
-const DAMAGE_DEFENSE_QUESTIONS = [
-  { kind: 'VULNERABILITY', label: 'Damage vulnerabilities' },
-  { kind: 'RESISTANCE', label: 'Damage resistances' },
-  { kind: 'IMMUNITY', label: 'Damage immunities' }
+const DEFENSE_QUESTIONS = [
+  { defense: 'DAMAGE_VULNERABILITY', label: 'Damage vulnerabilities', options: 'damageTypes' },
+  { defense: 'DAMAGE_RESISTANCE', label: 'Damage resistances', options: 'damageTypes' },
+  { defense: 'DAMAGE_IMMUNITY', label: 'Damage immunities', options: 'damageTypes' },
+  { defense: 'CONDITION_IMMUNITY', label: 'Condition immunities', options: 'conditionTypes' }
 ] as const
 
 export const GuidedCreatureAuthoring = withForm({
@@ -41,7 +42,7 @@ export const GuidedCreatureAuthoring = withForm({
     const draft = readGuidedValues('creature', values)
     const label = (draft.label ?? '').trim()
     const features = toFeatures(draft.features)
-    const damageDefenses = draft.damageDefenses ?? []
+    const { defenses, others } = splitGuidedDefenses(features)
     const advancedCount = (draft.details?.length ?? 0) + (draft.proficiencies?.length ?? 0)
     const categoryLocked = session.mode === 'edit'
 
@@ -160,28 +161,17 @@ export const GuidedCreatureAuthoring = withForm({
         ) : null}
         {step === 3 ? (
           <div className={styles.fields}>
-            {DAMAGE_DEFENSE_QUESTIONS.map(({ kind, label }) => (
+            {DEFENSE_QUESTIONS.map(({ defense, label, options }) => (
               <AppMultiSelect
-                key={kind}
-                data={system.damageTypes.map(toSelectOption)}
+                key={defense}
+                data={system[options].map(toSelectOption)}
                 label={label}
-                value={plainDamageTypeIds(damageDefenses, kind)}
-                onChange={(damageTypeIds) =>
-                  form.setFieldValue(
-                    guidedField('creature', 'damageDefenses'),
-                    withPlainDamageTypeIds(damageDefenses, kind, damageTypeIds)
-                  )
+                value={guidedDefenseIds(features, defense)}
+                onChange={(optionIds) =>
+                  setFeatures(withGuidedDefense(features, defense, optionIds))
                 }
               />
             ))}
-            <form.AppField name={guidedField('creature', 'conditionImmunities')}>
-              {(field) => (
-                <field.MultiSelectField
-                  data={system.conditionTypes.map(toSelectOption)}
-                  label='Condition immunities'
-                />
-              )}
-            </form.AppField>
           </div>
         ) : null}
         {step === 4 ? (
@@ -193,12 +183,21 @@ export const GuidedCreatureAuthoring = withForm({
               </Alert>
             ) : null}
             <GuidedFeatureAccordion
-              features={features}
+              features={others}
               label='Features and actions'
               holder='creature'
               system={system}
               onAdvanced={onAdvanced}
-              onChange={setFeatures}
+              onChange={(next) =>
+                // The defenses have their own step, so they stay after the features listed here.
+                setFeatures([
+                  ...next,
+                  ...defenses.map((feature, index) => ({
+                    ...feature,
+                    order: next.length + index + 1
+                  }))
+                ])
+              }
             />
           </Stack>
         ) : null}
@@ -211,7 +210,7 @@ export const GuidedCreatureAuthoring = withForm({
                 value={String(draft.naturalArmorBonus ?? '—')}
               />
               <GuidedSummaryRow label='Hit Points' value={String(draft.hitPoints ?? '—')} />
-              <GuidedSummaryRow label='Features and actions' value={String(features.length)} />
+              <GuidedSummaryRow label='Features and actions' value={String(others.length)} />
             </dl>
           </Stack>
         ) : null}

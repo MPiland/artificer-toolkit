@@ -23,7 +23,6 @@ export const mimic: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 58,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
   hitDice: {
     count: 9,
     die: 8,
@@ -31,7 +30,6 @@ export const mimic: CreatureAuthored = {
   },
   speeds: [...S.walk(15)],
   proficiencies: [S.grantedSkillExpertise(10197, 1, 'STEALTH')],
-  conditionImmunities: ['prone'],
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
@@ -183,6 +181,10 @@ export const mimic: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.MIMIC, 7, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['ACID'])],
+      conditionImmunities: ['PRONE']
+    })
   ]
 }

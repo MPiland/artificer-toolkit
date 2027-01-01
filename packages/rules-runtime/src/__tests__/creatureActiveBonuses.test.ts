@@ -113,9 +113,7 @@ const npc = creatureActor({
       naturalArmorBonus: 1,
       abilityScores: scores,
       speeds: [{ speedId: WALK_SPEED_ID, amount: 30, unit: 'FEET' }],
-      senses: [],
-      damageDefenses: [],
-      conditionImmunities: []
+      senses: []
     },
     ruleFacts: {
       ...creatureRuleFacts(scores),

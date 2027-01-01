@@ -1,3 +1,6 @@
+import { defenseGrants } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import { conditionTypeId, damageTypeId } from '@artificer-toolkit/source-data/srd/spells/shared.js'
+import { CAMPAIGN_ID, SRD_SYSTEM_ID } from '../testing/dnd5eSrdEncounter.js'
 import { describe, expect, it } from 'vitest'
 import { compileSpellEffect } from '@artificer-toolkit/shared/compilers'
 import type { SummonStatBlockDto } from '@artificer-toolkit/schema/effects/manifest'
@@ -6,6 +9,7 @@ import { encounterActorBody, encounterActorCannotAttack } from '../encounterActo
 import type { EncounterActorFormCreature } from '../encounterActorForm.js'
 import { compileActionPlacement } from '../encounterActionEntryPointCompiler.js'
 import { snapshotStatBlock } from '../encounterProjection.js'
+import { buildMovementTarget } from '../encounterMovementTargets.js'
 import { buildEncounterSummon, formSummonStats, withSummonFormSpeeds } from '../encounterSummon.js'
 import { dnd5eCharacterRuleActionSystemAdapter } from '../systems/dnd5e/effectActionCompiler.js'
 import {
@@ -67,6 +71,72 @@ const build = (
     edgeLength: 100,
     occurredAt: NOW
   })
+
+/** The defenses an Encounter reads for the creature `statBlock` conjures. */
+function conjuredDefenses(statBlock: SummonStatBlockDto) {
+  const { actor } = buildEncounterSummon({
+    summon: { kind: 'STAT_BLOCK', statBlock },
+    spellSummon: null,
+    caster: { ...caster, systemId: SRD_SYSTEM_ID },
+    casterHitPointMaximum: 40,
+    label: 'Animated Chain',
+    sourceEffectId: CARRIER_ID,
+    point: { x: 250, y: 150 },
+    edgeLength: 100,
+    occurredAt: NOW
+  })
+  const { defenses, sourceDefenses, conditionImmunityIds } = buildMovementTarget({
+    actor,
+    activeEffects: [],
+    gameSystemId: SRD_SYSTEM_ID,
+    campaignId: CAMPAIGN_ID,
+    characterFacts: null
+  })
+  return { defenses, sourceDefenses, conditionImmunityIds }
+}
+
+describe('the defenses of a creature conjured from a stat block (RULES-9.T10)', () => {
+  it('are those the SRD Chain Devil’s animated chain prints', () => {
+    const statBlocks = srdByLabel(SRD.creatures, 'Chain Devil')
+      .features.flatMap(({ effects }) => effects ?? [])
+      .flatMap(({ paths }) => paths)
+      .flatMap((path) => (path.selectionKind === 'FIXED' ? path.results : []))
+      .flatMap(({ outcomes }) => outcomes)
+      .flatMap((outcome) =>
+        outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'SUMMON' && outcome.statBlock
+          ? [outcome.statBlock]
+          : []
+      )
+    expect(statBlocks).toHaveLength(1)
+    const { defenses } = conjuredDefenses(statBlocks[0]!)
+    expect(defenses).toHaveLength(3)
+    expect(defenses).toEqual(
+      expect.arrayContaining([
+        { kind: 'RESISTANCE', damageTypeId: damageTypeId('PIERCING') },
+        { kind: 'IMMUNITY', damageTypeId: damageTypeId('PSYCHIC') },
+        { kind: 'IMMUNITY', damageTypeId: damageTypeId('THUNDER') }
+      ])
+    )
+  })
+
+  it('keep an attack restriction and a condition immunity', () => {
+    const conjured = conjuredDefenses({
+      grants: {
+        modifiers: defenseGrants(CARRIER_ID, {
+          damageDefenses: [
+            { kind: 'IMMUNITY', damageTypeIds: [damageTypeId('FIRE')], bypassedBy: ['MAGICAL'] }
+          ],
+          conditionTypeIds: [conditionTypeId('CHARMED')]
+        })
+      }
+    })
+    expect(conjured).toMatchObject({
+      defenses: [],
+      sourceDefenses: [{ kind: 'IMMUNITY', damageTypeId: damageTypeId('FIRE') }],
+      conditionImmunityIds: [conditionTypeId('CHARMED')]
+    })
+  })
+})
 
 describe('buildEncounterSummon', () => {
   it('owns the actor by the caster, on its side, controlled through that owner', () => {

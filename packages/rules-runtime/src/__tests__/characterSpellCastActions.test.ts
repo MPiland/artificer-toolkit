@@ -1317,7 +1317,7 @@ const HEROISM_FROM_CORE_OPTIONS = touchSpellFromCoreOptions(HEROISM, 0x3200, 'WI
             modifierKind: 'ADD_OPTION',
             scope: 'GLOBAL',
             selectionKind: 'GRANTED',
-            payload: { conditionTypeId: conditionId('FRIGHTENED') },
+            payload: { conditionTypeIds: [conditionId('FRIGHTENED')] },
             order: 1
           }
         ]
@@ -1644,7 +1644,10 @@ describe('a cast that picks what it does to its targets (SPELLS-30.T1, D148)', (
       expect(solePlan(options[index]?.activeEffectPlans), code).toMatchObject({
         modifierGrantContribution: {
           modifiers: [
-            { valueDomainCode: 'DAMAGE_RESISTANCE', payload: { damageTypeId: damageTypeId(code) } }
+            {
+              valueDomainCode: 'DAMAGE_RESISTANCE',
+              payload: { damageTypeIds: [damageTypeId(code)] }
+            }
           ]
         },
         maintenance: { definitionId: SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID }

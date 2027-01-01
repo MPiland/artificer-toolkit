@@ -161,7 +161,7 @@ function target(
     },
     defenses: [],
     incomingDamage: { halved: false, saveForHalf: [], reductions: [] },
-    qualifiedDefenses: [],
+    sourceDefenses: [],
     conditionImmunityIds: [],
     sourceConditionImmunities: [],
     sourceSaves: [],

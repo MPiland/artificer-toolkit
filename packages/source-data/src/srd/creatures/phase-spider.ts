@@ -20,8 +20,6 @@ export const phaseSpider: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 32,
   details: [],
-  damageDefenses: [],
-  conditionImmunities: [],
   hitDice: {
     count: 5,
     die: 10,

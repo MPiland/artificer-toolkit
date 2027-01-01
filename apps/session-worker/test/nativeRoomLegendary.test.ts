@@ -1,3 +1,4 @@
+import { isPrintedAsDefenses } from '@artificer-toolkit/shared/core'
 import { withEncounterRuleUsageUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import { attackDecoyFor } from '@artificer-toolkit/rules-runtime/encounterAttackDecoys'
 import {
@@ -1506,7 +1507,10 @@ describe('a warm Fire Shield’s burn a Legendary Action’s attacker takes none
     const immuneDragon: CreatureAuthored = {
       ...attackDragon,
       id: testUuid(0x745),
-      damageDefenses: srdByLabel(SRD.creatures, 'Ancient Red Dragon').damageDefenses
+      features: [
+        ...attackDragon.features,
+        ...srdByLabel(SRD.creatures, 'Ancient Red Dragon').features.filter(isPrintedAsDefenses)
+      ]
     }
     const room = await movementRoom({
       actors: [

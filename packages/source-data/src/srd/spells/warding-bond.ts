@@ -104,17 +104,17 @@ export const wardingBond: SpellAuthored = {
                         payload: { valueKind: 'FIXED' as const, amount: 1 },
                         order: 2 + index
                       })),
-                      ...SRD_DAMAGE_TYPES.map(({ id }, index) => ({
-                        id: spellChildId(SPELL_IDS.WARDING_BOND, 0x215, index + 1),
+                      {
+                        id: spellChildId(SPELL_IDS.WARDING_BOND, 0x215, 1),
                         grantKind: GRANT_KIND.MODIFIER_GRANT,
                         valueDomainCode: VALUE_DOMAIN_CODE.DAMAGE_RESISTANCE,
                         domain: {},
                         modifierKind: MODIFIER_KIND.ADD_OPTION,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { damageTypeId: id },
-                        order: 2 + ABILITY_COUNT + index
-                      })),
+                        payload: { damageTypeIds: SRD_DAMAGE_TYPES.map(({ id }) => id) },
+                        order: 2 + ABILITY_COUNT
+                      },
                       {
                         id: spellChildId(SPELL_IDS.WARDING_BOND, 0x216, 1),
                         grantKind: GRANT_KIND.MODIFIER_GRANT,
@@ -123,7 +123,7 @@ export const wardingBond: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ENABLE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        order: 2 + ABILITY_COUNT + SRD_DAMAGE_TYPES.length
+                        order: 3 + ABILITY_COUNT
                       }
                     ]
                   }

@@ -24,11 +24,6 @@ export const mummy: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 58,
   details: [],
-  damageDefenses: [
-    S.damageDefense('VULNERABILITY', ['FIRE']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
-  ],
   hitDice: {
     count: 9,
     die: 8,
@@ -36,7 +31,6 @@ export const mummy: CreatureAuthored = {
   },
   speeds: [...S.walk(20)],
   proficiencies: [S.grantedSaveProficiency(2585, 1, 'WISDOM')],
-  conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_3,
@@ -228,6 +222,14 @@ export const mummy: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.MUMMY, 5, {
+      damageDefenses: [
+        S.damageDefense('VULNERABILITY', ['FIRE']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['NECROTIC', 'POISON'])
+      ],
+      conditionImmunities: ['CHARMED', 'EXHAUSTION', 'FRIGHTENED', 'PARALYZED', 'POISONED']
+    })
   ]
 }

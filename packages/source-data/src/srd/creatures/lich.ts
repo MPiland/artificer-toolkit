@@ -21,11 +21,6 @@ export const lich: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 135,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['COLD', 'LIGHTNING', 'NECROTIC']),
-    S.damageDefense('IMMUNITY', ['POISON']),
-    S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
   hitDice: {
     count: 18,
     die: 8,
@@ -37,7 +32,6 @@ export const lich: CreatureAuthored = {
     S.grantedSkillProficiency(2794, 2, 'ARCANA', 'HISTORY', 'INSIGHT', 'PERCEPTION'),
     S.grantedLanguageProficiency(2794, 3, 'COMMON')
   ],
-  conditionImmunities: ['charmed', 'exhaustion', 'frightened', 'paralyzed', 'poisoned'],
   senses: [S.truesight(120)],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_21,
@@ -318,6 +312,14 @@ export const lich: CreatureAuthored = {
         amount: 3
       },
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.LICH, 7, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['COLD', 'LIGHTNING', 'NECROTIC']),
+        S.damageDefense('IMMUNITY', ['POISON']),
+        S.damageDefense('IMMUNITY', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ],
+      conditionImmunities: ['CHARMED', 'EXHAUSTION', 'FRIGHTENED', 'PARALYZED', 'POISONED']
+    })
   ]
 }

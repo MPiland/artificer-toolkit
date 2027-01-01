@@ -54,12 +54,12 @@ export function protectionFromEvilAndGoodGrants(
     idFor,
     [
       ...attackDisadvantageAgainstHolder,
-      ...(['CHARMED', 'FRIGHTENED'] as const).map((condition) => ({
+      {
         valueDomainCode: VALUE_DOMAIN_CODE.CONDITION_IMMUNITY,
         domain: {},
         modifierKind: MODIFIER_KIND.ADD_OPTION,
-        payload: { conditionTypeId: conditionTypeId(condition) }
-      }))
+        payload: { conditionTypeIds: ['CHARMED', 'FRIGHTENED'].map(conditionTypeId) }
+      }
     ],
     PROTECTED_AGAINST_CREATURE_TYPES
   )

@@ -22,23 +22,12 @@ export const swarmOfInsects: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
   hitDice: {
     count: 5,
     die: 8,
     modifier: 0
   },
   speeds: [...S.walk(20), ...S.climb(20)],
-  conditionImmunities: [
-    'charmed',
-    'frightened',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'prone',
-    'restrained',
-    'stunned'
-  ],
   senses: [S.blindsight(10)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_2,
@@ -69,6 +58,19 @@ export const swarmOfInsects: CreatureAuthored = {
         })
       ],
       order: 2
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.SWARM_OF_INSECTS, 3, {
+      damageDefenses: [S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'])],
+      conditionImmunities: [
+        'CHARMED',
+        'FRIGHTENED',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'PRONE',
+        'RESTRAINED',
+        'STUNNED'
+      ]
+    })
   ]
 }

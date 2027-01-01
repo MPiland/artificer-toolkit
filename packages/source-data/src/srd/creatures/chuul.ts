@@ -22,7 +22,6 @@ export const chuul: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 93,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
   hitDice: {
     count: 11,
     die: 10,
@@ -30,7 +29,6 @@ export const chuul: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillExpertise(63, 3, 'PERCEPTION')],
-  conditionImmunities: ['poisoned'],
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_4,
@@ -236,6 +234,10 @@ export const chuul: CreatureAuthored = {
         }
       ],
       order: 6
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.CHUUL, 7, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['POISON'])],
+      conditionImmunities: ['POISONED']
+    })
   ]
 }

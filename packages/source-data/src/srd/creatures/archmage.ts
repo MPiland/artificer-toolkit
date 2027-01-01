@@ -22,10 +22,6 @@ export const archmage: CreatureAuthored = {
   details: [],
   senses: [],
   // Its resistance to "damage from spells" has no model (D56).
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
-  ],
-  conditionImmunities: [],
   hitDice: {
     count: 18,
     die: 8,
@@ -283,6 +279,11 @@ export const archmage: CreatureAuthored = {
         }
       ],
       order: 4
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.ARCHMAGE, 5, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL'])
+      ]
+    })
   ]
 }

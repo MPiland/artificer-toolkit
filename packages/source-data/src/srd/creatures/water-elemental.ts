@@ -22,11 +22,6 @@ export const waterElemental: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 114,
   details: [],
-  damageDefenses: [
-    S.damageDefense('RESISTANCE', ['ACID']),
-    S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
-    S.damageDefense('IMMUNITY', ['POISON'])
-  ],
   hitDice: {
     count: 12,
     die: 10,
@@ -34,16 +29,6 @@ export const waterElemental: CreatureAuthored = {
   },
   speeds: [...S.walk(30), ...S.swim(90)],
   proficiencies: [S.grantedLanguageProficiency(285, 1, 'AQUAN')],
-  conditionImmunities: [
-    'exhaustion',
-    'grappled',
-    'paralyzed',
-    'petrified',
-    'poisoned',
-    'prone',
-    'restrained',
-    'unconscious'
-  ],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
@@ -259,6 +244,23 @@ export const waterElemental: CreatureAuthored = {
         ]
       },
       order: 5
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.WATER_ELEMENTAL, 6, {
+      damageDefenses: [
+        S.damageDefense('RESISTANCE', ['ACID']),
+        S.damageDefense('RESISTANCE', ['BLUDGEONING', 'PIERCING', 'SLASHING'], ['MAGICAL']),
+        S.damageDefense('IMMUNITY', ['POISON'])
+      ],
+      conditionImmunities: [
+        'EXHAUSTION',
+        'GRAPPLED',
+        'PARALYZED',
+        'PETRIFIED',
+        'POISONED',
+        'PRONE',
+        'RESTRAINED',
+        'UNCONSCIOUS'
+      ]
+    })
   ]
 }

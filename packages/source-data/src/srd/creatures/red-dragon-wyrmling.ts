@@ -21,8 +21,6 @@ export const redDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 75,
   details: [],
-  damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])],
-  conditionImmunities: [],
   hitDice: {
     count: 10,
     die: 8,
@@ -204,6 +202,9 @@ export const redDragonWyrmling: CreatureAuthored = {
         }
       ],
       order: 2
-    }
+    },
+    S.defensesFeature(S.CREATURE_IDS.RED_DRAGON_WYRMLING, 3, {
+      damageDefenses: [S.damageDefense('IMMUNITY', ['FIRE'])]
+    })
   ]
 }
