@@ -26,9 +26,15 @@ vi.mock('@dnd-kit/react', () => ({
     return children
   }
 }))
+/** Every element the drag library was handed as one that moves. */
+const movable = vi.hoisted(() => new Set<Element>())
 vi.mock('@dnd-kit/react/sortable', () => ({
   isSortable: () => true,
-  useSortable: () => ({ handleRef: vi.fn(), isDragging: false, ref: vi.fn() })
+  useSortable: () => ({
+    handleRef: vi.fn(),
+    isDragging: false,
+    ref: (element: Element | null) => void (element && movable.add(element))
+  })
 }))
 vi.mock('convex/react', async (importOriginal) => ({
   ...(await importOriginal<typeof import('convex/react')>()),
@@ -44,7 +50,10 @@ const heldClient: typeof fixtureNodeRuntimeClient = {
   }
 }
 
-afterEach(cleanup)
+afterEach(() => {
+  cleanup()
+  movable.clear()
+})
 
 const features = barbarian.features!
 const labels = features.map((feature) => feature.label)
@@ -317,7 +326,30 @@ describe('arranging a list on the canvas', () => {
     expect(published.map(conditions)).toEqual([conditions(effects[0]), 1])
   }, 90_000)
 
-  it('adds, opens, closes, removes, undoes and reorders by the keyboard alone', async () => {
+  it('hands the drag library rows that lie side by side in their list', async () => {
+    const effects = [fireball.effects![0]!, { ...holdPerson.effects![0]!, order: 2 }]
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={{ ...fireball, effects } as unknown as Record<string, unknown>}
+          onSave={vi.fn()}
+        />
+      </TestRouterProvider>
+    )
+    const root = await screen.findByRole('group', { name: fireball.label })
+    await vi.waitFor(() =>
+      expect(within(root).getAllByRole('button', { name: /^Reorder / })).toHaveLength(2)
+    )
+
+    // The library moves a row among its siblings while it is dragged: a row wrapped in an item of
+    // its own would be moved out of it, and the list would no longer follow the record.
+    const rows = [...movable].filter((element) => root.contains(element))
+    expect(rows).toHaveLength(2)
+    expect(rows[0]!.parentElement).toBe(rows[1]!.parentElement)
+    expect(rows[0]!.parentElement).toHaveRole('list')
+  }, 60_000)
+
+  it('adds, opens, closes, removes and undoes by the keyboard alone, and reaches the handle that reorders', async () => {
     const [damage] = fireball.effects!
     const effects = [
       { ...damage!, label: 'Blast' },
@@ -377,7 +409,9 @@ describe('arranging a list on the canvas', () => {
     await vi.waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     await vi.waitFor(() => expect(remove()).toHaveFocus())
     await user.keyboard('{Enter}')
-    within(await screen.findByRole('dialog')).getByRole('button', { name: 'Remove' }).focus()
+    within(await screen.findByRole('dialog'))
+      .getByRole('button', { name: 'Remove' })
+      .focus()
     await user.keyboard('{Enter}')
     await vi.waitFor(() => expect(conditions()).toHaveLength(0))
 

@@ -63,6 +63,7 @@ export function AuthoringCanvasBoxBody({
                       disabled={!data.onMoveRow}
                       id={row.place.itemId}
                       index={row.place.index}
+                      inListItem
                       label={row.label}
                     >
                       {line}

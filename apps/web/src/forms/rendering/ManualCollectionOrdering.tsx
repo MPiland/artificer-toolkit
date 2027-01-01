@@ -1,4 +1,4 @@
-import { useId, useMemo, useState } from 'react'
+import { useCallback, useId, useMemo, useState } from 'react'
 import { VisuallyHidden } from '@mantine/core'
 import { GripVertical } from 'lucide-react'
 import { DragDropProvider } from '@dnd-kit/react'
@@ -83,13 +83,19 @@ export function ManualCollectionOrderingRow({
   disabled,
   id,
   index,
+  inListItem,
   label
 }: ManualCollectionOrderingRowProps) {
   const { instructionsId } = useManualCollectionOrderingContext()
   const { handleRef, isDragging, ref } = useSortable({ disabled, id, index })
+  const itemRef = useCallback((row: Element | null) => ref(row?.parentElement ?? null), [ref])
 
   return (
-    <div className={styles.manualOrderingRow} data-dragging={isDragging || undefined} ref={ref}>
+    <div
+      className={styles.manualOrderingRow}
+      data-dragging={isDragging || undefined}
+      ref={inListItem ? itemRef : ref}
+    >
       <button
         aria-describedby={instructionsId}
         aria-label={`Reorder ${label}`}
