@@ -902,11 +902,11 @@ export async function createVttSceneRenderer(
       drawBarrier(visionRevealLayer, barrier, doorStates[barrier.id])
     }
     for (const token of tokens.values()) {
-      const visual = createTokenVisual(token, undefined)
+      const visual = visionRevealLayer.addChild(new pixi.Container())
+      drawTokenVisual(visual, token, undefined)
       visual.eventMode = 'none'
       visual.cursor = 'default'
       visual.position.set(token.position.x, token.position.y)
-      visionRevealLayer.addChild(visual)
     }
   }
 
