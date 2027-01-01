@@ -6598,9 +6598,13 @@
         {
           "id": "RULES-7",
           "title": "The remaining smaller effect gaps run at the table",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/session-worker/test/nativeRoomWhelm.test.ts",
+            "apps/session-worker/test/nativeRoomCreatureFlatBonus.test.ts",
+            "apps/session-worker/test/nativeRoomSelfLastingResults.test.ts"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-29, D242): \"Even those last two should work.\" and \"Yes\" to the five-step effect plan; one Fable agent builds the steps in order and the orchestrator reviews each slice."
           ],
@@ -6635,6 +6639,49 @@
               "origin": [
                 "User decision (2026-12-29): \"I'd rather it used the charge when it was activated and have the GM have to remember to reset the charge. That's a more common pattern.\""
               ]
+            },
+            {
+              "id": "RULES-7.3",
+              "text": "When the same effect is on a target more than once, only the strongest counts, and the other takes over when it ends. Homebrew that is meant to add up can say so.",
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/modifierGrantStacking.test.ts",
+                "packages/rules-runtime/src/__tests__/scaledRolledDie.test.ts",
+                "packages/authoring/src/nodeRuntime/grantAuthoringParity.test.ts",
+                "Merged m962 (ec2edbf7e)"
+              ],
+              "origin": [
+                "User decision (2026-12-31), on the three rules as listed: \"5-7 agreed.\""
+              ]
+            },
+            {
+              "id": "RULES-7.4",
+              "text": "A flat bonus to attacks, damage or saves reaches a creature's rolls just as it does a character's.",
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/creatureActiveBonuses.test.ts",
+                "packages/rules-runtime/src/__tests__/creatureActiveBonuses.srd.test.ts",
+                "apps/session-worker/test/nativeRoomCreatureFlatBonus.test.ts",
+                "Merged m963 (cb59893d4)"
+              ],
+              "origin": [
+                "User decision (2026-12-31), on the three rules as listed: \"5-7 agreed.\""
+              ]
+            },
+            {
+              "id": "RULES-7.5",
+              "text": "A timed condition you put on yourself lasts its full duration, the same as any other effect you put on yourself.",
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/ownTurnEffectCount.test.ts",
+                "packages/rules-runtime/src/__tests__/noTestResults.test.ts",
+                "apps/session-worker/test/nativeRoomSelfLastingResults.test.ts",
+                "apps/session-worker/test/nativeRoomNoTestResults.test.ts",
+                "Merged m965 (0ec16a056)"
+              ],
+              "origin": [
+                "User decision (2026-12-31), on the three rules as listed: \"5-7 agreed.\""
+              ]
             }
           ],
           "wsjf": {
@@ -6667,6 +6714,42 @@
                 "size": 3
               },
               "text": "Author the charge every limited-use SRD creature action spends, align the reset kind of printed daily uses, and fail the corpus audit when such an action spends nothing. Runs right after RULES-4a."
+            },
+            {
+              "id": "RULES-7.T3",
+              "status": "DONE",
+              "closes": ["RULES-7.3"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 2,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Same-effect modifiers keep the strongest unless the author lets them add up."
+            },
+            {
+              "id": "RULES-7.T4",
+              "status": "DONE",
+              "closes": ["RULES-7.4"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 2,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Flat active bonuses apply to creature attack, damage and save rolls."
+            },
+            {
+              "id": "RULES-7.T5",
+              "status": "DONE",
+              "closes": ["RULES-7.5"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 2,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Self-applied timed conditions count their own turns in full."
             }
           ]
         },
@@ -6987,6 +7070,173 @@
                 "size": 8
               },
               "text": "Damage defenses become feature modifiers on creatures and summoned stat blocks: creature features' defense modifiers take effect, the attack restriction applies to defenses, the stat block lines are read from the modifiers, and the damageDefenses list and the modifier's bypassedBy field are removed with SRD data and stored content converted."
+            }
+          ]
+        },
+        {
+          "id": "RULES-10",
+          "title": "Authoring forms use one field for each idea",
+          "status": "TODO",
+          "journeyTests": [],
+          "journeyStatus": "none",
+          "origin": [
+            "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+          ],
+          "acs": [
+            {
+              "id": "RULES-10.1",
+              "text": "Each idea has one name on every form, such as the action something costs. The user sees the new names before they go in.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+              ]
+            },
+            {
+              "id": "RULES-10.2",
+              "text": "Limited uses, effect results and save DCs add bonuses with the same bonus row.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+              ]
+            },
+            {
+              "id": "RULES-10.3",
+              "text": "A modifier limited by proficiency offers one choice: any, proficient or not proficient.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+              ]
+            },
+            {
+              "id": "RULES-10.4",
+              "text": "Distances are entered one way and dice one way (\"2d6\") on every form.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+              ]
+            },
+            {
+              "id": "RULES-10.5",
+              "text": "A creature's XP is filled in from its challenge rating. At challenge rating 0 the author chooses 0 or 10.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+              ]
+            },
+            {
+              "id": "RULES-10.6",
+              "text": "Transport via Plants and Telepathic Bond use general options where those can do the job, and their single-use outcomes are removed.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+              ]
+            },
+            {
+              "id": "RULES-10.7",
+              "text": "Fields that do nothing and duplicate option lists are removed. Creature NPC, companion and usage notes stay.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
+              ]
+            }
+          ],
+          "wsjf": {
+            "bv": 8,
+            "tc": 5,
+            "rr": 5,
+            "size": 13
+          },
+          "tasks": [
+            {
+              "id": "RULES-10.T1",
+              "status": "TODO",
+              "closes": ["RULES-10.1"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 5,
+                "rr": 3,
+                "size": 2
+              },
+              "text": "List current and proposed names for user approval, then apply them in the shared node maps."
+            },
+            {
+              "id": "RULES-10.T2",
+              "status": "TODO",
+              "closes": ["RULES-10.2"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 5,
+                "size": 5
+              },
+              "text": "One bonus row map and contract for charges, outcome bonuses and save DC bonuses; convert SRD data and stored content."
+            },
+            {
+              "id": "RULES-10.T3",
+              "status": "TODO",
+              "closes": ["RULES-10.3"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 3,
+                "rr": 2,
+                "size": 1
+              },
+              "text": "Replace the two proficiency toggles with one three-way choice; convert data."
+            },
+            {
+              "id": "RULES-10.T4",
+              "status": "TODO",
+              "closes": ["RULES-10.4"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 3,
+                "size": 5
+              },
+              "text": "Move distances to the shared measurement and dice to dice notation; convert data."
+            },
+            {
+              "id": "RULES-10.T5",
+              "status": "TODO",
+              "closes": ["RULES-10.5"],
+              "wsjf": {
+                "bv": 5,
+                "tc": 3,
+                "rr": 2,
+                "size": 2
+              },
+              "text": "Derive creature XP from the System challenge rating, with the choice at 0; convert data."
+            },
+            {
+              "id": "RULES-10.T6",
+              "status": "TODO",
+              "closes": ["RULES-10.6"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 2,
+                "rr": 3,
+                "size": 3
+              },
+              "text": "Trace, then fold plant travel and the telepathic link into general options without losing a rule the table runs today."
+            },
+            {
+              "id": "RULES-10.T7",
+              "status": "TODO",
+              "closes": ["RULES-10.7"],
+              "wsjf": {
+                "bv": 3,
+                "tc": 3,
+                "rr": 5,
+                "size": 3
+              },
+              "text": "Delete unoffered modifier kinds and fields, unused options and duplicate option lists after proving each is unused."
             }
           ]
         }
