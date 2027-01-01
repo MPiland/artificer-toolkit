@@ -6872,8 +6872,15 @@
             {
               "id": "RULES-9.1",
               "text": "A limited use can come back on a recharge roll: the author chooses the lowest roll that restores it, and the creature rolls at the start of its turn.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/encounterRecharge.test.ts",
+                "packages/rules-runtime/src/__tests__/characterTurnResets.test.ts",
+                "packages/authoring/src/nodeRuntime/characterTurnResetAuthoringParity.test.ts",
+                "apps/session-worker/test/nativeRoomCharacterTurnResets.test.ts",
+                "Merged m976 (2c825dafa)",
+                "Merged m977 (31b9af07c)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
               ]
@@ -6977,7 +6984,7 @@
             },
             {
               "id": "RULES-9.T3",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.3"],
               "wsjf": {
                 "bv": 8,
@@ -7049,7 +7056,7 @@
             },
             {
               "id": "RULES-9.T9",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.1"],
               "wsjf": {
                 "bv": 5,
