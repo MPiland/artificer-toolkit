@@ -349,7 +349,7 @@ direct proposal, the direct outcome keys and the stateless keys (outcomes an act
 event owns, which settle no target application). A path-gated proposal's interpretation re-checks every published
 literal of its payload, then interprets it as its direct proposal.
 
-`MODIFIER_GRANT`, `ACTOR_LINK`, `CREATURE_FORM`, `CONCEAL` and `DETECT_CONCEALED` have no path-gated form: their state
+`MODIFIER_GRANT`, `CREATURE_FORM`, `CONCEAL` and `DETECT_CONCEALED` have no path-gated form: their state
 lives in an active-effect plan, not in the test graph. A plan authored on a test's result path carries a **result
 gate** (current, RULES-2.T6d1): `resultGate.paths` lists the resolved paths that make it, which the System compiler
 fills from its path rule (`dnd5eResultGate`: an authored `ON_HIT` lists `ON_HIT` and `ON_CRIT`). The neutral
@@ -2003,7 +2003,7 @@ is 5 ft; a distance without a long range, including the 0 ft swarm space), `RANG
 point-area policy advertises its origin range, which `evaluateEncounterAreaTargetPolicy` measures
 (`pointAreaOriginRange`): `WITHIN` the distance (never `RANGED`, the area evaluator ignores a long range) or `UNLIMITED`.
 A policy neither evaluator measures leaves it off: a sight or special range, targeting that is not a single target with a
-disposition (creature type restrictions only warn: `allowedCreatureTypeIds` names the only types the action affects and `excludedCreatureTypeIds` the types it does not, and `targetingExcludesCreatureType` reads both. Neither the compiler nor the single-target action evaluators refuse a single-target policy for them (movement reactions and area saves still do), the room raises the one overridable `TARGET_CREATURE_TYPE_EXCLUDED` warning for either list, only for a Creature target, since a Character's facts carry no creature type. The compiler refuses an area restriction, so an area spell has no per-target type gate), an area with no supported shape, a path override, or no policy.
+disposition (creature type restrictions only warn: `allowedCreatureTypeIds` names the only types the action affects and `excludedCreatureTypeIds` the types it does not, and `targetingExcludesCreatureType` reads both. Neither the compiler nor the single-target action evaluators refuse a single-target policy for them (movement reactions and area saves still do), the room raises the one overridable `TARGET_CREATURE_TYPE_EXCLUDED` warning for either list, only for a Creature target, since a Character's facts carry no creature type. The compiler refuses an area restriction, so an area spell has no per-target type gate; `excludesAbilityAtOrBelow` on a single target or chosen creatures names an ability score the action does not affect, and raises the overridable `TARGET_ABILITY_EXCLUDED` warning the same way), an area with no supported shape, a path override, or no policy.
 `encounterActionChoiceRange` (`encounterActionRange.ts`) is the one mapping. `rangeLabel` is not derived from `range`:
 it words the authored range with `rangeLabel` (`rangeLabel.ts`), the formatter the Sheet uses, so Touch reads "Touch"
 (its 5 ft geometry stays in `range`) and a ranged weapon reads "150/600 ft" on both surfaces. Only a choice without a
@@ -4516,18 +4516,10 @@ offers exactly one more Action while the grant lasts. `SET_VALUE` is idempotent:
 turn adds no third Action. The next turn's refresh may reset a `used` above the base maximum
 (`turnResourcesPersistence` validates the equality of `encounterRuleUsageUsed`, not an upper bound).
 
-**Actor links (D129, SPELLS-28.T3).** A `TELEPATHIC_LINK` outcome compiles to `dnd5e.actor-link-proposal`
-and an `actorLinkContribution` on the active-effect plan (link kind, outcome id, Intelligence floor, duration
-counted at the end of the target's turn). The plan has no members of its own: the chosen-creature commit
-(`completeAreaCommit`) supplies the creatures the cast reached, and `prepareEncounterActionEffectPlans` writes
-one `ACTOR_LINK` state contribution (members sorted) per target, or none when fewer than two were reached. The
-effects are persisted per child in `areaCommitPersistence.ts` and deleted with it on revert. The contribution
-has no gameplay effect; it is provenance that ends at the duration.
-
 **Timed GM rulings (D187a, QUALITY-15.T3).** A lone `MANUAL_ADJUDICATION` outcome with a duration (Suggestion's
 "8 hours" on a failed save, Detect Thoughts on use) still compiles to its manual-adjudication proposal, and its
 lifetime is a timed plan (`timedRulingPlan`) carrying a `rulingContribution` (the ruling outcome id, label and
-instructions), frozen as the duration graph. The plan is gated to the ruling's result path like a link or a form, and
+instructions), frozen as the duration graph. The plan is gated to the ruling's result path like a form, and
 maintained by the spell's Concentration; the entry-point compiler admits it beside a TEST/OUTCOME plan, as it does a
 grant, repeated save or form. `prepareEncounterActionEffectPlans` writes one `GM_RULING` state contribution
 that freezes the ruling text for the GM; each counted turn applies nothing and the turn pass expires the effect after

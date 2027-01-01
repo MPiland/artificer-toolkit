@@ -8,11 +8,12 @@ import {
   RANGE_KIND,
   SPELL_COMPONENT,
   SUBJECT,
+  TARGET_DISPOSITION_KIND,
+  TARGET_SELECTION_KIND,
   TRIGGER,
   type SpellAuthored
 } from '@artificer-toolkit/shared'
 import { CLASS_IDS, SPELL_IDS } from '../ids.js'
-import { SIZE_CODE } from '../sizes.js'
 import { schoolId, spellChildId, SRD_SYSTEM_ID, SRD_USER_ID } from './shared.js'
 
 export const transportViaPlants: SpellAuthored = {
@@ -38,6 +39,10 @@ export const transportViaPlants: SpellAuthored = {
           rangeKind: RANGE_KIND.DISTANCE,
           amount: 10,
           unit: MEASUREMENT_UNIT_CODE.FEET
+        },
+        targeting: {
+          selectionKind: TARGET_SELECTION_KIND.SINGLE_TARGET,
+          dispositionKind: TARGET_DISPOSITION_KIND.ANY
         }
       },
       paths: [
@@ -61,12 +66,11 @@ export const transportViaPlants: SpellAuthored = {
               outcomes: [
                 {
                   id: spellChildId(SPELL_IDS.TRANSPORT_VIA_PLANTS, 0x214, 1),
-                  effectKind: EFFECT_KIND.PLANT_PORTAL,
-                  minimumPlantSize: SIZE_CODE.LARGE,
-                  requiresInanimatePlant: true,
-                  samePlaneOnly: true,
-                  destinationMustBeSeenOrTouched: true,
-                  movementCost: { amount: 5, unit: MEASUREMENT_UNIT_CODE.FEET }
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Link Two Plants',
+                  reasonCode: 'EXTERNAL_WORLD_STATE',
+                  instructions:
+                    'This spell creates a magical link between a Large or larger inanimate plant within range and another plant, at any distance, on the same plane of existence. You must have seen or touched the destination plant at least once before. For the duration, any creature can step into the target plant and exit from the destination plant by using 5 feet of movement.'
                 }
               ]
             }

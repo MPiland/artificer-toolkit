@@ -455,6 +455,9 @@ export async function prepareEncounterActionSource<
             }),
             ...(creatureTargeting?.excludedCreatureTypeIds && {
               excludedCreatureTypeIds: creatureTargeting.excludedCreatureTypeIds
+            }),
+            ...(creatureTargeting?.excludesAbilityAtOrBelow && {
+              excludesAbilityAtOrBelow: creatureTargeting.excludesAbilityAtOrBelow
             })
           }
         }

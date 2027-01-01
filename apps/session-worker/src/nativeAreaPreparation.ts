@@ -80,7 +80,7 @@ import {
   isEncounterActorDefeated
 } from '@artificer-toolkit/rules-runtime/encounterActorDefeat'
 import {
-  snapshotAbilityScore,
+  snapshotAbilityScores,
   snapshotCreatureTypeId
 } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import type { LiveCaptureReads } from './nativeEncounterReads.js'
@@ -1148,9 +1148,6 @@ export function reachRuleOverrides(input: {
     acknowledged: input.command.acknowledgedWarnings
   }
   const deadCharacterIds = deadCharacterIdsOfTargets(input.movementTargets.values())
-  const linkFloor =
-    leadActiveEffectPlans(input.lead).find(({ actorLinkContribution }) => actorLinkContribution)
-      ?.actorLinkContribution?.excludesAbilityAtOrBelow ?? null
   const ruleWarnings =
     input.command.target.kind === 'ACTORS'
       ? evaluateEncounterActorsRuleWarnings({
@@ -1166,10 +1163,8 @@ export function reachRuleOverrides(input: {
             },
             targetDefeated: isEncounterActorDefeated(prepared.target, deadCharacterIds),
             targetCreatureTypeId: snapshotCreatureTypeId(prepared.target),
-            targetLinkAbilityScore:
-              linkFloor && snapshotAbilityScore(prepared.target, linkFloor.ability)
-          })),
-          linkAbilityFloor: linkFloor?.score ?? null
+            targetAbilityScores: snapshotAbilityScores(prepared.target)
+          }))
         })
       : evaluateEncounterAreaRuleWarnings(shared)
   if (ruleWarnings.kind === 'UNSUPPORTED_TARGET')

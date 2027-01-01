@@ -18,8 +18,6 @@ import type { HitPointsToZeroAuthored } from './hitPointsToZero.js'
 import type { TeleportAuthored } from './teleport.js'
 import type { RestoreResourceAuthored } from './restoreResource.js'
 import type { SpellSlotExchangeAuthored } from './spellSlotExchange.js'
-import type { TelepathicLinkAuthored } from './telepathicLink.js'
-import type { PlantPortalAuthored } from './plantPortal.js'
 import type { ActorRelationshipAuthored } from './actorRelationship.js'
 import type { ConcealFromObserversAuthored } from './concealFromObservers.js'
 import type { RemoveFromPlayAuthored } from './removeFromPlay.js'
@@ -57,8 +55,6 @@ export type OutcomeAuthored =
   | HitPointsToZeroAuthored
   | RestoreResourceAuthored
   | SpellSlotExchangeAuthored
-  | TelepathicLinkAuthored
-  | PlantPortalAuthored
   | ActorRelationshipAuthored
   | ConcealFromObserversAuthored
   | RemoveFromPlayAuthored

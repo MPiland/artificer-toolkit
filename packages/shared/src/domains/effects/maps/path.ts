@@ -70,8 +70,7 @@ import { PathSections } from './outcomeFieldSections.js'
 import {
   DEGRADE_EQUIPMENT_DESTROY_WHEN_NODE_MAP,
   HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP,
-  SCALAR_REDUCTION_AMOUNT_NODE_MAP,
-  TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP
+  SCALAR_REDUCTION_AMOUNT_NODE_MAP
 } from './outcomeValueMaps.js'
 import { PATH_CHOSEN_ITEM_NODE_MAP } from './pathChosenItem.js'
 import { ENDS_EARLY, PATH_LIFECYCLE_NODE_MAP } from './pathLifecycle.js'
@@ -1309,82 +1308,6 @@ function registerOutcomeFields(
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.CONCEAL_FROM_OBSERVERS)
         }
       )
-    )
-    .set(
-      'maximumCreatures',
-      number(['maximumCreatures'], 'Maximum Creatures', {
-        constraints: { minimum: 1 },
-        requiredIf: true,
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-      })
-    )
-    .set(
-      'excludesAbilityAtOrBelow',
-      groupObject(
-        ['excludesAbilityAtOrBelow'],
-        'Excludes Ability Score',
-        () => TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP,
-        {
-          presentation: 'inline',
-          showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-        }
-      )
-    )
-    .set(
-      'anyDistance',
-      toggle(['anyDistance'], 'Any Distance', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-      })
-    )
-    .set(
-      'crossesPlanes',
-      toggle(['crossesPlanes'], 'Crosses Planes', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-      })
-    )
-    .set(
-      'requiresSharedLanguage',
-      toggle(['requiresSharedLanguage'], 'Requires Shared Language', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-      })
-    )
-    .set(
-      'minimumPlantSize',
-      selectSingle(
-        ['minimumPlantSize'],
-        'Minimum Plant Size',
-        { kind: 'DATA', relationship: table('sizes', { selectColumns: CODE_COLUMNS }) },
-        {
-          requiredIf: true,
-          showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-        }
-      )
-    )
-    .set(
-      'requiresInanimatePlant',
-      toggle(['requiresInanimatePlant'], 'Requires Inanimate Plant', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-      })
-    )
-    .set(
-      'samePlaneOnly',
-      toggle(['samePlaneOnly'], 'Same Plane Only', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-      })
-    )
-    .set(
-      'destinationMustBeSeenOrTouched',
-      toggle(['destinationMustBeSeenOrTouched'], 'Destination Previously Seen or Touched', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-      })
-    )
-    .set(
-      'movementCost',
-      groupObject(['movementCost'], 'Movement Cost', () => MEASUREMENT_NODE_MAP, {
-        presentation: 'inline',
-        requiredIf: true,
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-      })
     )
     .set(
       'actionEconomyRuleKind',

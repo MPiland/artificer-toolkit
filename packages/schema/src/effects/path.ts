@@ -24,8 +24,6 @@ import { hitPointsToZeroDtoSchema } from './hitPointsToZero.js'
 import { reviveDtoSchema } from './revive.js'
 import { restoreResourceDtoSchema } from './restoreResource.js'
 import { spellSlotExchangeDtoSchema } from './spellSlotExchange.js'
-import { telepathicLinkDtoSchema } from './telepathicLink.js'
-import { plantPortalDtoSchema } from './plantPortal.js'
 import { actorRelationshipDtoSchema } from './actorRelationship.js'
 import { activationDtoSchema } from './activation.js'
 import { checkChoiceDtoSchema, heldEscapeDcDtoSchema } from './check.js'
@@ -96,8 +94,6 @@ const createOutcomePayloadDtoSchema = ({ includeManifest }: { includeManifest: b
             reviveDtoSchema,
             restoreResourceDtoSchema,
             spellSlotExchangeDtoSchema,
-            telepathicLinkDtoSchema,
-            plantPortalDtoSchema,
             actorRelationshipDtoSchema,
             concealFromObserversDtoSchema,
             removeFromPlayDtoSchema,
@@ -130,8 +126,6 @@ const createOutcomePayloadDtoSchema = ({ includeManifest }: { includeManifest: b
             reviveDtoSchema,
             restoreResourceDtoSchema,
             spellSlotExchangeDtoSchema,
-            telepathicLinkDtoSchema,
-            plantPortalDtoSchema,
             actorRelationshipDtoSchema,
             concealFromObserversDtoSchema,
             removeFromPlayDtoSchema,

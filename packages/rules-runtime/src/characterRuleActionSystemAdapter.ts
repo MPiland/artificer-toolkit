@@ -207,16 +207,6 @@ export interface CharacterRuleActionActiveEffectPlan {
     }
   }
   /**
-   * Each target holds a bond with every other target the action settled on (Telepathic Bond). The
-   * members are added when the effects are created, from the creatures the cast reached.
-   */
-  actorLinkContribution?: null | {
-    linkOutcomeId: string
-    linkKind: 'TELEPATHIC'
-    /** Creatures whose score in this System ability is at or below `score` cannot join the bond. */
-    excludesAbilityAtOrBelow: { ability: string; score: number }
-  }
-  /**
    * Each target holds the GM's ruling for the duration (Suggestion): the effect freezes its text for
    * the GM and applies no rule of its own.
    */

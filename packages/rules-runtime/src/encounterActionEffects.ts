@@ -442,7 +442,6 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
       : undefined,
     attacks: input.attackAction ? encounterAttackActionAttacks(input.attackAction) : null,
     concealment: input.concealment,
-    link: input.link,
     form: input.form,
     sourceClassLevels: characterClassLevels(prepared.sourceFacts.characterFacts),
     castModifierParameters: prepared.castModifier?.parameters,
@@ -483,13 +482,12 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
           application.kind === 'HIT_POINT_LOSS' ||
           application.kind === 'TEMPORARY_HIT_POINTS')
     )
-  // A grant, concealment, link, form, ruling or deferred recurrence applies no stored state at cast, so its
+  // A grant, concealment, form, ruling or deferred recurrence applies no stored state at cast, so its
   // effect exists exactly when its plan does (a concealment plan yields none when its check beats no observer).
   const grant = Boolean(
     plan?.recurrenceDeferred ||
     plan?.modifierGrantContribution ||
     plan?.concealmentContribution ||
-    plan?.actorLinkContribution ||
     plan?.creatureFormContribution ||
     plan?.rulingContribution ||
     plan?.objectManifestationContribution ||

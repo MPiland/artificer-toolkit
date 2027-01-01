@@ -9,6 +9,7 @@ import { encounterLegendaryActionFeatureIds } from '@artificer-toolkit/rules-run
 import { encounterActionRequirementsHold } from '@artificer-toolkit/rules-runtime/encounterActionRequirements'
 import {
   encounterAttackActionState,
+  snapshotAbilityScores,
   snapshotCreatureTypeId
 } from '@artificer-toolkit/rules-runtime/encounterActorState'
 import { holderStateRestrictionsHold } from '@artificer-toolkit/rules-runtime/grantRestrictions'
@@ -284,6 +285,7 @@ export function targetRuleOverrides(input: {
       ...input.scene
     },
     targetCreatureTypeId: snapshotCreatureTypeId(prepared.target),
+    targetAbilityScores: snapshotAbilityScores(prepared.target),
     sizes: {
       gameSystemId: input.gameSystemId,
       actor: encounterActorEffectiveSize(actorTarget),

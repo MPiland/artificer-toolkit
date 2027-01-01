@@ -13,6 +13,9 @@ export type TargetRequirementAuthored =
   | { kind: 'SIGHT'; direction: 'ACTOR_SEES_TARGET' | 'TARGET_SEES_ACTOR' }
   | { kind: 'AT_ZERO_HIT_POINTS' }
 
+/** A creature whose score in this System ability is at or below `score` is not affected. */
+export type TargetAbilityFloorAuthored = { ability: string; score: number }
+
 export type TargetingAuthored =
   | {
       selectionKind: Extract<TargetSelectionKind, 'SELF'>
@@ -30,6 +33,8 @@ export type TargetingAuthored =
       targetRequirements?: TargetRequirementAuthored[]
       allowedCreatureTypeIds?: string[]
       excludedCreatureTypeIds?: string[]
+      /** Naming such a creature only warns. */
+      excludesAbilityAtOrBelow?: TargetAbilityFloorAuthored
     }
   | {
       selectionKind: Extract<TargetSelectionKind, 'CHOSEN_CREATURES'>
@@ -39,6 +44,8 @@ export type TargetingAuthored =
       allowRepeatedTargets?: boolean
       allowedCreatureTypeIds?: string[]
       excludedCreatureTypeIds?: string[]
+      /** Naming such a creature only warns. */
+      excludesAbilityAtOrBelow?: TargetAbilityFloorAuthored
     }
   | {
       selectionKind: Extract<TargetSelectionKind, 'AREA_CONTENTS'>

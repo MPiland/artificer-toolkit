@@ -235,7 +235,6 @@ function assertDescriptorAlignment(input: {
 const PER_CAST_CONTRIBUTIONS = [
   'chosenItem',
   'concealmentContribution',
-  'actorLinkContribution',
   'creatureFormContribution',
   'actorRelationshipContribution',
   'playAbsenceContribution',
