@@ -130,8 +130,8 @@ type CharacterInverse = {
   /** Slot spends in the order they committed; one batch can carry several (the cast, then its counter). */
   spells: NonNullable<ActionBatch['spellCastConsumption']>[]
   /**
-   * The Sheet pool charges the Character's outcomes spent of its own, in spend order: its feature-held
-   * damage interceptions, then the use that turned its failed save into a success.
+   * The Sheet pool charges the Character's outcomes spent of its own, the latest first. Each outcome
+   * spent its feature-held damage interceptions, then the use that turned its failed save into a success.
    */
   outcomeCharges: Pick<DamageInterceptionChargeDto, 'poolId' | 'beforeUsed' | 'afterUsed'>[]
   expectedStreamVersion: number
@@ -448,12 +448,20 @@ export async function revertLastEncounterAction(
       transition: Pick<ActionBatch['targetTransition'], 'before' | 'after'>
     ) => actorsById.set(actorId, withHitPointsBefore(actorsById.get(actorId)!, transition))
 
-    // A Creature's charge comes back before the charges its action spent, which it followed.
+    // What a damage save spent comes back before the charges its action spent, which it followed.
     for (const { application, failedSaveChoice } of damageSaves.toReversed()) {
       const actor = actorsById.get(application.targetActorId)
       const source = failedSaveChoice?.decision.spend?.source
       const spent = failedSaveChoice?.spent
-      if (!actor || !spent || source?.kind !== 'CREATURE_FEATURE') continue
+      if (!actor || !spent || !source) continue
+      if (source.kind === 'CHARACTER_POOL') {
+        if (actor.kind === 'CHARACTER' && spent.characterStreamVersion !== null)
+          characterInverse(actor.sourceId, spent.characterStreamVersion).outcomeCharges.push({
+            poolId: source.poolId,
+            ...spent
+          })
+        continue
+      }
       if (featureChargeUsed(actor, source.ownerFeatureId) !== spent.afterUsed)
         revertUnavailable(
           `${actor.label}'s feature charges changed after this action; adjust manually.`
@@ -543,14 +551,15 @@ export async function revertLastEncounterAction(
       if (inverted.sheet && action.kind === 'CHARACTER_MECHANICS_BATCH') {
         const inverse = characterInverse(inverted.sheet.characterId, inverted.sheet.streamVersion)
         inverse.hitPoints = inverted.sheet.hitPoints
-        inverse.removedConditionIds = inverted.sheet.removedConditionIds
+        // The area may have settled several outcomes on this Character.
+        for (const id of inverted.sheet.removedConditionIds) inverse.removedConditionIds.add(id)
         inverse.outcomeCharges.push(
-          ...interceptionChargesSpent(action.applications),
-          ...(action.targetPoolConsumption ? [action.targetPoolConsumption] : [])
+          ...(action.targetPoolConsumption ? [action.targetPoolConsumption] : []),
+          ...interceptionChargesSpent(action.applications).toReversed()
         )
         if (action.targetItemUseStateTransition)
           inverse.unequipped = action.targetItemUseStateTransition
-        inverse.degradation = action.targetItemDegradation
+        if (action.targetItemDegradation) inverse.degradation = action.targetItemDegradation
       }
       // An item a Creature target dropped goes back in the hand it left.
       const release = characterBatch ? null : action.targetItemUseStateTransition
@@ -620,22 +629,6 @@ export async function revertLastEncounterAction(
       if (created) createdStates.set(created.id, created)
     }
     for (const action of targetBatches.toReversed()) await invertTarget(action)
-    // A Character's pools restore from the latest spend back, and these followed the action's own.
-    for (const { application, failedSaveChoice } of damageSaves) {
-      const actor = actorsById.get(application.targetActorId)
-      const spent = failedSaveChoice?.spent
-      const source = failedSaveChoice?.decision.spend?.source
-      if (
-        actor?.kind === 'CHARACTER' &&
-        source?.kind === 'CHARACTER_POOL' &&
-        spent &&
-        spent.characterStreamVersion !== null
-      )
-        characterInverse(actor.sourceId, spent.characterStreamVersion).outcomeCharges.push({
-          poolId: source.poolId,
-          ...spent
-        })
-    }
     const rootCreated = areaRoot?.maintenanceTransition?.createdState
     if (rootCreated) createdStates.set(rootCreated.id, rootCreated)
     // The timed grant the placed zone gave its placer goes with the zone; its version proves it untouched.
@@ -1166,7 +1159,7 @@ async function revertCheckAction(
           ...characterInverseAt(inverted.sheet.streamVersion),
           hitPoints: inverted.sheet.hitPoints,
           removedConditionIds: inverted.sheet.removedConditionIds,
-          outcomeCharges: interceptionChargesSpent(mechanics.applications)
+          outcomeCharges: interceptionChargesSpent(mechanics.applications).toReversed()
         },
         userId: input.userId,
         ownerUserId: input.campaign.ownerUserId,
@@ -1544,8 +1537,10 @@ async function restoreCharacter(
   let restoredSheetState: typeof sheetState | null = null
   // Latest spend first, so each charge finds the usage its own spend left: what was spent
   // during settlement, then the action's own charge.
-  const charges = [...(inverse.resource ? [inverse.resource] : []), ...inverse.outcomeCharges]
-  for (const charge of charges.toReversed()) {
+  for (const charge of [
+    ...inverse.outcomeCharges,
+    ...(inverse.resource ? [inverse.resource] : [])
+  ]) {
     const base: typeof sheetState = restoredSheetState ?? sheetState
     const usage = base.resourceUsage.find(
       (entry) => createCharacterResourceOwnerKey(entry.owner) === charge.poolId

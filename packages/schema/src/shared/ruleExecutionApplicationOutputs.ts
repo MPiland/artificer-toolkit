@@ -481,7 +481,16 @@ const characterMechanicsBatchApplicationOutputDtoSchema = lazySchema(() =>
             path: ['targetItemDegradation'],
             message: 'Target item degradation must match the target Character.'
           })
-        const hasTargetMutation = release !== null || degradation !== null || targetPool !== null
+        // A feature-held interception spends its pool even where the blow leaves the hit points alone.
+        const spendsInterceptionCharge = value.applications.some(
+          ({ interceptionCharge, interceptionSaves }) =>
+            interceptionCharge !== undefined || interceptionSaves?.some(({ charge }) => charge)
+        )
+        const hasTargetMutation =
+          release !== null ||
+          degradation !== null ||
+          targetPool !== null ||
+          spendsInterceptionCharge
         if (
           stow &&
           (value.sourceCharacterId === null ||

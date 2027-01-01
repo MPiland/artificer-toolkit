@@ -5,15 +5,28 @@ import {
   srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
 import { failedSaveSuccessGrant } from '@artificer-toolkit/rules-runtime/testing/failedSaveSuccess'
+import { featureChargeUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
+import { halfOrc } from '@artificer-toolkit/source-data/srd/races/half-orc.js'
+import { readStoredRunActor } from '@artificer-toolkit/encounter-persistence/actorProjectionFacts'
 import { readCharacterPlay } from '@artificer-toolkit/schema/projections/characterStoredState'
-import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_ABILITY_DEFINITION_IDS,
+  SRD_DAMAGE_TYPES,
+  srdSystemRecord
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { afterEach, describe, expect, it } from 'vitest'
 
 import { RoomEncounterStore } from '../src/roomEncounterStore.js'
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
-import { legendaryWolf } from '../src/testing/movementPlannerFixture.js'
+import { legendaryWolf, plainWolf } from '../src/testing/movementPlannerFixture.js'
 import type { ClassFeature } from '../src/testing/srdCharacterSource.js'
-import { actionRoom, biteWolf, fireballWolf } from './actionRoomFixture.js'
+import {
+  actionRoom,
+  biteWolf,
+  directedAreaWolf,
+  fireballWolf,
+  forceOnFailedSave
+} from './actionRoomFixture.js'
 import { answerAllSaves, areaReceipts } from './areaRoomReads.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
 import {
@@ -135,6 +148,7 @@ function sheetOf(room: Room, characterId = HERO_CHARACTER_ID) {
     return {
       streamVersion: play.streamVersion,
       hitPoints: state.hitpoints.current,
+      conditionIds: (state.conditions ?? []).map(({ conditionTypeId }) => conditionTypeId),
       used: Object.fromEntries(
         state.resourceUsage.flatMap(({ owner, used }) => {
           const feature = [ironWill, oldSoldier].find(
@@ -374,6 +388,24 @@ describe('a Character hit by an attack whose follow-up save it fails', () => {
   })
 })
 
+/** Answers `actorId`'s offer with the source named `label`, or declines it. */
+async function decide(room: Room, actorId: string, label: string | null) {
+  const decision = await room.pendingDecision()
+  if (decision.pending.kind !== 'AREA_SAVES') throw new Error('Expected the area saves.')
+  const offer = decision.pending.failedSaveChoice.find((entry) => entry.actorId === actorId)
+  if (!offer) throw new Error('The creature has no pending choice.')
+  const option = offer.options.find((entry) => entry.label.includes(label ?? ''))!
+  const answer = await room.send(
+    room.resolveCommand(decision, {
+      kind: 'AREA_FAILED_SAVE_CHOICE',
+      actorId,
+      decision: label === null ? { kind: 'DECLINE' } : { kind: 'USE', optionId: option.optionId }
+    })
+  )
+  expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+  return answer
+}
+
 describe('an area that catches two Characters and a Creature that may each succeed instead', () => {
   async function caughtRoom() {
     const caster = fireballWolf()
@@ -393,24 +425,6 @@ describe('an area that catches two Characters and a Creature that may each succe
     expect((await room.startAreaAction({ x: 50, y: 150 })).answer.type).toBe('COMMAND_COMMITTED')
     await answerAllSaves(room)
     return room
-  }
-
-  /** Answers `actorId`'s offer with the source named `label`, or declines it. */
-  async function decide(room: Room, actorId: string, label: string | null) {
-    const decision = await room.pendingDecision()
-    if (decision.pending.kind !== 'AREA_SAVES') throw new Error('Expected the area saves.')
-    const offer = decision.pending.failedSaveChoice.find((entry) => entry.actorId === actorId)
-    if (!offer) throw new Error('The creature has no pending choice.')
-    const option = offer.options.find((entry) => entry.label.includes(label ?? ''))!
-    const answer = await room.send(
-      room.resolveCommand(decision, {
-        kind: 'AREA_FAILED_SAVE_CHOICE',
-        actorId,
-        decision: label === null ? { kind: 'DECLINE' } : { kind: 'USE', optionId: option.optionId }
-      })
-    )
-    expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
-    return answer
   }
 
   it('settles each on its own answer and spends each from its own pool', async () => {
@@ -477,5 +491,133 @@ describe('an area that catches two Characters and a Creature that may each succe
         used: {},
         hitPoints: before[index]!.hitPoints
       })
+  })
+})
+
+describe('a creature one area action makes save twice', () => {
+  const MOVER_ID = testUuid(0x3b06)
+  /**
+   * A 20-foot line that pushes whoever fails away. The creature behind turns its failure into a success
+   * and stands, so the one pushed from in front strikes it, and it fails that save too.
+   */
+  async function struckTwice(
+    behind: ReturnType<typeof character> | ReturnType<typeof srdCreatureActor>,
+    label: string,
+    hero: Pick<Parameters<typeof actionRoom>[0], 'characterClassFeatures' | 'characterPlay'> = {
+      characterClassFeatures: [ironWill, oldSoldier]
+    }
+  ) {
+    const creature = forceOnFailedSave(
+      directedAreaWolf({
+        shapeKind: 'LINE',
+        length: { amount: 20, unit: 'FEET' },
+        width: { amount: 5, unit: 'FEET' }
+      }),
+      'AWAY_FROM_SOURCE',
+      20,
+      undefined,
+      {
+        id: 'strike',
+        damageTypeId: SRD_DAMAGE_TYPES.find(({ code }) => code === 'BLUDGEONING')!.id,
+        diceConfig: '1d6',
+        savingThrow: {
+          id: 'strike-save',
+          dcMethod: 'FIXED_DC',
+          abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.DEXTERITY,
+          baseDc: 13
+        },
+        conditionId: srdSystemRecord.conditionTypes.find(({ code }) => code === 'PRONE')!.id
+      }
+    )
+    const room = await actionRoom({
+      fallbackRoll: 0,
+      actors: [
+        srdCreatureActor({ id: WOLF_ID, creature }),
+        srdCreatureActor({ id: MOVER_ID, creature: plainWolf }),
+        behind
+      ],
+      positions: {
+        [WOLF_ID]: { x: 150, y: 150 },
+        [MOVER_ID]: { x: 250, y: 150 },
+        [behind.id]: { x: 550, y: 150 }
+      },
+      ...hero,
+      playerControlledActorIds: [HERO_ID],
+      ownerFeatureId: creatureFeature(creature, 'Bite').id
+    })
+    const started = await room.startDirectedAreaAction({ x: 200, y: 150 }, { x: 600, y: 150 })
+    expect(started.answer.type, JSON.stringify(started.answer)).toBe('COMMAND_COMMITTED')
+    await answerAllSaves(room)
+    await decide(room, behind.id, label)
+    await answerAllSaves(room)
+    return room
+  }
+  const resistance = creatureFeature(legendaryWolf, 'Legendary Resistance (3/Day)')
+  const chargeUsed = async (room: Room) => {
+    const row = (await readRoomHistory(room.room.base.stub)).actors.find(
+      ({ id }) => id === RESISTER_ID
+    )
+    return featureChargeUsed(readStoredRunActor(row!), resistance.id)
+  }
+
+  it.each([
+    { second: 'uses another', label: 'Legendary Resistance', used: 2 },
+    { second: 'keeps the rest', label: null, used: 1 }
+  ])('spends a Creature’s charge for each success when it $second', async ({ label, used }) => {
+    const room = await struckTwice(
+      srdCreatureActor({ id: RESISTER_ID, creature: legendaryWolf }),
+      'Legendary Resistance'
+    )
+    await decide(room, RESISTER_ID, label)
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+    expect(await chargeUsed(room)).toBe(used)
+    await undo(room)
+    expect(await chargeUsed(room)).toBe(0)
+  })
+
+  it.each([
+    { second: 'uses another', label: 'Old Soldier', used: 2 },
+    { second: 'keeps the rest', label: null, used: 1 }
+  ])('spends a Character’s use for each success when it $second', async ({ label, used }) => {
+    const room = await struckTwice(character(HERO_ID, HERO_CHARACTER_ID), 'Old Soldier')
+    const { hitPoints } = await sheetOf(room)
+    await decide(room, HERO_ID, label)
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+    const struck = await sheetOf(room)
+    expect(struck.used).toEqual({ 'Old Soldier': used })
+    expect(struck.conditionIds).toHaveLength(label ? 0 : 1)
+    await undo(room)
+    expect(await sheetOf(room)).toMatchObject({ used: {}, hitPoints, conditionIds: [] })
+  })
+
+  it('gives back the use that kept it up after the one that turned its first save', async () => {
+    const room = await struckTwice(character(HERO_ID, HERO_CHARACTER_ID), 'Old Soldier', {
+      characterClassFeatures: [
+        {
+          ...oldSoldier,
+          grants: {
+            modifiers: [
+              ...oldSoldier.grants!.modifiers!,
+              ...creatureFeature(halfOrc, 'Relentless Endurance').grants!.modifiers!
+            ]
+          }
+        }
+      ],
+      characterPlay: { currentHitPoints: 1 }
+    })
+    await decide(room, HERO_ID, null)
+    expect(await sheetOf(room)).toMatchObject({ hitPoints: 1, used: { 'Old Soldier': 2 } })
+    await undo(room)
+    expect(await sheetOf(room)).toMatchObject({ hitPoints: 1, used: {}, conditionIds: [] })
+  })
+
+  it('does not offer a use its first save took', async () => {
+    const room = await struckTwice(character(HERO_ID, HERO_CHARACTER_ID), 'Iron Will')
+    const { pending } = await room.pendingDecision()
+    if (pending.kind !== 'AREA_SAVES') throw new Error('Expected the area saves.')
+    expect(pending.failedSaveChoice).toMatchObject([
+      { actorId: HERO_ID, options: [{ label: 'Old Soldier', remaining: 2 }] }
+    ])
+    expect(pending.failedSaveChoice[0]!.options).toHaveLength(1)
   })
 })
