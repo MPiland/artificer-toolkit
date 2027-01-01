@@ -95,6 +95,7 @@ import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode } from './authoringCanvasNode.types'
 import { getGroupKeysHolding, getRevealKey } from './canvasFieldGroups'
 import { changesOneValue, isTextEntry, useCanvasHistory } from './useCanvasHistory'
+import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
 import { useRowStableKeys } from './useRowStableKeys'
 import { createCanvasPart, createDefaultCanvasPart } from './createCanvasPart'
 import { AuthoringCanvasText } from './AuthoringCanvasText'
@@ -170,7 +171,21 @@ const AuthoringCanvasTree = withForm({
     const convex = useConvex()
     const queryClient = useQueryClient()
     const guard = useStructuralChangeGuard({ form, rootMapId: model.mapId, rootSystemId: systemId })
-    const history = useCanvasHistory(form)
+    /**
+     * Settings opened while empty, by row id, each with the blank it was given to show its fields.
+     * Left as it was, a blank is taken away again, and no step of the history keeps one.
+     */
+    const untouched = useRef(new Map<string, string>())
+    const withoutUntouched = (kept: Record<string, unknown>) => {
+      let cleared = kept
+      for (const [key, blank] of untouched.current) {
+        const fieldName = toRowPositionKey(key, kept)
+        if (fieldName && JSON.stringify(getAuthoringFieldValue(kept, fieldName)) === blank)
+          cleared = setAuthoringFieldValue(cleared, fieldName, undefined)
+      }
+      return cleared
+    }
+    const history = useCanvasHistory(form, withoutUntouched)
     const colorScheme = useComputedColorScheme('dark')
     const { isMobile } = useBreakpoints()
     const containerRef = useRef<HTMLDivElement>(null)
@@ -187,8 +202,6 @@ const AuthoringCanvasTree = withForm({
     const setSelectedId = (id: string | undefined) =>
       setSelection(() => (id === undefined ? [] : [id]))
     const [menuId, setMenuId] = useState<string>()
-    /** Settings opened while empty, each with the blank it was given to show its fields. */
-    const untouched = useRef(new Map<string, string>())
     const [sizes, setSizes] = useState<Record<string, CanvasSize>>({})
     const [focus, setFocus] = useState<CanvasFocus>()
     const [removal, setRemoval] = useState<PendingRemoval>()
@@ -324,15 +337,25 @@ const AuthoringCanvasTree = withForm({
         if (!next.delete(key)) next.add(key)
         return next
       })
-    // A setting opened while empty is given its fields to show; left as it was, it is taken away
-    // again, so that looking at it never leaves something empty behind.
     const dropUntouched = (only?: string) => {
-      for (const [fieldName, blank] of untouched.current) {
+      for (const [key, blank] of untouched.current) {
+        const fieldName = toRowPositionKey(key, form.state.values)
         if (only !== undefined && only !== fieldName) continue
-        untouched.current.delete(fieldName)
+        untouched.current.delete(key)
+        if (!fieldName) continue
         const held = getAuthoringFieldValue(form.state.values, fieldName)
         if (JSON.stringify(held) === blank)
           history.silently(() => canvasForm.setFieldValue(fieldName, undefined))
+      }
+    }
+    /** Takes a step back or forward. A setting still open keeps the fields it was opened to show. */
+    const step = (restore: () => void) => {
+      restore()
+      for (const [key, blank] of untouched.current) {
+        const fieldName = toRowPositionKey(key, form.state.values)
+        if (!fieldName) untouched.current.delete(key)
+        else if ((getAuthoringFieldValue(form.state.values, fieldName) ?? undefined) === undefined)
+          history.silently(() => canvasForm.setFieldValue(fieldName, JSON.parse(blank)))
       }
     }
     const toggleField = ({ fieldName, node, value }: CanvasField) => {
@@ -350,7 +373,7 @@ const AuthoringCanvasTree = withForm({
         }
         // Looking at a setting is not a step to undo.
         history.silently(() => canvasForm.setFieldValue(fieldName, blank))
-        untouched.current.set(fieldName, JSON.stringify(blank))
+        untouched.current.set(toRowIdKey(fieldName, form.state.values), JSON.stringify(blank))
       }
       toggleExpanded(fieldName)
     }
@@ -859,8 +882,8 @@ const AuthoringCanvasTree = withForm({
       if (event.key === 'Escape' && !event.defaultPrevented) setSelectedId(undefined)
     }
     const isLocked = isBusy || guard.blocked || removal !== undefined
-    const undo = isLocked || !history.canUndo ? undefined : history.undo
-    const redo = isLocked || !history.canRedo ? undefined : history.redo
+    const undo = isLocked || !history.canUndo ? undefined : () => step(history.undo)
+    const redo = isLocked || !history.canRedo ? undefined : () => step(history.redo)
     // Listens on the window: after a click on the empty canvas nothing inside it has the focus.
     useEffect(() => {
       const onKeyDown = (event: globalThis.KeyboardEvent) => {

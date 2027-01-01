@@ -111,3 +111,45 @@ describe('undo and redo on the canvas', () => {
     expect((await save()).effects?.[0]?.paths).toHaveLength(1)
   }, 120_000)
 })
+
+describe('a setting that was only looked at', () => {
+  it('is not brought back by undoing something else', async () => {
+    const { user, save, button } = await openFireball()
+    const effect = () => within(screen.getAllByRole('group', { name: /^Saving Throw/ })[0]!)
+    const setting = () => effect().getByRole('button', { name: /^resource use/i })
+    await waitFor(() => expect(setting()).toBeInTheDocument(), { timeout: 20_000 })
+    await user.click(setting())
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+    const name = within(screen.getByRole('group', { name: 'Fireball' })).getByRole('textbox', {
+      name: /^name/i
+    })
+    await user.clear(name)
+    await user.type(name, 'Cinderburst')
+    await user.click(setting())
+
+    await user.click(button('Undo'))
+
+    expect(name).toHaveValue('Fireball')
+    expect(setting()).toHaveAttribute('aria-expanded', 'false')
+    const [saved] = (await save()).effects!
+    expect((saved!.invocation as { resourceUse?: unknown }).resourceUse ?? null).toBeNull()
+  }, 60_000)
+
+  it('stays open, with its fields, when a change made beside it is undone', async () => {
+    const { user, button } = await openFireball()
+    const effect = () => within(screen.getAllByRole('group', { name: /^Saving Throw/ })[0]!)
+    const setting = () => effect().getByRole('button', { name: /^resource use/i })
+    await waitFor(() => expect(setting()).toBeInTheDocument(), { timeout: 20_000 })
+    await user.click(setting())
+    const name = within(screen.getByRole('group', { name: 'Fireball' })).getByRole('textbox', {
+      name: /^name/i
+    })
+    await user.clear(name)
+    await user.type(name, 'Cinderburst')
+
+    await user.click(button('Undo'))
+
+    expect(name).toHaveValue('Fireball')
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+  }, 60_000)
+})

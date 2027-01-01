@@ -175,6 +175,55 @@ describe('arranging a list on the canvas', () => {
     expect(group(second!)).toHaveAttribute('aria-expanded', 'false')
   }, 60_000)
 
+  it('takes away a setting that was only looked at, wherever its part was moved to', async () => {
+    const [damage] = fireball.effects!
+    const effects = [
+      { ...damage!, label: 'Blast' },
+      { ...holdPerson.effects![0]!, label: 'Grip', order: 2 }
+    ]
+    const saved = vi.fn()
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness
+          initialValues={{ ...fireball, effects } as unknown as Record<string, unknown>}
+          onSave={saved}
+        />
+      </TestRouterProvider>
+    )
+    const root = await screen.findByRole('group', { name: fireball.label })
+    await vi.waitFor(() =>
+      expect(within(root).getAllByRole('button', { name: /^Reorder / })).toHaveLength(2)
+    )
+    const [first] = within(root)
+      .getAllByRole('button', { name: /^Reorder / })
+      .map((handle) => handle.getAttribute('aria-label')!.replace('Reorder ', ''))
+    const setting = () =>
+      within(screen.getByRole('group', { name: (name) => name.startsWith(`${first},`) })).getByRole(
+        'button',
+        { name: /^resource use/i }
+      )
+    await vi.waitFor(() => expect(setting()).toBeInTheDocument())
+    await userEvent.click(setting())
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+
+    act(() =>
+      drops.get('list')!({
+        canceled: false,
+        operation: {
+          source: { id: effects[1]!.id!, index: 0, initialIndex: 1 },
+          target: { id: effects[0]!.id!, index: 0, initialIndex: 0 }
+        }
+      })
+    )
+    expect(setting()).toHaveAttribute('aria-expanded', 'true')
+    await userEvent.click(setting())
+    await userEvent.click(screen.getByRole('button', { name: 'Activate' }))
+
+    await vi.waitFor(() => expect(saved).toHaveBeenCalled(), { timeout: 20_000 })
+    const published = saved.mock.lastCall![0].effects as { invocation: { resourceUse?: unknown } }[]
+    expect(published.map((effect) => effect.invocation.resourceUse ?? null)).toEqual([null, null])
+  }, 60_000)
+
   it("drags a feature's row and keeps each order equal to its position", async () => {
     const saved = vi.fn()
     render(

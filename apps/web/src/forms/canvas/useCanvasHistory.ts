@@ -16,9 +16,10 @@ export const isTextEntry = (element: unknown) =>
 
 /**
  * One history over the whole form value. A step is what one action changed: everything written in
- * the same turn, everything written inside `group`, or a run of typing in one field.
+ * the same turn, everything written inside `group`, or a run of typing in one field. `forget` takes
+ * out of a kept value what was only written to be shown, so that no step brings it back.
  */
-export function useCanvasHistory(form: HistoryForm) {
+export function useCanvasHistory(form: HistoryForm, forget: (values: Values) => Values) {
   const history = useRef<{
     past: Values[]
     future: Values[]
@@ -61,7 +62,7 @@ export function useCanvasHistory(form: HistoryForm) {
       history.typedAt = change === SEVERAL ? undefined : change
       if (history.isStepOpen || continuesTyping) return
 
-      history.past.push(previous)
+      history.past.push(forget(previous))
       history.future = []
       history.isStepOpen = true
       queueMicrotask(() => {
@@ -83,7 +84,7 @@ export function useCanvasHistory(form: HistoryForm) {
   const restore = (from: Values[], to: Values[]) => {
     const target = from.pop()
     if (!target) return
-    to.push(history.present)
+    to.push(forget(history.present))
     history.typedAt = undefined
     silently(() => {
       const current = form.state.values
