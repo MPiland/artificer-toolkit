@@ -88,7 +88,8 @@ export const FEATURE_EFFECT_NODE_MAP = featureEffect.define(
           {
             description:
               'The hands this attack is made with, when a versatile weapon has one attack per grip.',
-            // The schema allows a grip on a weapon attack only.
+            // The schema allows a grip on a weapon attack only, so one left behind is cleared.
+            hiddenBehavior: 'CLEAR',
             showIf: isWeaponAttackEffect(
               cond.local().field(['invocation', 'kind']),
               cond.local().field(['invocation', 'triggerCode'])
