@@ -77,7 +77,7 @@ export function registerForcedMovementOutcomeFields(
       'actionEconomy',
       selectSingle(
         ['actionEconomy'],
-        'Action Economy',
+        'Action Cost',
         { kind: 'INLINE_OPTIONS', options: FORCED_MOVEMENT_ACTION_ECONOMY_OPTIONS },
         { requiredIf: true, showIf: isForcedMovement }
       )

@@ -125,7 +125,7 @@ it('asks before a new rating clears the XP its author typed', async () => {
   await user.type(xp, '75')
 
   await chooseRating('5')
-  const refused = await screen.findByRole('dialog', { name: 'Clear hidden values?' })
+  const refused = await screen.findByRole('dialog', { name: 'Clear these values?' })
   expect(refused).toHaveTextContent('Changing Challenge rating will clear XP.')
   await user.click(within(refused).getByRole('button', { name: 'Cancel' }))
   await waitFor(() => expect(refused).not.toBeInTheDocument())

@@ -42,7 +42,7 @@ export const LOGIC_CONTEXT_AUTHORING = {
       actions: [
         {
           type: 'collection.add',
-          label: 'Add condition',
+          label: 'Add context',
           presentation: {
             default: actionAppearancePresets.text,
             compact: {
@@ -54,13 +54,13 @@ export const LOGIC_CONTEXT_AUTHORING = {
         },
         {
           type: 'collection.remove',
-          label: 'Remove condition',
+          label: 'Remove context',
           presentation: actionPresentationPresets.text
         }
       ],
       ordering: { mode: 'derived' },
-      itemLabel: 'condition',
-      emptyLabel: 'No conditions added yet.',
+      itemLabel: 'context',
+      emptyLabel: 'No contexts added yet.',
       showHeading: false,
       join: 'AND',
       rowLayout: 'flat',
@@ -73,11 +73,21 @@ export const LOGIC_CONTEXT_AUTHORING = {
 export const LOGIC_CONDITION_AUTHORING = {
   authoring: {
     collection: {
-      actions: [],
+      actions: [
+        {
+          type: 'collection.add',
+          label: 'Add requirement',
+          presentation: actionPresentationPresets.text
+        },
+        {
+          type: 'collection.remove',
+          label: 'Remove requirement',
+          presentation: actionPresentationPresets.text
+        }
+      ],
       ordering: { mode: 'derived' },
-      itemLabel: 'condition',
-      emptyLabel: 'This condition has not been configured yet.',
-      showHeading: false,
+      itemLabel: 'requirement',
+      emptyLabel: 'No requirements added yet.',
       join: 'AND',
       rowLayout: 'compact',
       rowExpansion: 'expanded',

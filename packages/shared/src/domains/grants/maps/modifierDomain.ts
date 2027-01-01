@@ -242,7 +242,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       )
       .set(
         'usesChargeId',
-        selectSingle(['usesChargeId'], 'Limited Use', KEPT_CHARGE_SELECT_SOURCE, {
+        selectSingle(['usesChargeId'], 'Charges', KEPT_CHARGE_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY')
         })
       )
@@ -273,7 +273,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
         'conditionTypeId',
         selectSingle(
           ['conditionTypeId'],
-          'Condition Type',
+          'Condition',
           {
             kind: 'DATA',
             relationship: table('condition_types', {

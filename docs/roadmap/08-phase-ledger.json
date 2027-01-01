@@ -7149,8 +7149,11 @@
             {
               "id": "RULES-10.1",
               "text": "Each idea has one name on every form, such as the action something costs. The user sees the new names before they go in.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/src/forms/tests/AuthoredDomainAuthoringLayout.test.tsx",
+                "Merged m990 (763fd7902a0be93ca06b772653bcabbaed34f769)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
               ]
@@ -7229,7 +7232,7 @@
           "tasks": [
             {
               "id": "RULES-10.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.1"],
               "wsjf": {
                 "bv": 5,
@@ -7289,7 +7292,7 @@
             },
             {
               "id": "RULES-10.T6",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-10.6"],
               "wsjf": {
                 "bv": 3,

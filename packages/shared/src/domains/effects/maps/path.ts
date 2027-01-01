@@ -568,7 +568,7 @@ function registerOutcomeFields(
       'followUpSaveRepeatRollInfluence',
       groupObject(
         ['repeatRollInfluence'],
-        'Repeat Roll Influence',
+        'Advantage or Disadvantage',
         () => FOLLOW_UP_SAVE_REPEAT_ROLL_INFLUENCE_NODE_MAP,
         {
           presentation: 'inline',
@@ -772,7 +772,7 @@ function registerOutcomeFields(
     )
     .set(
       'damageMin',
-      number(['min'], 'Min', {
+      number(['min'], 'Minimum', {
         constraints: { minimum: 0 },
         showIf: and([
           local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
@@ -783,7 +783,7 @@ function registerOutcomeFields(
     )
     .set(
       'min',
-      number(['min'], 'Min', {
+      number(['min'], 'Minimum', {
         showIf: and([
           local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
           local.field(['scalingKind']).eq('PER_LEVEL'),
@@ -793,7 +793,7 @@ function registerOutcomeFields(
     )
     .set(
       'damageMax',
-      number(['max'], 'Max', {
+      number(['max'], 'Maximum', {
         constraints: { minimum: 0 },
         showIf: and([
           local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
@@ -804,7 +804,7 @@ function registerOutcomeFields(
     )
     .set(
       'max',
-      number(['max'], 'Max', {
+      number(['max'], 'Maximum', {
         showIf: and([
           local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
           local.field(['scalingKind']).eq('PER_LEVEL'),
@@ -1118,7 +1118,7 @@ function registerOutcomeFields(
     )
     .set(
       'activation',
-      groupObject(['activation'], 'Action used', () => ACTIVATION_NODE_MAP, {
+      groupObject(['activation'], 'Action Cost', () => ACTIVATION_NODE_MAP, {
         presentation: 'inline',
         requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_CHECK)
@@ -1216,7 +1216,7 @@ function registerOutcomeFields(
     )
     .set(
       'chargeId',
-      selectSingle(['chargeId'], 'Resource pool', CHARGE_SELECT_SOURCE, {
+      selectSingle(['chargeId'], 'Charges', CHARGE_SELECT_SOURCE, {
         requiredIf: true,
         showIf: or([
           local.field(['effectKind']).eq(EFFECT_KIND.RESTORE_RESOURCE),
@@ -1950,14 +1950,14 @@ const ROLL_TABLE_ROW_NODE_MAP: NodeMap<PathRollTableRowAuthored> = rollRow.defin
       )
       .set(
         'rollRangeMin',
-        number(['rollRange', 0], 'Roll Min', {
+        number(['rollRange', 0], 'Roll Minimum', {
           requiredIf: true,
           showIf: parent.field(['rollTableKind']).eq('RANGE')
         })
       )
       .set(
         'rollRangeMax',
-        number(['rollRange', 1], 'Roll Max', {
+        number(['rollRange', 1], 'Roll Maximum', {
           requiredIf: true,
           showIf: parent.field(['rollTableKind']).eq('RANGE')
         })
@@ -2008,14 +2008,14 @@ const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
     )
     .set(
       'rollRangeMin',
-      number(['rollRange', 0], 'Roll Min', {
+      number(['rollRange', 0], 'Roll Minimum', {
         requiredIf: true,
         showIf: parent.field(['rollTableKind']).eq('RANGE')
       })
     )
     .set(
       'rollRangeMax',
-      number(['rollRange', 1], 'Roll Max', {
+      number(['rollRange', 1], 'Roll Maximum', {
         requiredIf: true,
         showIf: parent.field(['rollTableKind']).eq('RANGE')
       })

@@ -61,7 +61,7 @@ export const ACTIVATION_NODE_MAP = activation.define(
         'code',
         selectSingle(
           ['code'],
-          'Action used',
+          'Action Cost',
           {
             kind: 'INLINE_OPTIONS',
             options: ACTIVATION_OPTIONS
@@ -89,9 +89,9 @@ const RESOURCE_USE_NODE_MAP = resourceUse.define('resourceUse', ({ map, nodes })
   map
     .set(
       'chargeId',
-      selectSingle(['chargeId'], 'Resource pool', CHARGE_SELECT_SOURCE, { requiredIf: true })
+      selectSingle(['chargeId'], 'Charges', CHARGE_SELECT_SOURCE, { requiredIf: true })
     )
-    .set('cost', number(['cost'], 'Cost', { constraints: { minimum: 1 }, requiredIf: true }))
+    .set('cost', number(['cost'], 'Charge Cost', { constraints: { minimum: 1 }, requiredIf: true }))
 })
 
 const CAST_MODIFIER_OUTCOME_OPTIONS: {
@@ -143,7 +143,7 @@ const CAST_MODIFIER_TARGETS_NODE_MAP = castModifierTargets.define(
           { order: 3 }
         )
       )
-      .set('minimum', number(['minimum'], 'At least', { order: 4, constraints: { minimum: 0 } }))
+      .set('minimum', number(['minimum'], 'Minimum', { order: 4, constraints: { minimum: 0 } }))
   }
 )
 
@@ -178,7 +178,7 @@ const CAST_MODIFIER_DAMAGE_REROLLS_NODE_MAP = castModifierDamageRerolls.define(
           { order: 2 }
         )
       )
-      .set('minimum', number(['minimum'], 'At least', { order: 3, constraints: { minimum: 0 } }))
+      .set('minimum', number(['minimum'], 'Minimum', { order: 3, constraints: { minimum: 0 } }))
   }
 )
 
@@ -234,7 +234,7 @@ const CAST_MODIFIER_PARAMETER_NODE_MAP = castModifierParameter.define(
         'activation',
         selectSingle(
           ['activation'],
-          'Cast as',
+          'Action Cost',
           { kind: 'INLINE_OPTIONS', options: [{ code: 'BONUS_ACTION', label: 'A Bonus Action' }] },
           {
             order: 4,
@@ -275,14 +275,14 @@ const CAST_MODIFIER_NODE_MAP = castModifier.define('castModifier', ({ map, nodes
   map
     .set(
       'chargeId',
-      selectSingle(['chargeId'], 'Resource pool', CHARGE_SELECT_SOURCE, {
+      selectSingle(['chargeId'], 'Charges', CHARGE_SELECT_SOURCE, {
         order: 1,
         requiredIf: true
       })
     )
     .set(
       'cost',
-      number(['cost'], 'Cost', { order: 2, constraints: { minimum: 1 }, requiredIf: true })
+      number(['cost'], 'Charge Cost', { order: 2, constraints: { minimum: 1 }, requiredIf: true })
     )
     .set('perSpellLevel', toggle(['perSpellLevel'], "Times the spell's level", { order: 3 }))
     .set(
@@ -313,7 +313,7 @@ const CAST_MODIFIER_NODE_MAP = castModifier.define('castModifier', ({ map, nodes
 const OPTIONAL_ON_HIT_KIND_OPTIONS: { code: OptionalOnHitAuthored['kind']; label: string }[] = [
   { code: 'FREE', label: 'Nothing' },
   { code: 'SPELL_SLOT', label: 'A spell slot of a level you choose' },
-  { code: 'RESOURCE_POOL', label: 'Charges from a resource pool' }
+  { code: 'RESOURCE_POOL', label: 'Charges' }
 ]
 
 const optionalOnHit = buildNodeMap<OptionalOnHitAuthored>()
@@ -334,7 +334,7 @@ const OPTIONAL_ON_HIT_NODE_MAP = optionalOnHit.define('optionalOnHit', ({ map, n
     )
     .set(
       'chargeId',
-      selectSingle(['chargeId'], 'Resource pool', CHARGE_SELECT_SOURCE, {
+      selectSingle(['chargeId'], 'Charges', CHARGE_SELECT_SOURCE, {
         order: 2,
         requiredIf: isResourcePool,
         showIf: isResourcePool,
@@ -343,7 +343,7 @@ const OPTIONAL_ON_HIT_NODE_MAP = optionalOnHit.define('optionalOnHit', ({ map, n
     )
     .set(
       'cost',
-      number(['cost'], 'Cost', {
+      number(['cost'], 'Charge Cost', {
         order: 3,
         constraints: { minimum: 1 },
         requiredIf: isResourcePool,
@@ -718,7 +718,7 @@ export const INVOCATION_NODE_MAP: InvocationNodeMap = invocation.define(
       )
       .set(
         'activation',
-        groupObject(['activation'], 'Action used', () => ACTIVATION_NODE_MAP, {
+        groupObject(['activation'], 'Action Cost', () => ACTIVATION_NODE_MAP, {
           presentation: 'inline',
           order: 4,
           requiredIf: true,
