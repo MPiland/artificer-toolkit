@@ -29,9 +29,12 @@ export function actionComplete(input: {
   phaseReceipts: NativePhaseReceipts
   d20: ServerRuleExecutionD20EvidenceDto | null
   nestedD20: ServerRuleExecutionNestedD20EvidenceDto | null
+  /** What the target made of its failed TEST, when no OUTCOME phase names it. */
+  failedSaveChoice?: NativeOutcomePhase['failedSaveChoice']
   /** The OUTCOME phase with the decisions it was sealed against, which a later hold retains. */
   outcomePhase?: NativeOutcomePhase | null
 }): CompleteNativeActionGraphs {
+  const choice = input.failedSaveChoice ?? input.outcomePhase?.failedSaveChoice
   return {
     kind: 'COMPLETE',
     execution: input.execution,
@@ -40,6 +43,11 @@ export function actionComplete(input: {
     initialFactsChecksum: input.initialFactsChecksum,
     phaseReceipts: input.phaseReceipts.length ? input.phaseReceipts : undefined,
     d20: input.d20,
+    // A follow-up save turned into a success already says so in `nestedD20`.
+    settledD20:
+      input.d20 && choice?.selection === 'USE' && !choice.followUpD20
+        ? { ...input.d20, resultPath: 'ON_SAVE_SUCCESS' }
+        : input.d20,
     nestedD20: input.nestedD20,
     outcomePhase: input.outcomePhase ?? null,
     applications: input.adapter.interpret({

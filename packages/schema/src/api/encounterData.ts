@@ -490,7 +490,12 @@ export const encounterCommandResultDtoSchema = lazySchema(() =>
     roll: z.nullable(rollRecordDtoSchema),
     occurrence: z._default(z.nullable(encounterRuleOccurrenceSummaryDtoSchema), null),
     /** Present only for `ROLL_RULE_EVIDENCE`: the attempt the row now shows. */
-    evidenceRoll: z._default(z.nullable(encounterEvidenceRollDtoSchema), null)
+    evidenceRoll: z._default(z.nullable(encounterEvidenceRollDtoSchema), null),
+    /**
+     * The name of the use this answer picked to turn a failed save into a success, when none was left by
+     * then: the save stays failed and nothing was spent. Only who answered is told.
+     */
+    failedSaveUseGone: z._default(z.nullable(z.string().check(z.minLength(1))), null)
   })
 )
 

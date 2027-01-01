@@ -83,7 +83,8 @@ const result = {
   },
   roll: null,
   occurrence: null,
-  evidenceRoll: null
+  evidenceRoll: null,
+  failedSaveUseGone: null
 }
 
 const sockets: FakeSocket[] = []

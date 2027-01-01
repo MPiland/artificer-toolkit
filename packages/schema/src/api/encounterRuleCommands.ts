@@ -595,11 +595,11 @@ export const resolveRuleOccurrenceInputDtoSchema = lazySchema(() =>
       }),
       ...movementReactionChoiceSelectionDtoSchema._zod.def.options,
       /**
-       * One creature's Legendary Resistance decision on its failed area save, answered in any order
+       * One creature's decision on whether its failed area save succeeds instead, answered in any order
        * relative to the other creatures. `USE` names the option the creature's offer sealed.
        */
       z.strictObject({
-        kind: z.literal('AREA_LEGENDARY_RESISTANCE'),
+        kind: z.literal('AREA_FAILED_SAVE_CHOICE'),
         actorId: uuidSchema,
         decision: z.discriminatedUnion('kind', [
           z.strictObject({ kind: z.literal('USE'), optionId: checksumSchema }),

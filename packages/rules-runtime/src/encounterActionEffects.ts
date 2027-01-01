@@ -188,7 +188,7 @@ export function prepareNativeIncomingDamageGrantTriggers(input: {
  * The active-effect plans an action's capability carries, selected by the definition that ran: every
  * plan the outcome selects makes its own effect (RULES-6.1). An
  * action tiered on hit points carries one plan per tier; the target's current hit points pick it. One
- * tiered on how much its save failed by is picked by the settled save's `d20`.
+ * tiered on how much its save failed by is picked by the settled save.
  * An action whose result is a roll table carries one plan per row that holds an effect; the
  * table's roll, an output of the settled execution, picks it. Read before the execution settles
  * (`settled` omitted), neither roll is known and every row plan is a candidate. A table that rolls
@@ -198,7 +198,7 @@ export function prepareNativeIncomingDamageGrantTriggers(input: {
 export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActionMovementFacts>(
   prepared: PreparedMechanics<TCharacterFacts>,
   published: CompleteExecution['published'],
-  settled?: Pick<CompleteExecution, 'd20'> &
+  settled?: Pick<CompleteExecution, 'settledD20'> &
     Partial<Pick<CompleteExecution, 'nestedD20'>> & {
       execution: Pick<CompleteExecution['execution'], 'outputs'>
     }
@@ -229,7 +229,7 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
   // One filter: a plan tied to a tier or a row is kept when that tier or row is the outcome's, and
   // a plan tied to neither always.
   // A hit's own d20 is its attack roll; the save it calls for is the one a row is read from.
-  const d20 = settled?.nestedD20 ?? settled?.d20
+  const d20 = settled?.nestedD20 ?? settled?.settledD20
   const marginKnown = !tiers.failedByTiers || settled !== undefined
   return (
     target && tiered && marginKnown
@@ -254,7 +254,7 @@ export function encounterActiveEffectPlans<TCharacterFacts extends CharacterActi
 type NativeActionEffectsInput<TCharacterFacts extends CharacterActionMovementFacts> = {
   prepared: PreparedMechanics<TCharacterFacts>
   /** The settled graph run; a contest win supplies its own d20 and no applications. */
-  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20' | 'applications'> &
+  execution: Pick<CompleteExecution, 'published' | 'execution' | 'settledD20' | 'applications'> &
     Partial<Pick<CompleteExecution, 'nestedD20'>>
   occurrenceId: string
   commandId: string
@@ -295,7 +295,7 @@ export async function readCampaignClockForEffects<
   TCharacterFacts extends CharacterActionMovementFacts
 >(input: {
   prepared: PreparedMechanics<TCharacterFacts>
-  execution: Pick<CompleteExecution, 'published' | 'execution' | 'd20'> &
+  execution: Pick<CompleteExecution, 'published' | 'execution' | 'settledD20'> &
     Partial<Pick<CompleteExecution, 'nestedD20'>>
   readClockMinute: () => Promise<number | null>
 }): Promise<number | null | undefined> {
@@ -393,14 +393,14 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
   const released = Boolean(
     chosen?.releasable &&
     plan?.chosenItem?.releasedOn != null &&
-    plan.chosenItem.releasedOn === execution.d20?.resultPath
+    plan.chosenItem.releasedOn === execution.settledD20?.resultPath
   )
   // A Creature's attack wears down the target's gear; a Character's own action authors none.
   const degradation =
     'capability' in prepared.source
       ? planEncounterEquipmentDegradation({
           capability: prepared.source.capability,
-          resultPath: execution.d20?.resultPath,
+          resultPath: execution.settledD20?.resultPath,
           items: target.characterFacts?.ruleEvaluation.snapshot.equipmentItems ?? null,
           chosenItemInstanceId: input.chosenItemInstanceId
         })
@@ -408,7 +408,8 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
   // A Character's weapon that hits wears down by what the target's passive says; its attacker is the source.
   const attackWeapon =
     prepared.source.kind === 'CHARACTER_ACTION' ? prepared.source.candidate.equipment : undefined
-  const hit = execution.d20?.resultPath === 'ON_HIT' || execution.d20?.resultPath === 'ON_CRIT'
+  const hit =
+    execution.settledD20?.resultPath === 'ON_HIT' || execution.settledD20?.resultPath === 'ON_CRIT'
   const sourceDegradation =
     attackWeapon && hit && prepared.actor.id !== prepared.target.id
       ? (input.weaponHits ?? [])
@@ -451,7 +452,7 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
     turnSequence: prepared.state.turnSequence,
     published: execution.published,
     execution: execution.execution,
-    d20: execution.d20,
+    d20: execution.settledD20,
     nestedD20: execution.nestedD20,
     applications: execution.applications,
     trigger: input.trigger,
@@ -502,7 +503,8 @@ function prepareNativeActionEffectsForPlan<TCharacterFacts extends CharacterActi
   const immunity = plan?.sourceImmunity
   const immune = Boolean(
     immunity &&
-    (immunity.appliesTo === 'EVERY_TARGET' || execution.d20?.resultPath === 'ON_SAVE_SUCCESS')
+    (immunity.appliesTo === 'EVERY_TARGET' ||
+      execution.settledD20?.resultPath === 'ON_SAVE_SUCCESS')
   )
   // A repeat carrier rides the recurring effect on either save result (it is none once the item is released).
   const riderEffects =

@@ -120,7 +120,8 @@ const result = (version: number): EncounterCommandResultDto => ({
   projection: { ...tabletopGmEncounter, version },
   roll: null,
   occurrence: null,
-  evidenceRoll: null
+  evidenceRoll: null,
+  failedSaveUseGone: null
 })
 const center: ScenePoint = { x: 240, y: 160 }
 

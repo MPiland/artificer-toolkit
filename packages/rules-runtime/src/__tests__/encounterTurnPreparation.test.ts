@@ -74,6 +74,7 @@ async function endTurn(input: {
       prepareEncounterTurnZoneEffects({
         ...stage,
         loadScene: async () => null,
+        discoverFailedSave: async () => null,
         loadTarget: async () => undefined,
         createRuntime: () => Promise.reject(new Error('A turn without zones needs no runtime.')),
         definitions: {

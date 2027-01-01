@@ -635,7 +635,7 @@ describe('outcomes under a test (RULES-2.T6c2)', () => {
     const committed = (test: Execution, use: boolean) => ({
       ...test,
       phaseReceipts: [{ phase: 'TEST', execution: test }],
-      applicationOutputs: { kind: 'ENCOUNTER_ACTOR_MECHANICS_BATCH', legendaryResistance: { use } }
+      applicationOutputs: { kind: 'ENCOUNTER_ACTOR_MECHANICS_BATCH', failedSaveChoice: { use } }
     })
     expect(executionStopsTriggeringMovement(committed(onFail, true))).toBe(false)
     expect(executionStopsTriggeringMovement(committed(onSuccess, true))).toBe(true)

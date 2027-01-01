@@ -244,10 +244,6 @@ export async function evaluateEncounterMovementPassageContest<
     targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
     /** The mover's and the verified-current blocker's footprints a won contest may place against. */
     footprints: PassageFootprints
-    retained?: {
-      snapshot?: ServerKernelRuleExecutionPendingSnapshotDto
-      receipt?: PassageContestReceipt
-    }
   },
   callbacks: {
     prepareContest: (
@@ -281,10 +277,7 @@ export async function evaluateEncounterMovementPassageContest<
           ? { kind: 'DECLINE' }
           : { kind: 'OPTION', optionId: input.resolution.optionId }
     })
-    if (selected.kind === 'DECLINED') {
-      if (input.retained) throw new Error('Retained movement passage evidence is stale.')
-      return { kind: 'DECLINED' as const, movement }
-    }
+    if (selected.kind === 'DECLINED') return { kind: 'DECLINED' as const, movement }
     const pending = passagePending(
       await callbacks.prepareContest({
         state: input.state,
@@ -293,29 +286,15 @@ export async function evaluateEncounterMovementPassageContest<
         targets: input.targets
       })
     )
-    const retainedFaces = input.retained?.receipt
-      ? [...input.retained.receipt.initiator.rawFaces, ...input.retained.receipt.defender.rawFaces]
-      : []
-    const rollD20 = () => {
-      if (!input.retained) return callbacks.rollD20()
-      const face = retainedFaces.shift()
-      if (face === undefined)
-        throw new Error('Retained movement passage evidence is missing a d20 face.')
-      return face
-    }
     const execution = await executeEncounterMovementPassageContest({
       gameSystemId: input.state.gameSystemId,
       autoRoll: input.autoRoll,
       occurrenceId: input.snapshot.occurrenceId,
       pending,
-      rollD20,
+      rollD20: callbacks.rollD20,
       runtime: await callbacks.runtime()
     })
-    if (retainedFaces.length)
-      throw new Error('Retained movement passage evidence contains unused d20 faces.')
     if (execution.kind === 'PENDING') {
-      if (input.retained?.receipt)
-        throw new Error('Retained movement passage completion evidence is stale.')
       const nextPending = execution.submittedEvidence
         ? withSubmittedEvidence(pending, execution.submittedEvidence)
         : pending
@@ -325,8 +304,6 @@ export async function evaluateEncounterMovementPassageContest<
         optionalCombatSnapshotChecksum: pending.origin.pin.snapshotChecksum,
         applicationContext: nextPending
       })
-      if (input.retained?.snapshot && !same(nextSnapshot, input.retained.snapshot))
-        throw new Error('Retained movement passage pending evidence is stale.')
       return {
         kind: 'PENDING' as const,
         movement,
@@ -335,10 +312,6 @@ export async function evaluateEncounterMovementPassageContest<
       }
     }
     const completedReceipt = receipt({ execution, pending, footprints: input.footprints })
-    if (input.retained?.snapshot)
-      throw new Error('Retained movement passage pending evidence is stale.')
-    if (input.retained?.receipt && !same(completedReceipt, input.retained.receipt))
-      throw new Error('Retained movement passage completion evidence is stale.')
     const completedMovement = {
       ...movement,
       root: {
@@ -451,8 +424,6 @@ export async function evaluateEncounterMovementPassageContest<
     runtime: await callbacks.runtime()
   })
   if (execution.kind === 'PENDING') {
-    if (input.retained?.receipt)
-      throw new Error('Retained movement passage completion evidence is stale.')
     if (!execution.submittedEvidence) throw new Error('Movement passage evidence is unavailable.')
     const nextPending = withSubmittedEvidence(pending, execution.submittedEvidence)
     const nextSnapshot = serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
@@ -461,15 +432,9 @@ export async function evaluateEncounterMovementPassageContest<
       optionalCombatSnapshotChecksum: nextPending.origin.pin.snapshotChecksum,
       applicationContext: nextPending
     })
-    if (input.retained?.snapshot && !same(nextSnapshot, input.retained.snapshot))
-      throw new Error('Retained movement passage pending evidence is stale.')
     return { kind: 'PENDING' as const, movement, pending: nextPending, snapshot: nextSnapshot }
   }
   const completedReceipt = receipt({ execution, pending, footprints: input.footprints })
-  if (input.retained?.snapshot)
-    throw new Error('Retained movement passage pending evidence is stale.')
-  if (input.retained?.receipt && !same(completedReceipt, input.retained.receipt))
-    throw new Error('Retained movement passage completion evidence is stale.')
   const completedMovement = {
     ...movement,
     root: {

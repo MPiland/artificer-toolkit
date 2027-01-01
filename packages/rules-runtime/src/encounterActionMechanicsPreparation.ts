@@ -920,9 +920,12 @@ export async function prepareEncounterActionMechanics<
     )
   }
   // The traits a spell cast gives its effects (magical) decide the target's source-qualified grants.
-  const spellCastSystemId = preparedCastsSpell({ source, characterActionState, state })
-    ? state.gameSystemId
-    : null
+  const effectSource: GrantSource = preparedCastsSpell({ source, characterActionState, state })
+    ? {
+        ...attackSource,
+        traits: [...(attackSource.traits ?? []), ...profile.spellCastSourceTraits]
+      }
+    : attackSource
   const attacksAgainst = targetFacts.attackAgainstContributors.filter(
     (entry) =>
       entry.attackDomain === attackDomain &&
@@ -1147,6 +1150,8 @@ export async function prepareEncounterActionMechanics<
     source,
     adapter,
     targetPolicy,
+    /** What the action's effects come from, which the target's source-qualified grants are read against. */
+    effectSource,
     makesAttackRoll: attackKind !== null,
     attackDomain,
     attackWindowDice,
@@ -1262,8 +1267,8 @@ export async function prepareEncounterActionMechanics<
                 saveContributors
               ),
               targetFacts.sourceSaves,
-              attackSource,
-              spellCastSystemId
+              effectSource,
+              null
             )
       ),
       ...(attackDecoy ? { absorbedByDecoy: true } : {}),
@@ -1298,8 +1303,8 @@ export async function prepareEncounterActionMechanics<
       conditionImmunityIds: conditionImmunityIdsAgainstSource(
         targetFacts.conditionImmunityIds,
         targetFacts.sourceConditionImmunities,
-        attackSource,
-        spellCastSystemId
+        effectSource,
+        null
       ),
       incomingHalved: targetFacts.incomingDamage.halved,
       targetDamageTypesTaken: damageTypeIdsTaken(targetFacts.actor)

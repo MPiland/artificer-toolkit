@@ -8,6 +8,7 @@ import {
 } from '@artificer-toolkit/schema/shared/ruleExecutionConcentration'
 import type { ServerRuleExecutionContinuationDto } from '@artificer-toolkit/schema/shared/rulesExecution'
 import type { ServerRuleExecutionD20PolicyDto } from '@artificer-toolkit/schema/shared/ruleExecutionEvidence'
+import type { DamageSaveFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import { storedRuleExecutionResultDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { damageSaveTargetCharacterPins } from './encounterConcentration.js'
@@ -165,21 +166,24 @@ export type NativeEffectRepeatSaveEvidence = Awaited<
   ReturnType<typeof evaluateEffectRepeatSaveEvidence>
 >
 
-/** Whether a settled repeat save was made, which ends the effect. */
-export const effectRepeatSaveMade = (evidence: Pick<NativeEffectRepeatSaveEvidence, 'd20'>) =>
-  evidence.d20.resultPath === 'ON_SAVE_SUCCESS'
+/** Whether a settled repeat save was made, by its d20 or its creature's choice, which ends the effect. */
+export const effectRepeatSaveMade = (
+  evidence: Pick<NativeEffectRepeatSaveEvidence, 'd20'>,
+  failedSaveChoice?: DamageSaveFailedSaveChoiceDto
+) => evidence.d20.resultPath === 'ON_SAVE_SUCCESS' || failedSaveChoice?.decision.selection === 'USE'
 
 export function completeEffectRepeatSaveResult(input: {
   context: NativeEffectRepeatSaveContext
   continuation: ServerRuleExecutionContinuationDto
   evidence: NativeEffectRepeatSaveEvidence
+  failedSaveChoice?: DamageSaveFailedSaveChoiceDto | undefined
   /** The conditions the ended effect released from its holder; null when the save failed. */
   removedConditionIds: readonly string[] | null
   occurrenceVersion: number
   initialFactsChecksum: string
 }) {
   const { context, continuation, evidence } = input
-  const made = effectRepeatSaveMade(evidence)
+  const made = effectRepeatSaveMade(evidence, input.failedSaveChoice)
   if (made !== (input.removedConditionIds !== null))
     throw new Error('A repeat save releases its effect exactly when it is made.')
   const { d20 } = evidence
@@ -202,6 +206,7 @@ export function completeEffectRepeatSaveResult(input: {
     application: context.application,
     trigger: context.trigger,
     outcome: made ? 'SAVE_SUCCESS' : 'SAVE_FAILURE',
+    ...(input.failedSaveChoice ? { failedSaveChoice: input.failedSaveChoice } : {}),
     d20: {
       requestId: d20.requestId,
       rollMode: d20.rollMode,

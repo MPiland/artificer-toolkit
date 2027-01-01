@@ -4,7 +4,6 @@ import {
   type EncounterRunActorState,
   type EncounterRunState
 } from '@artificer-toolkit/schema/projections/encounterRunState'
-import { requireServerKernelRuleExecutionPendingSnapshot } from '@artificer-toolkit/schema/shared/rulesExecution'
 import { movementRuleResolutionCommandDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionSpatial'
 import type { ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/rulesExecution'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
@@ -25,7 +24,6 @@ import type { FrozenMovementReactionRemainder } from './encounterSpatialMovement
 import type { EncounterAutoRollByActorId } from './encounterEvidenceMode.js'
 import type { EncounterResponseAnswer } from './encounterEvidenceAnswer.js'
 
-type Outcome = Exclude<SceneSpatialPreparation['outcome'], { kind: 'UNINTERRUPTED' }>
 type ResolutionCommand = ReturnType<typeof movementRuleResolutionCommandDtoSchema.parse>
 type PassageSettlement = {
   kind: 'PASSAGE'
@@ -55,7 +53,6 @@ export async function evaluateEncounterMovementPassageResponse<
     autoRoll: EncounterAutoRollByActorId
     responseCommand: ResolutionCommand
     occurredAt: string
-    retained?: Outcome
     sceneTokens: readonly SceneToken[]
     sceneGrid: SceneGrid
     actorIdByTokenId: ReadonlyMap<string, string>
@@ -85,7 +82,6 @@ export async function evaluateEncounterMovementPassageResponse<
       reactionTimeline: FrozenMovementReactionRemainder['reactionTimeline']
       targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
       remainder: FrozenMovementReactionRemainder
-      retained?: Outcome
     }) => Promise<{
       outcome: SceneSpatialPreparation['outcome']
       settlements: readonly TSettlement[]
@@ -125,30 +121,6 @@ export async function evaluateEncounterMovementPassageResponse<
     throw new Error('Encounter Character target is stale.')
   let targets = await callbacks.loadTargets([context.sourceActorId, movement.blockerActorId])
   const currentTargets = new Map(targets)
-  let retained: Parameters<
-    typeof evaluateEncounterMovementPassageContest<TCharacterFacts>
-  >[0]['retained']
-  if (input.retained) {
-    if (
-      input.retained.kind === 'PENDING' &&
-      input.retained.pendingSnapshot.applicationContext.kind === 'ENCOUNTER_CONTEST_CHECK'
-    )
-      retained = {
-        snapshot: requireServerKernelRuleExecutionPendingSnapshot(input.retained.pendingSnapshot)
-      }
-    else {
-      const commands =
-        input.retained.kind === 'PENDING'
-          ? readEncounterMovementPendingContext(input.retained.pendingSnapshot).root
-              .resolutionCommands
-          : input.retained.resolutionCommands
-      const command = commands?.find((entry) => entry.commandId === responseCommand.commandId)
-      if (command && 'passageContest' in command && command.passageContest)
-        retained = { receipt: command.passageContest }
-      else if (resolution.kind !== 'PASSAGE_DECLINE')
-        throw new Error('Retained Scene passage completion is missing its contest evidence.')
-    }
-  }
   const evaluated = await callbacks.evaluateContest({
     state,
     autoRoll: input.autoRoll,
@@ -159,8 +131,7 @@ export async function evaluateEncounterMovementPassageResponse<
     footprints: {
       mover: { width: mover.width, height: mover.height },
       blocker: { position: blocker.position, width: blocker.width, height: blocker.height }
-    },
-    ...(retained ? { retained } : {})
+    }
   })
   const resolutionCommands = evaluated.movement.root.resolutionCommands
   if (evaluated.kind === 'PENDING')
@@ -307,8 +278,7 @@ export async function evaluateEncounterMovementPassageResponse<
     occurredAt,
     reactionTimeline: remainder.reactionTimeline,
     targets,
-    remainder,
-    ...(input.retained ? { retained: input.retained } : {})
+    remainder
   })
   if (continued.outcome.kind === 'UNINTERRUPTED')
     throw new Error('Completed passage must retain its movement history.')

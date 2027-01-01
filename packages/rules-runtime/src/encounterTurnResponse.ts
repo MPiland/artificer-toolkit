@@ -10,7 +10,7 @@ import {
 import type { TurnCoordinatorRootDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
 import type { EncounterInitiativeOccurrenceRoot } from './encounterInitiativeOccurrence.js'
 import { awaitsSpatialDamageDice } from './encounterSpatialPendingRoller.js'
-import { turnPendingActorId } from './encounterTurnPending.js'
+import { turnOfferedFailedSave, turnPendingActorId } from './encounterTurnPending.js'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 
 export function matchesNativeTurnResponse(
@@ -19,7 +19,12 @@ export function matchesNativeTurnResponse(
 ) {
   switch (resolution.kind) {
     case 'DECLINE':
-      return history.kind === 'LEGENDARY_DECLINE'
+      return (
+        history.kind === 'LEGENDARY_DECLINE' ||
+        (history.kind === 'FAILED_SAVE_CHOICE' && history.optionId === null)
+      )
+    case 'OPTION':
+      return history.kind === 'FAILED_SAVE_CHOICE' && history.optionId === resolution.optionId
     case 'LEGENDARY_OPTION':
       return (
         history.kind === 'LEGENDARY_OPTION' &&
@@ -198,6 +203,7 @@ export function prepareEncounterTurnResponse(input: {
       })
     }
   }
+  const offeredPin = turnOfferedFailedSave(context)
   let entry: TurnResolutionCommandDto
   if (context.kind === 'ENCOUNTER_TURN_LEGENDARY_ACTION_CHOICE') {
     if (
@@ -216,6 +222,15 @@ export function prepareEncounterTurnResponse(input: {
             targetActorId: resolution.targetActorId,
             ...(resolution.aim ? { aim: resolution.aim } : {})
           }
+  } else if (offeredPin) {
+    if (resolution.kind !== 'DECLINE' && resolution.kind !== 'OPTION')
+      throw new Error('A failed-save choice is required.')
+    entry = {
+      ...base,
+      kind: 'FAILED_SAVE_CHOICE',
+      selectionChecksum: offeredPin.selectionChecksum,
+      optionId: resolution.kind === 'OPTION' ? resolution.optionId : null
+    }
   } else {
     if (
       pending.snapshotKind !== 'KERNEL_EVIDENCE' ||

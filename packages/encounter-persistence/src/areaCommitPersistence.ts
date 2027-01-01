@@ -49,7 +49,7 @@ import {
 import {
   requireAreaActionAnswer,
   requireAreaActionForcedMovement,
-  requireAreaActionLegendaryResistance,
+  requireAreaActionFailedSaveChoice,
   requireAreaActionPendingRoot,
   requireAreaActionRemoval
 } from './actionAreaPending.js'
@@ -188,7 +188,7 @@ type CommitScope = {
  * of chosen creatures (D118) that asked for no save in the one transaction that ran it: the root with the caster's one
  * spend, each kept creature's outcome as its own child receipt, and the Concentration checks the
  * damage asks for. A pending area's final snapshot is validated against the stored area, so a
- * planner can neither skip a creature's save nor settle an undecided Legendary Resistance. A chosen
+ * planner can neither skip a creature's save nor settle an undecided failed-save choice. A chosen
  * list that asked for no save has no pending area, so its creatures are the ones the command named, in
  * order; one that asked for saves pends and settles like a point area.
  */
@@ -300,8 +300,8 @@ export async function persistEncounterAreaCommit(
           requestId: resolution.requestId,
           position: resolution.position
         })
-      else if (resolution?.kind === 'AREA_LEGENDARY_RESISTANCE')
-        requireAreaActionLegendaryResistance({
+      else if (resolution?.kind === 'AREA_FAILED_SAVE_CHOICE')
+        requireAreaActionFailedSaveChoice({
           stored: resume.area.snapshot,
           next: area,
           actorId: resume.area.actorId
@@ -334,8 +334,7 @@ export async function persistEncounterAreaCommit(
       context.targets.some(
         (sealed) =>
           sealed.testedJson === undefined ||
-          (sealed.legendaryResistance !== undefined &&
-            sealed.legendaryResistance.decision === undefined)
+          (sealed.failedSaveChoice !== undefined && sealed.failedSaveChoice.decision === undefined)
       )
     )
       throw new Error('Live Session area has an unanswered save or undecided choice.')
@@ -681,7 +680,7 @@ export async function persistEncounterAreaCommit(
       sourceCommandId: command.commandId,
       commandId: encounterAreaTargetCommandId(occurrenceId),
       occurredAt: input.occurredAt,
-      forceVersionAdvance: false,
+      forceVersionAdvance: actor.kind === 'CHARACTER' && createdEffects.length > 0,
       sourceMutation: merged ? sourceMutation : {},
       extra: enterForm ? { enterForm } : {},
       applyMechanics: callbacks.applyMechanics
@@ -1061,10 +1060,8 @@ export async function persistEncounterAreaCommit(
       issuerLines: children.flatMap(({ actor, batch }) => {
         // A cast on chosen creatures asks no save, so it has nothing to report per creature.
         if (!batch.d20) return []
-        // The rolled d20 keeps its failed path when Legendary Resistance turned it into a success.
-        const failed =
-          batch.d20?.resultPath === 'ON_SAVE_FAIL' &&
-          !(batch.kind === 'ENCOUNTER_ACTOR_MECHANICS_BATCH' && batch.legendaryResistance?.use)
+        // The rolled d20 keeps its failed path when the creature turned it into a success.
+        const failed = batch.d20?.resultPath === 'ON_SAVE_FAIL' && !batch.failedSaveChoice?.use
         if (scope.targets.find((target) => target.actorId === actor.id)?.perceivedByCaster)
           return [`${actor.label} ${failed ? 'failed its save' : 'succeeded on its save'}`]
         // An unperceived creature reaches the caster only by failing, and then unnamed.

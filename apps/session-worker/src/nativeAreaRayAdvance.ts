@@ -1,3 +1,4 @@
+import { encounterHitTarget } from '@artificer-toolkit/rules-runtime/encounterHitCarry'
 import type { EncounterEvidenceAnswer } from '@artificer-toolkit/rules-runtime/encounterEvidenceAnswer'
 import {
   advanceEncounterListAttacks,
@@ -25,6 +26,7 @@ import type { ServerAggregateChoicePendingSnapshotDto } from '@artificer-toolkit
 import type { EncounterCastReactionOfferDto } from '@artificer-toolkit/schema/shared/ruleExecutionReactionChoice'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { advanceNativeActionTarget } from './nativeActionTargetAdvance.js'
+import { discoverNativeFailedSaveChoice } from './nativeFailedSaveChoice.js'
 import {
   type AreaPrepared,
   type AreaReach,
@@ -37,7 +39,6 @@ import {
 } from './nativeAreaPreparation.js'
 import {
   type AreaTargetRecord,
-  discoverNativeLegendaryResistance,
   prepareAreaTargetNow,
   sealedListAttack
 } from './nativeAreaRevalidation.js'
@@ -236,7 +237,7 @@ export async function advanceAreaRayAim(
         )(prepared).binding,
         attackSight: prepared.attackSight,
         autoRoll: { SOURCE: false, TARGET: false },
-        discoverLegendaryResistance: discoverNativeLegendaryResistance(input, prepared)
+        discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, prepared)
       }
     ]
   })
@@ -335,7 +336,7 @@ export async function answerAreaRayRetarget(
         binding: prepared.binding,
         attackSight: prepared.attackSight,
         autoRoll: { SOURCE: false, TARGET: false },
-        discoverLegendaryResistance: discoverNativeLegendaryResistance(input, prepared)
+        discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, prepared)
       }
     ]
   })
@@ -449,7 +450,7 @@ export async function advanceAreaRay(
       {
         actorId: sealed.actorId,
         occurrenceId: sealed.snapshot.occurrenceId,
-        binding: ray.binding,
+        ...encounterHitTarget(ray),
         attackSight: prepared.attackSight,
         rolls: null,
         host: async (actionSource) => {

@@ -56,11 +56,13 @@ export function consequenceRollDamageFacts(
 /** Adds an actor's death save roll to a command's facts. */
 export function withDeathSaveFacts(
   facts: ReadonlyMap<string, ConsequenceRollFacts>,
-  save: { actorId: string; rawDie: number; addedTotal: number }
+  save: { actorId: string; rawDie: number; addedTotal: number; turnedIntoSuccess: boolean }
 ): Map<string, ConsequenceRollFacts> {
   return new Map(facts).set(save.actorId, {
     ...(facts.get(save.actorId) ?? NO_FACTS),
-    deathSaveShortfall: deathSaveShortfall(save.rawDie, save.addedTotal)
+    deathSaveShortfall: save.turnedIntoSuccess
+      ? null
+      : deathSaveShortfall(save.rawDie, save.addedTotal)
   })
 }
 

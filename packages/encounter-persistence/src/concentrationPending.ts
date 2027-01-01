@@ -6,9 +6,11 @@ import { rollModeCapabilityRegistry } from '@artificer-toolkit/rules-runtime/pla
 import { pendingEncounterRuleOccurrenceSummaryDtoSchema } from '@artificer-toolkit/schema/api/encounterData'
 import type { ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import {
+  damageSaveContinuation,
   damageSaveRollPolicy,
   damageSaveRollTrigger
 } from '@artificer-toolkit/rules-runtime/encounterConcentration'
+import { projectEffectFailedSaveChoice } from '@artificer-toolkit/rules-runtime/encounterTurnPending'
 import { damageSaveWindowResume } from '@artificer-toolkit/rules-runtime/encounterD20Window'
 import { damageSaveContextBoundApplication } from '@artificer-toolkit/rules-runtime/encounterConcentrationIdentity'
 import {
@@ -20,7 +22,8 @@ import type { EncounterDocument } from './store.js'
 /**
  * `stored` is the occurrence's `readPendingSnapshot`: the save awaiting its d20, or the d20 window
  * that follows the roll (D168). `snapshot` is always the save as it paused; `window` is the window
- * when that is what pends.
+ * when that is what pends, and `held` the
+ * failed save when its creature's choice is.
  */
 export function readNativeConcentrationPending(
   occurrence: EncounterDocument<'encounterRuleOccurrences'>,
@@ -45,15 +48,14 @@ export function readNativeConcentrationPending(
     snapshot.request.max !== 20
   )
     throw new Error('The concentration occurrence is unavailable.')
-  const {
-    snapshotKind: _kind,
-    applicationContext: context,
-    optionalCombatSnapshotChecksum: _optional,
-    phaseReceipts: _phases,
-    deferredCleaving: _cleaving,
-    ...continuation
-  } = snapshot
-  return { stored, snapshot, context, continuation, window: resumed?.window ?? null }
+  return {
+    stored,
+    snapshot,
+    context: snapshot.applicationContext,
+    continuation: damageSaveContinuation(snapshot),
+    window: resumed?.window ?? null,
+    held: snapshot.heldDamageSave ?? null
+  }
 }
 
 export function projectNativeConcentrationPending(
@@ -61,8 +63,20 @@ export function projectNativeConcentrationPending(
   pendingSnapshot: ServerRuleExecutionPendingSnapshotDto,
   reasons: EncounterRollModeReasons = noEncounterRollModeReasons
 ) {
-  const { snapshot, context, window } = readNativeConcentrationPending(occurrence, pendingSnapshot)
+  const { snapshot, context, window, held } = readNativeConcentrationPending(
+    occurrence,
+    pendingSnapshot
+  )
   if (window) throw new Error('A damage save window projects as a d20 window.')
+  if (held)
+    return projectEffectFailedSaveChoice(
+      {
+        occurrenceId: occurrence.id,
+        occurrenceVersion: occurrence.version,
+        encounterVersion: occurrence.expectedEncounterVersion
+      },
+      held
+    )
   const save = damageSaveRollPolicy(context)
   return pendingEncounterRuleOccurrenceSummaryDtoSchema.parse({
     kind: 'D20_EVIDENCE',

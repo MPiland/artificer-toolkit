@@ -15,9 +15,12 @@ import {
   serverContestCheckPendingContextDtoSchema
 } from './ruleExecutionOptionalCombatPending.js'
 import {
-  encounterLegendaryResistancePinDtoSchema,
-  validateEncounterLegendaryResistancePin
-} from './ruleExecutionDirectActionPendingContexts.js'
+  encounterFailedSaveChoicePinDtoSchema,
+  heldDamageSaveDtoSchema,
+  type HeldDamageSaveDto,
+  failedSaveChoiceDecisionFields,
+  validateEncounterFailedSaveChoicePin
+} from './ruleExecutionFailedSaveChoice.js'
 import {
   MAX_RULE_EXECUTION_AUTOMATIC_EVIDENCE_REQUESTS,
   serverRuleExecutionD20PolicyDtoSchema
@@ -37,7 +40,6 @@ import {
 } from './ruleExecutionPendingApplication.js'
 import {
   ruleExecutionPhaseReceiptsDtoSchema,
-  serverCompletedRuleExecutionDtoSchema,
   serverRuleExecutionContinuationDtoSchema,
   serverInitiativeDeclarationRequestDtoSchema,
   type RuleExecutionPhaseReceiptsDto,
@@ -77,6 +79,8 @@ export type ServerKernelRuleExecutionPendingSnapshotDto = ServerRuleExecutionCon
   phaseReceipts?: RuleExecutionPhaseReceiptsDto
   /** One sealed Cleaving choice resumes after the concentration damage children finish. */
   deferredCleaving?: OptionalCombatCleavingChoicePendingContextDto
+  /** The damage save failed, and waits for its creature's choice instead of its d20. */
+  heldDamageSave?: HeldDamageSaveDto
 }
 
 /**
@@ -342,6 +346,7 @@ const serverKernelRuleExecutionPendingSnapshotObjectSchema = lazySchema(() =>
       optionalCombatSnapshotChecksum: z.optional(z.nullable(checksumSchema)),
       applicationContext: serverRuleExecutionPendingApplicationContextDtoSchema,
       deferredCleaving: z.optional(optionalCombatCleavingChoicePendingContextDtoSchema),
+      heldDamageSave: z.optional(heldDamageSaveDtoSchema),
       /**
        * Completed TEST evidence retained only while the bounded OUTCOME phase is
        * pending. This is receipt material, never an executable graph.
@@ -371,6 +376,21 @@ const serverKernelRuleExecutionPendingSnapshotObjectSchema = lazySchema(() =>
             path: ['applicationContext', 'phase'],
             message:
               'Movement damage-save evidence must retain its child continuation identity, exact graph, and d20 request.'
+          })
+        const heldSave =
+          movementDamageSave?.context ??
+          (snapshot.applicationContext.kind === 'ENCOUNTER_DAMAGE_SAVE_CHECK'
+            ? snapshot.applicationContext
+            : null)
+        if (
+          snapshot.heldDamageSave &&
+          (snapshot.heldDamageSave.pin.targetActorId !== heldSave?.application.targetActorId ||
+            snapshot.heldDamageSave.d20.requestId !== snapshot.request.requestId)
+        )
+          context.addIssue({
+            code: 'custom',
+            path: ['heldDamageSave'],
+            message: 'A held damage save must be the one its occurrence rolled.'
           })
         // A damage save's d20 window pends in the save's place, so it keeps the save's deferred choice.
         const concentrationParent =
@@ -500,26 +520,21 @@ export type OptionalCombatPassageChoicePendingContextDto = z.infer<
  * caught set, sealed with a checksum of the Scene facts that decided it.
  */
 /**
- * A caught creature's Legendary Resistance on its failed save: the offer sealed against that save and
- * the creature's pool when it was made, then the controller's decision once taken. The charge is spent
- * when the area commits, never here.
+ * A caught creature's choice to turn its failed save into a success: the offer sealed against that save
+ * when it was made, then the controller's decision once taken. The use is spent when the area commits,
+ * never here.
  */
-const encounterAreaLegendaryResistanceDtoSchema = lazySchema(() =>
+const encounterAreaFailedSaveChoiceDtoSchema = lazySchema(() =>
   z.strictObject({
     originalExecutionChecksum: checksumSchema,
     targetStateChecksum: checksumSchema,
     d20: z.lazy(() => serverRuleExecutionD20PolicyDtoSchema),
-    resistance: encounterLegendaryResistancePinDtoSchema,
-    decision: z.optional(
-      z.strictObject({
-        selection: z.enum(['DECLINE', 'USE']),
-        choiceExecution: z.lazy(() => serverCompletedRuleExecutionDtoSchema)
-      })
-    )
+    pin: encounterFailedSaveChoicePinDtoSchema,
+    decision: z.optional(z.strictObject(failedSaveChoiceDecisionFields()))
   })
 )
-export type EncounterAreaLegendaryResistanceDto = z.infer<
-  typeof encounterAreaLegendaryResistanceDtoSchema
+export type EncounterAreaFailedSaveChoiceDto = z.infer<
+  typeof encounterAreaFailedSaveChoiceDtoSchema
 >
 
 export type EncounterAreaActionPendingContextDto = {
@@ -626,8 +641,8 @@ export type EncounterAreaActionPendingContextDto = {
      * the creature the list named for this ray, so the ray keeps that creature's entry and occurrence.
      */
     retargeted?: EncounterFailedWardGateDto[]
-    /** Set when the answered save failed and the creature has a Legendary Resistance to offer. */
-    legendaryResistance?: EncounterAreaLegendaryResistanceDto
+    /** Set when the answered save failed and the creature may choose to succeed instead. */
+    failedSaveChoice?: EncounterAreaFailedSaveChoiceDto
     /**
      * Marks the save of a creature a forced mover struck (D159) rather than one the area caught: the
      * mover, and the authored collision it makes, with the damage dice the mover travelled for (null
@@ -790,7 +805,7 @@ const encounterAreaActionPendingContextDtoSchema = lazySchema(() =>
                 .check(z.minLength(1))
                 .check(z.maxLength(MAX_ENCOUNTER_ACTORS))
             ),
-            legendaryResistance: z.optional(encounterAreaLegendaryResistanceDtoSchema),
+            failedSaveChoice: z.optional(encounterAreaFailedSaveChoiceDtoSchema),
             /**
              * Marks the save of a creature a forced mover struck (D159) rather than one the area caught:
              * the mover, and the authored collision it makes, with the damage dice the mover travelled
@@ -928,7 +943,7 @@ const encounterAreaActionPendingContextDtoSchema = lazySchema(() =>
               target.rolls !== undefined ||
               target.testDice !== undefined ||
               target.onHit !== undefined ||
-              target.legendaryResistance !== undefined)
+              target.failedSaveChoice !== undefined)
           )
             context.addIssue({
               code: 'custom',
@@ -973,25 +988,22 @@ const encounterAreaActionPendingContextDtoSchema = lazySchema(() =>
               path: ['targets', index, 'snapshot'],
               message: 'A ray’s incoming gate is the ward of the creature it is aimed at.'
             })
-          if (target.legendaryResistance) {
+          if (target.failedSaveChoice) {
             if (
               target.testedJson === undefined ||
-              target.legendaryResistance.resistance.targetActorId !== target.actorId ||
-              target.legendaryResistance.resistance.poolRemaining !==
-                target.legendaryResistance.resistance.poolBefore -
-                  target.legendaryResistance.resistance.featureCost
+              target.failedSaveChoice.pin.targetActorId !== target.actorId
             )
               context.addIssue({
                 code: 'custom',
-                path: ['targets', index, 'legendaryResistance'],
-                message:
-                  'A Legendary Resistance offer belongs to the creature’s own answered save and an available Feature cost.'
+                path: ['targets', index, 'failedSaveChoice'],
+                message: 'A failed-save choice belongs to the creature’s own answered save.'
               })
-            validateEncounterLegendaryResistancePin(
-              target.legendaryResistance.resistance,
-              context,
-              ['targets', index, 'legendaryResistance', 'resistance']
-            )
+            validateEncounterFailedSaveChoicePin(target.failedSaveChoice.pin, context, [
+              'targets',
+              index,
+              'failedSaveChoice',
+              'pin'
+            ])
           }
         }
       })

@@ -12,7 +12,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { RoomEncounterStore } from '../src/roomEncounterStore.js'
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
-import { plainWolf } from '../src/testing/movementPlannerFixture.js'
+import { legendaryWolf, plainWolf } from '../src/testing/movementPlannerFixture.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
 import { movementRoom } from './movementRoomFixture.js'
 import {
@@ -264,6 +264,27 @@ describe('a forged movement massive-damage save step (QUALITY-14.T2d)', () => {
         state: { ...step.state, automationMode: 'MANUAL' }
       }))
     ).toBe('Live Session movement massive-damage save receipt scope mismatch.')
+  }, 60_000)
+})
+
+describe('a zone massive-damage save its mover may turn into a success (RULES-9.T11)', () => {
+  it('waits on the choice once it fails, and records the success', async () => {
+    const room = await zoneRoom(
+      { ...cat, features: legendaryWolf.features },
+      { autoRoll: 'GAME_MASTER', fallbackRoll: 0 }
+    )
+    expect((await room.move(PAST_ZONE)).type).toBe('COMMAND_COMMITTED')
+    const asked = await room.pendingFor(true)
+    if (asked?.kind !== 'FAILED_SAVE_CHOICE')
+      throw new Error(`Expected the failed-save choice, got ${asked?.kind}.`)
+    expect(massiveDamageSaves(await readRoomHistory(room.base.stub))).toEqual([])
+    const answered = await room.respond({ kind: 'OPTION', optionId: asked.options[0]!.optionId })
+    expect(answered.type, JSON.stringify(answered)).toBe('COMMAND_COMMITTED')
+    expect(await settled(room)).toEqual({
+      saves: [{ outcome: 'SAVE_SUCCESS', targetActorId: MOVER_ID, appliedAmount: 1 }],
+      hitPoints: 1,
+      pending: null
+    })
   }, 60_000)
 })
 

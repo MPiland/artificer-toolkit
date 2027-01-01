@@ -64,7 +64,7 @@ it.each(['USE', 'DECLINE'] as const)(
       })
     })
     const resistance = resisted.occurrence?.pending
-    if (!resistance || resistance.kind !== 'LEGENDARY_RESISTANCE_CHOICE')
+    if (!resistance || resistance.kind !== 'FAILED_SAVE_CHOICE')
       throw new Error('Expected issued Scene LR choice.')
     const completed = await executeInRoom(value.owner.caller, {
       command: command({

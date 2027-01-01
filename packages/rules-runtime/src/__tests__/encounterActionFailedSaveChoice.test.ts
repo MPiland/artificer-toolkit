@@ -13,11 +13,12 @@ import type { EncounterRunActorState } from '@artificer-toolkit/schema/projectio
 import { encounterActionPendingContextDtoSchema } from '@artificer-toolkit/schema/shared/encounterActionPending'
 
 import { advanceNativeActionGraphs } from '../encounterActionAdvance.js'
-import { resolveNativeActionLegendaryResistance } from '../encounterActionLegendaryResistance.js'
-import { findEncounterFeatureResource } from '../encounterActorRuleOutput.js'
-import { discoverEncounterLegendaryResistanceCandidate } from '../encounterLegendaryResistanceDiscovery.js'
+import { resolveNativeActionFailedSaveChoice } from '../encounterActionFailedSaveChoice.js'
+import { failedSaveFeatureCharge } from '../encounterFailedSaveSuccesses.js'
 import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
-import { SRD_SYSTEM_ID, srdActorRules, srdDefinitions } from '../testing/dnd5eSrdEncounter.js'
+import { SRD, srdByLabel } from '../testing/dnd5eSrdCharacter.js'
+import { creatureFeature, srdCreatureActor } from '../testing/dnd5eSrdEncounter.js'
+import { discoverCreatureFailedSave } from '../testing/failedSaveSuccess.js'
 import {
   creatureActor,
   prepareCreatureAction,
@@ -122,20 +123,8 @@ function dragon(used = 0) {
 const source = () => creatureActor({ id: SOURCE_ID, label: 'Sprayer', features: [acidSpray] })
 
 /** Real discovery of the SRD Legendary Resistance on the dragon's current pool. */
-function discoverOn(target: EncounterRunActorState) {
-  const actorRules = srdActorRules([source(), target])
-  return {
-    discover: () =>
-      discoverEncounterLegendaryResistanceCandidate({
-        encounter: { gameSystemId: SRD_SYSTEM_ID },
-        targetActor: target,
-        actorRules,
-        definitions: srdDefinitions
-      }),
-    resource: () =>
-      findEncounterFeatureResource(actorRules, DRAGON_ID, legendaryResistanceFeature.id)!
-  }
-}
+const discoverOn = (target: EncounterRunActorState, answering = false) =>
+  discoverCreatureFailedSave(target, { actors: [source(), target], answering })
 
 async function prepared(target: EncounterRunActorState) {
   return prepareCreatureAction({
@@ -156,7 +145,7 @@ function scripted(naturalIndexes: number[]) {
 
 async function advance(input: {
   target: EncounterRunActorState
-  discover: () => ReturnType<ReturnType<typeof discoverOn>['discover']>
+  discover: () => ReturnType<typeof discoverOn>
   face: number
 }) {
   const action = await prepared(input.target)
@@ -169,7 +158,7 @@ async function advance(input: {
     autoRoll: { SOURCE: true, TARGET: true },
     afterTest: async () => undefined,
     random: scripted([input.face]),
-    legendaryResistance: {
+    failedSaveChoice: {
       discover: input.discover,
       targetStateChecksum: checksumRuleDocument(input.target)
     }
@@ -179,18 +168,31 @@ async function advance(input: {
 describe('a failed single-target save against a creature with Legendary Resistance', () => {
   it('holds the action for the creature’s choice without running the OUTCOME', async () => {
     const target = dragon()
-    const execution = await advance({ target, discover: discoverOn(target).discover, face: FAILED })
+    const execution = await advance({ target, discover: () => discoverOn(target), face: FAILED })
     if (execution.kind !== 'PENDING') throw new Error('Expected the held choice.')
     expect(execution.roller).toBe('TARGET')
     expect(execution.d20Policy).toBeNull()
     expect(execution.twoPhase?.phase).toBe('TEST')
     expect(execution.pause).toMatchObject({
-      kind: 'LEGENDARY_RESISTANCE',
+      kind: 'FAILED_SAVE_CHOICE',
       payload: {
-        resistance: { targetActorId: DRAGON_ID, ownerFeatureId: legendaryResistanceFeature.id }
+        pin: {
+          targetActorId: DRAGON_ID,
+          options: [
+            {
+              label: legendaryResistanceFeature.label,
+              source: {
+                kind: 'CREATURE_FEATURE',
+                ownerFeatureId: legendaryResistanceFeature.id
+              },
+              remaining: 3
+            }
+          ],
+          character: null
+        }
       }
     })
-    const offer = execution.pause?.kind === 'LEGENDARY_RESISTANCE' ? execution.pause.payload : null
+    const offer = execution.pause?.kind === 'FAILED_SAVE_CHOICE' ? execution.pause.payload : null
     expect(offer?.originalD20).toMatchObject({
       resultPath: 'ON_SAVE_FAIL'
     })
@@ -226,7 +228,7 @@ describe('a creature Feature that turns a failed save into a success (RULES-9.T3
   const offered = (feature: CreatureFeature) =>
     discoverOn(
       creatureActor({ id: DRAGON_ID, label: 'Homebrew', features: [feature], hitPoints: 100 })
-    ).discover()
+    )
 
   it('offers the choice for the modifier a homebrew Feature grants with its own uses', async () => {
     const uses = {
@@ -238,7 +240,7 @@ describe('a creature Feature that turns a failed save into a success (RULES-9.T3
     }
     expect(await offered(homebrew({ grants, charges: uses }))).toMatchObject({
       targetActorId: DRAGON_ID,
-      ownerFeatureId: HOMEBREW_ID
+      uses: [{ source: { ownerFeatureId: HOMEBREW_ID }, used: 0, maximum: 2 }]
     })
   })
 
@@ -251,27 +253,24 @@ describe('a creature Feature that turns a failed save into a success (RULES-9.T3
 describe('answering the held Legendary Resistance offer', () => {
   async function held() {
     const target = dragon()
-    const { discover, resource } = discoverOn(target)
-    const execution = await advance({ target, discover, face: FAILED })
-    if (execution.kind !== 'PENDING' || execution.pause?.kind !== 'LEGENDARY_RESISTANCE')
+    const execution = await advance({ target, discover: () => discoverOn(target), face: FAILED })
+    if (execution.kind !== 'PENDING' || execution.pause?.kind !== 'FAILED_SAVE_CHOICE')
       throw new Error('Expected the held choice.')
-    const candidate = (await discover())!
     return {
       twoPhase: execution.twoPhase,
       action: await prepared(target),
       offer: execution.pause.payload,
-      candidate,
-      currentFeatureResource: resource(),
+      candidate: (await discoverOn(target))!,
       targetStateChecksum: checksumRuleDocument(target)
     }
   }
 
   const answer = (
     state: Awaited<ReturnType<typeof held>>,
-    selection: Parameters<typeof resolveNativeActionLegendaryResistance>[0]['selection'],
-    overrides: Partial<Parameters<typeof resolveNativeActionLegendaryResistance>[0]> = {}
+    selection: Parameters<typeof resolveNativeActionFailedSaveChoice>[0]['selection'],
+    overrides: Partial<Parameters<typeof resolveNativeActionFailedSaveChoice>[0]> = {}
   ) =>
-    resolveNativeActionLegendaryResistance({
+    resolveNativeActionFailedSaveChoice({
       runtime,
       adapter: state.action.adapter,
       plan: state.action.plan,
@@ -281,30 +280,34 @@ describe('answering the held Legendary Resistance offer', () => {
       afterTest: async () => undefined,
       offer: state.offer,
       candidate: state.candidate,
-      currentFeatureResource: state.currentFeatureResource,
       targetStateChecksum: state.targetStateChecksum,
       selection,
+      outcome: null,
       random: scripted([]),
       ...overrides
     })
 
   it('turns the failure into a success when used, charging one use', async () => {
     const state = await held()
-    const { execution, resistance } = await answer(state, {
+    const { execution, failedSave } = await answer(state, {
       kind: 'OPTION',
-      optionId: state.offer.resistance.useOptionId
+      optionId: state.offer.pin.options[0]!.useOptionId
     })
     if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
     expect(execution.applications).toMatchObject([{ kind: 'DAMAGE', appliedAmount: 4 }])
-    expect(resistance.charge).toMatchObject({ ownerActorId: DRAGON_ID, cost: 1, afterUsed: 1 })
+    expect(failedSaveFeatureCharge(DRAGON_ID, failedSave.use!)).toMatchObject({
+      ownerActorId: DRAGON_ID,
+      cost: 1,
+      afterUsed: 1
+    })
   })
 
   it('keeps the failure when declined, charging nothing', async () => {
     const state = await held()
-    const { execution, resistance } = await answer(state, { kind: 'DECLINE' })
+    const { execution, failedSave } = await answer(state, { kind: 'DECLINE' })
     if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
     expect(execution.applications).toMatchObject([{ kind: 'DAMAGE', appliedAmount: 9 }])
-    expect(resistance.charge).toBeNull()
+    expect(failedSave).toMatchObject({ record: { selection: 'DECLINE', use: false }, use: null })
   })
 
   it('seals the offer in the pending context only for the resisting creature’s held TEST', async () => {
@@ -319,7 +322,7 @@ describe('answering the held Legendary Resistance offer', () => {
       currentnessChecksum: 'b'.repeat(64),
       d20Policy: null,
       twoPhase: state.twoPhase,
-      pause: { kind: 'LEGENDARY_RESISTANCE' as const, payload: state.offer }
+      pause: { kind: 'FAILED_SAVE_CHOICE' as const, payload: state.offer }
     }
     const parses = (value: unknown) =>
       encounterActionPendingContextDtoSchema.safeParse(value).success
@@ -329,27 +332,180 @@ describe('answering the held Legendary Resistance offer', () => {
     expect(parses({ ...context, d20Policy: state.offer.d20 })).toBe(false)
   })
 
-  it('refuses a creature whose pool changed since the offer', async () => {
+  const useFirst = (state: Awaited<ReturnType<typeof held>>) => ({
+    kind: 'OPTION' as const,
+    optionId: state.offer.pin.options[0]!.useOptionId
+  })
+
+  it('spends from the pool as it is when some of it went since the offer', async () => {
     const state = await held()
-    const spent = dragon(1)
-    const candidate = (await discoverOn(spent).discover())!
-    await expect(answer(state, { kind: 'DECLINE' }, { candidate })).rejects.toThrow(
-      'Legendary Resistance evidence is stale.'
-    )
+    const candidate = (await discoverOn(dragon(1)))!
+    const { failedSave } = await answer(state, useFirst(state), { candidate })
+    expect(failedSave).toMatchObject({ record: { selection: 'USE', use: true } })
+    expect(failedSaveFeatureCharge(DRAGON_ID, failedSave.use!)).toMatchObject({
+      beforeUsed: 1,
+      afterUsed: 2,
+      afterRemaining: 1
+    })
+  })
+
+  it('completes with the failure, saying why, when the last use went since the offer', async () => {
+    const state = await held()
+    expect(await discoverOn(dragon(3))).toBeNull()
+    const candidate = (await discoverOn(dragon(3), true))!
+    const { execution, failedSave } = await answer(state, useFirst(state), { candidate })
+    if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
+    expect(execution.applications).toMatchObject([{ kind: 'DAMAGE', appliedAmount: 9 }])
+    expect(failedSave).toMatchObject({
+      record: {
+        selection: 'UNAVAILABLE',
+        use: false,
+        chosen: { label: legendaryResistanceFeature.label }
+      },
+      use: null
+    })
   })
 
   it('refuses a creature whose state changed since the offer', async () => {
     const state = await held()
     await expect(
       answer(state, { kind: 'DECLINE' }, { targetStateChecksum: 'b'.repeat(64) })
-    ).rejects.toThrow('Legendary Resistance evidence is stale.')
+    ).rejects.toThrow('The failed-save choice evidence is stale.')
   })
 
   it('refuses a candidate whose pin differs from the offer', async () => {
     const state = await held()
-    const candidate = { ...state.candidate, ownerFeatureId: FEATURE_ID }
+    const candidate = { ...state.candidate, targetActorId: SOURCE_ID }
     await expect(answer(state, { kind: 'DECLINE' }, { candidate })).rejects.toThrow(
-      'Legendary Resistance evidence is stale.'
+      'The failed-save choice evidence is stale.'
     )
+  })
+})
+
+describe('a hit whose follow-up save fails', () => {
+  const wolf = srdByLabel(SRD.creatures, 'Wolf')
+  const bite = creatureFeature(wolf, 'Bite')
+  /** Hits with a 15, then saves with a natural 1, rolling 3 on every damage die. */
+  const hitThenFail = () => {
+    const d20s = [14, FAILED]
+    return (maximum: number) => {
+      if (maximum !== 20) return 2
+      const index = d20s.shift()
+      if (index === undefined) throw new Error('A settled d20 was rolled again.')
+      return index
+    }
+  }
+
+  async function bitten(target: EncounterRunActorState) {
+    const attacker = srdCreatureActor({ id: SOURCE_ID, creature: wolf })
+    const action = await prepareCreatureAction({
+      actor: attacker,
+      target,
+      featureId: bite.id,
+      overridable: true
+    })
+    const source = {
+      runtime,
+      adapter: action.adapter,
+      plan: action.plan,
+      occurrenceId: OCCURRENCE_ID,
+      binding: action.binding,
+      autoRoll: { SOURCE: true, TARGET: true },
+      afterTest: async () => undefined
+    }
+    const execution = await advanceNativeActionGraphs({
+      ...source,
+      random: hitThenFail(),
+      failedSaveChoice: {
+        discover: () => discoverOn(target),
+        targetStateChecksum: checksumRuleDocument(target)
+      }
+    })
+    return { source, execution }
+  }
+
+  async function heldBite() {
+    const target = dragon()
+    const { source, execution } = await bitten(target)
+    if (execution.kind !== 'PENDING' || execution.pause?.kind !== 'FAILED_SAVE_CHOICE')
+      throw new Error('Expected the held choice.')
+    const outcome = execution.twoPhase
+    if (outcome?.phase !== 'OUTCOME')
+      throw new Error('Expected the OUTCOME the save was rolled in.')
+    const offer = execution.pause.payload
+    return {
+      offer,
+      outcome,
+      answer: async (
+        selection: Parameters<typeof resolveNativeActionFailedSaveChoice>[0]['selection']
+      ) =>
+        resolveNativeActionFailedSaveChoice({
+          ...source,
+          offer,
+          outcome,
+          candidate: (await discoverOn(target))!,
+          targetStateChecksum: checksumRuleDocument(target),
+          selection,
+          random: () => {
+            throw new Error('A rolled die was rolled again.')
+          }
+        })
+    }
+  }
+
+  const kinds = (applications: readonly { kind: string }[]) =>
+    applications.map(({ kind }) => kind).sort()
+
+  it('holds for the creature’s choice with the roll it failed', async () => {
+    const { offer, outcome } = await heldBite()
+    expect(offer.originalD20.resultPath).toBe('ON_HIT')
+    expect(offer.followUp?.d20).toMatchObject({ selectedNatural: 1, resultPath: 'ON_SAVE_FAIL' })
+    expect(
+      encounterActionPendingContextDtoSchema.safeParse({
+        kind: 'ENCOUNTER_ACTION',
+        schemaVersion: 1,
+        commandJson: '{}',
+        commandFingerprint: 'a'.repeat(64),
+        initiatorUserId: SOURCE_ID,
+        rollerActorId: DRAGON_ID,
+        currentnessChecksum: 'b'.repeat(64),
+        d20Policy: null,
+        twoPhase: outcome,
+        pause: { kind: 'FAILED_SAVE_CHOICE', payload: offer }
+      }).error
+    ).toBeUndefined()
+  })
+
+  it('keeps the hit’s damage and drops what the failure does when used', async () => {
+    const { offer, answer: answerBite } = await heldBite()
+    const { execution, failedSave } = await answerBite({
+      kind: 'OPTION',
+      optionId: offer.pin.options[0]!.useOptionId
+    })
+    if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
+    expect(kinds(execution.applications)).toEqual(['DAMAGE'])
+    expect(execution.applications).toMatchObject([{ appliedAmount: 8 }])
+    expect(execution.nestedD20).toMatchObject({
+      selectedNatural: 1,
+      resultPath: 'ON_SAVE_SUCCESS'
+    })
+    expect(failedSave).toMatchObject({
+      record: { selection: 'USE', followUpD20: { resultPath: 'ON_SAVE_FAIL' } },
+      use: { source: { ownerFeatureId: legendaryResistanceFeature.id } }
+    })
+  })
+
+  it('knocks it prone when declined, on the same dice', async () => {
+    const { answer: answerBite } = await heldBite()
+    const { execution, failedSave } = await answerBite({ kind: 'DECLINE' })
+    if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
+    expect(kinds(execution.applications)).toEqual(['CONDITION_APPLY', 'DAMAGE'])
+    expect(failedSave.use).toBeNull()
+  })
+
+  it('goes straight on when the creature has no use left', async () => {
+    const { execution } = await bitten(dragon(3))
+    if (execution.kind !== 'COMPLETE') throw new Error('Expected the completed action.')
+    expect(kinds(execution.applications)).toEqual(['CONDITION_APPLY', 'DAMAGE'])
   })
 })

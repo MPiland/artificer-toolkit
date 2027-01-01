@@ -6,7 +6,14 @@ import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projecti
 import { characterSheetStateSchema } from '@artificer-toolkit/schema/projections/characterSheetState'
 import { characterItemConsumptionPiecesMatch } from '@artificer-toolkit/schema/shared/ruleExecutionEncounterApplications'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import { createCharacterResourceOwnerKey } from '@artificer-toolkit/shared/character'
+import type {
+  FailedSavePoolConsumptionDto,
+  FailedSaveSpendDto
+} from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
+import {
+  createCharacterResourceOwnerKey,
+  type CharacterResourceOwnerKey
+} from '@artificer-toolkit/shared/character'
 import {
   foldCharacterMechanicsApplications,
   readEncounterActorConditionState,
@@ -67,8 +74,8 @@ import {
 } from '@artificer-toolkit/schema/shared/temporaryHitPoints'
 
 type EncounterActor = EncounterRunActorState
-// Names the Sheet usage row a Character's first interception charge spend creates, so replays agree.
-const interceptionUsageNamespace = '0d6f3c8e-2b41-4f7a-9c55-7e1a4b9d3f20'
+// Names the Sheet usage row a pool's first spend by an outcome creates, so replays agree.
+const outcomeUsageNamespace = '0d6f3c8e-2b41-4f7a-9c55-7e1a4b9d3f20'
 type LoadedCharacterSheetFacts = {
   active: { id: string; play: { streamVersion: number } }
   character: CharacterAuthored
@@ -107,6 +114,12 @@ export type EncounterMechanicsBatchInput = {
   retainedConditionIds?: readonly string[]
   effectiveScalarValues?: Readonly<Record<string, number>>
   characterResourceConsumption?: NativeCharacterActionResourceConsumption
+  /**
+   * The Sheet pools this Character's choices to turn failed saves into successes spend with the
+   * outcome, in order, after everything else the outcome spends. A pool with too little left by then is
+   * not spent: the choice stands.
+   */
+  characterFailedSaveSpends?: readonly CharacterFailedSaveSpend[]
   /** The empty pools this Character's initiative restores raise; applied after any spend. */
   characterResourceRestores?: readonly CharacterResourceRestore[]
   /** A single-use item this Assisted action used up; recorded as play usage, never as a structure edit. */
@@ -138,8 +151,11 @@ export type EncounterMechanicsBatchInput = {
    * Creature's loadout entry carried. It follows a stow in one Character version.
    */
   throwHeldItem?: { itemId: string; slot: HandSlotCode }
-  /** A dying Character's turn-start death save die (D96); Characters only. */
-  deathSave?: { rawDie: number; addedTotal: number }
+  /**
+   * A dying Character's turn-start death save die (D96), and whether it turned its failure into a
+   * success; Characters only.
+   */
+  deathSave?: { rawDie: number; addedTotal: number; turnedIntoSuccess: boolean }
   /** The Creature form this outcome swaps the actor into, held by `effectId` (D130). */
   enterForm?: {
     effectId: string
@@ -147,6 +163,26 @@ export type EncounterMechanicsBatchInput = {
     retainedAbilityIds: readonly string[]
     creature: EncounterActorFormCreature
   }
+}
+
+/** A Sheet pool and what one failed save turned into a success costs it. */
+export type CharacterFailedSaveSpend = {
+  owner: CharacterResourceOwnerKey
+  chargeId: string
+  cost: number
+  maximum: number
+}
+
+/** The Sheet pools a Character's mechanics batch spends for the failed saves it turned into successes. */
+export function characterFailedSaveSpends(
+  spends: readonly (Pick<FailedSaveSpendDto, 'owner' | 'cost' | 'maximum'> & {
+    source: Pick<FailedSaveSpendDto['source'], 'chargeId'>
+  })[]
+): Pick<EncounterMechanicsBatchInput, 'characterFailedSaveSpends'> {
+  const pools = spends.flatMap(({ source, owner, cost, maximum }) =>
+    owner ? [{ owner, chargeId: source.chargeId, cost, maximum }] : []
+  )
+  return pools.length ? { characterFailedSaveSpends: pools } : {}
 }
 
 export type EncounterMechanicsBatchPlan = {
@@ -169,6 +205,8 @@ export type EncounterMechanicsBatchPlan = {
   itemDrawTransition: SourceItemDrawDto | null
   /** The worn item the outcome corroded (`degradeItem`); null when it corroded none. */
   itemDegradationTransition: CharacterItemDegradationReceiptDto | null
+  /** What `characterFailedSaveSpends` spent, in order. */
+  failedSavePoolConsumptions: FailedSavePoolConsumptionDto[]
   stateChanged: boolean
   shouldAdvance: boolean
   characterUpdate: {
@@ -197,6 +235,8 @@ export function planEncounterMechanicsBatch(input: {
       throw new Error('Encounter non-Character actors have no Character stream version.')
     if (batch.characterResourceConsumption !== undefined)
       throw new Error('Encounter non-Character actors cannot use Character resources.')
+    if (batch.characterFailedSaveSpends !== undefined)
+      throw new Error('Encounter non-Character actors cannot spend Character resources.')
     if (batch.characterResourceRestores !== undefined)
       throw new Error('Encounter non-Character actors cannot restore Character resources.')
     if (batch.characterItemConsumption !== undefined)
@@ -340,6 +380,7 @@ export function planEncounterMechanicsBatch(input: {
               afterStateChecksum: handMoved.afterStateChecksum
             }
           : null,
+      failedSavePoolConsumptions: [],
       stateChanged:
         folded.stateChanged ||
         folded.afterAbsence !== actor.absence ||
@@ -605,6 +646,7 @@ export function planEncounterMechanicsBatch(input: {
     ownConditionIds,
     campaignConditionIds
   })
+  const usageStamp = { characterId: loaded.active.id, userId, occurredAt: batch.occurredAt }
   // A feature-held interception spends its feature's Sheet pool in the same Character version.
   const interceptionCharges = interceptionChargesSpent(folded.applications)
   for (const { poolId, beforeUsed, afterUsed } of interceptionCharges) {
@@ -618,21 +660,18 @@ export function planEncounterMechanicsBatch(input: {
     const [existingUsage] = matchingUsage
     if (!owner || matchingUsage.length > 1 || (existingUsage?.used ?? 0) !== beforeUsed)
       throw new Error('Encounter Character resource usage is stale.')
-    nextResourceUsage = [
-      ...nextResourceUsage.filter((usage) => usage !== existingUsage),
-      {
-        ...(existingUsage ?? {
-          id: uuidv5(`${loaded.active.id}:${poolId}`, interceptionUsageNamespace),
-          characterId: loaded.active.id,
-          owner,
-          createdBy: userId,
-          createdAt: batch.occurredAt
-        }),
-        used: afterUsed,
-        updatedBy: userId,
-        updatedAt: batch.occurredAt
-      }
-    ]
+    nextResourceUsage = withPoolUsed(nextResourceUsage, { owner, used: afterUsed }, usageStamp)
+  }
+  const failedSavePoolConsumptions: FailedSavePoolConsumptionDto[] = []
+  for (const spend of batch.characterFailedSaveSpends ?? []) {
+    const receipt = failedSavePoolReceipt(spend, nextResourceUsage)
+    if (!receipt) continue
+    failedSavePoolConsumptions.push(receipt)
+    nextResourceUsage = withPoolUsed(
+      nextResourceUsage,
+      { owner: receipt.owner, used: receipt.afterUsed },
+      usageStamp
+    )
   }
   const existingConditionIds = new Set(ownConditionIds)
   const nextConditionIds = new Set(folded.afterOwnConditionIds)
@@ -667,6 +706,7 @@ export function planEncounterMechanicsBatch(input: {
     resourceConsumption !== undefined ||
     batch.characterResourceRestores !== undefined ||
     interceptionCharges.length > 0 ||
+    failedSavePoolConsumptions.length > 0 ||
     itemConsumption !== undefined ||
     itemDegradationTransition !== null
   const sheetHitPointsChanged =
@@ -736,6 +776,7 @@ export function planEncounterMechanicsBatch(input: {
           afterStateChecksum: checksumRuleDocument(equippedCharacter.state.equipment)
         }
       : null,
+    failedSavePoolConsumptions,
     stateChanged:
       folded.stateChanged ||
       conditionStateChanged ||
@@ -746,6 +787,55 @@ export function planEncounterMechanicsBatch(input: {
       ? { character: characterAuthoredDtoSchema.parse(character), sheetState: nextSheetState }
       : null
   }
+}
+
+type ResourceUsageRow = LoadedCharacterSheetFacts['sheetState']['resourceUsage'][number]
+
+/** The Sheet's usage rows with one pool's uses set, its row created when it has none. */
+export function withPoolUsed(
+  rows: readonly ResourceUsageRow[],
+  spent: { owner: CharacterResourceOwnerKey; used: number },
+  stamp: { characterId: string; userId: string; occurredAt: string }
+): ResourceUsageRow[] {
+  const poolId = createCharacterResourceOwnerKey(spent.owner)
+  const existing = rows.find((row) => createCharacterResourceOwnerKey(row.owner) === poolId)
+  return [
+    ...rows.filter((row) => row !== existing),
+    {
+      ...(existing ?? {
+        id: uuidv5(`${stamp.characterId}:${poolId}`, outcomeUsageNamespace),
+        characterId: stamp.characterId,
+        owner: spent.owner,
+        createdBy: stamp.userId,
+        createdAt: stamp.occurredAt
+      }),
+      used: spent.used,
+      updatedBy: stamp.userId,
+      updatedAt: stamp.occurredAt
+    }
+  ]
+}
+
+/** What turning the failed save into a success takes from its pool as it stands; null when too little is left. */
+function failedSavePoolReceipt(
+  { owner, chargeId, cost, maximum }: CharacterFailedSaveSpend,
+  rows: readonly ResourceUsageRow[]
+): FailedSavePoolConsumptionDto | null {
+  const poolId = createCharacterResourceOwnerKey(owner)
+  const beforeUsed =
+    rows.find((row) => createCharacterResourceOwnerKey(row.owner) === poolId)?.used ?? 0
+  return beforeUsed + cost > maximum
+    ? null
+    : {
+        owner,
+        poolId,
+        chargeId,
+        cost,
+        beforeUsed,
+        afterUsed: beforeUsed + cost,
+        beforeRemaining: maximum - beforeUsed,
+        afterRemaining: maximum - beforeUsed - cost
+      }
 }
 
 /**

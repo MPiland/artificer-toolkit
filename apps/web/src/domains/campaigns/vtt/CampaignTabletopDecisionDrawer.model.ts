@@ -1,3 +1,4 @@
+import { formatEnumLabel } from '#components/AuthoredDetail/detailFormatters'
 import type { CampaignSceneStateDto } from '@artificer-toolkit/schema/api/vttScenes'
 import type { ResolveRuleOccurrenceInputDto } from '@artificer-toolkit/schema/api/encounters'
 import type { VttAreaAim, VttAreaSize } from './vttSceneRenderer.model'
@@ -123,10 +124,95 @@ export function movementPassageOptionLabel(option: MovementPassageOption): strin
   return `${MOVEMENT_PASSAGE_RULE_LABELS[option.ruleKind]} · ${option.initiatorCheckLabel} · ${economy}`
 }
 
-export function decisionTitle(kind: PendingEncounterRuleOccurrenceSummaryDto['kind']): string {
+/** Whether answering names a creature or a place on the map, or covers several creatures at once. */
+export function decisionNeedsMap(pending: PendingEncounterRuleOccurrenceSummaryDto): boolean {
+  return (
+    'caught' in pending ||
+    'positions' in pending ||
+    ('options' in pending &&
+      pending.options.some((option) => 'targetActorId' in option || 'targetActorIds' in option))
+  )
+}
+
+/** The actor whose controller answers, for a decision the modal shows. */
+export function decisionAnswererId(
+  pending: PendingEncounterRuleOccurrenceSummaryDto
+): string | null {
+  return pending.kind === 'FAILED_SAVE_CHOICE' ? pending.targetActorId : null
+}
+
+/** "Wisdom save"; a save with no ability behind it is a death save. */
+export function failedSaveName(saveAbility: string | null): string {
+  return saveAbility ? `${formatEnumLabel(saveAbility)} save` : 'death save'
+}
+
+/** What a decision is about; `actorId` is the actor to name under the title, for the GM. */
+export type DecisionHeading = { title: string; actorId: string | null }
+
+/** A GM reads whose save failed; anyone else is asked about their own. */
+function failedSaveHeading(
+  actorId: string,
+  saveAbility: string | null,
+  isGm: boolean
+): DecisionHeading {
+  const name = failedSaveName(saveAbility)
+  return isGm
+    ? { title: `${name.charAt(0).toUpperCase()}${name.slice(1)} failed`, actorId }
+    : { title: `Your ${name} failed`, actorId: null }
+}
+
+/** `areaActorId` picks one creature's failed save out of an area's. */
+export function decisionHeading(
+  pending: PendingEncounterRuleOccurrenceSummaryDto,
+  isGm: boolean,
+  areaActorId?: string
+): DecisionHeading {
+  if (pending.kind === 'FAILED_SAVE_CHOICE')
+    return failedSaveHeading(pending.targetActorId, pending.saveAbility, isGm)
+  const areaSave =
+    pending.kind === 'AREA_SAVES'
+      ? pending.failedSaveChoice.find(({ actorId }) => actorId === areaActorId)
+      : undefined
+  if (areaSave) return failedSaveHeading(areaSave.actorId, areaSave.saveAbility, isGm)
+  const title =
+    pending.kind === 'OPTIONAL_COMBAT_CLEAVING'
+      ? 'Cleaving choice'
+      : pending.kind === 'D20_EVIDENCE' && pending.trigger?.kind === 'CONCENTRATION'
+        ? 'Concentration check'
+        : pending.kind === 'D20_EVIDENCE' && pending.trigger?.kind === 'DEATH_SAVE'
+          ? 'Death save'
+          : pending.kind === 'ON_HIT_CHOICE'
+            ? onHitChoiceTitle(pending.options)
+            : decisionTitle(pending.kind)
+  return { title, actorId: null }
+}
+
+/** The GM's way out of a pending decision: its button and what pressing it does. */
+export function decisionVoidCopy(kind: PendingEncounterRuleOccurrenceSummaryDto['kind']): {
+  label: string
+  help: string
+} {
+  if (kind === 'MOVEMENT_PASSAGE_CHOICE')
+    return {
+      label: 'Skip decision',
+      help: "Declines the choice for whoever it's waiting on; the movement continues."
+    }
+  if (kind === 'FAILED_SAVE_CHOICE')
+    return {
+      label: 'Cancel the action',
+      help: 'Cancels the action that forced this save: nothing it did is applied, and it can be taken again. A save that a turn, a move, damage or dying forced has to be answered instead.'
+    }
+  return {
+    label: 'Void decision',
+    help: 'Cancels the action that is waiting, or turns down an optional choice. A roll the game cannot go on without has to be answered instead.'
+  }
+}
+
+export function decisionTitle(
+  kind: Exclude<PendingEncounterRuleOccurrenceSummaryDto['kind'], 'FAILED_SAVE_CHOICE'>
+): string {
   if (kind === 'D20_EVIDENCE') return 'Roll required'
   if (kind === 'MOVEMENT_PASSAGE_CHOICE') return 'Passage choice'
-  if (kind === 'LEGENDARY_RESISTANCE_CHOICE') return 'Legendary Resistance'
   if (kind === 'REACTION_CHOICE') return 'Reaction available'
   if (kind === 'REACTION_OFFER') return 'Reaction available'
   if (kind === 'ON_HIT_CHOICE') return 'Add an on-hit effect'

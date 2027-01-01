@@ -2,6 +2,9 @@ import type { SceneSpatialPreparation } from '@artificer-toolkit/schema/projecti
 import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { requireServerKernelRuleExecutionPendingSnapshot } from '@artificer-toolkit/schema/shared/rulesExecution'
 import { withEncounterRuleUsageUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
+import { effectFailedSaveDiscovery } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
+import { committedMovementExecutions } from '@artificer-toolkit/rules-runtime/encounterSealedCharacters'
+import { spatialContactAnswer } from '@artificer-toolkit/rules-runtime/encounterSpatialMovementRuleService'
 import { prepareEncounterMovementContinuation } from '@artificer-toolkit/rules-runtime/encounterMovementContinuation'
 import { type PreparedSpatialMovementPlan } from '@artificer-toolkit/rules-runtime/encounterSpatialMovementPreparation'
 import { buildEncounterMovementReactionFacts } from '@artificer-toolkit/rules-runtime/encounterMovementReactionFacts'
@@ -31,6 +34,7 @@ import { admitsEncounterFacing } from '@artificer-toolkit/rules-runtime/encounte
 import { availableEncounterMovementPassageChoice } from '@artificer-toolkit/rules-runtime/encounterMovementPassagePreparation'
 import { encounterMovementPassageFacts } from '@artificer-toolkit/rules-runtime/encounterMovementPassagePolicy'
 import type { MovementTarget } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
+import { targetPoolLabels } from './nativeCharacterPools.js'
 import { LiveSessionDomainRejectionError } from './liveSessionRoutes.js'
 import { readNativeLiveMovementInputs } from './nativeEncounterMovementInputs.js'
 import { prepareNativeLiveMovementConcentration } from './nativeEncounterMovementConcentration.js'
@@ -48,7 +52,6 @@ export async function prepareNativeLiveMovement(
   input: Parameters<typeof readNativeLiveMovementInputs>[0] & {
     occurredAt: string
     random(maximum: number): number
-    retained?: Exclude<SceneSpatialPreparation['outcome'], { kind: 'UNINTERRUPTED' }>
   }
 ) {
   const captured = await readNativeLiveMovementInputs(input)
@@ -66,6 +69,17 @@ export async function prepareNativeLiveMovement(
   // Each roll goes to its actor's controllers; the mover rolls for the actors they control.
   const autoRoll = captured.autoRollByActorId
   const finalActors = new Map(captured.actors.map((actor) => [actor.id, actor]))
+
+  const discoverFailedSave = effectFailedSaveDiscovery({
+    encounter: state,
+    definitions,
+    loadLive: captured.loadLiveTarget,
+    poolLabels: targetPoolLabels
+  })
+
+  const committedExecutions = response
+    ? committedMovementExecutions(response.snapshot.applicationContext)
+    : 0
 
   function factsFor(targets: ReadonlyMap<string, MovementTarget<CharacterFacts>>) {
     if (!captured.facts) throw new Error('Movement reaction facts are unavailable.')
@@ -150,7 +164,17 @@ export async function prepareNativeLiveMovement(
         }
       },
       ...nativeSpatialStepCallbacks(
-        { state, userId, autoRoll, carefully, captured, random, finalActors },
+        {
+          state,
+          userId,
+          autoRoll,
+          carefully,
+          captured,
+          random,
+          finalActors,
+          discoverFailedSave,
+          committedExecutions
+        },
         step
       ),
       preparePassage: async (args) => {
@@ -310,8 +334,7 @@ export async function prepareNativeLiveMovement(
         sceneGrid: scene.grid,
         actorIdByTokenId: captured.actorIdByTokenId,
         targets: captured.targets,
-        reactionChildren: response.reactionChildren,
-        ...(input.retained ? { retained: input.retained } : {})
+        reactionChildren: response.reactionChildren
       },
       {
         prepareConcentration: async (args) => {
@@ -320,7 +343,10 @@ export async function prepareNativeLiveMovement(
             autoRoll,
             capture,
             runtime,
-            random
+            random,
+            discoverFailedSave,
+            committedExecutions,
+            loadLiveTarget: captured.loadLiveTarget
           })
           for (const target of result.targets.values())
             finalActors.set(target.actor.id, target.actor)
@@ -355,8 +381,7 @@ export async function prepareNativeLiveMovement(
         sceneTokens: scene.tokens,
         sceneGrid: scene.grid,
         actorIdByTokenId: captured.actorIdByTokenId,
-        actors: captured.actors,
-        ...(input.retained ? { retained: input.retained } : {})
+        actors: captured.actors
       },
       {
         loadTargets: async (actorIds) =>
@@ -415,13 +440,6 @@ export async function prepareNativeLiveMovement(
       targets: evaluated.targets
     }
   } else {
-    const resolution = response.answer
-    if (
-      resolution.kind !== 'ENTER_DICE' &&
-      resolution.kind !== 'ENTER_INTEGER' &&
-      resolution.kind !== 'SYSTEM_ROLL'
-    )
-      throw new Error('Movement response does not match the issued spatial evidence.')
     if (captured.reactions.firstBoundaryDistance !== null)
       throw new Error('Spatial movement reaction selection changed before response.')
     const evaluated = await continueMovement({
@@ -442,14 +460,8 @@ export async function prepareNativeLiveMovement(
       targets: captured.targets,
       evidence: {
         pendingSnapshot: requireServerKernelRuleExecutionPendingSnapshot(response.snapshot),
-        resolution,
-        resolutionCommand: {
-          ...response.responseCommand,
-          kind: resolution.kind,
-          requestId: resolution.requestId
-        }
-      },
-      ...(input.retained ? { retained: input.retained } : {})
+        ...spatialContactAnswer(response.answer, response.responseCommand)
+      }
     })
     if (evaluated.outcome.kind === 'UNINTERRUPTED')
       throw new Error('Movement response lost its retained evidence.')

@@ -773,6 +773,9 @@ key press, since the offer waits. The SRD Hunter's Giant Killer (SPELLS-31.T4k1c
 its `ATTACK_RESOLVED_ON_SELF` trigger is authored data, the offer has one option per wielded weapon, and it
 adds no pending record, timer or rule of its own.
 
+An area may settle several outcomes on one Character. Their Sheet pool charges (interceptions, and uses that turned
+a failed save into a success) come back latest first across all of them, and the conditions any of them added go.
+
 Undo and void of a reacted action. One undo rule: a receipt belongs to the occurrence that recorded it, so
 `REVERT_LAST_ACTION` groups a root with the REACTION children raised against it and inverts them as one
 step, attributing each receipt by occurrence instead of by a version range (`actionRevert.ts`). The group

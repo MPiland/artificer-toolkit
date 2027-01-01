@@ -222,7 +222,8 @@ function resolved(occurrenceVersion = 3): EncounterCommandResultDto {
       status: 'COMPLETE' as const,
       pending: null
     },
-    evidenceRoll: null
+    evidenceRoll: null,
+    failedSaveUseGone: null
   })
 }
 
@@ -1509,14 +1510,14 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
     caughtChecksum: null,
     caught: [],
     saves: [],
-    legendaryResistance: [],
+    failedSaveChoice: [],
     windows: [],
     allowedResponses: [
       'ENTER_DICE',
       'SYSTEM_ROLL',
       'ROLL_WINDOW_DECLINE',
       'ROLL_WINDOW_USE',
-      'AREA_LEGENDARY_RESISTANCE'
+      'AREA_FAILED_SAVE_CHOICE'
     ]
   }
   const gmArea = validated(pendingEncounterRuleOccurrenceSummaryDtoSchema)({
@@ -1628,27 +1629,36 @@ describe('CampaignTabletopDecisionDrawer area saves', () => {
     const onResolve = vi.fn(async () => resolved())
     const optionId = 'f'.repeat(64)
     const user = await openArea(
-      { ...areaBase, legendaryResistance: [{ actorId: warden!.id, optionId }] },
+      {
+        ...areaBase,
+        failedSaveChoice: [
+          {
+            actorId: warden!.id,
+            saveAbility: 'DEXTERITY',
+            options: [{ optionId, label: 'Legendary Resistance', remaining: 3 }]
+          }
+        ]
+      },
       { canVoid: false, onResolve }
     )
 
-    expect(screen.getByText('Vault Warden failed its save')).toBeVisible()
-    await user.click(screen.getByRole('button', { name: 'Use Legendary Resistance' }))
+    expect(screen.getByText('Vault Warden failed its Dexterity save')).toBeVisible()
+    await user.click(screen.getByRole('button', { name: 'Use Legendary Resistance, 3 left' }))
     expect(onResolve).toHaveBeenLastCalledWith(
       expect.objectContaining({
         type: 'RESOLVE_RULE_OCCURRENCE',
         resolution: {
-          kind: 'AREA_LEGENDARY_RESISTANCE',
+          kind: 'AREA_FAILED_SAVE_CHOICE',
           actorId: warden!.id,
           decision: { kind: 'USE', optionId }
         }
       })
     )
-    await user.click(screen.getByRole('button', { name: 'Decline' }))
+    await user.click(screen.getByRole('button', { name: 'Keep the failure' }))
     expect(onResolve).toHaveBeenLastCalledWith(
       expect.objectContaining({
         resolution: {
-          kind: 'AREA_LEGENDARY_RESISTANCE',
+          kind: 'AREA_FAILED_SAVE_CHOICE',
           actorId: warden!.id,
           decision: { kind: 'DECLINE' }
         }

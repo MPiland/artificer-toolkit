@@ -88,11 +88,11 @@ async function hitHolder(room: Awaited<ReturnType<typeof regeneratingRoom>>) {
     await answerAllSaves(room)
     const decision = await readPendingActionDecision(room.room.base.stub)
     if (!decision) return
-    if (decision.pending.kind !== 'AREA_SAVES' || decision.pending.legendaryResistance.length === 0)
+    if (decision.pending.kind !== 'AREA_SAVES' || decision.pending.failedSaveChoice.length === 0)
       throw new Error(`The area action is still pending: ${decision.pending.kind}.`)
     const declined = await room.send(
       room.resolveCommand(decision, {
-        kind: 'AREA_LEGENDARY_RESISTANCE',
+        kind: 'AREA_FAILED_SAVE_CHOICE',
         actorId: HOLDER_ID,
         decision: { kind: 'DECLINE' }
       })

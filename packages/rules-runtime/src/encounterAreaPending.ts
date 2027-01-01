@@ -204,7 +204,7 @@ export function removeEncounterAreaTargetFromSnapshot(
 }
 
 /**
- * An area settles once every creature it keeps has answered its save and every Legendary Resistance
+ * An area settles once every creature it keeps has answered its save and every failed-save choice
  * offer is decided. An area that keeps no creature is settled.
  */
 export function encounterAreaSettled(snapshot: ServerAggregateChoicePendingSnapshotDto) {
@@ -213,7 +213,7 @@ export function encounterAreaSettled(snapshot: ServerAggregateChoicePendingSnaps
 
 const targetSettled = (target: AreaTarget) =>
   target.testedJson !== undefined &&
-  (target.legendaryResistance === undefined || target.legendaryResistance.decision !== undefined)
+  (target.failedSaveChoice === undefined || target.failedSaveChoice.decision !== undefined)
 
 type SaveProgress = Pick<AreaTarget, 'rolledJson' | 'testedJson' | 'snapshot'>
 
@@ -537,7 +537,7 @@ export function resealEncounterAreaTargets(
 /**
  * Records that the roller of the roll with `requestId` answered it, keeping what settles the area
  * without rolling again: the answer, the dice a save's TEST rolled after the d20 or a ray's whole
- * roll tape with what its caster decided at its on-hit offer, and the Legendary Resistance offered
+ * roll tape with what its caster decided at its on-hit offer, and the failed-save choice offered
  * if the save failed. The other rolls, the caught set and its checksum stay exactly as sealed.
  */
 export function markEncounterAreaSaveTested(
@@ -545,14 +545,14 @@ export function markEncounterAreaSaveTested(
   requestId: string,
   {
     testedJson,
-    legendaryResistance,
+    failedSaveChoice,
     testDice,
     rolls,
     onHit,
     lost
   }: { testedJson: string } & Pick<
     AreaTarget,
-    'legendaryResistance' | 'testDice' | 'rolls' | 'onHit' | 'lost'
+    'failedSaveChoice' | 'testDice' | 'rolls' | 'onHit' | 'lost'
   >
 ): ServerAggregateChoicePendingSnapshotDto {
   const applicationContext = requireAreaContext(snapshot)
@@ -574,7 +574,7 @@ export function markEncounterAreaSaveTested(
               ...(rolls?.length ? { rolls } : {}),
               ...(onHit ? { onHit } : {}),
               ...(lost ? { lost } : {}),
-              ...(legendaryResistance ? { legendaryResistance } : {})
+              ...(failedSaveChoice ? { failedSaveChoice } : {})
             }
           : target
       )
@@ -583,30 +583,27 @@ export function markEncounterAreaSaveTested(
 }
 
 /**
- * Records one creature's Legendary Resistance decision on its offer; every other target, the caught
+ * Records one creature's decision on its failed-save offer; every other target, the caught
  * set and its checksum stay exactly as sealed. A creature decides once.
  */
-export function markEncounterAreaLegendaryResistanceDecided(
+export function markEncounterAreaFailedSaveChoiceDecided(
   snapshot: ServerAggregateChoicePendingSnapshotDto,
   actorId: string,
-  decided: NonNullable<AreaTarget['legendaryResistance']>
+  decided: NonNullable<AreaTarget['failedSaveChoice']>
 ): ServerAggregateChoicePendingSnapshotDto {
   const applicationContext = requireAreaContext(snapshot)
   // A creature a mover struck is caught twice; its choices are decided in the order they were offered.
   const offered = applicationContext.targets.find(
     (target) =>
-      target.actorId === actorId &&
-      target.legendaryResistance &&
-      !target.legendaryResistance.decision
+      target.actorId === actorId && target.failedSaveChoice && !target.failedSaveChoice.decision
   )
-  if (!offered)
-    throw new Error('This creature has no Legendary Resistance choice awaiting a decision.')
+  if (!offered) throw new Error('This creature has no failed-save choice awaiting a decision.')
   return serverAggregateChoicePendingSnapshotDtoSchema.parse({
     ...snapshot,
     applicationContext: {
       ...applicationContext,
       targets: applicationContext.targets.map((target) =>
-        target === offered ? { ...target, legendaryResistance: decided } : target
+        target === offered ? { ...target, failedSaveChoice: decided } : target
       )
     }
   })
@@ -761,7 +758,7 @@ export function decideEncounterAreaDamageRoll(
 }
 
 /**
- * Whether every creature the area caught has answered its save and decided its Legendary Resistance
+ * Whether every creature the area caught has answered its save and decided its failed-save choice
  * offer. The saves of creatures a forced mover struck (D159) are opened after this, so they are left out.
  */
 export function encounterAreaCaughtSettled(snapshot: ServerAggregateChoicePendingSnapshotDto) {

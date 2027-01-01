@@ -21,16 +21,22 @@ import { consumeEncounterActionEconomy } from './encounterActionEconomyConsumpti
 import type { ProjectableCharacterFacts } from './encounterActionProjection.js'
 import type { EncounterResponseAnswer } from './encounterEvidenceAnswer.js'
 import type { DamagedDiscovery } from './encounterDamageSaveChain.js'
+import { advanceEffect, type PausedEffectEvidence } from './encounterEffectAdvance.js'
+import {
+  decidedEffectInput,
+  failedSaveSpendsOf,
+  failedSavesOf,
+  turnRootFailedSaves,
+  type EffectFailedSaveDiscovery
+} from './encounterEffectFailedSave.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 import {
-  settleAutomaticSpatialEvidence,
   spatialCandidateEvidence,
   spatialExecutionInput,
   spatialExecutionOutcome,
   toSpatialInstances,
   toSpatialMovementTarget,
   zoneSightContactFacts,
-  type SpatialD20Roll,
   type SpatialTargetState
 } from './encounterSpatialCandidateExecution.js'
 import { planNativeSpatialMovementPrefix } from './encounterSpatialMovementPlan.js'
@@ -40,13 +46,7 @@ import type { TurnEffectBoundary } from './encounterTurnEffectState.js'
 import { rebuildEncounterTurnTarget } from './encounterTurnTarget.js'
 import type { CurrentReusableDefinitionSource } from './ruleCapabilityStateService.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
-import {
-  executeTargetBoundActiveRuleEffectWithPause,
-  reconstructTargetBoundActiveRuleEffectCompletion,
-  resumeTargetBoundActiveRuleEffectWithAnswer,
-  type TargetBoundActiveRuleEffectExecutionPaused,
-  type TargetBoundActiveRuleEffectExecutionResult
-} from './targetBoundActiveRuleEffectExecutor.js'
+import { reconstructTargetBoundActiveRuleEffectCompletion } from './targetBoundActiveRuleEffectExecutor.js'
 
 type TurnZoneExecution = StagedTurnZonePlanDto['executions'][number]
 type TurnZoneCandidate = TurnZoneExecution['candidate']
@@ -178,6 +178,7 @@ export async function prepareEncounterTurnZoneEffects<
     occupantActorId: string
     point: { x: number; y: number }
   }) => Promise<boolean>
+  discoverFailedSave: EffectFailedSaveDiscovery
   /** The System definitions a zone that costs the Action reads its allowance from. */
   definitions: CurrentReusableDefinitionSource
   random: (maxExclusive: number) => number
@@ -283,7 +284,7 @@ export async function prepareEncounterTurnZoneEffects<
 
   const candidateAt = (
     ordinal: number,
-    sealed: Pick<TurnZoneCandidate, 'd20Policy' | 'diceStage'> | null
+    sealed: PausedEffectEvidence | null
   ): TurnZoneCandidate => ({
     ordinal,
     boundaryOrdinal: boundary.ordinal,
@@ -293,7 +294,8 @@ export async function prepareEncounterTurnZoneEffects<
       target: caughtAt(ordinal).spatialTarget,
       state: caughtAt(ordinal).state,
       d20Policy: sealed?.d20Policy ?? null,
-      diceStage: sealed?.diceStage ?? null
+      diceStage: sealed?.diceStage ?? null,
+      failedSaveChoice: sealed?.failedSaveChoice
     })
   })
 
@@ -324,52 +326,52 @@ export async function prepareEncounterTurnZoneEffects<
         loadPointSight: input.loadPointSight
       })
     })
-    let result:
-      | TargetBoundActiveRuleEffectExecutionResult
-      | TargetBoundActiveRuleEffectExecutionPaused
-    let d20: SpatialD20Roll | null = null
-    if (existing) {
-      result = reconstructTargetBoundActiveRuleEffectCompletion({
-        executionInput: effectInput,
-        execution: existing.execution,
-        d20Evidence: existing.d20
-      })
-    } else if (resuming) {
-      const answer = input.resolution
-      if (
-        answer?.kind !== 'ENTER_DICE' &&
-        answer?.kind !== 'ENTER_INTEGER' &&
-        answer?.kind !== 'SYSTEM_ROLL'
-      )
-        throw new Error('Turn zone evidence is required.')
-      const resumed = await resumeTargetBoundActiveRuleEffectWithAnswer({
-        effectInput,
-        continuation: kernelContinuation(retained!.snapshot),
-        policy: pending.currentCandidate.d20Policy,
-        diceStage: pending.currentCandidate.diceStage,
-        answer,
-        random: input.random
-      })
-      result = resumed.result
-      d20 = resumed.d20
-    } else {
-      result = await executeTargetBoundActiveRuleEffectWithPause(effectInput)
-    }
-    if (!existing)
-      ({ result, d20 } = await settleAutomaticSpatialEvidence({
-        effectInput,
-        candidate: contact,
-        result,
-        d20,
-        autoRoll: input.autoRollByActorId,
-        random: input.random
-      }))
-    if ('continuation' in result) {
-      const paused = candidateAt(ordinal, { d20Policy: result.evidencePolicy, diceStage: d20 })
+    const advanced = existing
+      ? {
+          kind: 'COMPLETE' as const,
+          failedSaveChoice: existing.candidate.failedSaveChoice,
+          result: reconstructTargetBoundActiveRuleEffectCompletion({
+            executionInput: decidedEffectInput(
+              effectInput,
+              existing.candidate.failedSaveChoice,
+              existing.d20
+            ),
+            execution: existing.execution,
+            d20Evidence: existing.d20
+          })
+        }
+      : await advanceEffect({
+          effectInput,
+          candidate: contact,
+          answered: resuming
+            ? {
+                evidence: pending.currentCandidate,
+                continuation: kernelContinuation(retained!.snapshot),
+                resolution: input.resolution
+              }
+            : null,
+          discoverFailedSave: (answering) =>
+            input.discoverFailedSave({
+              target: entry.target,
+              definition: effect.definition,
+              answering,
+              spent: failedSaveSpendsOf(
+                [
+                  ...turnRootFailedSaves(input.root),
+                  ...failedSavesOf(executions.map(({ candidate }) => candidate))
+                ],
+                contact.targetActorId
+              )
+            }),
+          autoRoll: input.autoRollByActorId,
+          random: input.random
+        })
+    if (advanced.kind === 'PAUSED') {
+      const paused = candidateAt(ordinal, advanced.evidence)
       return {
         kind: 'PENDING',
         snapshot: serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
-          ...result.continuation,
+          ...advanced.continuation,
           snapshotKind: 'KERNEL_EVIDENCE',
           applicationContext: {
             kind: 'ENCOUNTER_TURN_ZONE_EFFECTS',
@@ -385,6 +387,7 @@ export async function prepareEncounterTurnZoneEffects<
         })
       }
     }
+    const { result, failedSaveChoice } = advanced
     const { outcome, state: targetState } = spatialExecutionOutcome({
       target: entry.spatialTarget,
       state: entry.state,
@@ -420,7 +423,12 @@ export async function prepareEncounterTurnZoneEffects<
           })
         : entry.economyActor
     })
-    const execution: TurnZoneExecution = { ordinal, candidate: current, ...outcome, actionEconomy }
+    const execution: TurnZoneExecution = {
+      ordinal,
+      candidate: failedSaveChoice ? { ...current, failedSaveChoice } : current,
+      ...outcome,
+      actionEconomy
+    }
     if (existing && !same(existing, execution))
       throw new Error('Retained turn zone execution is stale.')
     executions.push(execution)

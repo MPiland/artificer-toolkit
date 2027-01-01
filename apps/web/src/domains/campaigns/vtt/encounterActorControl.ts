@@ -8,6 +8,36 @@ type EncounterActor = Pick<
   'controllerUserIds' | 'id' | 'kind' | 'owner' | 'sourceId'
 >
 
+type Membership = Pick<
+  CampaignDetailDto['memberships'][number],
+  'activeCharacter' | 'benchedCharacters' | 'userId'
+>
+
+/**
+ * Whether the table waits on this viewer to answer for an actor: a player for the actors they act
+ * for, the GM for those no player acts for. The GM may still answer for the others.
+ */
+export function answersForEncounterActor(
+  campaign: Pick<CampaignDetailDto, 'activeCharacter' | 'benchedCharacters' | 'role'> & {
+    memberships: readonly Membership[]
+  },
+  currentUserId: string,
+  actor: EncounterActor,
+  actors: readonly EncounterActor[]
+): boolean {
+  if (campaign.role !== 'OWNER') return isEncounterActorMine(campaign, currentUserId, actor, actors)
+  return !campaign.memberships.some(
+    ({ activeCharacter, benchedCharacters, userId }) =>
+      userId !== currentUserId &&
+      isEncounterActorMine(
+        { activeCharacter, benchedCharacters, role: 'PLAYER' },
+        userId,
+        actor,
+        actors
+      )
+  )
+}
+
 /**
  * Whether the viewer may act for a Run actor (ADR 0034 decision 1): the GM acts for everyone, a
  * player for actors the GM granted them and for any Character of their own (active or benched), and for a summon,

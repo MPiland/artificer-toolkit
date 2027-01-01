@@ -11,8 +11,13 @@ import {
 } from '@artificer-toolkit/shared/core'
 import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { astralProjection } from '@artificer-toolkit/source-data/srd/spells/astral-projection.js'
-import { SRD_ABILITIES, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_ABILITIES,
+  SRD_DAMAGE_TYPES,
+  srdSystemRecord
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
+import { encounterHitTarget } from '../encounterHitCarry.js'
 import { executeEncounterActorsAction } from '../encounterActorsActionExecution.js'
 import { discoverEncounterFeatureActions } from '../encounterFeatureActionCapabilityDiscoveryRegistry.js'
 import { createPlatformRulesRuntime } from '../platformRulesRuntime.js'
@@ -103,9 +108,10 @@ async function castOnBoth(feature: CreatureFeature, currentHitPoints = 20) {
     plan: lead.plan,
     occurrenceId: OCCURRENCE_ID,
     rollsPerTarget: false,
-    targets: prepared.map(({ binding }, index) => ({
+    targets: prepared.map((entry, index) => ({
       actorId: targets[index]!.id,
-      binding: { ...binding, currentHitPoints }
+      ...encounterHitTarget(entry),
+      binding: { ...entry.binding, currentHitPoints }
     })),
     random: () => {
       throw new Error('Unexpected random call.')
@@ -159,6 +165,55 @@ describe('a chosen-creature list resolves an outcome that lands on its target on
         )
       )
     ).toEqual([true, true])
+  })
+})
+
+describe('a list that names one creature twice', () => {
+  /** The hit points the kernel read before each of two darts of 1 damage at the same creature. */
+  async function beforeEachHit(body?: { damageabilityKind: 'INVULNERABLE'; occupiesSpace: true }) {
+    const feature = listFeature({
+      id: outcomeId,
+      effectKind: EFFECT_KIND.DAMAGE,
+      damageTypeId: SRD_DAMAGE_TYPES[0]!.id,
+      scalingKind: 'NONE',
+      valueKind: 'DICE',
+      diceConfig: '1d4'
+    })
+    const caster = creatureActor({ id: CASTER_ID, label: 'Caster', features: [feature] })
+    const creature = creatureActor({ id: FIRST_ID, label: 'Target', features: [], hitPoints: 20 })
+    const target = body
+      ? { ...creature, snapshot: { ...(creature.snapshot as Record<string, unknown>), body } }
+      : creature
+    const prepared = await prepareCreatureAction({
+      actor: caster,
+      target,
+      featureId: FEATURE_ID,
+      overridable: true
+    })
+    const settled = await executeEncounterActorsAction({
+      runtime,
+      adapter: prepared.adapter,
+      plan: prepared.plan,
+      occurrenceId: OCCURRENCE_ID,
+      rollsPerTarget: true,
+      targets: [1, 2].map(() => ({ actorId: FIRST_ID, ...encounterHitTarget(prepared) })),
+      random: () => 0
+    })
+    return settled.flatMap(({ complete }) =>
+      complete.applications.flatMap((application) =>
+        'beforeCurrentHitPoints' in application ? [application.beforeCurrentHitPoints] : []
+      )
+    )
+  }
+
+  it('reads the hit points the first hit left for the second', async () => {
+    expect(await beforeEachHit()).toEqual([20, 19])
+  })
+
+  it('leaves a creature that takes no damage whole', async () => {
+    expect(await beforeEachHit({ damageabilityKind: 'INVULNERABLE', occupiesSpace: true })).toEqual(
+      [20, 20]
+    )
   })
 })
 

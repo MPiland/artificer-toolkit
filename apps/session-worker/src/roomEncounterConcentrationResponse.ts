@@ -1,6 +1,6 @@
 import {
   persistEncounterConcentrationResponse,
-  persistEncounterConcentrationWindowOpen
+  persistEncounterConcentrationPause
 } from '@artificer-toolkit/encounter-persistence/concentrationResponsePersistence'
 import { applyLiveConcentrationCleanup } from '@artificer-toolkit/encounter-persistence/concentrationCleanupPersistence'
 import { readRunActors, readRunState } from '@artificer-toolkit/encounter-persistence/documents'
@@ -10,6 +10,7 @@ import type { LiveSessionRulesRevisions } from '@artificer-toolkit/schema/api/li
 import { planNativeLiveConcentrationResponse } from './nativeConcentrationResponse.js'
 import { roomLiveCaptureReads } from './roomLiveCaptureReads.js'
 import { assertRoomEncounterRulesRevisions } from './roomEncounterTurns.js'
+import { applyRoomEncounterMechanicsBatch } from './roomEncounterMechanics.js'
 import { readRoomMaintenanceCapture } from './roomMaintenanceCapture.js'
 import { readRoomActionSceneInputs } from './roomActionSceneInputs.js'
 import { persistRoomConcentrationChildren } from './roomConcentrationPersistence.js'
@@ -59,9 +60,9 @@ export async function executeRoomEncounterConcentrationResponse(input: {
     characterIds: readonly string[],
     fenced: LiveSessionRulesRevisions
   ) => assertRoomEncounterRulesRevisions(observed, state, characterIds, fenced)
-  // The roll opened a d20 window: the occurrence pends on it and nothing else commits.
-  if (plan.kind === 'D20_WINDOW_PAUSE')
-    return persistEncounterConcentrationWindowOpen(
+  // The save waits again, on a d20 window or its creature's choice, and nothing else commits.
+  if (plan.kind === 'ANSWERED_PAUSE')
+    return persistEncounterConcentrationPause(
       ctx,
       { ...plan.input, revisions },
       { validateReadFence }
@@ -84,6 +85,17 @@ export async function executeRoomEncounterConcentrationResponse(input: {
       readActionSceneInputs: (state, command) =>
         readRoomActionSceneInputs(ctx, transaction, state, command),
       validateReadFence,
+      applyMechanics: (batch) =>
+        applyRoomEncounterMechanicsBatch({
+          ctx,
+          store,
+          transaction,
+          inputs,
+          campaignId: scope.campaignId,
+          epoch: scope.authorityEpoch,
+          observed,
+          batch
+        }),
       applyCleanup: (cleanup) => applyLiveConcentrationCleanup(ctx, cleanup),
       persistConcentrationChildren: (children) => persistRoomConcentrationChildren(ctx, children)
     }

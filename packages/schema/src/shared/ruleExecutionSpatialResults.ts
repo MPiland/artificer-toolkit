@@ -1,11 +1,12 @@
 import { z, lazySchema } from '../zod.js'
+import type { DamageSaveFailedSaveChoiceDto } from './ruleExecutionFailedSaveChoice.js'
 
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 
 import { encounterSpatialRuleEffectRecordSchema } from '../projections/spatialRuleEffectPersistence.js'
 import {
   characterMechanicsTargetStateDtoSchema,
-  spatialDamageReached
+  spatialContactsSettle
 } from './ruleExecutionMechanics.js'
 import {
   movementDamageSaveChildren,
@@ -315,13 +316,13 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
             before: z.infer<typeof characterMechanicsTargetStateDtoSchema>
             after: z.infer<typeof characterMechanicsTargetStateDtoSchema>
             version: number | null
-            /** Whether a contact's damage reached the owner, which settles it unchanged too. */
-            reached: boolean
+            /** Whether a contact settles the owner even unchanged (`spatialContactsSettle`). */
+            settles: boolean
           }
         >()
         const finishSpatialGroups = () => {
           for (const [ownerKey, group] of openSpatialGroups) {
-            const changed = group.reached || !sameState(group.before, group.after)
+            const changed = group.settles || !sameState(group.before, group.after)
             const beforeVersion = group.version
             const afterVersion =
               group.characterId === null || beforeVersion === null
@@ -361,6 +362,8 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
             ownerTransitions: MovementRepeatSaveExecutionDto['ownerTransitions']
             /** A release changes derived conditions; a Concentration check keeps the exact state. */
             derivesConditions: boolean
+            /** What the save's creature made of its failure. */
+            failedSaveChoice?: DamageSaveFailedSaveChoiceDto | undefined
           }[]
         ) => {
           for (const {
@@ -369,8 +372,18 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
             parentOccurrenceId,
             release,
             ownerTransitions: childOwnerTransitions,
-            derivesConditions
+            derivesConditions,
+            failedSaveChoice
           } of children) {
+            const holderId =
+              failedSaveChoice && actorCharacters.get(failedSaveChoice.pin.targetActorId)
+            if (failedSaveChoice && holderId) {
+              // The holder's Sheet may have spent other uses while the move waited for the answer, so its
+              // versions go on from what the answer's own use left, or from the next one proved.
+              const left = failedSaveChoice.spent?.characterStreamVersion
+              if (left != null) currentVersions.set(holderId, left)
+              else currentVersions.delete(holderId)
+            }
             if (parentOccurrenceId !== batch.occurrenceId)
               context.addIssue({
                 code: 'custom',
@@ -529,7 +542,7 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
               message: 'Spatial target pins must continue the proved movement receipt timeline.'
             })
           const group = openSpatialGroups.get(ownerKey)
-          const reached = spatialDamageReached([execution])
+          const settles = spatialContactsSettle([execution])
           if (!group)
             openSpatialGroups.set(ownerKey, {
               actorId,
@@ -537,11 +550,11 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
               before: execution.targetTransition.before,
               after: execution.targetTransition.after,
               version: pinVersion,
-              reached
+              settles
             })
           else {
             group.after = execution.targetTransition.after
-            group.reached ||= reached
+            group.settles ||= settles
           }
           if (characterId !== null && currentVersion === undefined)
             currentVersions.set(characterId, pinVersion!)
@@ -580,7 +593,8 @@ export const encounterSpatialMovementBatchRuleExecutionResultDtoSchema = lazySch
                 parentOccurrenceId: child.execution.result.applicationOutputs.parentOccurrenceId,
                 release: child.release,
                 ownerTransitions: child.ownerTransitions,
-                derivesConditions: child.kind === 'REPEAT_SAVE'
+                derivesConditions: child.kind === 'REPEAT_SAVE',
+                failedSaveChoice: child.execution.result.applicationOutputs.failedSaveChoice
               }))
             ])
           }

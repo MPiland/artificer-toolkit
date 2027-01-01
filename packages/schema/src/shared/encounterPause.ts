@@ -1,8 +1,8 @@
 import { z, lazySchema, lazySchemaParts } from '../zod.js'
 import {
-  encounterLegendaryResistanceOfferDtoSchema,
-  type EncounterLegendaryResistanceOfferDto
-} from './ruleExecutionDirectActionPendingContexts.js'
+  encounterFailedSaveChoiceOfferDtoSchema,
+  type EncounterFailedSaveChoiceOfferDto
+} from './ruleExecutionFailedSaveChoice.js'
 import {
   d20WindowPausePayloadDtoSchema,
   type D20WindowPausePayloadDto
@@ -34,7 +34,7 @@ import {
  * one member that waits on a d20 rather than a choice.
  */
 export type EncounterPauseDto =
-  | { kind: 'LEGENDARY_RESISTANCE'; payload: EncounterLegendaryResistanceOfferDto }
+  | { kind: 'FAILED_SAVE_CHOICE'; payload: EncounterFailedSaveChoiceOfferDto }
   | { kind: 'CAST_REACTION'; payload: EncounterCastReactionOfferDto }
   | { kind: 'INCOMING_GATE'; payload: EncounterIncomingGateOfferDto }
   | { kind: 'ATTACK_RETARGET'; payload: EncounterAttackRetargetOfferDto }
@@ -65,10 +65,7 @@ const pauseVariant = <const Kind extends EncounterPauseKind>(
 
 /** Every pause kind with its payload, defined once; each pending context takes the members it holds. */
 export const encounterPauseVariants = lazySchemaParts(() => ({
-  LEGENDARY_RESISTANCE: pauseVariant(
-    'LEGENDARY_RESISTANCE',
-    encounterLegendaryResistanceOfferDtoSchema
-  ),
+  FAILED_SAVE_CHOICE: pauseVariant('FAILED_SAVE_CHOICE', encounterFailedSaveChoiceOfferDtoSchema),
   CAST_REACTION: pauseVariant('CAST_REACTION', encounterCastReactionOfferDtoSchema),
   INCOMING_GATE: pauseVariant('INCOMING_GATE', encounterIncomingGateOfferDtoSchema),
   ATTACK_RETARGET: pauseVariant('ATTACK_RETARGET', encounterAttackRetargetOfferDtoSchema),
@@ -82,7 +79,7 @@ export const encounterActionPauseDtoSchema: z.ZodMiniType<EncounterActionPauseDt
   () => {
     const variants = encounterPauseVariants()
     return z.discriminatedUnion('kind', [
-      variants.LEGENDARY_RESISTANCE,
+      variants.FAILED_SAVE_CHOICE,
       variants.CAST_REACTION,
       variants.INCOMING_GATE,
       variants.ATTACK_RETARGET,

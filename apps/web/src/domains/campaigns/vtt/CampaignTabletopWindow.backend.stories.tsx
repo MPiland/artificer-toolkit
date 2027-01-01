@@ -154,6 +154,13 @@ async function expectTurnOrderListsEncounter(
     await expect(drawer.getAllByText(label).length).toBeGreaterThan(0)
 }
 
+/** With nothing between the header and the map, the map reaches the stage's bottom edge. */
+async function expectMapFillsTheStage(page: ReturnType<typeof within>) {
+  const stage = page.getByRole('region', { name: /^Live scene:/ }).getBoundingClientRect()
+  const tools = page.getByRole('toolbar', { name: 'Play tools' }).getBoundingClientRect()
+  await expect(Math.round(stage.bottom - tools.bottom)).toBeLessThanOrEqual(1)
+}
+
 async function chooseSceneControl(page: ReturnType<typeof within>, name: string) {
   await userEvent.click(page.getByRole('button', { name: 'Scene controls' }))
   await userEvent.click(await page.findByRole('menuitem', { name }))
@@ -410,6 +417,7 @@ export const PlayerWindow: Story = {
     await expectTokensDrawnAsPresented()
     await expect(page.queryByLabelText('Tabletop mode')).not.toBeInTheDocument()
     await expect(page.getByRole('toolbar', { name: 'Play tools' })).toBeVisible()
+    await expectMapFillsTheStage(page)
 
     await userEvent.click(page.getByRole('button', { name: 'Scene controls' }))
     const controls = within(await page.findByRole('menu', { name: 'Scene controls' }))

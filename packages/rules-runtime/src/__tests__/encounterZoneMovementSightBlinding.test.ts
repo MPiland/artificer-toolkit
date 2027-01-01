@@ -110,6 +110,8 @@ async function goblinWalksThrough(seesZone: boolean) {
     runtime,
     random: () => 0,
     spatialScope: { list: async () => [zone], get: async (id) => (id === zone.id ? zone : null) },
+    discoverFailedSave: async () => null,
+    committedExecutions: 0,
     loadTargets: async (actorIds) =>
       new Map(
         actorIds.map((actorId) => [

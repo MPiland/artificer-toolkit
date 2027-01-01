@@ -77,6 +77,7 @@ import {
 } from './nativeEncounterMaintenance.js'
 import { onHitCandidates } from '@artificer-toolkit/rules-runtime/character/characterOnHitCosts'
 import { advanceNativeActionTarget } from './nativeActionTargetAdvance.js'
+import { heldFailedSaveChoicePin, movementTargetsAsOffered } from './nativeFailedSaveChoice.js'
 import { nativeActionStateLoaders } from './nativeActionStateLoaders.js'
 import { applyNativeReactionChildren, createNativeCastPause } from './nativeEncounterCastPause.js'
 import {
@@ -125,7 +126,7 @@ import {
   planNativeLiveEncounterAreaAction,
   planNativeLiveEncounterAreaAnswer,
   planNativeLiveEncounterAreaForcedMovement,
-  planNativeLiveEncounterAreaLegendaryResistance,
+  planNativeLiveEncounterAreaFailedSaveChoice,
   planNativeLiveEncounterAreaRayOffer,
   planNativeLiveEncounterAreaRemoval
 } from './nativeEncounterAreaRules.js'
@@ -328,13 +329,14 @@ export async function planNativeLiveEncounterAction(
 
   async function loadTarget(
     actor: EncounterRunActorState,
-    effectsByActorId: typeof activeEffectsByActorId = activeEffectsByActorId
+    offeredCharacter?: Parameters<typeof prepareNativeLiveMovementTarget>[0]['offeredCharacter']
   ) {
     const preparedTarget = await prepareNativeLiveMovementTarget({
       scope: initial,
       state,
       actor,
-      activeEffectsByActorId: effectsByActorId,
+      activeEffectsByActorId,
+      offeredCharacter,
       ...executionOptions
     })
     revisions = mergeNativeRulesRevisions(revisions, preparedTarget.revisions)
@@ -428,7 +430,7 @@ export async function planNativeLiveEncounterAction(
       if (!areaSnapshot) throw new Error('The pending area action is unavailable.')
       if (areaDecision)
         return {
-          ...(await planNativeLiveEncounterAreaLegendaryResistance({
+          ...(await planNativeLiveEncounterAreaFailedSaveChoice({
             ...areaInput,
             response: responseCommand,
             areaSnapshot,
@@ -841,22 +843,38 @@ export async function planNativeLiveEncounterAction(
     castsSpell,
     againstEnemy
   })
-  const currentnessChecksum = encounterActionCurrentnessChecksum({
-    prepared,
-    actionEconomy,
-    attackAction,
-    delegation,
-    maintenance,
-    sceneContext
-  })
+  const currentnessOf = (against: typeof prepared) =>
+    encounterActionCurrentnessChecksum({
+      prepared: against,
+      actionEconomy,
+      attackAction,
+      delegation,
+      maintenance,
+      sceneContext
+    })
+  let currentnessChecksum = currentnessOf(prepared)
   if (
     snapshot?.applicationContext.kind === 'ENCOUNTER_ACTION' &&
     snapshot.applicationContext.currentnessChecksum !== currentnessChecksum &&
     // The retargeted action's facts are the new creature's, not the ones the offer was made against.
     !retargetOption &&
     !standsAsChildLeftIt
-  )
-    throw new Error('The pending action source or target changed.')
+  ) {
+    const held = snapshot.applicationContext
+    const offeredTargets = await movementTargetsAsOffered(
+      movementTargets,
+      [heldFailedSaveChoicePin(held)],
+      loadTarget
+    )
+    if (
+      !offeredTargets ||
+      held.currentnessChecksum !==
+        currentnessOf(await prepareAttackAs(offeredTargets, prepared.attackDecoy))
+    )
+      throw new Error('The pending action source or target changed.')
+    // Only the offered pools changed, so the action stays current under what it was sealed against.
+    currentnessChecksum = held.currentnessChecksum
+  }
   const resume =
     responseCommand && resolved && snapshot?.applicationContext.kind === 'ENCOUNTER_ACTION'
       ? { pending: restoreEncounterActionPending(snapshot), resolution: resolved }
@@ -1049,7 +1067,7 @@ export async function planNativeLiveEncounterAction(
           resources: prepared.source.effectivePolicyOutput.resources
         })
       : []
-  const { execution, resistance, reactionChild, chosenOnHit } = await advanceNativeActionTarget({
+  const { execution, failedSave, reactionChild, chosenOnHit } = await advanceNativeActionTarget({
     state,
     system,
     capture,
@@ -1273,7 +1291,7 @@ export async function planNativeLiveEncounterAction(
     maintainedState,
     grants: gateImmunityGrant ? [gateImmunityGrant] : [],
     formCreature: null,
-    charge: resistance?.charge ?? null,
+    failedSaveUse: failedSave?.use ?? null,
     mechanics: {
       sourceReleases: [...sourceReleases, ...hitEnded.sourceReleases],
       damageReleases: actionEnded?.releases,
@@ -1410,7 +1428,8 @@ export async function planNativeLiveEncounterAction(
     actionEconomy,
     attackAction: settledAttackAction,
     delegation: settledDelegation,
-    resistance,
+    failedSave: failedSave?.record ?? null,
+    targetFeatureCharge: outcome.targetFeatureCharge,
     meleeRetaliation: retaliation?.evidence ?? null,
     grantEffectTransitions: outcome.grantEffectTransitions,
     // A passed ward's immunity is among the grant effects; this record is the gate's roll, carded at the commit.

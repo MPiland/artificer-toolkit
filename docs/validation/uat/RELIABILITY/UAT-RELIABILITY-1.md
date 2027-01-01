@@ -41,7 +41,7 @@ S1. Note Aria's and the Wolf's hit points and Aria's position before you start. 
 
 - Step 3: Aria's move is paused on a **Pending decision**, not completed.
 - Step 5: Bryn's move is refused with "Waiting on a movement decision."
-- Step 7: the decision is still open, unchanged, after the reconnect; wording such as "This choice is durable. Reconnecting returns to the same decision." may appear. No second prompt appears and none has been lost. (A temporary preview, such as an aimed area, may have vanished; that is allowed.)
+- Step 7: the decision is still open, unchanged, after the reconnect; wording such as "Closing this panel doesn’t answer. The decision stays open until someone does." may appear. No second prompt appears and none has been lost. (A temporary preview, such as an aimed area, may have vanished; that is allowed.)
 - Step 8: after the reload the decision is still pending and Aria's token has not jumped.
 - Steps 9-10: exactly one opportunity attack is recorded, with no repeated roll. The Wolf's reaction is spent once. P1's window shows Aria's move arrive and the result of the opportunity attack once each, with nothing repeated.
 - Step 11: after reload the hit points, history entry count and reaction state are identical to before the reload; nothing is rolled again.
