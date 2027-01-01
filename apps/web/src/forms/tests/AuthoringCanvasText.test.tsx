@@ -15,9 +15,18 @@ function fit(scrollWidth: number, clientWidth: number) {
   })
 }
 
+/** How tall the text is, and how much of that shows, for text that runs over lines. */
+function fitLines(scrollHeight: number, clientHeight: number) {
+  Object.defineProperties(HTMLElement.prototype, {
+    scrollHeight: { configurable: true, get: () => scrollHeight },
+    clientHeight: { configurable: true, get: () => clientHeight }
+  })
+}
+
 afterEach(() => {
   cleanup()
   fit(0, 0)
+  fitLines(0, 0)
 })
 
 describe('one line of text on the canvas', () => {
@@ -45,6 +54,19 @@ describe('one line of text on the canvas', () => {
     await user.tab()
     expect(screen.getByText(text, { ignore: '[role="tooltip"]' })).toHaveFocus()
     expect(await screen.findByRole('tooltip')).toHaveTextContent(text)
+  })
+
+  it('that runs over its lines, as a title of two lines can, shows whole the same way', async () => {
+    fit(100, 100)
+    fitLines(66, 44)
+    const user = userEvent.setup()
+    renderWithAppProviders(<AuthoringCanvasText text={text} />)
+
+    await user.hover(await screen.findByText(text))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(text)
+    await user.unhover(screen.getByText(text, { ignore: '[role="tooltip"]' }))
+    await user.tab()
+    expect(screen.getByText(text, { ignore: '[role="tooltip"]' })).toHaveFocus()
   })
 
   it('that is cut inside a button shows whole when the button takes keyboard focus', async () => {

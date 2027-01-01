@@ -12,8 +12,9 @@ type AuthoringCanvasTextProps = {
 }
 
 /**
- * One line of text that ends in an ellipsis where it does not fit, the same for every name, summary
- * and title of the canvas. Cut text shows whole on hover, on touch and on keyboard focus: its own
+ * Text that ends in an ellipsis where it does not fit its line, or its lines where its class gives
+ * it more than one: the same for every name, summary and title of the canvas. Cut text shows whole
+ * on hover, on touch and on keyboard focus: its own
  * focus, or that of the button it is part of.
  */
 export function AuthoringCanvasText({
@@ -31,7 +32,7 @@ export function AuthoringCanvasText({
     const span = element.current
     if (!span) return
     const observer = new ResizeObserver(() => {
-      setIsCut(span.scrollWidth > span.clientWidth)
+      setIsCut(span.scrollWidth > span.clientWidth || span.scrollHeight > span.clientHeight)
       setHolder(span.closest('button'))
     })
     observer.observe(span)

@@ -44,7 +44,7 @@ export function AuthoringCanvasNode({ data, id }: NodeProps<AuthoringCanvasFlowN
         <Icon size={18} className={styles.partIcon} data-tone={tone} aria-hidden='true' />
         <div className={styles.titleCell}>
           <h2 className={styles.nodeTitle}>
-            <AuthoringCanvasText text={title} />
+            <AuthoringCanvasText className={styles.twoLines} text={title} />
           </h2>
           {description ? <HelpIcon label={title}>{description}</HelpIcon> : null}
         </div>

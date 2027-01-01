@@ -218,13 +218,26 @@ export const node = style({
   }
 })
 
+/** The first line of a box's header: what stands beside the title stays centred on it. */
+const headerLine = `calc(2.75rem - 2 * ${foundationVars.space[1]})`
+/**
+ * A row whose title may run to a second line. Everything else keeps to the first line, and the
+ * second line only adds to the height under it.
+ */
+const firstLineGrid = {
+  display: 'grid',
+  gridAutoFlow: 'column',
+  gridAutoColumns: 'auto',
+  gridTemplateRows: `${headerLine} auto`,
+  alignItems: 'center'
+} as const
+
 export const nodeHeader = style({
   '@layer': {
     [app]: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: foundationVars.space[2],
-      minBlockSize: '2.75rem',
+      ...firstLineGrid,
+      gridTemplateColumns: 'auto minmax(0, 1fr)',
+      columnGap: foundationVars.space[2],
       padding: `${foundationVars.space[1]} ${foundationVars.space[3]}`
     }
   }
@@ -233,13 +246,17 @@ export const nodeHeader = style({
 export const titleCell = style({
   '@layer': {
     [app]: {
-      display: 'flex',
-      flex: 1,
-      alignItems: 'center',
-      gap: foundationVars.space[1],
+      ...firstLineGrid,
+      gridTemplateColumns: 'minmax(0, auto)',
+      justifyContent: 'start',
+      columnGap: foundationVars.space[1],
       minInlineSize: 0
     }
   }
+})
+globalStyle(`${nodeHeader} > *, ${titleCell} > *`, { '@layer': { [app]: { gridRow: 1 } } })
+globalStyle(`${nodeHeader} > ${titleCell}`, {
+  '@layer': { [app]: { gridRow: '1 / span 2', alignSelf: 'start' } }
 })
 
 /** The one way text is cut on the canvas; `AuthoringCanvasText` draws it and shows it whole. */
@@ -263,6 +280,29 @@ export const nodeTitle = style({
       fontSize: foundationVars.typography.body.fontSize,
       fontWeight: foundationVars.fontWeight.bold,
       lineHeight: 1.4
+    }
+  }
+})
+// A box's title fills its first line when it is one line, and is as tall as its lines when two.
+globalStyle(`${titleCell} > ${nodeTitle}`, {
+  '@layer': {
+    [app]: {
+      gridRow: '1 / span 2',
+      alignSelf: 'start',
+      paddingBlock: `calc((${headerLine} - 1lh) / 2)`
+    }
+  }
+})
+
+/** Text that takes a second line before it is cut. */
+export const twoLines = style({
+  '@layer': {
+    [app]: {
+      display: '-webkit-box',
+      WebkitBoxOrient: 'vertical',
+      WebkitLineClamp: 2,
+      whiteSpace: 'normal',
+      overflowWrap: 'anywhere'
     }
   }
 })
