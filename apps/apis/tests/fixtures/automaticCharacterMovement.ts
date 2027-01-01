@@ -227,7 +227,7 @@ export async function setupAutomaticCharacterMovement(
       )
     : null
   if (
-    reactors.length !== policies.length ||
+    reactors.length !== reactorCount ||
     !mover ||
     (additionalCharacter && !additionalCharacterActor)
   )
@@ -248,18 +248,17 @@ export async function setupAutomaticCharacterMovement(
       mover,
       additionalCharacter,
       additionalCharacterActor,
-      additionalPlayer,
-      policies
+      additionalPlayer
     },
     additionalCharacterActor
       ? [reactors[0]!, mover, additionalCharacterActor, ...reactors.slice(1)]
       : [reactors[0]!, mover, ...reactors.slice(1)],
     additionalCharacterActor
       ? [100, 300, ...reactors.slice(1).map((_, index) => 400 + index * 100)]
-      : policies.map((_, index) => 50 + index * 100),
+      : reactors.map((_, index) => 50 + index * 100),
     [
       { x: 150, y: 50 },
-      { x: 250 + policies.length * 100 + (additionalCharacterActor ? 200 : 0), y: 50 }
+      { x: 250 + reactorCount * 100 + (additionalCharacterActor ? 200 : 0), y: 50 }
     ]
   )
   return { ...scene, additionalCharacter, additionalCharacterActor, additionalPlayer }

@@ -44,15 +44,12 @@ export async function setupAutomaticSceneMovement(
     reactions[1] ?? reactions[0]!
   )
   if (!base.additionalReactorActor) throw new Error('Automatic fixture second reactor missing.')
-  return {
-    ...(await setupReactionMovementScene(
-      base,
-      [base.reactor, base.mover, base.additionalReactorActor],
-      input.reactorPositions ?? [50, 50],
-      input.path
-    )),
-    policies
-  }
+  return setupReactionMovementScene(
+    base,
+    [base.reactor, base.mover, base.additionalReactorActor],
+    input.reactorPositions ?? [50, 50],
+    input.path
+  )
 }
 
 export async function setupReactionMovementScene<

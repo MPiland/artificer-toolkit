@@ -107,10 +107,10 @@ export async function setupMovementReactionCharacterEffects(withSecondReactor = 
   return setupReactionMovementScene(
     { ...base, other: base.player, run, reactors, mover },
     [reactors[0]!, mover, ...reactors.slice(1)],
-    policies.map((_, index) => 50 + index * 100),
+    reactors.map((_, index) => 50 + index * 100),
     [
       { x: 150, y: 50 },
-      { x: 250 + policies.length * 100, y: 50 }
+      { x: 250 + reactors.length * 100, y: 50 }
     ]
   )
 }
