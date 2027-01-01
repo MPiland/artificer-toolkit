@@ -1095,7 +1095,6 @@ function collectIds(value: unknown, ids = new Set<string>()): ReadonlySet<string
   return ids
 }
 
-/** A default part has new ids each time it is built, which would make every query a new one. */
 /** New ids on every render would make each blank record a new query. */
 function withoutIds(value: Record<string, unknown>): Record<string, unknown> {
   return Object.fromEntries(

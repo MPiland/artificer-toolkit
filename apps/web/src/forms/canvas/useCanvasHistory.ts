@@ -116,13 +116,13 @@ export function useCanvasHistory(form: HistoryForm) {
 
 const SEVERAL = Symbol('several')
 
-/** Where two values differ: nowhere, at one path, or in several places. */
 /** Whether one value differs and every entry is where it was, as after typing or a choice. */
 export const changesOneValue = (before: Values, after: Values) => {
   const change = findChange(before, after)
   return change !== undefined && change !== SEVERAL
 }
 
+/** Where two values differ: nowhere, at one path, or in several places. */
 function findChange(
   before: unknown,
   after: unknown,
