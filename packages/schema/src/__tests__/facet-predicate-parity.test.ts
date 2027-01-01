@@ -20,16 +20,8 @@ describe('facet predicate contract parity', () => {
     expect(new Set(predicateCodeSchema.options)).toEqual(new Set(Object.keys(PREDICATE_REGISTRY)))
   })
 
-  it('parses every creature and vehicle predicate payload', () => {
+  it('parses every creature predicate payload', () => {
     const cases = [
-      [
-        'CREATURE',
-        {
-          predicateCode: 'CREATURE_CATEGORY',
-          authoringModeKind: 'SELECTED',
-          categories: ['MONSTER']
-        }
-      ],
       [
         'CREATURE',
         {
@@ -60,24 +52,6 @@ describe('facet predicate contract parity', () => {
           predicateCode: 'CREATURE_SIZE',
           authoringModeKind: 'SELECTED',
           sizes: ['MEDIUM']
-        }
-      ],
-      ['CREATURE', { predicateCode: 'CREATURE_IS_MOUNT' }],
-      ['CREATURE', { predicateCode: 'CREATURE_IS_COMPANION' }],
-      [
-        'VEHICLE',
-        {
-          predicateCode: 'VEHICLE_CATEGORY',
-          authoringModeKind: 'SELECTED',
-          categories: ['LAND']
-        }
-      ],
-      [
-        'VEHICLE',
-        {
-          predicateCode: 'VEHICLE_SIZE',
-          authoringModeKind: 'SELECTED',
-          sizes: ['LARGE']
         }
       ]
     ] as const

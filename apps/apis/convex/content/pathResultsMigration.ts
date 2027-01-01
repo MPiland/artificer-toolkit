@@ -66,7 +66,8 @@ import { readSystem } from './systemDocuments'
  * modifiers (RULES-9, D245), and the report lists each one stored as text that names no type. No
  * field names an internal rule record after it, and the report lists each record it removed. A
  * creature states no XP its challenge rating decides (RULES-10), and the report lists each amount
- * that differed.
+ * that differed. A modifier of a domain or kind nothing applied goes the same way, and a row with a
+ * condition nothing checked is refused.
  *
  * `run` first reads every store and writes nothing; it then writes only when that pass refused no row. Each row is either already in the new shape, converted
  * with its checksums, counted as unconverted (a row nothing parses again) or refused by table, id
@@ -642,6 +643,7 @@ const stores = [
           ? { equipmentOptions: { ...root.equipmentOptions, checksum } }
           : {})
       })
+      // Facts of an older derivation are left to `content/sourceMigrations`, which re-derives them.
       const facts = await readStoredSourceFacts(ctx, root)
       if (facts) await writeSourceFacts(ctx, root.id, { ...facts, checksum })
       if (root.catalogue)
@@ -722,7 +724,7 @@ const removedValue = v.object({
   table: v.string(),
   id: v.string(),
   label: v.string(),
-  kind: v.literal('TYPED_XP'),
+  kind: v.union(v.literal('TYPED_XP'), v.literal('RETIRED_MODIFIER')),
   text: v.string()
 })
 const defenseType = v.object({

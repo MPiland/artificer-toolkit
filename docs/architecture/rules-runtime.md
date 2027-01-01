@@ -3848,8 +3848,7 @@ count, so the takeover needs no event.
   never filled by default; absent means the rule above.
 
 Not covered: an end trigger on an attack roll or a hit (`ON_ATTACK_ROLL`, `ON_HIT`, `ON_ATTACKED`)
-ends every copy that names it. `MODIFY_CHARGE_LIMIT` is left out because no fold reads the
-`CHARGE_LIMIT` domain yet: an active effect can carry one, and it changes nothing.
+ends every copy that names it.
 
 ## Flat roll bonuses a Creature holds (current, RULES-7)
 

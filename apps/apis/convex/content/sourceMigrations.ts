@@ -1,6 +1,5 @@
 import { Migrations } from '@convex-dev/migrations'
 import { authoredSourceFacts } from '@artificer-toolkit/authoring/nodeRuntime/authoredSourceFacts'
-import { AUTHORED_SOURCE_FACTS_VERSION } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
 import { authoredDocumentVersionSchema } from '@artificer-toolkit/schema/projections/authoredContent'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { components } from '../_generated/api'
@@ -37,7 +36,7 @@ export const backfillAuthoringSources = migrations.define({
     const authoringSources = authoredSourceFacts(parsed)
     // Facts from an older derivation are re-derived; same-version facts that differ conflict.
     const stored = await readStoredSourceFacts(ctx, root)
-    if (stored?.factsVersion === AUTHORED_SOURCE_FACTS_VERSION) {
+    if (stored) {
       if (checksumRuleDocument(stored) !== checksumRuleDocument(authoringSources))
         throw new Error('Stored authoring source facts conflict.')
       return

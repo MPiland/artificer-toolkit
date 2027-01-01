@@ -1,17 +1,13 @@
 import type {
   ActivationCode,
-  ChargeLimitKind,
-  ChargeResetKind,
   CoreMeta,
-  CreatureCategoryCode,
   DamageDefenseBypassCode,
   DurationKind,
   EquipmentCategoryCode,
   EquipmentPropertyCode,
   LengthUnitCode,
   RangeKind,
-  ScalingAmountKind,
-  VehicleCategoryCode
+  ScalingAmountKind
 } from '#core'
 import { valuesOf, type EmptyObject, type Selectable } from '#utils'
 import type { NodeSubjectCode } from './facetSubject.js'
@@ -152,8 +148,6 @@ export type PredicatePayloadByCode = {
   }
   DAMAGE_TYPE: Selectable<{ damageTypeIds: string[] }>
   CONDITION_TYPE: Selectable<{ conditionTypeIds: string[] }>
-  CHARGE_LIMIT_KIND: Selectable<{ chargeLimitKind: ChargeLimitKind[] }>
-  CHARGE_RESET_KIND: Selectable<{ chargeResetKind: ChargeResetKind[] }>
   CAN_CAST_SPELL: EmptyObject
   CAN_ACT: EmptyObject
   SPEED_ABOVE_ZERO: EmptyObject
@@ -211,15 +205,10 @@ export type PredicatePayloadByCode = {
   WHILE_SOURCE_CARRIED: EmptyObject
   WHILE_SOURCE_EQUIPPED: EmptyObject
   WHILE_SOURCE_ATTUNED: EmptyObject
-  CREATURE_CATEGORY: Selectable<{ categories: CreatureCategoryCode[] }>
   CREATURE_TYPE: Selectable<{ creatureTypeIds: string[] }>
   SOURCE_CREATURE_TYPE: Selectable<{ creatureTypeIds: string[] }>
   SOURCE_TRAIT: Selectable<{ traits: DamageDefenseBypassCode[] }>
   CREATURE_SIZE: Selectable<{ sizes: string[] }>
-  CREATURE_IS_MOUNT: EmptyObject
-  CREATURE_IS_COMPANION: EmptyObject
-  VEHICLE_CATEGORY: Selectable<{ categories: VehicleCategoryCode[] }>
-  VEHICLE_SIZE: Selectable<{ sizes: string[] }>
 }
 
 type SelectablePredicateCode = {
@@ -245,20 +234,15 @@ export const SELECTABLE_PREDICATE_CODES = [
   'EQUIPMENT_EQUIPPED',
   'DAMAGE_TYPE',
   'CONDITION_TYPE',
-  'CHARGE_LIMIT_KIND',
-  'CHARGE_RESET_KIND',
   'HERITAGE',
   'SKILL_PROFICIENCY',
   'SKILL_SCORE',
   'ABILITY_SCORE',
   'SAVING_THROW_ABILITY_BONUS',
-  'CREATURE_CATEGORY',
   'CREATURE_TYPE',
   'SOURCE_CREATURE_TYPE',
   'SOURCE_TRAIT',
-  'CREATURE_SIZE',
-  'VEHICLE_CATEGORY',
-  'VEHICLE_SIZE'
+  'CREATURE_SIZE'
 ] as const satisfies readonly SelectablePredicateCode[]
 
 export type PredicateCode = keyof PredicatePayloadByCode
@@ -480,20 +464,6 @@ export const PREDICATE_REGISTRY = {
     subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
   },
 
-  CHARGE_LIMIT_KIND: {
-    code: 'CHARGE_LIMIT_KIND',
-    label: 'Charge Limit',
-    description: 'Narrows selection to charge limit kind.',
-    subjects: ['FEATURE', 'FEAT', 'EQUIPMENT', 'OPTION', 'RESOURCE']
-  },
-
-  CHARGE_RESET_KIND: {
-    code: 'CHARGE_RESET_KIND',
-    label: 'Charge Reset',
-    description: 'Narrows selection to charge reset type.',
-    subjects: ['FEATURE', 'FEAT', 'EQUIPMENT', 'OPTION', 'RESOURCE']
-  },
-
   CAN_CAST_SPELL: {
     code: 'CAN_CAST_SPELL',
     label: 'Can Cast Spells',
@@ -690,13 +660,6 @@ export const PREDICATE_REGISTRY = {
     owners: ['EQUIPMENT']
   },
 
-  CREATURE_CATEGORY: {
-    code: 'CREATURE_CATEGORY',
-    label: 'Creature Category',
-    description: 'Narrows selection to creature categories.',
-    subjects: ['CREATURE']
-  },
-
   CREATURE_TYPE: {
     code: 'CREATURE_TYPE',
     label: 'Creature Type',
@@ -725,34 +688,6 @@ export const PREDICATE_REGISTRY = {
     label: 'Creature Size',
     description: 'Narrows selection to creature sizes.',
     subjects: ['CREATURE']
-  },
-
-  CREATURE_IS_MOUNT: {
-    code: 'CREATURE_IS_MOUNT',
-    label: 'Is Mount',
-    description: 'Requires mount-capable creatures.',
-    subjects: ['CREATURE']
-  },
-
-  CREATURE_IS_COMPANION: {
-    code: 'CREATURE_IS_COMPANION',
-    label: 'Is Companion',
-    description: 'Requires companion-capable creatures.',
-    subjects: ['CREATURE']
-  },
-
-  VEHICLE_CATEGORY: {
-    code: 'VEHICLE_CATEGORY',
-    label: 'Vehicle Category',
-    description: 'Narrows selection to vehicle categories.',
-    subjects: ['VEHICLE']
-  },
-
-  VEHICLE_SIZE: {
-    code: 'VEHICLE_SIZE',
-    label: 'Vehicle Size',
-    description: 'Narrows selection to vehicle sizes.',
-    subjects: ['VEHICLE']
   }
 } as const satisfies Record<PredicateCode, PredicateOption>
 

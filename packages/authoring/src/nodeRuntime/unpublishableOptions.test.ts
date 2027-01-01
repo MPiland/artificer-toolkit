@@ -32,12 +32,4 @@ describe('modifier choices publication would always refuse', () => {
       expect(await offered(field, {})).toEqual(publishable(field))
     }
   )
-
-  it.each([
-    ['valueDomainCode', 'ATTRIBUTE'],
-    ['valueDomainCode', 'MOVEMENT_MODE'],
-    ['modifierKind', 'REPLACE_DAMAGE_TYPE']
-  ])('still shows a stored %s of %s', async (field, stored) => {
-    expect(await offered(field, { [field]: stored })).toContain(stored)
-  })
 })

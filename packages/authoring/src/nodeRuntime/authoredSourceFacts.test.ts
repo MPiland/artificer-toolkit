@@ -35,7 +35,8 @@ const factsShapeByVersion: Readonly<Record<number, string>> = {
   5: '3efb5e525265277e5c41938fdd4b19a0047d526e9081a50483fa635a6831bf5b',
   6: '737bf44a4641119ff700be4c2045e46b6dee26df04b0f85cfc05b67cbb2a4ab2',
   7: '4977406b878e25fb8b70c65b294a17f9546038b385f01d20df974d0b344be056',
-  8: '993cfc77ae4b60c9dfffa2b64426b468b74fc0bca2af2099a01e8814227e3b89'
+  8: '993cfc77ae4b60c9dfffa2b64426b468b74fc0bca2af2099a01e8814227e3b89',
+  9: '7a051265661fd9f2e457abcfdd8886539c3500e0cbef35c990e8db21f6077f20'
 }
 const subjectKinds = {
   backgrounds: 'BACKGROUND',

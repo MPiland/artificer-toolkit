@@ -22,10 +22,9 @@ type Subject = {
     'subjectKind' | 'document' | 'checksum'
   >
 }[AuthoredDocumentVersion['subjectKind']]
-type ChargeFacts = { limitKind?: string; resetKind?: string }
 type EffectFacts = {
   id: string
-  invocation: { kind?: string; range?: { rangeKind: string }; resourceUse?: object | null }
+  invocation: { kind?: string; range?: { rangeKind: string } }
   paths: readonly EffectPathAuthored[]
 }
 type ProficiencyGrantFacts = { proficiencies?: readonly ProficiencyGrantAuthored[] }
@@ -34,8 +33,6 @@ type FeatureOptionFacts = {
   label: string
   effects?: readonly EffectFacts[]
   grants?: ProficiencyGrantFacts
-  charges?: ChargeFacts
-  actionReference?: object
 }
 type FeatureFacts = FeatureOptionFacts & { options?: readonly FeatureOptionFacts[] }
 
@@ -82,12 +79,10 @@ export const authoredSourceKindsByTable: Readonly<
   feat_features: ['FEAT'],
   feat_proficiency_grants: ['FEAT'],
   feats: ['FEAT'],
-  feature_charges: featureSubjectKinds,
   feature_effects: featureSubjectKinds,
   feature_options: featureSubjectKinds,
   feature_proficiency_grants: featureSubjectKinds,
   features: featureSubjectKinds,
-  option_charges: featureSubjectKinds,
   option_effects: featureSubjectKinds,
   option_proficiency_grants: featureSubjectKinds,
   options: featureSubjectKinds,
@@ -196,21 +191,6 @@ const grantOwnerColumns = {
   feature_proficiency_grants: 'feature_id',
   option_proficiency_grants: 'option_id'
 } as const
-
-const chargeColumns = (charges: ChargeFacts | undefined) => ({
-  charge_limit_kind: charges?.limitKind ?? null,
-  charge_reset_kind: charges?.resetKind ?? null
-})
-
-// An option without a pool of its own can only spend its owner Feature's, never a granted record's.
-const optionCharges = (option: FeatureOptionFacts, feature: FeatureFacts) => {
-  const spendsOwnerPool =
-    option.actionReference !== undefined ||
-    option.effects?.some(
-      ({ invocation }) => invocation.kind === 'ACTION' && Boolean(invocation.resourceUse)
-    )
-  return option.charges ?? (spendsOwnerPool ? feature.charges : undefined)
-}
 
 function projectionRows() {
   const rows: Partial<Record<NodeRuntimeSourceTable, Row[]>> = {}
@@ -342,9 +322,6 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     } | null
   ) => {
     add('features', { id: feature.id, label: feature.label })
-    // Most Features and options hold no pool, so a pool has a row of its own.
-    if (feature.charges)
-      add('feature_charges', { feature_id: feature.id, ...chargeColumns(feature.charges) })
     if (owner) add(owner.table, { [owner.key]: owner.id, feature_id: feature.id })
     for (const effect of feature.effects ?? []) {
       add('feature_effects', { feature_id: feature.id, effect_id: effect.id })
@@ -354,8 +331,6 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       addGrant(grant, 'feature_proficiency_grants', feature.id)
     for (const option of feature.options ?? []) {
       add('options', { id: option.id, label: option.label })
-      const pool = optionCharges(option, feature)
-      if (pool) add('option_charges', { option_id: option.id, ...chargeColumns(pool) })
       add('feature_options', { feature_id: feature.id, option_id: option.id })
       for (const effect of option.effects ?? []) {
         add('option_effects', { option_id: option.id, effect_id: effect.id })
@@ -392,8 +367,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
         add('class_resources', {
           class_id: document.id,
           id: document.resources.id,
-          label: document.resources.label,
-          ...chargeColumns(document.resources.charges)
+          label: document.resources.label
         })
       }
       const specializations = document.category === 'SUBCLASS' ? document.specializations : []
@@ -421,8 +395,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       add('equipment', {
         id: document.id,
         label: document.label,
-        category: document.category,
-        ...chargeColumns(document.charges)
+        category: document.category
       })
       for (const property of document.properties ?? [])
         add('equipment_properties', { equipment_id: document.id, property_code: property })
@@ -438,8 +411,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       const { document } = subject
       add('feats', {
         id: document.id,
-        label: document.label,
-        ...chargeColumns(document.charges)
+        label: document.label
       })
       for (const feature of document.features ?? [])
         addFeature(feature, { table: 'feat_features', key: 'feat_id', id: document.id })

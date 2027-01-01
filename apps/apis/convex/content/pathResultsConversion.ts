@@ -867,17 +867,81 @@ function withoutTypedXp(value: JsonValue): JsonValue {
   )
 }
 
+/** The modifier domains and kinds publication always refused and nothing read, now out of the format. */
+const RETIRED_VALUE_DOMAINS: readonly JsonValue[] = [
+  'ATTRIBUTE',
+  'CHARGE_LIMIT',
+  'DURATION',
+  'MOVEMENT_MODE',
+  'PROFICIENCY_BONUS',
+  'SHAPE',
+  'SPELLS_KNOWN',
+  'SPELLS_PREPARED',
+  'SPELL_SLOT_COUNT',
+  'SPELL_SLOT_LEVEL_MAX',
+  'TEMPORARY_HIT_POINTS'
+]
+const RETIRED_MODIFIER_KINDS: readonly JsonValue[] = [
+  'MODIFY_CHARGE_LIMIT',
+  'REPLACE_DAMAGE_TYPE',
+  'REPLACE_DURATION_KIND',
+  'REPLACE_SHAPE_KIND'
+]
+const isRetiredModifier = (record: { [key: string]: JsonValue }) =>
+  RETIRED_VALUE_DOMAINS.includes(record.valueDomainCode ?? null) ||
+  RETIRED_MODIFIER_KINDS.includes(record.modifierKind ?? null)
+
+/** The facet conditions nothing evaluated, now out of the format. */
+const RETIRED_PREDICATES: readonly JsonValue[] = [
+  'CHARGE_LIMIT_KIND',
+  'CHARGE_RESET_KIND',
+  'CREATURE_CATEGORY',
+  'CREATURE_IS_COMPANION',
+  'CREATURE_IS_MOUNT',
+  'VEHICLE_CATEGORY',
+  'VEHICLE_SIZE'
+]
+
+/**
+ * `value` without the modifiers and conditions no longer in the format (RULES-10). A modifier that
+ * changed nothing goes, and `removedValues` reports it. A condition is refused instead: without it,
+ * what it limited would apply everywhere.
+ */
+function withoutRetiredOptions(value: JsonValue): JsonValue {
+  if (Array.isArray(value))
+    return value
+      .filter((item) => !isRecord(item) || !isRetiredModifier(item))
+      .map(withoutRetiredOptions)
+  if (!isRecord(value)) return value
+  if (RETIRED_PREDICATES.includes(value.predicateCode ?? null))
+    throw new Error(
+      `A restriction asks for ${String(value.predicateCode)}, which nothing ever checked. Remove that condition first.`
+    )
+  return Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withoutRetiredOptions(child)])
+  )
+}
+
 /**
  * Every authored value the conversion removes from the stored `value` because the format no longer
- * holds it, for the migration's report: a creature's XP that is not what its challenge rating gives.
+ * holds it, for the migration's report: a creature's XP that is not what its challenge rating gives,
+ * and a modifier that nothing applied.
  */
 export function removedValues(
   value: JsonValue,
   label = ''
-): { label: string; kind: 'TYPED_XP'; text: string }[] {
+): { label: string; kind: 'TYPED_XP' | 'RETIRED_MODIFIER'; text: string }[] {
   if (Array.isArray(value)) return value.flatMap((item) => removedValues(item, label))
   if (!isRecord(value)) return []
   const holder = typeof value.label === 'string' ? value.label : label
+  if (isRetiredModifier(value))
+    return [
+      {
+        label: holder,
+        kind: 'RETIRED_MODIFIER',
+        text: `${String(value.valueDomainCode ?? 'no domain')} ${String(value.modifierKind ?? 'no kind')}`
+      }
+    ]
   const typed = typedXp(value)
   return [
     ...(typed && !typed.ratingXp.includes(typed.xp)
@@ -1022,9 +1086,11 @@ export function convertPrintedStatBlock(statBlock: JsonValue, text: DefenseText)
 function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
   return withDefenseModifiers(
     withoutTypedXp(
-      withoutRuleRecords(
-        withStatedFeatureRules(
-          withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+      withoutRetiredOptions(
+        withoutRuleRecords(
+          withStatedFeatureRules(
+            withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+          )
         )
       )
     ),

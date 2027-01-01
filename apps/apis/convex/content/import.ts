@@ -22,7 +22,6 @@ import {
 } from '@artificer-toolkit/schema/api/sourceImport'
 import { authoredDocumentVersionSchema } from '@artificer-toolkit/schema/projections/authoredContent'
 import { authoredEquipmentOptionFactsSchema } from '@artificer-toolkit/schema/api/authoredOptions'
-import { AUTHORED_SOURCE_FACTS_VERSION } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
 import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import {
   reusableDefinitionDocumentDtoSchema,
@@ -486,8 +485,7 @@ export const importSubjects: RegisteredMutation<
         }
         // Facts from an older derivation are re-derived; same-version facts that differ conflict.
         const storedAuthoringSources = await readStoredSourceFacts(ctx, current)
-        if (storedAuthoringSources?.factsVersion === AUTHORED_SOURCE_FACTS_VERSION)
-          exact(storedAuthoringSources, authoringSources)
+        if (storedAuthoringSources) exact(storedAuthoringSources, authoringSources)
         else await writeSourceFacts(ctx, current.id, authoringSources)
         const catalogue = await catalogueMetadata(ctx, parsed, {
           checksum: subject.checksum,

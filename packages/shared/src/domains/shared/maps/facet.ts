@@ -13,8 +13,6 @@ import {
   ACTIVATION_OPTIONS,
   AUTHORING_CONSTRAINT_OPTIONS,
   AUTHORING_MODE_KIND_OPTIONS,
-  CHARGE_LIMIT_OPTIONS,
-  CHARGE_RESET_OPTIONS,
   DAMAGE_DEFENSE_BYPASS_OPTIONS,
   DURATION_OPTIONS,
   EQUIPMENT_CATEGORY_OPTIONS,
@@ -360,11 +358,7 @@ function createFacetPredicateNodeMap(
             order: 3,
             requiredIf: true,
             showIf: and([
-              or([
-                predicateCode.eq('SIZE'),
-                predicateCode.eq('CREATURE_SIZE'),
-                predicateCode.eq('VEHICLE_SIZE')
-              ]),
+              or([predicateCode.eq('SIZE'), predicateCode.eq('CREATURE_SIZE')]),
               local.field(['authoringModeKind']).eq('SELECTED')
             ])
           }
@@ -1449,175 +1443,6 @@ function createFacetPredicateNodeMap(
             requiredIf: true,
             showIf: and([
               predicateCode.eq('CONDITION_TYPE'),
-              local.field(['authoringModeKind']).eq('SELECTED')
-            ])
-          }
-        )
-      )
-      .set(
-        'chargeLimitKind',
-        selectMulti(
-          ['chargeLimitKind'],
-          'Charge Limit Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: CHARGE_LIMIT_OPTIONS,
-            filter: {
-              kind: 'ALLOW',
-              by: chain((s) =>
-                s
-                  .condition((c) =>
-                    c
-                      .if(p.field(['subject']).eq('EQUIPMENT'))
-                      .then((o) =>
-                        o.mapValues('equipment', {
-                          whereColumn: 'id',
-                          valueColumn: 'charge_limit_kind',
-                          input: p.id(['equipmentIds'])
-                        })
-                      )
-                      .elseIf(p.field(['subject']).eq('FEAT'))
-                      .then((o) =>
-                        o.mapValues('feats', {
-                          whereColumn: 'id',
-                          valueColumn: 'charge_limit_kind',
-                          input: p.id(['featIds'])
-                        })
-                      )
-                      .elseIf(
-                        or([
-                          p.field(['subject']).eq('FEATURE'),
-                          p.field(['relationCode']).eq('FEATURE')
-                        ])
-                      )
-                      .then((o) =>
-                        o.mapValues('feature_charges', {
-                          whereColumn: 'feature_id',
-                          valueColumn: 'charge_limit_kind',
-                          input: p.id(['featureIds'])
-                        })
-                      )
-                      .elseIf(
-                        or([
-                          p.field(['subject']).eq('OPTION'),
-                          p.field(['relationCode']).eq('OPTION')
-                        ])
-                      )
-                      .then((o) =>
-                        o.mapValues('option_charges', {
-                          whereColumn: 'option_id',
-                          valueColumn: 'charge_limit_kind',
-                          input: p.id(['optionIds'])
-                        })
-                      )
-                      .elseIf(
-                        or([
-                          p.field(['subject']).eq('RESOURCE'),
-                          p.field(['relationCode']).eq('RESOURCE')
-                        ])
-                      )
-                      .then((o) =>
-                        o.mapValues('class_resources', {
-                          whereColumn: 'id',
-                          valueColumn: 'charge_limit_kind',
-                          input: p.id(['resourceIds'])
-                        })
-                      )
-                      .end()
-                  )
-                  .end()
-              )
-            }
-          },
-          {
-            order: 3,
-            showIf: and([
-              predicateCode.eq('CHARGE_LIMIT_KIND'),
-              local.field(['authoringModeKind']).eq('SELECTED')
-            ])
-          }
-        )
-      )
-      .set(
-        'chargeResetKind',
-        selectMulti(
-          ['chargeResetKind'],
-          'Charge Reset Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: CHARGE_RESET_OPTIONS,
-            filter: {
-              kind: 'ALLOW',
-              by: chain((s) =>
-                s
-                  .condition((c) =>
-                    c
-                      .if(p.field(['subject']).eq('EQUIPMENT'))
-                      .then((o) =>
-                        o.mapValues('equipment', {
-                          whereColumn: 'id',
-                          valueColumn: 'charge_reset_kind',
-                          input: p.id(['equipmentIds'])
-                        })
-                      )
-                      .elseIf(p.field(['subject']).eq('FEAT'))
-                      .then((o) =>
-                        o.mapValues('feats', {
-                          whereColumn: 'id',
-                          valueColumn: 'charge_reset_kind',
-                          input: p.id(['featIds'])
-                        })
-                      )
-                      .elseIf(
-                        or([
-                          p.field(['subject']).eq('FEATURE'),
-                          p.field(['relationCode']).eq('FEATURE')
-                        ])
-                      )
-                      .then((o) =>
-                        o.mapValues('feature_charges', {
-                          whereColumn: 'feature_id',
-                          valueColumn: 'charge_reset_kind',
-                          input: p.id(['featureIds'])
-                        })
-                      )
-                      .elseIf(
-                        or([
-                          p.field(['subject']).eq('OPTION'),
-                          p.field(['relationCode']).eq('OPTION')
-                        ])
-                      )
-                      .then((o) =>
-                        o.mapValues('option_charges', {
-                          whereColumn: 'option_id',
-                          valueColumn: 'charge_reset_kind',
-                          input: p.id(['optionIds'])
-                        })
-                      )
-                      .elseIf(
-                        or([
-                          p.field(['subject']).eq('RESOURCE'),
-                          p.field(['relationCode']).eq('RESOURCE')
-                        ])
-                      )
-                      .then((o) =>
-                        o.mapValues('class_resources', {
-                          whereColumn: 'id',
-                          valueColumn: 'charge_reset_kind',
-                          input: p.id(['resourceIds'])
-                        })
-                      )
-                      .end()
-                  )
-                  .end()
-              )
-            }
-          },
-          {
-            order: 3,
-            requiredIf: true,
-            showIf: and([
-              predicateCode.eq('CHARGE_RESET_KIND'),
               local.field(['authoringModeKind']).eq('SELECTED')
             ])
           }

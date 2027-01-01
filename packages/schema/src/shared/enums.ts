@@ -163,8 +163,6 @@ export const predicateCodeSchema = lazySchema(() =>
     'ARMOR_CLASS',
     'DAMAGE_TYPE',
     'CONDITION_TYPE',
-    'CHARGE_LIMIT_KIND',
-    'CHARGE_RESET_KIND',
     'CAN_CAST_SPELL',
     'CAN_ACT',
     'SPEED_ABOVE_ZERO',
@@ -191,15 +189,10 @@ export const predicateCodeSchema = lazySchema(() =>
     'WHILE_SOURCE_CARRIED',
     'WHILE_SOURCE_EQUIPPED',
     'WHILE_SOURCE_ATTUNED',
-    'CREATURE_CATEGORY',
     'CREATURE_TYPE',
     'SOURCE_CREATURE_TYPE',
     'SOURCE_TRAIT',
-    'CREATURE_SIZE',
-    'CREATURE_IS_MOUNT',
-    'CREATURE_IS_COMPANION',
-    'VEHICLE_CATEGORY',
-    'VEHICLE_SIZE'
+    'CREATURE_SIZE'
   ])
 )
 

@@ -17,27 +17,21 @@ import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 import { rolledDieShape } from '../shared/d20AddedDice.js'
 import {
   MAX_ROLLED_DIE_COUNT,
-  MODIFIER_ROUNDING,
   ROLLED_DIE_FACES,
-  UNPUBLISHABLE_MODIFIER_KINDS,
-  UNPUBLISHABLE_VALUE_DOMAINS
+  ROUNDING_CODE
 } from '@artificer-toolkit/shared/core'
 import { amountBonusDtoSchema } from '../effects/heal.js'
 import { installedModifierGrantKinds } from '../systems/installedSystemSchemas.js'
 import {
-  chargeLimitKindSchema,
   offTurnChargeResetKindSchema,
   damageDefenseBypassCodeSchema,
-  durationKindSchema,
   attackDomainCodeSchema,
   attackOccasionCodeSchema,
   modifierKindSchema,
   modifierScopeKindSchema,
   modifierValueKindSchema,
   rangeKindSchema,
-  scalingAmountKindSchema,
-  scalingKindSchema,
-  shapeKindSchema
+  scalingAmountKindSchema
 } from '../shared/enums.js'
 
 const emptyDomainDtoSchema = lazySchema(() => z.strictObject({}))
@@ -169,12 +163,6 @@ const healingDealtParamDtoSchema = lazySchema(() =>
   })
 )
 
-const spellLevelParamDtoSchema = lazySchema(() =>
-  z.object({
-    spellLevel: z.number().check(z.int())
-  })
-)
-
 /** The pool of uses a Concentration capacity bonus spends one of each time it makes room. */
 const concentrationCapacityParamDtoSchema = lazySchema(() =>
   z.object({
@@ -191,7 +179,7 @@ const modifierScalarValueDtoSchema = lazySchema(() =>
     z.object({
       valueKind: z.literal(modifierValueKindSchema._zod.def.entries.PROFICIENCY_BONUS),
       multiplier: z.optional(z.number()),
-      rounding: z.optional(z.enum([MODIFIER_ROUNDING.DOWN, MODIFIER_ROUNDING.UP]))
+      rounding: z.optional(z.enum([ROUNDING_CODE.DOWN, ROUNDING_CODE.UP]))
     }),
     z.object({
       valueKind: z.literal(modifierValueKindSchema._zod.def.entries.ABILITY_MODIFIER),
@@ -237,62 +225,6 @@ const optionalAbilityModifierBonusPayloadDtoSchema = lazySchema(() =>
     min: z.optional(z.number()),
     max: z.optional(z.number())
   })
-)
-
-const chargeLimitLevelDtoSchema = lazySchema(() =>
-  z.object({
-    id: authoredIdentifierSchema,
-    level: z.number().check(z.int()),
-    amount: z.number()
-  })
-)
-
-const modifyChargeLimitPayloadDtoSchema = lazySchema(() =>
-  z.union([
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.CHARACTER_LEVEL),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      multiplier: z.optional(z.number()),
-      min: z.optional(z.number()),
-      max: z.optional(z.number())
-    }),
-    z.object({
-      limitKind: z.enum([
-        chargeLimitKindSchema._zod.def.entries.PARENT_CLASS_LEVEL,
-        chargeLimitKindSchema._zod.def.entries.SPELL_CAST_LEVEL
-      ]),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      multiplier: z.optional(z.number()),
-      min: z.optional(z.number()),
-      max: z.optional(z.number())
-    }),
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.CLASS_LEVEL),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      classId: authoredIdentifierSchema,
-      multiplier: z.optional(z.number()),
-      min: z.optional(z.number()),
-      max: z.optional(z.number())
-    }),
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.ABILITY_MODIFIER),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      ability: systemCoreCodeSchema,
-      multiplier: z.optional(z.number()),
-      min: z.optional(z.number()),
-      max: z.optional(z.number())
-    }),
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.FIXED_AMOUNT),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      amount: z.number()
-    }),
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.FIXED_AMOUNT),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.PER_LEVEL),
-      levels: authoredNestedCollectionSchema(chargeLimitLevelDtoSchema)
-    })
-  ])
 )
 
 const amountPayloadDtoSchema = lazySchema(() => z.strictObject({ amount: z.number() }))
@@ -505,10 +437,6 @@ export const rolledDiePayloadDtoSchema = lazySchema(() =>
   })
 )
 
-const damageTypePayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ damageTypeId: authoredIdentifierSchema })
-)
-
 const saveSuccessDamagePayloadDtoSchema = lazySchema(() =>
   z.strictObject({ amountKind: z.literal(scalingAmountKindSchema._zod.def.entries.HALF) })
 )
@@ -576,14 +504,6 @@ const skillPayloadDtoSchema = lazySchema(() =>
   z.strictObject({ skillId: authoredIdentifierSchema })
 )
 
-const attributePayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ attributeId: authoredIdentifierSchema })
-)
-
-const movementModePayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ movementModeId: authoredIdentifierSchema })
-)
-
 /**
  * A sibling passive Effect of the same Feature whose ON_HIT paths the holder may choose on each
  * attack the named granted action makes.
@@ -626,34 +546,6 @@ const rangeReplacementPayloadDtoSchema = lazySchema(() =>
   ])
 )
 
-const durationSetValuePayloadDtoSchema = lazySchema(() =>
-  z.union([
-    z.strictObject({
-      durationKind: z.literal(durationKindSchema._zod.def.entries.INSTANTANEOUS)
-    }),
-    z.strictObject({
-      durationKind: z.enum([
-        durationKindSchema._zod.def.entries.UNTIL_DISPELLED,
-        durationKindSchema._zod.def.entries.TURN,
-        durationKindSchema._zod.def.entries.ROUND,
-        durationKindSchema._zod.def.entries.MINUTE,
-        durationKindSchema._zod.def.entries.HOUR,
-        durationKindSchema._zod.def.entries.DAY,
-        durationKindSchema._zod.def.entries.WEEK,
-        durationKindSchema._zod.def.entries.MONTH,
-        durationKindSchema._zod.def.entries.YEAR
-      ]),
-      amount: z.number()
-    })
-  ])
-)
-
-const durationKindPayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ durationKind: durationKindSchema })
-)
-
-const shapeKindPayloadDtoSchema = lazySchema(() => z.strictObject({ shapeKind: shapeKindSchema }))
-
 const chargeResetKindPayloadDtoSchema = lazySchema(() =>
   z.strictObject({ resetKind: offTurnChargeResetKindSchema })
 )
@@ -674,7 +566,6 @@ export const modifierDomainParamsDtoSchema = lazySchema(() =>
       ...skillParamDtoSchema.shape,
       ...speedParamDtoSchema.shape,
       ...senseParamDtoSchema.shape,
-      ...spellLevelParamDtoSchema.shape,
       ...healingDealtParamDtoSchema.shape,
       ...grantedActionOptionParamDtoSchema.shape,
       ...concentrationCapacityParamDtoSchema.shape
@@ -690,7 +581,6 @@ export const modifierDomainParamsDtoSchema = lazySchema(() =>
 export const modifierPayloadDtoSchema = lazySchema(() =>
   z.union([
     modifierScalarValueDtoSchema,
-    modifyChargeLimitPayloadDtoSchema,
     authoredLengthSchema,
     speedEqualsPayloadSchema,
     authoredFractionSchema,
@@ -707,22 +597,16 @@ export const modifierPayloadDtoSchema = lazySchema(() =>
     rollInfluencePayloadDtoSchema,
     rolledDiePayloadDtoSchema,
     damageDiePayloadDtoSchema,
-    damageTypePayloadDtoSchema,
     damageResistancePayloadDtoSchema,
     damageImmunityPayloadDtoSchema,
     conditionImmunityPayloadDtoSchema,
     conditionTypePayloadDtoSchema,
     magicSchoolPayloadDtoSchema,
     skillPayloadDtoSchema,
-    attributePayloadDtoSchema,
-    movementModePayloadDtoSchema,
     movementPassagePayloadDtoSchema,
     grantedActionOptionPayloadDtoSchema,
     rangeReplacementPayloadDtoSchema,
     saveSuccessDamagePayloadDtoSchema,
-    durationSetValuePayloadDtoSchema,
-    durationKindPayloadDtoSchema,
-    shapeKindPayloadDtoSchema,
     chargeResetKindPayloadDtoSchema
   ])
 )
@@ -1094,18 +978,6 @@ const buildModifierGrantVariants = () =>
       amountPayloadDtoSchema
     ),
     buildModifierGrantVariant(
-      'PROFICIENCY_BONUS',
-      'BONUS',
-      emptyDomainDtoSchema,
-      modifierScalarValueDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'PROFICIENCY_BONUS',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
       'DAMAGE',
       'BONUS',
       attackDomainParamDtoSchema,
@@ -1134,12 +1006,6 @@ const buildModifierGrantVariants = () =>
       'ADD_BONUS_DIE',
       optionalAttackDomainParamDtoSchema,
       damageDiePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'DAMAGE',
-      'REPLACE_DAMAGE_TYPE',
-      attackDomainParamDtoSchema,
-      damageTypePayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'DAMAGE',
@@ -1198,18 +1064,6 @@ const buildModifierGrantVariants = () =>
       authoredFractionSchema
     ),
     buildModifierGrantVariant(
-      'MOVEMENT_MODE',
-      'ADD_OPTION',
-      emptyDomainDtoSchema,
-      movementModePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'MOVEMENT_MODE',
-      'REMOVE_OPTION',
-      emptyDomainDtoSchema,
-      movementModePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
       'MOVEMENT_PASSAGE',
       'ADD_OPTION',
       emptyDomainDtoSchema,
@@ -1227,66 +1081,6 @@ const buildModifierGrantVariants = () =>
       'REPLACE_RANGE_KIND',
       emptyDomainDtoSchema,
       rangeReplacementPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'DURATION',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      durationSetValuePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'DURATION',
-      'REPLACE_DURATION_KIND',
-      emptyDomainDtoSchema,
-      durationKindPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SHAPE',
-      'REPLACE_SHAPE_KIND',
-      emptyDomainDtoSchema,
-      shapeKindPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELL_SLOT_COUNT',
-      'BONUS',
-      spellLevelParamDtoSchema,
-      modifierScalarValueDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELL_SLOT_COUNT',
-      'SET_VALUE',
-      spellLevelParamDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELL_SLOT_LEVEL_MAX',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELLS_KNOWN',
-      'BONUS',
-      emptyDomainDtoSchema,
-      modifierScalarValueDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELLS_KNOWN',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELLS_PREPARED',
-      'BONUS',
-      emptyDomainDtoSchema,
-      modifierScalarValueDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELLS_PREPARED',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'ACTION_COUNT',
@@ -1343,18 +1137,6 @@ const buildModifierGrantVariants = () =>
       modifierScalarValueDtoSchema
     ),
     buildModifierGrantVariant(
-      'CHARGE_LIMIT',
-      'MODIFY_CHARGE_LIMIT',
-      emptyDomainDtoSchema,
-      modifyChargeLimitPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'CHARGE_LIMIT',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
       'CHARGE_RESET',
       'REPLACE_CHARGE_RESET_KIND',
       emptyDomainDtoSchema,
@@ -1407,18 +1189,6 @@ const buildModifierGrantVariants = () =>
       'REMOVE_OPTION',
       emptyDomainDtoSchema,
       skillPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'ATTRIBUTE',
-      'ADD_OPTION',
-      emptyDomainDtoSchema,
-      attributePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'ATTRIBUTE',
-      'REMOVE_OPTION',
-      emptyDomainDtoSchema,
-      attributePayloadDtoSchema
     ),
     ...installedModifierGrantKinds.map(({ valueDomainCode, modifierKind }) =>
       buildModifierGrantVariant(valueDomainCode, modifierKind, emptyDomainDtoSchema)
@@ -1487,8 +1257,6 @@ const UNSUPPORTED_MODIFIERS = new Set([
   'REACTION_COUNT BONUS'
 ])
 
-const isListed = (codes: readonly string[], code: string) => codes.includes(code)
-
 function unsupportedModifierMessage(value: {
   valueDomainCode: string
   modifierKind: string
@@ -1501,8 +1269,6 @@ function unsupportedModifierMessage(value: {
     return `${label} modifiers are not supported yet; use a bonus or penalty.`
   if (
     UNSUPPORTED_MODIFIERS.has(label) ||
-    isListed(UNPUBLISHABLE_VALUE_DOMAINS, value.valueDomainCode) ||
-    isListed(UNPUBLISHABLE_MODIFIER_KINDS, value.modifierKind) ||
     (value.valueDomainCode === 'CONDITION' && value.modifierKind === 'REMOVE_OPTION')
   )
     return `${label} modifiers are not supported yet.`

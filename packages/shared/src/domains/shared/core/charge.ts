@@ -1,33 +1,6 @@
 import type { CoreMeta } from '#core'
 import { valuesOf } from '#utils'
 
-export const CHARGE_SCALING = {
-  NONE: 'NONE',
-  PER_LEVEL: 'PER_LEVEL'
-} as const
-
-export type ChargeScalingKind = keyof typeof CHARGE_SCALING
-
-export type ChargeScalingOption = CoreMeta<ChargeScalingKind>
-
-export const CHARGE_SCALING_REGISTRY: Record<ChargeScalingKind, ChargeScalingOption> = {
-  [CHARGE_SCALING.NONE]: {
-    code: CHARGE_SCALING.NONE,
-    label: 'No Scaling',
-    description: 'This charge does not change as the character levels up.'
-  },
-
-  [CHARGE_SCALING.PER_LEVEL]: {
-    code: CHARGE_SCALING.PER_LEVEL,
-    label: 'Scales by Level',
-    description: 'This charge changes based on character level.'
-  }
-} as const
-
-export const CHARGE_SCALING_OPTIONS = valuesOf(
-  CHARGE_SCALING_REGISTRY
-) as readonly ChargeScalingOption[]
-
 export const CHARGE_RESET_KIND = {
   DAILY: 'DAILY',
   DAWN: 'DAWN',

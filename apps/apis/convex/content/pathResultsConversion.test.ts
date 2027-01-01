@@ -1339,3 +1339,59 @@ describe('the XP a creature stated (RULES-10)', () => {
     expect(removedValues([rating])).toEqual([])
   })
 })
+
+describe('modifiers and conditions nothing read (RULES-10)', () => {
+  const modifier = (valueDomainCode: string, modifierKind: string) => ({
+    id: `${valueDomainCode}-${modifierKind}`,
+    grantKind: 'MODIFIER_GRANT',
+    valueDomainCode,
+    modifierKind
+  })
+  const armor = modifier('ARMOR_CLASS', 'BONUS')
+  const feature = (...modifiers: JsonValue[]): JsonValue => ({
+    label: 'Arcane Reserve',
+    grants: { modifiers }
+  })
+
+  it('takes each such modifier off its feature, and reports it', () => {
+    const stored = feature(
+      modifier('SPELL_SLOT_COUNT', 'BONUS'),
+      armor,
+      modifier('DAMAGE', 'REPLACE_DAMAGE_TYPE'),
+      // A draft's modifier whose kind was never chosen.
+      { id: 'unfinished', grantKind: 'MODIFIER_GRANT', valueDomainCode: 'SHAPE' }
+    )
+    const converted = convertPathResults(stored)
+    expect(converted).toEqual(feature(armor))
+    expect(convertPathResults(converted)).toEqual(converted)
+    expect(removedValues(stored)).toEqual(
+      ['SPELL_SLOT_COUNT BONUS', 'DAMAGE REPLACE_DAMAGE_TYPE', 'SHAPE no kind'].map((text) => ({
+        label: 'Arcane Reserve',
+        kind: 'RETIRED_MODIFIER',
+        text
+      }))
+    )
+    expect(removedValues(converted)).toEqual([])
+  })
+
+  it('leaves the same words alone where another field holds them', () => {
+    const kept = feature({
+      ...armor,
+      payload: { valueKind: 'PROFICIENCY_BONUS' },
+      restrictions: { groups: [{ conditions: [{ predicateCode: 'DURATION' }] }] }
+    })
+    expect(convertPathResults(kept)).toEqual(kept)
+    expect(removedValues(kept)).toEqual([])
+  })
+
+  it('refuses a condition it cannot drop without widening what it limits', () => {
+    expect(() =>
+      convertPathResults(
+        feature({
+          ...armor,
+          restrictions: { groups: [{ conditions: [{ predicateCode: 'CREATURE_IS_MOUNT' }] }] }
+        })
+      )
+    ).toThrow('CREATURE_IS_MOUNT, which nothing ever checked')
+  })
+})

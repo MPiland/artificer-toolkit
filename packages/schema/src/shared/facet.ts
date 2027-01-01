@@ -11,9 +11,6 @@ import {
   activationCodeSchema,
   authoringConstraintCodeSchema,
   authoringModeKindSchema,
-  chargeLimitKindSchema,
-  chargeResetKindSchema,
-  creatureCategoryCodeSchema,
   damageDefenseBypassCodeSchema,
   durationKindSchema,
   equipmentCategoryCodeSchema,
@@ -22,8 +19,7 @@ import {
   predicateCodeSchema,
   proficiencyKindSchema,
   rangeKindSchema,
-  scalingAmountKindSchema,
-  vehicleCategoryCodeSchema
+  scalingAmountKindSchema
 } from './enums.js'
 import {
   AUTHORED_LIMITS,
@@ -376,22 +372,6 @@ const predicatePayloadSchemas = lazySchemaParts(
           conditionTypeIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
         })
       ),
-      CHARGE_LIMIT_KIND: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CHARGE_LIMIT_KIND)
-        }),
-        selectableSchema({
-          chargeLimitKind: authoredReferenceCollectionSchema(chargeLimitKindSchema)
-        })
-      ),
-      CHARGE_RESET_KIND: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CHARGE_RESET_KIND)
-        }),
-        selectableSchema({
-          chargeResetKind: authoredReferenceCollectionSchema(chargeResetKindSchema)
-        })
-      ),
       CAN_CAST_SPELL: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CAN_CAST_SPELL)
       }),
@@ -508,14 +488,6 @@ const predicatePayloadSchemas = lazySchemaParts(
       WHILE_SOURCE_ATTUNED: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.WHILE_SOURCE_ATTUNED)
       }),
-      CREATURE_CATEGORY: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_CATEGORY)
-        }),
-        selectableSchema({
-          categories: authoredReferenceCollectionSchema(creatureCategoryCodeSchema)
-        })
-      ),
       CREATURE_TYPE: z.intersection(
         z.object({
           predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_TYPE)
@@ -543,28 +515,6 @@ const predicatePayloadSchemas = lazySchemaParts(
       CREATURE_SIZE: z.intersection(
         z.object({
           predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_SIZE)
-        }),
-        selectableSchema({
-          sizes: authoredReferenceCollectionSchema(systemCoreCodeSchema)
-        })
-      ),
-      CREATURE_IS_MOUNT: z.object({
-        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_IS_MOUNT)
-      }),
-      CREATURE_IS_COMPANION: z.object({
-        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_IS_COMPANION)
-      }),
-      VEHICLE_CATEGORY: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.VEHICLE_CATEGORY)
-        }),
-        selectableSchema({
-          categories: authoredReferenceCollectionSchema(vehicleCategoryCodeSchema)
-        })
-      ),
-      VEHICLE_SIZE: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.VEHICLE_SIZE)
         }),
         selectableSchema({
           sizes: authoredReferenceCollectionSchema(systemCoreCodeSchema)

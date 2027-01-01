@@ -6,9 +6,6 @@ import type { AllUnionFields } from 'type-fest'
 
 export type ModifierGrantUnion = AllUnionFields<ModifierGrantAuthored>
 export type ModifierPayload = NonNullable<ModifierGrantUnion['payload']>
-type ChargeLimitLevel = NonNullable<
-  Extract<ModifierPayload, { levels: unknown[] }>['levels']
->[number]
 type RolledDieFacesScaling = NonNullable<AllUnionFields<ModifierPayload>['facesScaling']>
 type AttackDecoys = Extract<ModifierPayload, { thresholds: unknown[] }>
 type AttackDecoyArmorClass = NonNullable<AttackDecoys['armorClass']>
@@ -16,20 +13,6 @@ type AttackDecoyThreshold = NonNullable<AttackDecoys['thresholds']>[number]
 type DamageDieCastLevelScaling = NonNullable<
   AllUnionFields<ModifierPayload>['countPerCastLevelAbove']
 >
-
-const chargeLimitLevel = buildNodeMap<ChargeLimitLevel>()
-
-export const MODIFIER_CHARGE_LIMIT_LEVEL_NODE_MAP = chargeLimitLevel.define(
-  'modifierChargeLimitLevel',
-  ({ map, nodes }) => {
-    const { text, number } = nodes
-
-    map
-      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
-      .set('level', number(['level'], 'Level'))
-      .set('amount', number(['amount'], 'Amount'))
-  }
-)
 
 const attackDecoyArmorClass = buildNodeMap<AttackDecoyArmorClass>()
 

@@ -17,7 +17,7 @@ export const nodeRuntimeSourceManifest = {
   charges: ['document_id', 'id', 'label'],
   class_features: ['class_id', 'feature_id'],
   class_proficiency_grants: ['class_id', 'proficiency_grant_id', 'proficiency_kind'],
-  class_resources: ['charge_limit_kind', 'charge_reset_kind', 'class_id', 'id', 'label'],
+  class_resources: ['class_id', 'id', 'label'],
   class_specializations: ['class_id', 'id', 'label'],
   class_spellcasting: ['ability_code', 'class_id'],
   classes: ['category', 'id', 'label', 'parent_class_id'],
@@ -36,15 +36,14 @@ export const nodeRuntimeSourceManifest = {
   effect_paths: ['effect_id', 'id'],
   effect_result_block_outcomes: ['outcome_id', 'result_block_id'],
   effect_result_blocks: ['duration_kind', 'id'],
-  equipment: ['category', 'charge_limit_kind', 'charge_reset_kind', 'id', 'label'],
+  equipment: ['category', 'id', 'label'],
   equipment_effects: ['effect_id', 'equipment_id'],
   equipment_features: ['equipment_id', 'feature_id'],
   equipment_properties: ['equipment_id', 'property_code'],
   feat_effects: ['effect_id', 'feat_id'],
   feat_features: ['feat_id', 'feature_id'],
   feat_proficiency_grants: ['feat_id', 'proficiency_grant_id', 'proficiency_kind'],
-  feats: ['charge_limit_kind', 'charge_reset_kind', 'id', 'label'],
-  feature_charges: ['charge_limit_kind', 'charge_reset_kind', 'feature_id'],
+  feats: ['id', 'label'],
   feature_effects: ['effect_id', 'feature_id'],
   feature_options: ['feature_id', 'option_id'],
   feature_proficiency_grants: ['feature_id', 'proficiency_grant_id', 'proficiency_kind'],
@@ -52,7 +51,6 @@ export const nodeRuntimeSourceManifest = {
   heritages: ['description', 'id', 'label'],
   languages: ['description', 'id', 'label'],
   magic_schools: ['description', 'id', 'label'],
-  option_charges: ['charge_limit_kind', 'charge_reset_kind', 'option_id'],
   option_effects: ['effect_id', 'option_id'],
   option_proficiency_grants: ['option_id', 'proficiency_grant_id', 'proficiency_kind'],
   options: ['id', 'label'],
@@ -120,7 +118,7 @@ export function isNodeRuntimeSourceColumn(table: NodeRuntimeSourceTable, column:
  * different rows from the same document; an older or absent version is re-derived by the seed
  * (canonical rows) and `content/sourceMigrations` (all rows), never treated as a conflict.
  */
-export const AUTHORED_SOURCE_FACTS_VERSION = 8
+export const AUTHORED_SOURCE_FACTS_VERSION = 9
 
 // Server-derived, checksum-bound option metadata on a cohesive authored root. These
 // source keys adapt the existing resolver, not independent editable SQL-style tables.

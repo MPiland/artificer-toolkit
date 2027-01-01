@@ -7,15 +7,7 @@ import { authoredSourceFacts } from './authoredSourceFacts.js'
 import { resolveNodeRuntime } from './nodeRuntimeService.js'
 import { createNodeRuntimeSourceReader } from './systemSourceRows.js'
 
-/** Facet filters that offer only what the selected class, resource or feature holds. */
-
-const charge = (id: string, resetKind: string) => ({
-  id,
-  limitKind: 'FIXED_AMOUNT',
-  resetKind,
-  scalingKind: 'NONE',
-  amount: 1
-})
+/** Facet filters that offer only what the selected class or background holds. */
 
 const saves = (id: string, ability: string) => ({
   id,
@@ -37,26 +29,7 @@ const classFacts = facts('CLASS', {
   category: 'BASE',
   multiclass: {},
   spellcasting: { ability: ABILITY_CODE.INTELLIGENCE },
-  proficiencies: [saves('class-saves', ABILITY_CODE.WISDOM)],
-  resources: { id: 'homebrew-resource', label: 'Focus', charges: charge('focus', 'LONG_REST') },
-  features: [
-    {
-      id: 'homebrew-feature',
-      label: 'Homebrew Feature',
-      charges: charge('pool', 'DAWN'),
-      // A granted spell's charges are the grant's own, not a pool the Feature spends.
-      grants: { spells: [{ id: 'spell-grant', charges: charge('spell-charge', 'SHORT_REST') }] },
-      options: [
-        {
-          id: 'spending-option',
-          label: 'Runs an action',
-          actionReference: { featureId: 'other-feature', chargeCost: 1 }
-        },
-        { id: 'free-option', label: 'Spends nothing' }
-      ]
-    },
-    { id: 'plain-feature', label: 'No pool' }
-  ]
+  proficiencies: [saves('class-saves', ABILITY_CODE.WISDOM)]
 })
 
 const backgroundFacts = facts('BACKGROUND', {
@@ -99,24 +72,10 @@ const predicate = (predicateCode: string) => ({
 
 describe('facet filters read from stored source facts', () => {
   const ofClass = { subject: 'CLASS', classIds: ['homebrew-class'] }
-  const ofResource = { subject: 'RESOURCE', resourceIds: ['homebrew-resource'] }
-  const ofFeature = { subject: 'FEATURE', featureIds: ['homebrew-feature'] }
-  const ofSpendingOption = { subject: 'OPTION', optionIds: ['spending-option'] }
-  const ofFreeOption = { subject: 'OPTION', optionIds: ['free-option'] }
-  const ofPlainFeature = { subject: 'FEATURE', featureIds: ['plain-feature'] }
 
   it.each([
     ['SPELLCASTING_ABILITY', ofClass, 'predicateAbilities', [ABILITY_CODE.INTELLIGENCE]],
-    ['SAVE_ABILITY_PROFICIENCY', ofClass, 'predicateSingleAbility', [ABILITY_CODE.WISDOM]],
-    ['CHARGE_RESET_KIND', ofResource, 'predicateChargeResetKind', ['LONG_REST']],
-    ['CHARGE_LIMIT_KIND', ofResource, 'predicateChargeLimitKind', ['FIXED_AMOUNT']],
-    ['CHARGE_RESET_KIND', ofFeature, 'predicateChargeResetKind', ['DAWN']],
-    ['CHARGE_RESET_KIND', ofSpendingOption, 'predicateChargeResetKind', ['DAWN']],
-    ['CHARGE_RESET_KIND', ofFreeOption, 'predicateChargeResetKind', []],
-    ['CHARGE_LIMIT_KIND', ofFeature, 'predicateChargeLimitKind', ['FIXED_AMOUNT']],
-    ['CHARGE_LIMIT_KIND', ofSpendingOption, 'predicateChargeLimitKind', ['FIXED_AMOUNT']],
-    ['CHARGE_LIMIT_KIND', ofFreeOption, 'predicateChargeLimitKind', []],
-    ['CHARGE_RESET_KIND', ofPlainFeature, 'predicateChargeResetKind', []]
+    ['SAVE_ABILITY_PROFICIENCY', ofClass, 'predicateSingleAbility', [ABILITY_CODE.WISDOM]]
   ])('offers what %s can match for %o', async (code, context, nodeId, held) => {
     expect(await offered(context, predicate(code), nodeId)).toEqual(held)
   })

@@ -1,24 +1,18 @@
 import {
   AUTHORING_SELECTION_REGISTRY,
-  CHARGE_LIMIT_OPTIONS,
   OFF_TURN_CHARGE_RESET_OPTIONS,
-  CHARGE_SCALING_OPTIONS,
   DAMAGE_DIE_RECIPIENT_OPTIONS,
-  DURATION_OPTIONS,
   LENGTH_UNIT_OPTIONS,
   MODIFIER_KIND_OPTIONS,
   MODIFIER_SCOPE_OPTIONS,
   MAX_ROLLED_DIE_COUNT,
-  MODIFIER_ROUNDING_OPTIONS,
   MODIFIER_VALUE_SOURCE_OPTIONS,
   RANGE_OPTIONS,
   ROLLED_DIE_FACES,
   ROLLED_DIE_SIGN_OPTIONS,
   ROLLED_DIE_TIMING_OPTIONS,
+  ROUNDING_OPTIONS,
   SCALING_AMOUNT_OPTIONS,
-  SHAPE_KIND_OPTIONS,
-  UNPUBLISHABLE_MODIFIER_KINDS,
-  UNPUBLISHABLE_VALUE_DOMAINS,
   VALUE_DOMAIN_OPTIONS
 } from '#core'
 import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
@@ -38,12 +32,10 @@ import {
   INCOMING_GATE_SUCCESS_IMMUNITY_NODE_MAP,
   MODIFIER_ATTACK_DECOY_ARMOR_CLASS_NODE_MAP,
   MODIFIER_ATTACK_DECOY_THRESHOLD_NODE_MAP,
-  MODIFIER_CHARGE_LIMIT_LEVEL_NODE_MAP,
   ROLLED_DIE_FACES_SCALING_NODE_MAP,
   type ModifierGrantUnion,
   type ModifierPayload
 } from './modifierPayloadParts.js'
-import { offeredOrHeld } from './offeredOrHeld.js'
 import { MODIFIER_GRANT_DOMAIN_NODE_MAP } from './modifierDomain.js'
 
 const modifierPayload = buildNodeMap<ModifierPayload>()
@@ -234,10 +226,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
       .set(
         'multiplier',
         number(['multiplier'], 'Multiplier', {
-          showIf: or([
-            and([isPenalty, usesScalarMultiplier]),
-            parent.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT')
-          ])
+          showIf: and([isPenalty, usesScalarMultiplier])
         })
       )
       .set(
@@ -245,7 +234,10 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         selectSingle(
           ['rounding'],
           'Rounding',
-          { kind: 'INLINE_OPTIONS', options: MODIFIER_ROUNDING_OPTIONS },
+          {
+            kind: 'INLINE_OPTIONS',
+            options: ROUNDING_OPTIONS.filter(({ code }) => code !== 'NEAREST')
+          },
           { showIf: and([isBonus, local.field(['valueKind']).eq('PROFICIENCY_BONUS')]) }
         )
       )
@@ -384,10 +376,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             })
           },
           {
-            showIf: or([
-              parent.field(['modifierKind']).eq('REPLACE_DAMAGE_TYPE'),
-              and([isDamageDie, not(local.field(['damageTypeSource']).eq('ATTACK'))])
-            ]),
+            showIf: and([isDamageDie, not(local.field(['damageTypeSource']).eq('ATTACK'))]),
             hiddenBehavior: 'CLEAR',
             requiredIf: true
           }
@@ -508,18 +497,6 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         )
       )
       .set(
-        'attributeId',
-        text(['attributeId'], 'Attribute ID', {
-          showIf: parent.field(['valueDomainCode']).eq('ATTRIBUTE')
-        })
-      )
-      .set(
-        'movementModeId',
-        text(['movementModeId'], 'Movement Mode ID', {
-          showIf: parent.field(['valueDomainCode']).eq('MOVEMENT_MODE')
-        })
-      )
-      .set(
         'optionEffectId',
         selectSingle(['optionEffectId'], 'Option Effect', EFFECT_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION'),
@@ -632,34 +609,6 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         )
       )
       .set(
-        'durationKind',
-        selectSingle(
-          ['durationKind'],
-          'Duration Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: DURATION_OPTIONS
-          },
-          {
-            showIf: parent.field(['modifierKind']).eq('REPLACE_DURATION_KIND')
-          }
-        )
-      )
-      .set(
-        'shapeKind',
-        selectSingle(
-          ['shapeKind'],
-          'Shape Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: SHAPE_KIND_OPTIONS
-          },
-          {
-            showIf: parent.field(['modifierKind']).eq('REPLACE_SHAPE_KIND')
-          }
-        )
-      )
-      .set(
         'resetKind',
         selectSingle(
           ['resetKind'],
@@ -675,34 +624,6 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         )
       )
       .set(
-        'limitKind',
-        selectSingle(
-          ['limitKind'],
-          'Limit Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: CHARGE_LIMIT_OPTIONS
-          },
-          {
-            showIf: parent.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT')
-          }
-        )
-      )
-      .set(
-        'scalingKind',
-        selectSingle(
-          ['scalingKind'],
-          'Scaling Kind',
-          {
-            kind: 'INLINE_OPTIONS',
-            options: CHARGE_SCALING_OPTIONS
-          },
-          {
-            showIf: parent.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT')
-          }
-        )
-      )
-      .set(
         'bonusMin',
         number(['min'], 'Min', {
           constraints: { minimum: 0 },
@@ -714,12 +635,6 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         })
       )
       .set(
-        'min',
-        number(['min'], 'Min', {
-          showIf: parent.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT')
-        })
-      )
-      .set(
         'bonusMax',
         number(['max'], 'Max', {
           constraints: { minimum: 0 },
@@ -728,12 +643,6 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
             parent.field(['modifierKind']).eq('ABILITY_MODIFIER_BONUS'),
             parent.field(['modifierKind']).eq('OPTIONAL_ABILITY_MODIFIER_BONUS')
           ])
-        })
-      )
-      .set(
-        'max',
-        number(['max'], 'Max', {
-          showIf: parent.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT')
         })
       )
       .set(
@@ -752,7 +661,6 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
               parent.field(['modifierKind']).eq('SET_VALUE'),
               parent.field(['modifierKind']).eq('CAP_VALUE'),
               parent.field(['modifierKind']).eq('MINIMUM_VALUE'),
-              parent.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT'),
               and([isPenalty, local.field(['valueKind']).eq('FIXED')])
             ]),
             not(isLength)
@@ -814,16 +722,6 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
           { kind: 'INLINE_OPTIONS', options: LENGTH_UNIT_OPTIONS },
           { showIf: isLengthValue, requiredIf: true }
         )
-      )
-      .set(
-        'levels',
-        groupArray(['levels'], 'Levels', () => MODIFIER_CHARGE_LIMIT_LEVEL_NODE_MAP, {
-          presentation: 'table',
-          showIf: and([
-            parent.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT'),
-            local.field(['scalingKind']).eq('PER_LEVEL')
-          ])
-        })
       )
       .set(
         'armorClass',
@@ -1108,7 +1006,7 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
         selectSingle(
           ['valueDomainCode'],
           'Value Domain',
-          offeredOrHeld(['valueDomainCode'], VALUE_DOMAIN_OPTIONS, UNPUBLISHABLE_VALUE_DOMAINS),
+          { kind: 'INLINE_OPTIONS', options: VALUE_DOMAIN_OPTIONS },
           { section: MODIFIER_GRANT_SECTIONS.modifier, order: 30, requiredIf: true }
         )
       )
@@ -1117,7 +1015,7 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
         selectSingle(
           ['modifierKind'],
           'Modifier Kind',
-          offeredOrHeld(['modifierKind'], MODIFIER_KIND_OPTIONS, UNPUBLISHABLE_MODIFIER_KINDS),
+          { kind: 'INLINE_OPTIONS', options: MODIFIER_KIND_OPTIONS },
           { section: MODIFIER_GRANT_SECTIONS.modifier, order: 40, requiredIf: true }
         )
       )
@@ -1154,7 +1052,6 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
             local.field(['valueDomainCode']).eq('SPEED'),
             local.field(['valueDomainCode']).eq('SENSE_RANGE'),
             local.field(['valueDomainCode']).eq('DAMAGE'),
-            local.field(['valueDomainCode']).eq('SPELL_SLOT_COUNT'),
             local.field(['valueDomainCode']).eq('HEALING_DEALT'),
             local.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY'),
             local.field(['valueDomainCode']).eq('GRANTED_ACTION_OPTION')
@@ -1177,13 +1074,9 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
             local.field(['modifierKind']).eq('MULTIPLY'),
             local.field(['modifierKind']).eq('ADD_BONUS_DIE'),
             local.field(['modifierKind']).eq('MINIMUM_ROLL'),
-            local.field(['modifierKind']).eq('REPLACE_DAMAGE_TYPE'),
             local.field(['modifierKind']).eq('SAVE_SUCCESS_DAMAGE'),
             local.field(['modifierKind']).eq('REPLACE_RANGE_KIND'),
-            local.field(['modifierKind']).eq('REPLACE_DURATION_KIND'),
-            local.field(['modifierKind']).eq('REPLACE_SHAPE_KIND'),
             local.field(['modifierKind']).eq('REPLACE_CHARGE_RESET_KIND'),
-            local.field(['modifierKind']).eq('MODIFY_CHARGE_LIMIT'),
             local.field(['modifierKind']).eq('ABILITY_MODIFIER_BONUS'),
             local.field(['modifierKind']).eq('ADD_OPTION'),
             local.field(['modifierKind']).eq('REMOVE_OPTION'),
