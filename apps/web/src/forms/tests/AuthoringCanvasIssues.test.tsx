@@ -131,7 +131,7 @@ describe('what is left on the canvas before activation', () => {
     const count = await screen.findByRole('button', { name: `${left + 2} problems to fix` })
     const list = screen.getByRole('region', { name: count.textContent! })
     expect(within(list).getByText('A creature needs a size.')).toBeInTheDocument()
-    // Nothing on the canvas is named by this path, and a box says one refusal at a time: the list
+    // Nothing on the canvas is named by this path: the list
     // still reads it, and leads to the record's box.
     const unplaced = within(list).getByText('This record cannot be published yet.')
     await user.click(unplaced)
@@ -141,5 +141,21 @@ describe('what is left on the canvas before activation', () => {
         'true'
       )
     )
+  }, 120_000)
+
+  it('says on a box everything publication refused about it, not only the first', async () => {
+    const view = render(canvas())
+    await screen.findByRole('group', { name: 'Gloomstalker' }, { timeout: 20_000 })
+
+    view.rerender(
+      canvas([
+        { code: 'custom', message: 'This record cannot be published yet.', path: ['notAField'] },
+        { code: 'custom', message: 'It has no owner.', path: ['alsoNotAField', 2] }
+      ])
+    )
+
+    const box = await screen.findByRole('group', { name: 'Gloomstalker' })
+    await waitFor(() => expect(box).toHaveTextContent('This record cannot be published yet.'))
+    expect(box).toHaveTextContent('It has no owner.')
   }, 120_000)
 })

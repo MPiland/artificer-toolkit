@@ -515,14 +515,12 @@ const AuthoringCanvasTree = withForm({
     }
     // Read from the live values, so the message leaves as soon as the two differ.
     const repeated = asksRepeated ? findRepeatedRecord(graph, values) : undefined
-    const refusals = new Map(
-      validationIssues
-        .flatMap((issue) => {
-          const box = locateRefusedBox(graph, toAuthoringFieldName(undefined, issue.path))
-          return box ? [[box.id, issue.message] as const] : []
-        })
-        .reverse()
-    )
+    // A box says everything publication refused about it, in the order it was told.
+    const refusals = new Map<string, string>()
+    for (const issue of validationIssues) {
+      const box = locateRefusedBox(graph, toAuthoringFieldName(undefined, issue.path))
+      if (box) refusals.set(box.id, [refusals.get(box.id), issue.message].filter(Boolean).join(' '))
+    }
     const isRefused =
       missing.some((entry) => failedNames.has(entry.fieldName)) ||
       Boolean(repeated) ||
