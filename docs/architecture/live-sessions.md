@@ -1426,8 +1426,8 @@ routes, and development fixtures. `apps/apis/tests/plainErrorGuard.test.ts` scan
 public function, and each module those import, and fails on a plain `throw new Error(...)` outside its
 allowlist; each allowlist entry states why it stays plain, so a new user-facing refusal must be a
 `rejectDomain`. The Worker-secret routes in `liveSessions/stateHttp.ts` return that data as JSON with status 422; every other
-failure keeps the redacted 409 text. A nested Convex function stopped at its execution limit changed
-nothing, so the route answers 503 and the room refuses with `UNAVAILABLE` and
+failure keeps the redacted 409 text. A nested Convex function stopped at its execution limit, or
+refused before it ran (`IsolateNotClean`), changed nothing, so the route answers 503 and the room refuses with `UNAVAILABLE` and
 `LIVE_SESSION_TRY_AGAIN_MESSAGE` (D47). A Campaign the caller cannot see is refused the same way
 (`CAMPAIGN_NOT_FOUND`) by `requireCampaignAuthority`, so deployed Convex redaction cannot hide it from
 the web. A command whose authorization, admission or table changed
