@@ -537,11 +537,15 @@ const AuthoringCanvasTree = withForm({
         // The effect keeps what its record already says; only the new setting tells the two apart.
         const source = getAuthoringFieldValue(form.state.values, recordId)
         const own = ['id', 'order', relative(list).split(/[.[]/)[0]]
-        const kept = Object.entries(isRecord(source) ? source : {}).filter(
-          ([key]) => !own.includes(key)
+        const kept = Object.fromEntries(
+          Object.entries(isRecord(source) ? source : {}).filter(([key]) => !own.includes(key))
         )
         let record = setAuthoringFieldValue(
-          { ...(await build(records, code)), ...Object.fromEntries(kept) },
+          // Its record goes on holding the others: what is taken over is a copy, with ids of its own.
+          {
+            ...(await build(records, code)),
+            ...(cloneAuthoringGroupValue(kept, 0) as typeof kept)
+          },
           relative(list),
           [effects[index]]
         )

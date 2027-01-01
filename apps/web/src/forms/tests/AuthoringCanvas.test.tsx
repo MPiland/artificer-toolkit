@@ -441,6 +441,65 @@ describe('Authoring canvas', () => {
     expect((await save()).effects).toEqual(fireball.effects)
   }, 60_000)
 
+  it('gives the result an effect leaves with ids of its own for what it takes along', async () => {
+    const { user, save } = await renderCanvas()
+    const addCondition = async () => {
+      await user.click(
+        await screen.findByRole('button', { name: 'Add to On Save Failure' }, { timeout: 20_000 })
+      )
+      const [option] = await screen.findAllByRole(
+        'option',
+        { name: /^condition/i },
+        { timeout: 20_000 }
+      )
+      await user.click(option!)
+    }
+    const conditions = () =>
+      screen.queryAllByRole('group', { name: /^condition.*, under On Save Failure$/i })
+    await addCondition()
+    await waitFor(() => expect(conditions()).toHaveLength(1))
+    await addCondition()
+    await waitFor(() => expect(conditions()).toHaveLength(2))
+
+    // The two share a duration, which the result one of them leaves for takes a copy of.
+    const shared = within(screen.getByRole('group', { name: /^Shared settings: / }))
+    await user.click(shared.getByRole('button', { name: /^(add )?duration$/i }))
+    await user.click(await shared.findByRole('combobox', { name: /^duration kind/i }))
+    await user.click(await screen.findByRole('option', { name: /^Round/ }, { timeout: 20_000 }))
+    await user.type(await shared.findByRole('textbox', { name: /^amount/i }), '1')
+
+    const added = within(conditions()[1]!)
+    await user.click(added.getByRole('button', { name: /^result settings/i }))
+    await user.click(added.getByRole('button', { name: 'Add Suppressed By Damage Types' }))
+    await waitFor(() =>
+      expect(
+        within(conditions()[1]!).queryByRole('button', { name: 'Add Suppressed By Damage Types' })
+      ).toBeNull()
+    )
+
+    await select(user, /^Shared settings: /, /^outcome type/i, /^Resolve In Order/)
+    for (const [index, option] of [/^prone/i, /^poisoned/i].entries()) {
+      await user.click(
+        await within(conditions()[index]!).findByRole(
+          'combobox',
+          { name: /^condition/i },
+          { timeout: 20_000 }
+        )
+      )
+      await user.click(await screen.findByRole('option', { name: option }, { timeout: 20_000 }))
+    }
+    const durations: unknown[] = []
+    const collect = (value: unknown) => {
+      if (Array.isArray(value)) return value.forEach(collect)
+      if (!value || typeof value !== 'object') return
+      if ('durationKind' in value && 'id' in value) durations.push(value.id)
+      Object.values(value).forEach(collect)
+    }
+    collect((await save()).effects![0]!.paths)
+    expect(durations).toHaveLength(2)
+    expect(new Set(durations).size).toBe(2)
+  }, 120_000)
+
   it('gives a new effect its own setting without moving the effects beside it', async () => {
     const { user, save } = await renderCanvas()
     const addCondition = async () => {
@@ -479,6 +538,13 @@ describe('Authoring canvas', () => {
     await waitFor(() =>
       expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Condition, under On Save Failure')
     )
+
+    // The two share a duration, which the result one of them leaves for takes a copy of.
+    const shared = within(screen.getByRole('group', { name: /^Shared settings: / }))
+    await user.click(shared.getByRole('button', { name: /^(add )?duration$/i }))
+    await user.click(await shared.findByRole('combobox', { name: /^duration kind/i }))
+    await user.click(await screen.findByRole('option', { name: /^Round/ }, { timeout: 20_000 }))
+    await user.type(await shared.findByRole('textbox', { name: /^amount/i }), '1')
 
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^result settings/i }))
@@ -563,6 +629,13 @@ describe('Authoring canvas', () => {
     await waitFor(() =>
       expect(sharedTitle()).toBe('Shared settings: Damage, Prone, Poisoned, under On Save Failure')
     )
+
+    // The two share a duration, which the result one of them leaves for takes a copy of.
+    const shared = within(screen.getByRole('group', { name: /^Shared settings: / }))
+    await user.click(shared.getByRole('button', { name: /^(add )?duration$/i }))
+    await user.click(await shared.findByRole('combobox', { name: /^duration kind/i }))
+    await user.click(await screen.findByRole('option', { name: /^Round/ }, { timeout: 20_000 }))
+    await user.type(await shared.findByRole('textbox', { name: /^amount/i }), '1')
 
     const added = within(conditions()[1]!)
     await user.click(added.getByRole('button', { name: /^result settings/i }))
