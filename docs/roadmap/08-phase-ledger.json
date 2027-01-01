@@ -6850,6 +6850,15 @@
               "origin": [
                 "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
               ]
+            },
+            {
+              "id": "RULES-9.7",
+              "text": "A creature's damage resistances, immunities and vulnerabilities are modifiers on a feature, as they are for a Character, and a restriction on the attack (magical, silvered, adamantine) limits them. The same modifier and restriction work for homebrew Characters. This replaces the separate list of RULES-9.4.",
+              "status": "TODO",
+              "proof": [],
+              "origin": [
+                "User decision (2026-12-31, D245): \"Then it would just work the same as for characters and use restrictions that restrict against the weapon property - if we don't have that set up, we should set it up because it could be something that's homebrewed for players as well.\""
+              ]
             }
           ],
           "wsjf": {
@@ -6966,6 +6975,18 @@
                 "size": 3
               },
               "text": "The recharge roll and start-of-turn resets also restore a Character's uses at the start of its turn in an Encounter, so homebrew that picks them works."
+            },
+            {
+              "id": "RULES-9.T10",
+              "status": "TODO",
+              "closes": ["RULES-9.7"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 5,
+                "size": 8
+              },
+              "text": "Damage defenses become feature modifiers on creatures and summoned stat blocks: creature features' defense modifiers take effect, the attack restriction applies to defenses, the stat block lines are read from the modifiers, and the damageDefenses list and the modifier's bypassedBy field are removed with SRD data and stored content converted."
             }
           ]
         }
