@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
+import { facetPlaceMapIds } from '@artificer-toolkit/shared/core'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { authoredSourceFacts } from './authoredSourceFacts.js'
@@ -22,31 +23,24 @@ const blocks = [
 ]
 
 function homebrewFacts(selectionKind: string, results: unknown[]) {
-  const featureId = 'homebrew-feature'
   const document = {
-    id: 'homebrew-class',
+    id: 'homebrew-weapon',
     label: 'Homebrew',
-    category: 'CLASS',
-    features: [
+    category: 'WEAPON',
+    effects: [
       {
-        id: featureId,
-        label: 'Homebrew Feature',
-        effects: [
-          {
-            id: 'homebrew-effect',
-            invocation: {
-              kind: 'ACTION',
-              triggerCode: 'ACTIVATED',
-              range: { id: 'homebrew-range', rangeKind: 'TOUCH' }
-            },
-            paths: [{ id: 'homebrew-path', pathCode: 'ON_USE', selectionKind, results }]
-          }
-        ]
+        id: 'homebrew-effect',
+        invocation: {
+          kind: 'ACTION',
+          triggerCode: 'ACTIVATED',
+          range: { id: 'homebrew-range', rangeKind: 'TOUCH' }
+        },
+        paths: [{ id: 'homebrew-path', pathCode: 'ON_USE', selectionKind, results }]
       }
     ]
   }
   return authoredSourceFacts({
-    subjectKind: 'CLASS',
+    subjectKind: 'EQUIPMENT',
     checksum: 'a'.repeat(64),
     document
   } as unknown as Parameters<typeof authoredSourceFacts>[0])
@@ -80,16 +74,16 @@ describe('source facts for a path with several result blocks', () => {
     })
 
     const resolved = await resolveNodeRuntime(reader, {
-      mapId: 'facet',
+      mapId: facetPlaceMapIds('ATTACK_PATH').facet,
       systemId: srdSystemRecord.id,
       values: {
         groups: [
           {
             contexts: [
               {
-                subject: 'FEATURE',
+                subject: 'EQUIPMENT',
                 authoringModeKind: 'SELECTED',
-                featureIds: ['homebrew-feature'],
+                equipmentIds: ['homebrew-weapon'],
                 conditions: [
                   {
                     kind: 'PREDICATE',

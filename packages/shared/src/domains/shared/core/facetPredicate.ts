@@ -7,14 +7,8 @@ import type {
   ScalingAmountKind
 } from '#core'
 import { valuesOf, type EmptyObject, type Selectable } from '#utils'
+import type { FACET_PLACES, FacetPlace } from './facetPlace.js'
 import type { NodeSubjectCode } from './facetSubject.js'
-
-export const OWNER_KIND = {
-  EQUIPMENT: 'EQUIPMENT',
-  SPELL_GRANT: 'SPELL_GRANT'
-} as const
-
-export type OwnerKind = keyof typeof OWNER_KIND
 
 export type PredicatePayloadByCode = {
   SUBCLASS_SPECIALIZATION: Selectable<{ specializationIds: string[] }>
@@ -204,76 +198,99 @@ export const SELECTABLE_PREDICATE_CODES = [
 
 export type PredicateCode = keyof PredicatePayloadByCode
 
-export type PredicateOption<
-  C extends PredicateCode = PredicateCode,
-  S extends NodeSubjectCode = NodeSubjectCode
-> = CoreMeta<C> & {
-  subjects: readonly S[]
-  owners?: readonly OwnerKind[]
+/** The places that read a predicate asked of one subject; a predicate no place reads does not exist. */
+type PredicatePlaces = readonly [FacetPlace, ...FacetPlace[]]
+
+export type PredicateOption<C extends PredicateCode = PredicateCode> = CoreMeta<C> & {
+  subjects: { readonly [S in NodeSubjectCode]?: PredicatePlaces }
 }
+
+/** Facts of a built Character, which the grant fold and Builder both read. */
+const BUILT_CHARACTER = [
+  'MODIFIER_GRANT',
+  'FEATURE',
+  'FEATURE_OPTION',
+  'ITEM',
+  'STARTING_EQUIPMENT'
+] as const satisfies PredicatePlaces
+
+/** What only the grant fold reads: the holder's size and the state of the item that grants. */
+const GRANT_FOLD = ['MODIFIER_GRANT', 'FEATURE', 'ITEM'] as const satisfies PredicatePlaces
+
+/** The holder's state in an Encounter. */
+const LIVE_HOLDER = [
+  'MODIFIER_GRANT',
+  'USE_PATH',
+  'BASIC_ACTION'
+] as const satisfies PredicatePlaces
+
+const LIVE_CREATURE = ['MODIFIER_GRANT', 'BASIC_ACTION'] as const satisfies PredicatePlaces
+
+/** What an attack or a saving throw knows of its target. */
+const RESULT_TARGET = ['ATTACK_PATH', 'SAVE_PATH'] as const satisfies PredicatePlaces
 
 export const PREDICATE_REGISTRY = {
   SUBCLASS_SPECIALIZATION: {
     code: 'SUBCLASS_SPECIALIZATION',
     label: 'Subclass Specialization',
     description: 'Narrows selection to subclass-defined specialization choice.',
-    subjects: ['SUBCLASS']
+    subjects: { SUBCLASS: ['MODIFIER_GRANT', 'FEATURE', 'SPELL_GRANT'] }
   },
 
   CONCENTRATION: {
     code: 'CONCENTRATION',
     label: 'Concentration',
     description: 'Narrows selection to spells with concentration',
-    subjects: ['SPELL']
+    subjects: { SPELL: ['SPELL_FILTER'] }
   },
 
   RITUAL: {
     code: 'RITUAL',
     label: 'Ritual',
     description: 'Narrows selection to ritual spells',
-    subjects: ['SPELL']
+    subjects: { SPELL: ['SPELL_FILTER'] }
   },
 
   SIZE: {
     code: 'SIZE',
     label: 'Size',
     description: 'Narrows selection to creature size(s).',
-    subjects: ['RACE', 'CHARACTER']
+    subjects: { CHARACTER: GRANT_FOLD }
   },
 
   MAGIC_SCHOOL: {
     code: 'MAGIC_SCHOOL',
     label: 'Magic School',
     description: 'Narrows selection to spell school.',
-    subjects: ['SPELL']
+    subjects: { SPELL: ['MODIFIER_GRANT', 'SPELL_FILTER'] }
   },
 
   SPELL_LEVEL: {
     code: 'SPELL_LEVEL',
     label: 'Spell Level',
     description: 'Narrows selection to spell level.',
-    subjects: ['SPELL']
+    subjects: { SPELL: ['MODIFIER_GRANT', 'SPELL_FILTER'] }
   },
 
   EQUIPMENT_CATEGORY: {
     code: 'EQUIPMENT_CATEGORY',
     label: 'Category',
     description: 'Narrows selection to category.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT', 'ATTACK_PATH'] }
   },
 
   EQUIPMENT_PROPERTY: {
     code: 'EQUIPMENT_PROPERTY',
     label: 'Property',
     description: 'Narrows selection to property.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT', 'ATTACK_PATH'] }
   },
 
   SOLE_WIELDED_WEAPON: {
     code: 'SOLE_WIELDED_WEAPON',
     label: 'Only Weapon Wielded',
     description: 'Requires the item to be the only weapon wielded.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT', 'ATTACK_PATH'] }
   },
 
   BOUND_BY_EFFECT: {
@@ -281,28 +298,28 @@ export const PREDICATE_REGISTRY = {
     label: 'Bound By Effect',
     description:
       'Requires the item to be bound by one of the selected effects active on its holder.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['ATTACK_PATH'] }
   },
 
   ATTACK_ABILITY: {
     code: 'ATTACK_ABILITY',
     label: 'Attack Ability',
     description: 'Requires the attack to use the ability.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT'] }
   },
 
   ATTACK_ACTIVATION: {
     code: 'ATTACK_ACTIVATION',
     label: 'Attack Activation',
     description: 'Requires the attack to be made with the activation, such as a bonus action.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT'] }
   },
 
   ATTACK_ROLL_MODE: {
     code: 'ATTACK_ROLL_MODE',
     label: 'Attack Roll Mode',
     description: 'Requires the attack to have advantage, or not to have disadvantage.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['ATTACK_PATH'] }
   },
 
   ENEMY_NEAR_TARGET: {
@@ -310,21 +327,21 @@ export const PREDICATE_REGISTRY = {
     label: 'Enemy Near Target',
     description:
       'Requires another creature hostile to the target, and not incapacitated, within the distance of the target.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT', 'ATTACK_PATH'] }
   },
 
   TARGET_HAS_NOT_TAKEN_TURN: {
     code: 'TARGET_HAS_NOT_TAKEN_TURN',
     label: 'Target Has Not Taken a Turn',
     description: 'Requires the attack target not to have taken a turn in the Encounter yet.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT'] }
   },
 
   TARGET_BELOW_MAXIMUM_HIT_POINTS: {
     code: 'TARGET_BELOW_MAXIMUM_HIT_POINTS',
     label: 'Target Below Maximum Hit Points',
     description: 'Requires the attack target to be below its hit point maximum.',
-    subjects: ['CREATURE']
+    subjects: { CREATURE: RESULT_TARGET }
   },
 
   MOVED_TOWARD_TARGET: {
@@ -332,7 +349,7 @@ export const PREDICATE_REGISTRY = {
     label: 'Moved Toward Target',
     description:
       'Requires the attacker, in its latest move this turn, to have closed its distance to the target by at least the number of feet.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['ATTACK_PATH'] }
   },
 
   HOLDER_IN_BRIGHT_LIGHT: {
@@ -340,14 +357,14 @@ export const PREDICATE_REGISTRY = {
     label: 'Holder in Bright Light',
     description:
       'Requires the holder to stand in bright light on its Scene, or in daylight when the Scene must be lit by the sun.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT'] }
   },
 
   CONCENTRATION_SAVE: {
     code: 'CONCENTRATION_SAVE',
     label: 'Concentration Save',
     description: 'Requires the saving throw to be one made to keep Concentration.',
-    subjects: ['EQUIPMENT', 'CHARACTER']
+    subjects: { CHARACTER: ['MODIFIER_GRANT'] }
   },
 
   CONCENTRATION_DAMAGE_OVER: {
@@ -355,43 +372,42 @@ export const PREDICATE_REGISTRY = {
     label: 'Concentration Damage Over',
     description:
       'Requires the damage behind a Concentration save to exceed an amount plus an amount per level of the spell saved for.',
-    subjects: ['EQUIPMENT']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT'] }
   },
 
   DAMAGE_TYPE: {
     code: 'DAMAGE_TYPE',
     label: 'Damage Type',
     description: 'Narrows selection to damage type.',
-    subjects: ['FEATURE', 'FEAT', 'SPELL', 'EQUIPMENT', 'OPTION']
+    subjects: { SPELL: ['MODIFIER_GRANT'], EQUIPMENT: ['ATTACK_PATH'] }
   },
 
   CAN_CAST_SPELL: {
     code: 'CAN_CAST_SPELL',
     label: 'Can Cast Spells',
     description: 'Requires spellcasting.',
-    subjects: ['CHARACTER'],
-    owners: ['SPELL_GRANT']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   CAN_ACT: {
     code: 'CAN_ACT',
     label: 'Can Act',
     description: 'Requires the holder to be able to take actions.',
-    subjects: ['CHARACTER', 'CREATURE']
+    subjects: { CHARACTER: LIVE_HOLDER, CREATURE: LIVE_CREATURE }
   },
 
   SPEED_ABOVE_ZERO: {
     code: 'SPEED_ABOVE_ZERO',
     label: 'Speed Above Zero',
     description: 'Requires the holder to have a speed above 0.',
-    subjects: ['CHARACTER', 'CREATURE']
+    subjects: { CHARACTER: LIVE_HOLDER, CREATURE: LIVE_CREATURE }
   },
 
   FREE_HAND: {
     code: 'FREE_HAND',
     label: 'Free Hand',
     description: 'Requires the holder to have a hand free.',
-    subjects: ['CHARACTER', 'CREATURE']
+    subjects: { CHARACTER: LIVE_HOLDER, CREATURE: LIVE_CREATURE }
   },
 
   TURN_MOVEMENT: {
@@ -399,14 +415,14 @@ export const PREDICATE_REGISTRY = {
     label: 'Turn Movement',
     description:
       'Requires the holder to have moved no more than a number of feet, or a fraction of its speed, this turn.',
-    subjects: ['CHARACTER', 'CREATURE']
+    subjects: { CHARACTER: LIVE_HOLDER, CREATURE: LIVE_CREATURE }
   },
 
   HOLDER_ACTIVE_EFFECT: {
     code: 'HOLDER_ACTIVE_EFFECT',
     label: 'Holder Has Active Effect',
     description: 'Requires the holder to have one of the selected effects active on it.',
-    subjects: ['CHARACTER', 'CREATURE']
+    subjects: { CHARACTER: LIVE_HOLDER, CREATURE: LIVE_CREATURE }
   },
 
   HOLDER_CONCENTRATION_COUNT: {
@@ -414,7 +430,7 @@ export const PREDICATE_REGISTRY = {
     label: 'Holder Concentration Count',
     description:
       'Requires the holder to keep a number of Concentrations, within a minimum and an optional maximum.',
-    subjects: ['EQUIPMENT', 'CHARACTER']
+    subjects: { EQUIPMENT: ['MODIFIER_GRANT'], CHARACTER: LIVE_HOLDER }
   },
 
   ATTACK_ACTION_OTHER_WEAPON: {
@@ -422,136 +438,133 @@ export const PREDICATE_REGISTRY = {
     label: 'Attack Action With Another Weapon',
     description:
       'Requires the holder to have taken the Attack action this turn with a different weapon that has the selected properties.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: ['ITEM_EFFECT'] }
   },
 
   CHARACTER_LEVEL: {
     code: 'CHARACTER_LEVEL',
     label: 'Character Level',
     description: 'Requires a minimum or maximum total character level.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   CLASS_LEVEL: {
     code: 'CLASS_LEVEL',
     label: 'Class Level',
     description: 'Requires a minimum or maximum class level.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   SPELL_OBTAINED: {
     code: 'SPELL_OBTAINED',
     label: 'Spell Obtained',
     description: 'Requires access to a specific spell.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   FEAT_OBTAINED: {
     code: 'FEAT_OBTAINED',
     label: 'Feat Obtained',
     description: 'Requires a feat to already be obtained.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   HERITAGE: {
     code: 'HERITAGE',
     label: 'Heritage',
     description: 'Requires a character heritage membership.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   FEATURE_OBTAINED: {
     code: 'FEATURE_OBTAINED',
     label: 'Feature Obtained',
     description: 'Requires a feature to already be obtained.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   OPTION_OBTAINED: {
     code: 'OPTION_OBTAINED',
     label: 'Feature Option Obtained',
     description: 'Narrows selection to feature option selection.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   EQUIPMENT_PROFICIENCY: {
     code: 'EQUIPMENT_PROFICIENCY',
     label: 'Equipment Proficiency',
     description: 'Narrows selection to proficiency with specific equipment.',
-    subjects: ['CHARACTER', 'CLASS', 'FEAT', 'FEATURE', 'OPTION']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   EQUIPMENT_PROPERTY_PROFICIENCY: {
     code: 'EQUIPMENT_PROPERTY_PROFICIENCY',
     label: 'Equipment Property Proficiency',
     description: 'Narrows selection to proficiency with equipment that has certain properties.',
-    subjects: ['CHARACTER', 'CLASS', 'FEAT', 'FEATURE', 'OPTION']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   LANGUAGE_PROFICIENCY: {
     code: 'LANGUAGE_PROFICIENCY',
     label: 'Language Proficiency',
     description: 'Narrows selection to proficiency in one or more languages.',
-    subjects: ['CHARACTER', 'FEAT', 'FEATURE', 'OPTION']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   SAVE_ABILITY_PROFICIENCY: {
     code: 'SAVE_ABILITY_PROFICIENCY',
     label: 'Save Ability Proficiency',
     description: 'Narrows selection to proficiency in one or more save abilities.',
-    subjects: ['CHARACTER', 'CLASS', 'FEAT', 'FEATURE', 'OPTION']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   SKILL_PROFICIENCY: {
     code: 'SKILL_PROFICIENCY',
     label: 'Skill Proficiency',
     description: 'Narrows selection to proficiency in one or more skills.',
-    subjects: ['CHARACTER', 'CLASS', 'FEAT', 'FEATURE', 'OPTION']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   EQUIPMENT_EQUIPPED: {
     code: 'EQUIPMENT_EQUIPPED',
     label: 'Equipment Equipped',
     description: 'Requires specific equipment to be equipped.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   ABILITY_SCORE: {
     code: 'ABILITY_SCORE',
     label: 'Ability Score',
     description: 'Requires a minimum or maximum ability score.',
-    subjects: ['CHARACTER']
+    subjects: { CHARACTER: BUILT_CHARACTER }
   },
 
   WHILE_SOURCE_CARRIED: {
     code: 'WHILE_SOURCE_CARRIED',
     label: 'While Carried',
     description: 'Applies while the item is carried by the character.',
-    subjects: ['CHARACTER'],
-    owners: ['EQUIPMENT']
+    subjects: { CHARACTER: GRANT_FOLD }
   },
 
   WHILE_SOURCE_EQUIPPED: {
     code: 'WHILE_SOURCE_EQUIPPED',
     label: 'While Equipped',
     description: 'Applies only while the item is equipped.',
-    subjects: ['CHARACTER'],
-    owners: ['EQUIPMENT']
+    subjects: { CHARACTER: GRANT_FOLD }
   },
 
   WHILE_SOURCE_ATTUNED: {
     code: 'WHILE_SOURCE_ATTUNED',
     label: 'While Attuned',
     description: 'Applies only while the item is attuned.',
-    subjects: ['CHARACTER'],
-    owners: ['EQUIPMENT']
+    subjects: { CHARACTER: GRANT_FOLD }
   },
 
   CREATURE_TYPE: {
     code: 'CREATURE_TYPE',
     label: 'Creature Type',
     description: 'Narrows selection to creature types.',
-    subjects: ['CREATURE']
+    subjects: { CREATURE: ['MODIFIER_GRANT', 'BASIC_ACTION', 'ATTACK_PATH', 'SAVE_PATH'] }
   },
 
   SOURCE_CREATURE_TYPE: {
@@ -559,7 +572,7 @@ export const PREDICATE_REGISTRY = {
     label: 'Source Creature Type',
     description:
       'Narrows the grant to the creature that is its source: the attacker for attacks against the holder, the effect source for saves, conditions and ended effects.',
-    subjects: ['CREATURE']
+    subjects: { CREATURE: ['MODIFIER_GRANT'] }
   },
 
   SOURCE_TRAIT: {
@@ -567,49 +580,53 @@ export const PREDICATE_REGISTRY = {
     label: 'Source Trait',
     description:
       'Narrows the grant to a source with an attack trait (magical, silvered, adamantine), or without one: the attack against the holder, or the attack the effect or condition comes from. A damage resistance, immunity or vulnerability with it applies to attacks only, so damage from a saving throw such as Fireball never meets it.',
-    subjects: ['CREATURE']
+    subjects: { CREATURE: ['MODIFIER_GRANT'] }
   },
 
   CREATURE_SIZE: {
     code: 'CREATURE_SIZE',
     label: 'Creature Size',
     description: 'Narrows selection to creature sizes.',
-    subjects: ['CREATURE']
+    subjects: { CREATURE: RESULT_TARGET }
   }
-} as const satisfies Record<PredicateCode, PredicateOption>
+} as const satisfies { readonly [C in PredicateCode]: PredicateOption<C> }
 
-export const PREDICATE_OPTIONS = valuesOf(PREDICATE_REGISTRY)
+export const PREDICATE_OPTIONS: readonly PredicateOption[] = valuesOf(PREDICATE_REGISTRY)
 
 type PredicateRegistry = typeof PREDICATE_REGISTRY
 
 export type SubjectPredicateCode<S extends NodeSubjectCode> = {
-  [K in keyof PredicateRegistry]: Extract<S, PredicateRegistry[K]['subjects'][number]> extends never
-    ? never
-    : K
-}[keyof PredicateRegistry] &
-  PredicateCode
-function isAllowed<S extends NodeSubjectCode>(
-  subject: S,
-  owner: OwnerKind | undefined,
-  p: PredicateOption
-): p is PredicateOption<SubjectPredicateCode<S>> {
-  if (!p.subjects.includes(subject)) return false
-  if (p.owners) {
-    // When owner context is available, owner-scoped predicates are narrowed to it.
-    if (!owner) return true
-    if (!p.owners.includes(owner)) return false
-  }
-  return true
-}
+  [K in PredicateCode]: Extract<S, keyof PredicateRegistry[K]['subjects']> extends never ? never : K
+}[PredicateCode]
 
+/** The predicates asked of `subject` that `place` reads; of every place when none is named. */
 export function getPredicateOptionsForSubject<S extends NodeSubjectCode>(
   subject: S,
-  opts?: { owner?: OwnerKind }
+  place?: FacetPlace
 ): readonly PredicateOption<SubjectPredicateCode<S>>[] {
-  const owner = opts?.owner
-  return PREDICATE_OPTIONS.filter((p) => isAllowed(subject, owner, p))
+  return PREDICATE_OPTIONS.filter((option): option is PredicateOption<SubjectPredicateCode<S>> => {
+    const places = option.subjects[subject]
+    return places !== undefined && (place === undefined || places.includes(place))
+  })
 }
+
+type PlacesHolding<S> = {
+  [P in FacetPlace]: S extends (typeof FACET_PLACES)[P]['subjects'][number] ? P : never
+}[FacetPlace]
+
+/** Every place a predicate names, and every one it names under a subject that place does not hold. */
+type NamedPlaces<Misplaced extends boolean> = {
+  [C in PredicateCode]: {
+    [
+      S in keyof PredicateRegistry[C]['subjects']
+    ]: PredicateRegistry[C]['subjects'][S] extends infer Places extends PredicatePlaces
+      ? Exclude<Places[number], Misplaced extends true ? PlacesHolding<S> : never>
+      : never
+  }[keyof PredicateRegistry[C]['subjects']]
+}[PredicateCode]
 
 type Overlap = Extract<NodeSubjectCode, PredicateCode>
 type AssertNever<T extends never> = T
 type _NoSubjectPredicateOverlap = AssertNever<Overlap>
+type _NoPredicateOutsideItsPlace = AssertNever<NamedPlaces<true>>
+type _NoPlaceWithoutPredicates = AssertNever<Exclude<FacetPlace, NamedPlaces<false>>>

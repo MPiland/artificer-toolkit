@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { facetPlaceMapIds } from '@artificer-toolkit/shared/core'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
 
@@ -75,10 +76,11 @@ describe('dependents of a blank control', () => {
   })
 
   it('waits for a facet context before asking for its authoring mode', async () => {
+    const modifierContext = facetPlaceMapIds('MODIFIER_GRANT').context
     const fields = ['authoringModeKind']
-    expect(await shown('facetContext', {}, fields)).toEqual([])
-    expect(await shown('facetContext', { subject: 'CLASS' }, fields)).toEqual(fields)
-    expect(await shown('facetContext', { subject: 'CHARACTER' }, fields)).toEqual([])
-    expect(await shown('facetContext', { authoringModeKind: 'ALL' }, fields)).toEqual(fields)
+    expect(await shown(modifierContext, {}, fields)).toEqual([])
+    expect(await shown(modifierContext, { subject: 'EQUIPMENT' }, fields)).toEqual(fields)
+    expect(await shown(modifierContext, { subject: 'CHARACTER' }, fields)).toEqual([])
+    expect(await shown(modifierContext, { authoringModeKind: 'ALL' }, fields)).toEqual(fields)
   })
 })

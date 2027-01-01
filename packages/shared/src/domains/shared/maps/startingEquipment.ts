@@ -15,7 +15,7 @@ import {
   STARTING_EQUIPMENT_KIND_OPTIONS
 } from '#core'
 import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, buildRegistryOptionGroups } from '#utils'
-import { CHARACTER_FACET_NODE_MAP } from './facet.js'
+import { FACET_PLACE_NODE_MAPS } from './facet.js'
 
 const startingEquipmentOptionCurrency = buildNodeMap<StartingEquipmentCurrencyAuthored>()
 
@@ -297,19 +297,24 @@ export const STARTING_EQUIPMENT_OPTION_NODE_MAP = startingEquipmentOption.define
     map
       .set(
         'eligibility',
-        groupObject(['eligibility'], 'Eligibility', () => CHARACTER_FACET_NODE_MAP, {
-          presentation: 'branch',
-          order: 1,
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
+        groupObject(
+          ['eligibility'],
+          'Eligibility',
+          () => FACET_PLACE_NODE_MAPS.STARTING_EQUIPMENT,
+          {
+            presentation: 'branch',
+            order: 1,
+            authoring: {
+              actions: [
+                {
+                  type: 'collection.add',
+                  label: 'Add',
+                  presentation: AUTHORING_ACTION_PRESENTATIONS.button
+                }
+              ]
+            }
           }
-        })
+        )
       )
       .set(
         'items',

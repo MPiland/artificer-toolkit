@@ -1378,7 +1378,11 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     const kept = feature(modifier('RANGE', 'BONUS'), {
       ...armor,
       payload: { valueKind: 'PROFICIENCY_BONUS' },
-      restrictions: { groups: [{ conditions: [{ predicateCode: 'DAMAGE_TYPE' }] }] }
+      restrictions: {
+        groups: [
+          { contexts: [{ subject: 'SPELL', conditions: [{ predicateCode: 'DAMAGE_TYPE' }] }] }
+        ]
+      }
     })
     expect(convertPathResults(kept)).toEqual(kept)
     expect(removedValues(kept)).toEqual([])
@@ -1407,14 +1411,123 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     ).toThrow(`${predicateCode}, which is no longer a condition`)
   })
 
+  const asks = (subject: string, predicateCode?: string): JsonValue => ({
+    groups: [{ contexts: [{ subject, conditions: predicateCode ? [{ predicateCode }] : [] }] }]
+  })
+
   it('refuses a Feature option restricted by what Builder never read', () => {
     const restrictedTo = (subject: string): JsonValue => ({
       label: 'Invocations',
-      options: [{ label: 'Armored Mind', restrictions: { groups: [{ contexts: [{ subject }] }] } }]
+      options: [{ label: 'Armored Mind', restrictions: asks(subject) }]
     })
     expect(() => convertPathResults(restrictedTo('EQUIPMENT'))).toThrow(
-      'The option "Armored Mind" has a EQUIPMENT restriction'
+      `"Armored Mind": Equipment cannot be used in a feature option's Restrictions.`
     )
     expect(convertPathResults(restrictedTo('CHARACTER'))).toEqual(restrictedTo('CHARACTER'))
+  })
+
+  const path = (pathCode: string, restrictions: JsonValue): JsonValue => ({
+    label: 'Arcane Reserve',
+    effects: [{ paths: [{ pathCode, restrictions }] }]
+  })
+  it.each<[string, JsonValue, string]>([
+    [
+      'a modifier',
+      feature({ ...armor, restrictions: asks('CLASS') }),
+      `"Arcane Reserve": CLASS cannot be used in a modifier's Restrictions.`
+    ],
+    [
+      'a spell filter',
+      feature({ grantKind: 'SPELL_GRANT', filters: asks('SPELL', 'DAMAGE_TYPE') }),
+      `"Arcane Reserve": Damage Type cannot be used in a spell grant's Filters.`
+    ],
+    [
+      'a spell grant',
+      feature({ grantKind: 'SPELL_GRANT', restrictions: asks('CHARACTER') }),
+      `"Arcane Reserve": Character cannot be used in a spell grant's Restrictions.`
+    ],
+    [
+      'a feature',
+      { label: 'Arcane Reserve', restrictions: asks('CHARACTER', 'CAN_ACT') },
+      `cannot be used in a feature's Restrictions.`
+    ],
+    [
+      'an item',
+      { label: 'Keen Blade', category: 'WEAPON', restrictions: asks('SUBCLASS') },
+      `"Keen Blade": Subclass cannot be used in an item's Restrictions.`
+    ],
+    [
+      'an item effect',
+      { label: 'Keen Blade', effects: [{ requirements: asks('CHARACTER', 'CAN_ACT') }] },
+      `cannot be used in an item effect's Requirements.`
+    ],
+    [
+      'starting equipment',
+      { label: 'Sage', options: [{ eligibility: asks('CHARACTER', 'SIZE') }] },
+      `"Sage": Size cannot be used in a starting equipment option's Eligibility.`
+    ],
+    ['an On Use path', path('ON_USE', asks('EQUIPMENT')), 'cannot be used in On Use restrictions.'],
+    [
+      'an On Hit path',
+      path('ON_HIT', asks('EQUIPMENT', 'TARGET_HAS_NOT_TAKEN_TURN')),
+      'cannot be used in On Hit and On Crit restrictions.'
+    ],
+    [
+      'a failed save path',
+      path('ON_SAVE_FAIL', asks('EQUIPMENT')),
+      'cannot be used in saving throw result restrictions.'
+    ],
+    [
+      'a basic action',
+      { kind: 'BASIC_ACTION', label: 'Dash', restrictions: asks('SPELL') },
+      `"Dash": Spell cannot be used in a basic action's restrictions.`
+    ]
+  ])('refuses what %s asks and never read, by its record and place', (_where, stored, message) => {
+    expect(() => convertPathResults(stored)).toThrow(message)
+  })
+
+  it('refuses a related subject, which nothing looked up', () => {
+    const restrictions = {
+      groups: [
+        {
+          contexts: [
+            { subject: 'CHARACTER', conditions: [{ kind: 'EXISTS', relationCode: 'FEATURE' }] }
+          ]
+        }
+      ]
+    }
+    expect(() => convertPathResults({ label: 'Arcane Reserve', restrictions })).toThrow(
+      `"Arcane Reserve": Related Subject cannot be used in a feature's Restrictions.`
+    )
+    // A feat's prerequisites keep it.
+    const feat = { label: 'Grappler', prerequisites: restrictions }
+    expect(convertPathResults(feat)).toEqual(feat)
+  })
+
+  it('takes the Restrictions off a grant that never read them, and reports each', () => {
+    const grants = (restricted: boolean): JsonValue => ({
+      label: 'Keen Senses',
+      grants: Object.fromEntries(
+        ['PROFICIENCY_GRANT', 'SENSE_GRANT', 'FEAT_GRANT'].map((grantKind) => [
+          grantKind,
+          [
+            {
+              id: `${grantKind}-id`,
+              grantKind,
+              ...(restricted && { restrictions: asks('CHARACTER', 'CHARACTER_LEVEL') })
+            }
+          ]
+        ])
+      )
+    })
+    expect(convertPathResults(grants(true))).toEqual(grants(false))
+    expect(removedValues(grants(true))).toEqual(
+      ['PROFICIENCY_GRANT', 'SENSE_GRANT', 'FEAT_GRANT'].map((grantKind) => ({
+        label: 'Keen Senses',
+        kind: 'UNREAD_RESTRICTIONS',
+        text: `${grantKind} ${grantKind}-id`
+      }))
+    )
+    expect(removedValues(grants(false))).toEqual([])
   })
 })

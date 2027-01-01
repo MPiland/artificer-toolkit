@@ -1,4 +1,5 @@
 import { z, convexOpaqueSchema, lazySchema } from '../zod.js'
+import { facetPlaceIssues, pathFacetPlace } from '@artificer-toolkit/shared/core'
 
 import { modifierGrantDtoSchema } from '../grants/modifier.js'
 import { effectOffersDtoSchema } from './effectOffer.js'
@@ -57,7 +58,7 @@ import {
   pathRollTableKindSchema,
   pathUsageSchema
 } from '../shared/enums.js'
-import { facetDtoSchema } from '../shared/facet.js'
+import { facetDtoSchema, type FacetDto } from '../shared/facet.js'
 import { rangeDtoSchema } from '../shared/range.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import { damageTypeFilterDtoSchema, pathLifecycleEndTriggersDtoSchema } from '../shared/reaction.js'
@@ -228,6 +229,27 @@ const createResultBlockDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) =>
     outcomes: authoredNestedCollectionSchema(outcomePayloadDtoSchema)
   })
 
+export const PATH_RESTRICTIONS_MESSAGE =
+  "Only an ON_HIT or ON_CRIT path, an activated action's ON_USE path, or a save result path that checks its target's creature type, size or hit points can carry restrictions."
+
+/** A path's restrictions may ask only what its path code can read (`PATH_FACET_PLACE`). */
+function checkPathRestrictionPlace(
+  path: { pathCode: string; restrictions?: FacetDto },
+  context: z.core.$RefinementCtx
+) {
+  if (!path.restrictions) return
+  const place = pathFacetPlace(path.pathCode)
+  const issues = place
+    ? facetPlaceIssues(place, path.restrictions)
+    : [{ path: [], message: PATH_RESTRICTIONS_MESSAGE }]
+  for (const issue of issues)
+    context.addIssue({
+      code: 'custom',
+      path: ['restrictions', ...issue.path],
+      message: issue.message
+    })
+}
+
 const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
   // Typed loosely here: spelling the block out in every entry overflows the compiler's type printer.
   const resultBlockDtoSchema: z.ZodMiniType = z.lazy(() =>
@@ -301,18 +323,20 @@ const createPathDtoSchema = (outcomePayloadDtoSchema: z.ZodMiniType) => {
   )
 
   return z.intersection(
-    z.object({
-      id: authoredIdentifierSchema,
-      order: z.number().check(z.int()),
-      pathCode: pathCodeSchema,
-      groupType: pathGroupTypeSchema,
-      originKind: z.optional(pathOriginKindSchema),
-      restrictions: z.optional(facetDtoSchema),
-      usage: z.optional(pathUsageSchema),
-      rangeOverride: z.optional(rangeDtoSchema),
-      targetingOverride: z.optional(targetingDtoSchema),
-      chosenItem: z.optional(pathChosenItemDtoSchema)
-    }),
+    z
+      .object({
+        id: authoredIdentifierSchema,
+        order: z.number().check(z.int()),
+        pathCode: pathCodeSchema,
+        groupType: pathGroupTypeSchema,
+        originKind: z.optional(pathOriginKindSchema),
+        restrictions: z.optional(facetDtoSchema),
+        usage: z.optional(pathUsageSchema),
+        rangeOverride: z.optional(rangeDtoSchema),
+        targetingOverride: z.optional(targetingDtoSchema),
+        chosenItem: z.optional(pathChosenItemDtoSchema)
+      })
+      .check(z.superRefine(checkPathRestrictionPlace)),
     z.union([
       z.object({
         selectionKind: z.literal('FIXED'),

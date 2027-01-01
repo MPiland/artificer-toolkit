@@ -1,5 +1,5 @@
 import { z, lazySchema } from '../zod.js'
-import type { FacetDto } from '../shared/facet.js'
+import { facetAt, facetDtoSchema, type FacetDto } from '../shared/facet.js'
 
 import { staticGrantBaseDtoSchema } from './grant.js'
 import {
@@ -616,6 +616,7 @@ export type ModifierPayloadDto = z.infer<typeof modifierPayloadDtoSchema>
 
 const modifierGrantBaseDtoSchema = lazySchema(() =>
   z.extend(staticGrantBaseDtoSchema, {
+    restrictions: z.optional(facetAt('MODIFIER_GRANT', facetDtoSchema)),
     grantKind: z.literal('MODIFIER_GRANT'),
     scope: modifierScopeKindSchema,
     selectionKind: z.literal('GRANTED'),

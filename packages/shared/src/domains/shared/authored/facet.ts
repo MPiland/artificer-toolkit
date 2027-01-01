@@ -44,15 +44,6 @@ export type FacetBodyGroupAuthored<S extends NodeSubjectCode = NodeSubjectCode> 
   conditions?: readonly FacetConditionAuthored<S>[]
 }
 
-/**
- * Single-subject entry-point facet (optional helper).
- * Useful when an authored field is explicitly rooted at a single subject.
- */
-export type ScopedFacetAuthored<S extends NodeSubjectCode = NodeSubjectCode> = {
-  id: string
-  subject: S
-} & FacetBodyAuthored<S>
-
 /* ──────────────────────────────────────────────────────────────
  * Multi-subject facet
  * Top-level OR groups, each group is AND across subject contexts.

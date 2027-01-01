@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { facetPlaceMapIds } from '@artificer-toolkit/shared/core'
+
 import { normalizeNodeRuntimeValues } from './nodeRuntimeService.js'
 import type { NodeRuntimeSourceReader } from './nodeRuntimeSourceContract.js'
 
@@ -24,7 +26,7 @@ const condition = {
 
 function normalize(contextMode: 'ALL' | 'SELECTED', values: Record<string, unknown>) {
   return normalizeNodeRuntimeValues(reader, {
-    mapId: 'facetCondition',
+    mapId: facetPlaceMapIds('ATTACK_PATH').condition,
     systemId: 'dnd5e-2014',
     values,
     parentValues: { subject: 'EQUIPMENT', authoringModeKind: contextMode }

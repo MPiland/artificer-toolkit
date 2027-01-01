@@ -10,7 +10,7 @@ import {
   spellGrantAccessSchema,
   spellGrantAttributeSchema
 } from '../shared/enums.js'
-import { spellFacetDtoSchema } from '../shared/facet.js'
+import { facetAt, facetDtoSchema, spellFacetDtoSchema } from '../shared/facet.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 import { createScalingGrantDtoSchema, staticGrantBaseDtoSchema } from './grant.js'
 
@@ -35,7 +35,8 @@ export const spellGrantDtoSchema = lazySchema(() =>
       /** The spell save DC its stat block states for this grant's casts; absent when it states none. */
       spellSaveDc: z.optional(z.number().check(z.int()).check(z.positive())),
       attributes: z.optional(authoredReferenceCollectionSchema(spellGrantAttributeSchema)),
-      filters: z.optional(spellFacetDtoSchema),
+      restrictions: z.optional(facetAt('SPELL_GRANT', facetDtoSchema)),
+      filters: z.optional(facetAt('SPELL_FILTER', spellFacetDtoSchema)),
       charges: z.optional(chargeUseDtoSchema),
       allowedCreatureTypeIds: z.optional(
         authoredReferenceCollectionSchema(authoredIdentifierSchema)

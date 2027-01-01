@@ -5,8 +5,7 @@ import {
   CREATURE_NODE_MAP,
   EFFECT_NODE_MAP,
   EQUIPMENT_NODE_MAP,
-  FACET_NODE_MAP,
-  FACET_SCOPED_NODE_MAP,
+  FACET_PLACE_NODE_MAPS,
   FEAT_NODE_MAP,
   FEATURE_NODE_MAP,
   RACE_NODE_MAP,
@@ -16,6 +15,7 @@ import {
   VEHICLE_NODE_MAP,
   type NodeMap
 } from '../barrels/maps/index.js'
+import { facetPlaceMapIds, type FacetPlace } from '#core'
 
 type RuntimeMap = NodeMap<Record<string, unknown>>
 
@@ -48,7 +48,7 @@ describe('node map inventory', () => {
         'creatureEquipmentLoadout',
         'effect',
         'equipment',
-        'facet',
+        ...Object.values(FACET_PLACE_NODE_MAPS).map(({ mapId }) => mapId),
         'feat',
         'featGrant',
         'featGrantLevel',
@@ -161,56 +161,53 @@ describe('node map inventory', () => {
   })
 
   it('uses multi-value facet controls and traverses skill proficiency data', () => {
-    const conditionMap = collectNodeMaps([FACET_NODE_MAP]).get('facetCondition')
+    const registry = collectNodeMaps(Object.values(FACET_PLACE_NODE_MAPS))
+    const conditionNodes = (place: FacetPlace) =>
+      registry.get(facetPlaceMapIds(place).condition)?.nodes
 
-    expect(conditionMap?.nodes.predicateDamageTypeIds).toMatchObject({ type: 'SELECT_MULTI' })
-    const skillRelationship = JSON.stringify(conditionMap?.nodes.predicateSkillIds)
-    expect(skillRelationship).toContain('proficiency_grant_skills')
-    expect(skillRelationship).toContain('skill_id')
-    expect(skillRelationship).not.toContain('proficiency_grant_languages')
+    expect(conditionNodes('MODIFIER_GRANT')?.predicateDamageTypeIds).toMatchObject({
+      type: 'SELECT_MULTI'
+    })
+    const skillRelationship = JSON.stringify(conditionNodes('FEATURE')?.predicateSkillIds)
+    expect(skillRelationship).toContain('"skills"')
+    expect(skillRelationship).not.toContain('languages')
   })
 
-  it('offers the attack roll mode check on facet conditions and gates effect paths with a facet', () => {
-    const registry = collectNodeMaps([EFFECT_NODE_MAP, FACET_NODE_MAP])
+  it('offers the attack roll mode check on attack paths and gates effect paths with a facet', () => {
+    const registry = collectNodeMaps([EFFECT_NODE_MAP])
+    const attackConditions = registry.get(facetPlaceMapIds('ATTACK_PATH').condition)?.nodes
 
-    expect(registry.get('facetCondition')?.nodes.predicateRollMode).toMatchObject({
+    expect(attackConditions?.predicateRollMode).toMatchObject({
       type: 'SELECT_SINGLE',
       hiddenBehavior: 'CLEAR'
     })
-    expect(JSON.stringify(registry.get('facetCondition')?.nodes.predicateRollMode)).toContain(
-      'roll_modes'
-    )
-    expect(registry.get('facetCondition')?.nodes.predicateNegated).toMatchObject({
-      type: 'TOGGLE'
-    })
-    expect(registry.get('facetCondition')?.nodes.predicateFeet).toMatchObject({
+    expect(JSON.stringify(attackConditions?.predicateRollMode)).toContain('roll_modes')
+    expect(attackConditions?.predicateNegated).toMatchObject({ type: 'TOGGLE' })
+    expect(attackConditions?.predicateFeet).toMatchObject({
       type: 'NUMBER',
       hiddenBehavior: 'CLEAR'
     })
     for (const mapId of ['effectPath', 'manifestBehaviorPath']) {
       const pathMap = registry.get(mapId)
-      expect(pathMap?.nodes.restrictions, mapId).toMatchObject({
-        kind: 'GROUP',
-        groupKind: 'OBJECT'
-      })
+      for (const nodeId of ['useRestrictions', 'attackRestrictions', 'saveRestrictions'])
+        expect(pathMap?.nodes[nodeId], `${mapId} ${nodeId}`).toMatchObject({
+          kind: 'GROUP',
+          groupKind: 'OBJECT'
+        })
       expect(pathMap?.nodes.usage, mapId).toMatchObject({ type: 'SELECT_SINGLE' })
     }
   })
 
   it('keeps both facet condition branches and generic subject selection reachable', () => {
-    expect(FACET_SCOPED_NODE_MAP.mapId).toBe('facetScoped')
-
-    const registry = collectNodeMaps([FACET_NODE_MAP])
-    const contextMap = registry.get('facetContext')
-    const conditionMap = registry.get('facetCondition')
-    const bodyConditionMap = registry.get('facetBodyCondition')
+    const registry = collectNodeMaps(activeRootMaps)
+    const contextMap = registry.get(facetPlaceMapIds('MODIFIER_GRANT').context)
+    const conditionMap = registry.get('characterFacetCondition')
 
     expect(contextMap?.nodes).toMatchObject({
       subject: { type: 'SELECT_SINGLE' },
       authoringModeKind: { type: 'SELECT_SINGLE' },
-      classIds: { type: 'SELECT_MULTI' },
+      subclassIds: { type: 'SELECT_MULTI' },
       equipmentIds: { type: 'SELECT_MULTI' },
-      raceIds: { type: 'SELECT_MULTI' },
       spellIds: { type: 'SELECT_MULTI' }
     })
     expect(conditionMap?.nodes).toMatchObject({
@@ -220,13 +217,6 @@ describe('node map inventory', () => {
       predicatePredicateCode: { type: 'SELECT_SINGLE', hiddenBehavior: 'CLEAR' },
       predicateSizes: { type: 'SELECT_MULTI', hiddenBehavior: 'CLEAR' }
     })
-    expect(bodyConditionMap?.nodes).toMatchObject({
-      existsRelationCode: { type: 'SELECT_SINGLE' },
-      predicatePredicateCode: { type: 'SELECT_SINGLE' }
-    })
-    const bodyConditionJson = JSON.stringify(bodyConditionMap)
-    expect(bodyConditionJson).toContain('"from":"ANCESTOR","up":2')
-    expect(bodyConditionJson).toContain('"from":"ANCESTOR","up":3')
 
     const prerequisitesNode = FEAT_NODE_MAP.nodes.prerequisites
     expect(prerequisitesNode.kind).toBe('GROUP')

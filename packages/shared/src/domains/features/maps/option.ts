@@ -3,7 +3,7 @@ import { FEATURE_ATTRIBUTE_OPTIONS } from '#core'
 import {
   EFFECT_NODE_MAP,
   CHARGE_NODE_MAP,
-  CHARACTER_FACET_NODE_MAP,
+  FACET_PLACE_NODE_MAPS,
   FEATURE_GRANTS_NODE_MAP,
   DETAIL_NODE_MAP
 } from '#maps'
@@ -177,7 +177,7 @@ function defineOptionNodeMap(mapId: string, creature: boolean) {
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => CHARACTER_FACET_NODE_MAP, {
+        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.FEATURE_OPTION, {
           presentation: 'inline',
           section: OPTION_SECTIONS.restrictions,
           order: 30,

@@ -7,11 +7,7 @@ import {
 } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
 import type { AuthoredDocumentVersion } from '@artificer-toolkit/schema/projections/authoredContent'
 import { collectDocumentObjects, unambiguousDocumentObjects } from '@artificer-toolkit/shared/utils'
-import type {
-  EffectPathAuthored,
-  ProficiencyGrantAuthored,
-  ResultBlockAuthored
-} from '@artificer-toolkit/shared/authored'
+import type { EffectPathAuthored, ResultBlockAuthored } from '@artificer-toolkit/shared/authored'
 import type { NodeRuntimeQueryWhere } from './nodeRuntimeSourceContract.js'
 
 type Scalar = string | number | boolean | null
@@ -26,14 +22,11 @@ type EffectFacts = {
   id: string
   paths: readonly EffectPathAuthored[]
 }
-type ProficiencyGrantFacts = { proficiencies?: readonly ProficiencyGrantAuthored[] }
-type FeatureOptionFacts = {
+type FeatureFacts = {
   id: string
   label: string
-  effects?: readonly EffectFacts[]
-  grants?: ProficiencyGrantFacts
+  options?: readonly { id: string; label: string }[]
 }
-type FeatureFacts = FeatureOptionFacts & { options?: readonly FeatureOptionFacts[] }
 
 const featureSubjectKinds = [
   'BACKGROUND',
@@ -51,45 +44,24 @@ const effectSubjectKinds = [...featureSubjectKinds, 'SPELL'] as const
 export const authoredSourceKindsByTable: Readonly<
   Partial<Record<NodeRuntimeSourceTable, readonly Subject['subjectKind'][]>>
 > = {
-  background_features: ['BACKGROUND'],
-  background_proficiency_grants: ['BACKGROUND'],
   backgrounds: ['BACKGROUND'],
   charges: effectSubjectKinds.filter((kind) => kind !== 'VEHICLE'),
-  class_features: ['CLASS'],
-  class_proficiency_grants: ['CLASS'],
   class_resources: ['CLASS'],
   class_specializations: ['CLASS'],
   classes: ['CLASS'],
   creatures: ['CREATURE'],
-  damages: effectSubjectKinds,
-  effect_path_result_blocks: effectSubjectKinds,
-  effect_paths: effectSubjectKinds,
-  effect_result_block_outcomes: effectSubjectKinds,
+  damages: ['EQUIPMENT', 'SPELL'],
+  effect_path_result_blocks: ['EQUIPMENT', 'SPELL'],
+  effect_paths: ['EQUIPMENT', 'SPELL'],
+  effect_result_block_outcomes: ['EQUIPMENT', 'SPELL'],
   effects: effectSubjectKinds.filter((kind) => kind !== 'VEHICLE'),
   equipment: ['EQUIPMENT'],
   equipment_effects: ['EQUIPMENT'],
-  equipment_features: ['EQUIPMENT'],
   equipment_properties: ['EQUIPMENT'],
-  feat_effects: ['FEAT'],
-  feat_features: ['FEAT'],
-  feat_proficiency_grants: ['FEAT'],
   feats: ['FEAT'],
-  feature_effects: featureSubjectKinds,
   feature_options: featureSubjectKinds,
-  feature_proficiency_grants: featureSubjectKinds,
   features: featureSubjectKinds,
-  option_effects: featureSubjectKinds,
-  option_proficiency_grants: featureSubjectKinds,
   options: featureSubjectKinds,
-  proficiency_grant_equipment: featureSubjectKinds,
-  proficiency_grant_equipment_properties: featureSubjectKinds,
-  proficiency_grant_languages: featureSubjectKinds,
-  proficiency_grant_save_abilities: featureSubjectKinds,
-  proficiency_grant_skills: featureSubjectKinds,
-  race_ancestries: ['RACE'],
-  race_ancestry_option_features: ['RACE'],
-  race_ancestry_options: ['RACE'],
-  race_features: ['RACE'],
   races: ['RACE'],
   spell_effects: ['SPELL'],
   spells: ['SPELL']
@@ -104,12 +76,8 @@ export const authoredSourceKindsByTable: Readonly<
 export const authoredRootKeyColumns: Readonly<
   Partial<Record<NodeRuntimeSourceTable, { id: string; category?: string; rootRow?: true }>>
 > = {
-  background_features: { id: 'background_id' },
-  background_proficiency_grants: { id: 'background_id' },
   backgrounds: { id: 'id', rootRow: true },
   charges: { id: 'document_id' },
-  class_features: { id: 'class_id' },
-  class_proficiency_grants: { id: 'class_id' },
   class_resources: { id: 'class_id' },
   class_specializations: { id: 'class_id' },
   effects: { id: 'document_id' },
@@ -117,14 +85,8 @@ export const authoredRootKeyColumns: Readonly<
   creatures: { id: 'id', rootRow: true },
   equipment: { id: 'id', category: 'category', rootRow: true },
   equipment_effects: { id: 'equipment_id' },
-  equipment_features: { id: 'equipment_id' },
   equipment_properties: { id: 'equipment_id' },
-  feat_effects: { id: 'feat_id' },
-  feat_features: { id: 'feat_id' },
-  feat_proficiency_grants: { id: 'feat_id' },
   feats: { id: 'id', rootRow: true },
-  race_ancestries: { id: 'race_id' },
-  race_features: { id: 'race_id' },
   races: { id: 'id', category: 'category', rootRow: true },
   spell_effects: { id: 'spell_id' },
   spells: { id: 'id', rootRow: true }
@@ -177,14 +139,6 @@ function pinnedStrings(
   const values = where.op === 'IN' ? where.values : [where.value]
   return [...new Set(values.filter((value): value is string => typeof value === 'string'))].sort()
 }
-
-const grantOwnerColumns = {
-  background_proficiency_grants: 'background_id',
-  class_proficiency_grants: 'class_id',
-  feat_proficiency_grants: 'feat_id',
-  feature_proficiency_grants: 'feature_id',
-  option_proficiency_grants: 'option_id'
-} as const
 
 function projectionRows() {
   const rows: Partial<Record<NodeRuntimeSourceTable, Row[]>> = {}
@@ -244,82 +198,11 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     }
   }
 
-  const addGrant = (
-    grant: ProficiencyGrantAuthored,
-    table:
-      | 'background_proficiency_grants'
-      | 'class_proficiency_grants'
-      | 'feat_proficiency_grants'
-      | 'feature_proficiency_grants'
-      | 'option_proficiency_grants',
-    ownerId: string
-  ) => {
-    add(table, {
-      [grantOwnerColumns[table]]: ownerId,
-      proficiency_grant_id: grant.id,
-      proficiency_kind: grant.proficiencyKind
-    })
-    if (grant.authoringModeKind !== 'SELECTED') return
-    if (grant.proficiencyKind === 'SAVE_ABILITY')
-      for (const abilityCode of grant.abilities)
-        add('proficiency_grant_save_abilities', {
-          proficiency_grant_id: grant.id,
-          ability_code: abilityCode
-        })
-    if (grant.proficiencyKind === 'SKILL')
-      for (const skillId of grant.skillIds)
-        add('proficiency_grant_skills', { proficiency_grant_id: grant.id, skill_id: skillId })
-    if (grant.proficiencyKind === 'LANGUAGE')
-      for (const languageId of grant.languageIds)
-        add('proficiency_grant_languages', {
-          proficiency_grant_id: grant.id,
-          language_id: languageId
-        })
-    if (grant.proficiencyKind === 'EQUIPMENT')
-      for (const equipmentId of grant.equipmentIds)
-        add('proficiency_grant_equipment', {
-          proficiency_grant_id: grant.id,
-          equipment_id: equipmentId
-        })
-    if (grant.proficiencyKind === 'EQUIPMENT_PROPERTY')
-      for (const propertyCode of grant.properties)
-        add('proficiency_grant_equipment_properties', {
-          proficiency_grant_id: grant.id,
-          property_code: propertyCode
-        })
-  }
-
-  const addFeature = (
-    feature: FeatureFacts,
-    owner: {
-      table:
-        | 'background_features'
-        | 'class_features'
-        | 'equipment_features'
-        | 'feat_features'
-        | 'race_features'
-        | 'race_ancestry_option_features'
-      key: string
-      id: string
-    } | null
-  ) => {
+  const addFeature = (feature: FeatureFacts) => {
     add('features', { id: feature.id, label: feature.label })
-    if (owner) add(owner.table, { [owner.key]: owner.id, feature_id: feature.id })
-    for (const effect of feature.effects ?? []) {
-      add('feature_effects', { feature_id: feature.id, effect_id: effect.id })
-      addEffect(effect)
-    }
-    for (const grant of feature.grants?.proficiencies ?? [])
-      addGrant(grant, 'feature_proficiency_grants', feature.id)
     for (const option of feature.options ?? []) {
       add('options', { id: option.id, label: option.label })
       add('feature_options', { feature_id: feature.id, option_id: option.id })
-      for (const effect of option.effects ?? []) {
-        add('option_effects', { option_id: option.id, effect_id: effect.id })
-        addEffect(effect)
-      }
-      for (const grant of option.grants?.proficiencies ?? [])
-        addGrant(grant, 'option_proficiency_grants', option.id)
     }
   }
 
@@ -327,10 +210,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
     case 'BACKGROUND': {
       const { document } = subject
       add('backgrounds', { id: document.id, label: document.label })
-      for (const grant of document.proficiencies ?? [])
-        addGrant(grant, 'background_proficiency_grants', document.id)
-      for (const feature of document.features ?? [])
-        addFeature(feature, { table: 'background_features', key: 'background_id', id: document.id })
+      for (const feature of document.features ?? []) addFeature(feature)
       break
     }
     case 'CLASS': {
@@ -341,8 +221,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
         category: document.category,
         parent_class_id: document.category === 'SUBCLASS' ? document.parentClassId : null
       })
-      for (const feature of document.features ?? [])
-        addFeature(feature, { table: 'class_features', key: 'class_id', id: document.id })
+      for (const feature of document.features ?? []) addFeature(feature)
       if (document.resources) {
         add('class_resources', {
           class_id: document.id,
@@ -357,17 +236,12 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
           id: specialization.id,
           label: specialization.label
         })
-      for (const grant of [
-        ...(document.proficiencies ?? []),
-        ...(document.category === 'BASE' ? (document.multiclass.proficiencies ?? []) : [])
-      ])
-        addGrant(grant, 'class_proficiency_grants', document.id)
       break
     }
     case 'CREATURE': {
       const { document } = subject
       add('creatures', { id: document.id, label: document.label })
-      for (const feature of document.features) addFeature(feature, null)
+      for (const feature of document.features) addFeature(feature)
       break
     }
     case 'EQUIPMENT': {
@@ -379,8 +253,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       })
       for (const property of document.properties ?? [])
         add('equipment_properties', { equipment_id: document.id, property_code: property })
-      for (const feature of document.features ?? [])
-        addFeature(feature, { table: 'equipment_features', key: 'equipment_id', id: document.id })
+      for (const feature of document.features ?? []) addFeature(feature)
       for (const effect of document.effects ?? []) {
         add('equipment_effects', { equipment_id: document.id, effect_id: effect.id })
         addEffect(effect)
@@ -393,14 +266,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
         id: document.id,
         label: document.label
       })
-      for (const feature of document.features ?? [])
-        addFeature(feature, { table: 'feat_features', key: 'feat_id', id: document.id })
-      for (const effect of document.effects ?? []) {
-        add('feat_effects', { feat_id: document.id, effect_id: effect.id })
-        addEffect(effect)
-      }
-      for (const grant of document.grants?.proficiencies ?? [])
-        addGrant(grant, 'feat_proficiency_grants', document.id)
+      for (const feature of document.features ?? []) addFeature(feature)
       break
     }
     case 'RACE': {
@@ -411,25 +277,10 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
         category: document.category,
         parent_race_id: document.category === 'SUBRACE' ? document.parentRaceId : null
       })
-      for (const feature of document.features ?? [])
-        addFeature(feature, { table: 'race_features', key: 'race_id', id: document.id })
+      for (const feature of document.features ?? []) addFeature(feature)
       const ancestry = document.category === 'BASE' ? document.ancestry : undefined
-      if (ancestry) {
-        add('race_ancestries', { id: ancestry.id, race_id: document.id })
-        for (const option of ancestry.options) {
-          add('race_ancestry_options', {
-            ancestry_id: ancestry.id,
-            id: option.id,
-            label: option.label
-          })
-          for (const feature of option.features ?? [])
-            addFeature(feature, {
-              table: 'race_ancestry_option_features',
-              key: 'ancestry_option_id',
-              id: option.id
-            })
-        }
-      }
+      for (const option of ancestry?.options ?? [])
+        for (const feature of option.features ?? []) addFeature(feature)
       break
     }
     case 'SPELL': {
@@ -446,7 +297,7 @@ export function authoredSourceFacts(subject: Subject): AuthoredNodeRuntimeSource
       break
     }
     case 'VEHICLE':
-      for (const feature of subject.document.features ?? []) addFeature(feature, null)
+      for (const feature of subject.document.features ?? []) addFeature(feature)
       break
   }
 

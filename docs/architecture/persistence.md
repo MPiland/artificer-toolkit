@@ -1251,7 +1251,10 @@ a restriction on a condition that left the format is refused, since dropping the
 author removes the condition. Nothing evaluated these: charge limit or reset kind, creature category, mount, companion,
 vehicle category or size, condition type, armor class, range, duration, spellcasting, spellcasting ability, saving throw
 ability and saving throw DC. Two were read only for Builder options: skill score, which was never compared with a score, and
-saving throw bonus. A Feature option with a restriction on anything but the Character is refused by the option's name.
+saving throw bonus. What a restriction asks in a place that never read it (a Class on a modifier, a spell filter's damage
+type) is refused too, by the name of its record and its place, from the registry publication reads (`facetPlaceIssues`). The
+Restrictions of a proficiency, sense or feat grant are removed instead and listed as `UNREAD_RESTRICTIONS`: nothing read
+them, so the grant applied without them and still does.
 
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;

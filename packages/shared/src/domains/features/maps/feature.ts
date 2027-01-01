@@ -9,7 +9,7 @@ import type { FeatureAuthored, FeatureOptionChoice } from '#authored'
 import {
   EFFECT_NODE_MAP,
   CHARGE_NODE_MAP,
-  FACET_NODE_MAP,
+  FACET_PLACE_NODE_MAPS,
   FEATURE_GRANTS_NODE_MAP,
   DETAIL_NODE_MAP
 } from '#maps'
@@ -224,7 +224,7 @@ function defineFeatureNodeMap(mapId: string, creature: boolean) {
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
+        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.FEATURE, {
           presentation: 'inline',
           section: FEATURE_SECTIONS.restrictions,
           order: 30,

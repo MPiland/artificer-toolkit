@@ -1,3 +1,10 @@
+import {
+  FACET_PLACE_CODES,
+  FACET_PLACES,
+  facetPlaceMapIds,
+  type NodeSubjectCode
+} from '@artificer-toolkit/shared/core'
+
 type AuthoringDefaultKind =
   | 'abilityScores'
   | 'activation'
@@ -188,6 +195,8 @@ type AuthoringDefaultKind =
   | 'endEffectsSelector'
   | 'weight'
 
+const facetMapIds = FACET_PLACE_CODES.map(facetPlaceMapIds)
+
 const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly string[]>> = {
   abilityScores: ['abilityScores', 'summonAbilityScores'],
   activation: ['activation', 'castingTime'],
@@ -247,13 +256,17 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   effect: ['effect', 'featureEffect', 'spellEffect'],
   effectPath: ['effectPath', 'manifestBehaviorPath'],
   equipmentEffect: ['equipmentEffect'],
-  facet: ['facet', 'characterFacet'],
+  facet: ['characterFacet', ...facetMapIds.map(({ facet }) => facet)],
   facetBody: ['facetBody'],
   facetBodyGroup: ['facetBodyGroup'],
-  facetCondition: ['facetCondition', 'facetBodyCondition'],
-  facetContext: ['facetContext', 'characterFacetContext'],
+  facetCondition: [
+    'characterFacetCondition',
+    'facetBodyCondition',
+    ...facetMapIds.map(({ condition }) => condition)
+  ],
+  facetContext: ['characterFacetContext', ...facetMapIds.map(({ context }) => context)],
   facetExists: ['facetExists'],
-  facetGroup: ['facetGroup', 'characterFacetGroup'],
+  facetGroup: ['characterFacetGroup', ...facetMapIds.map(({ group }) => group)],
   feature: ['feature', 'featureBasics', 'creatureFeature'],
   featureRollDefinition: ['featureRollDefinition'],
   option: ['option', 'creatureOption'],
@@ -412,4 +425,17 @@ export function getAuthoringDefaultKind(mapId: string): AuthoringDefaultKind {
     throw new Error(`No authoring default factory is registered for child map: ${mapId}`)
   }
   return kind
+}
+
+const soleSubjectByContextMapId = new Map<string, NodeSubjectCode>([
+  ['characterFacetContext', 'CHARACTER'],
+  ...FACET_PLACE_CODES.flatMap((place): [string, NodeSubjectCode][] => {
+    const [subject, ...others] = FACET_PLACES[place].subjects
+    return others.length === 0 ? [[facetPlaceMapIds(place).context, subject]] : []
+  })
+])
+
+/** The subject a new facet context starts with: the only one its place offers, or none. */
+export function getSoleFacetSubject(contextMapId: string): NodeSubjectCode | undefined {
+  return soleSubjectByContextMapId.get(contextMapId)
 }

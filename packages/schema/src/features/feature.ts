@@ -5,7 +5,7 @@ import { featureReferenceDtoSchema } from './reference.js'
 import { featureOptionDtoSchema } from './option.js'
 import { attackSlotSetDtoSchema } from './attackSlots.js'
 import { authoredNestedCollectionSchema } from '../shared/authoredLimits.js'
-import { facetDtoSchema } from '../shared/facet.js'
+import { facetAt, facetDtoSchema } from '../shared/facet.js'
 
 export const featureOptionChoiceDtoSchema = lazySchema(() =>
   z.object({
@@ -20,7 +20,7 @@ export const featureDtoSchema = lazySchema(() =>
     section: featureReferenceDtoSchema.shape.section,
     optionChoices: z.optional(authoredNestedCollectionSchema(featureOptionChoiceDtoSchema)),
     options: z.optional(authoredNestedCollectionSchema(featureOptionDtoSchema)),
-    restrictions: z.optional(facetDtoSchema),
+    restrictions: z.optional(facetAt('FEATURE', facetDtoSchema)),
     availableAtLevel: z.optional(z.number().check(z.int())),
     /** A Creature's Multiattack-style feature: the attack slots it opens for the turn (D93). */
     attackSlots: z.optional(attackSlotSetDtoSchema)

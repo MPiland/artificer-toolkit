@@ -141,7 +141,7 @@ import type {
   NodeRuntimeArrayGroupNodeDto,
   NodeRuntimeObjectGroupNodeDto
 } from '@artificer-toolkit/schema/api/nodeRuntime'
-import { getAuthoringDefaultKind } from './authoringNodeDefaultRegistry'
+import { getAuthoringDefaultKind, getSoleFacetSubject } from './authoringNodeDefaultRegistry'
 import {
   createEmptyStartingEquipment,
   createEmptyStartingEquipmentItem
@@ -379,11 +379,10 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {
         id: crypto.randomUUID(),
         order,
-        // The character context map offers no other subject.
-        subject: 'CHARACTER',
+        subject: getSoleFacetSubject(childMapId),
         conditions: [createFacetCondition(1)]
       } satisfies Unfinished<
-        Partial<Omit<FacetContextAuthored<'CHARACTER'>, 'conditions'>> & {
+        Partial<Pick<FacetContextAuthored, 'id' | 'order' | 'subject'>> & {
           conditions: object[]
         }
       >
@@ -393,7 +392,9 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         order,
         kind: 'EXISTS',
         authoringModeKind: 'ALL'
-      } satisfies Unfinished<Partial<Extract<ExistsConditionAuthored, { relationCode: 'FEATURE' }>>>
+      } satisfies Unfinished<
+        Partial<Extract<ExistsConditionAuthored, { relationCode: 'CREATURE' }>>
+      >
     case 'facetGroup':
       return {
         id: crypto.randomUUID(),

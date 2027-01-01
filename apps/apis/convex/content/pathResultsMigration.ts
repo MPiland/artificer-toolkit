@@ -724,7 +724,11 @@ const removedValue = v.object({
   table: v.string(),
   id: v.string(),
   label: v.string(),
-  kind: v.union(v.literal('TYPED_XP'), v.literal('RETIRED_MODIFIER')),
+  kind: v.union(
+    v.literal('TYPED_XP'),
+    v.literal('RETIRED_MODIFIER'),
+    v.literal('UNREAD_RESTRICTIONS')
+  ),
   text: v.string()
 })
 const defenseType = v.object({

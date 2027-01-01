@@ -1,5 +1,7 @@
 import {
+  facetPlaceIssues,
   getPredicateOptionsForSubject,
+  type FacetPlace,
   type NodeSubjectCode,
   type PredicateCode,
   type PredicatePayloadByCode
@@ -15,7 +17,6 @@ import {
   equipmentCategoryCodeSchema,
   equipmentPropertyCodeSchema,
   predicateCodeSchema,
-  proficiencyKindSchema,
   scalingAmountKindSchema
 } from './enums.js'
 import {
@@ -404,7 +405,7 @@ export type FacetDto = {
   groups: FacetGroupDto[]
 }
 
-export type SubjectFacetDto<S extends NodeSubjectCode> = {
+export type SubjectFacetDto<S extends NodeSubjectCode = NodeSubjectCode> = {
   id: string
   groups: Array<{
     id: string
@@ -415,21 +416,12 @@ export type SubjectFacetDto<S extends NodeSubjectCode> = {
 const subjectSelectionShapes = lazySchemaParts(() => {
   const ids = authoredReferenceCollectionSchema(authoredIdentifierSchema)
   return {
-    CLASS: { classIds: ids },
-    FEATURE: { featureIds: ids },
     SPELL: { spellIds: ids },
     EQUIPMENT: { equipmentIds: ids },
-    FEAT: { featIds: ids },
-    RACE: { raceIds: ids },
-    BACKGROUND: { backgroundIds: ids },
     CREATURE: { creatureIds: ids },
     VEHICLE: { vehicleIds: ids },
-    PROFICIENCY_GRANT: { proficiencyKind: proficiencyKindSchema },
-    OPTION: { optionIds: ids },
-    SUBRACE: { subraceIds: ids },
     SUBCLASS: { subclassIds: ids },
     RESOURCE: { resourceIds: ids },
-    RACE_ANCESTRY_OPTION: { ancestryOptionIds: ids },
     CHARACTER: {}
   } satisfies { [S in NodeSubjectCode]: z.core.$ZodShape }
 })
@@ -557,86 +549,12 @@ const subjectFacetSchemas = lazySchemaParts((): SubjectFacetSchemas => {
     existsConditionTo('VEHICLE')
   ])
   return {
-    CLASS: subjectFacetSchemaFor(
-      'CLASS',
-      z.union([
-        predicateConditionFor('CLASS'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('SUBCLASS'),
-        existsConditionTo('RESOURCE'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    SUBCLASS: subjectFacetSchemaFor(
-      'SUBCLASS',
-      z.union([
-        predicateConditionFor('SUBCLASS'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('RESOURCE'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    FEATURE: subjectFacetSchemaFor(
-      'FEATURE',
-      z.union([
-        predicateConditionFor('FEATURE'),
-        existsConditionTo('OPTION'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    FEAT: subjectFacetSchemaFor(
-      'FEAT',
-      z.union([
-        predicateConditionFor('FEAT'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    EQUIPMENT: subjectFacetSchemaFor(
-      'EQUIPMENT',
-      z.union([predicateConditionFor('EQUIPMENT'), existsConditionTo('FEATURE')])
-    ),
-    OPTION: subjectFacetSchemaFor(
-      'OPTION',
-      z.union([predicateConditionFor('OPTION'), existsConditionTo('PROFICIENCY_GRANT')])
-    ),
-    BACKGROUND: subjectFacetSchemaFor(
-      'BACKGROUND',
-      z.union([
-        predicateConditionFor('BACKGROUND'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    RACE: subjectFacetSchemaFor(
-      'RACE',
-      z.union([
-        predicateConditionFor('RACE'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('SUBRACE'),
-        existsConditionTo('RACE_ANCESTRY_OPTION')
-      ])
-    ),
-    SUBRACE: subjectFacetSchemaFor(
-      'SUBRACE',
-      z.union([
-        predicateConditionFor('SUBRACE'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('RACE_ANCESTRY_OPTION')
-      ])
-    ),
-    RACE_ANCESTRY_OPTION: subjectFacetSchemaFor(
-      'RACE_ANCESTRY_OPTION',
-      z.union([predicateConditionFor('RACE_ANCESTRY_OPTION'), existsConditionTo('FEATURE')])
-    ),
+    SUBCLASS: subjectFacetSchemaFor('SUBCLASS', predicateConditionFor('SUBCLASS')),
+    EQUIPMENT: subjectFacetSchemaFor('EQUIPMENT', predicateConditionFor('EQUIPMENT')),
     SPELL: subjectFacetSchemaFor('SPELL', predicateConditionFor('SPELL')),
     CREATURE: subjectFacetSchemaFor('CREATURE', predicateConditionFor('CREATURE')),
     VEHICLE: subjectFacetSchemaFor('VEHICLE', predicateConditionFor('VEHICLE')),
     RESOURCE: subjectFacetSchemaFor('RESOURCE', predicateConditionFor('RESOURCE')),
-    PROFICIENCY_GRANT: subjectFacetSchemaFor(
-      'PROFICIENCY_GRANT',
-      predicateConditionFor('PROFICIENCY_GRANT')
-    ),
     CHARACTER: {
       body: facetBodyFor('CHARACTER', characterCondition),
       context: z.object(facetContextBaseShape('CHARACTER', characterCondition))
@@ -701,6 +619,20 @@ export const characterFacetDtoSchema: z.ZodMiniType<SubjectFacetDto<'CHARACTER'>
 export const spellFacetDtoSchema: z.ZodMiniType<SubjectFacetDto<'SPELL'>> = lazySchema(() =>
   subjectFacetDtoSchema(subjectFacetSchemas().SPELL.context)
 )
+
+/** A facet schema that accepts only what its place reads (`FACET_PLACES`), named in its refusals. */
+export function facetAt<S extends NodeSubjectCode>(
+  place: FacetPlace,
+  schema: z.ZodMiniType<SubjectFacetDto<S>>
+): z.ZodMiniType<SubjectFacetDto<S>> {
+  return schema.check(
+    z.superRefine((facet, context) => {
+      for (const { path, message } of facetPlaceIssues(place, facet))
+        context.addIssue({ code: 'custom', path, message })
+    })
+  )
+}
+
 function rejectExcessiveFacetNesting(value: unknown, context: z.core.ParsePayload): unknown {
   if (!exceedsFacetNestingDepth(value)) return value
 

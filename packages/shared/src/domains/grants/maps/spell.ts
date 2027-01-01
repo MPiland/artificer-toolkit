@@ -1,4 +1,4 @@
-import type { FacetAuthored, SpellGrantAuthored } from '#authored'
+import type { SpellGrantAuthored } from '#authored'
 import {
   AUTHORING_MODE_KIND_OPTIONS,
   AUTHORING_SELECTION_DUPLICATE_POLICY_OPTIONS,
@@ -9,21 +9,14 @@ import {
   SPELL_GRANT_ATTRIBUTE_OPTIONS
 } from '#core'
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
-import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
-import {
-  AUTHORING_ACTION_PRESENTATIONS,
-  buildNodeMap,
-  type NodeMap,
-  SYSTEM_FIELD_AUTHORING
-} from '#utils'
+import { FACET_PLACE_NODE_MAPS } from '../../shared/maps/facet.js'
+import { AUTHORING_ACTION_PRESENTATIONS, buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 
 type SpellGrantProgression = Extract<
   SpellGrantAuthored,
   { scalingKind: 'PER_LEVEL' }
 >['progression']
 type SpellGrantLevel = SpellGrantProgression['levels'][number]
-
-const SPELL_FILTER_NODE_MAP = FACET_NODE_MAP as NodeMap<FacetAuthored<'SPELL'>>
 
 const perTargetLockout = buildNodeMap<NonNullable<SpellGrantAuthored['perTargetLockout']>>()
 
@@ -348,7 +341,7 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
       )
       .set(
         'filters',
-        groupObject(['filters'], 'Spell Filters', () => SPELL_FILTER_NODE_MAP, {
+        groupObject(['filters'], 'Spell Filters', () => FACET_PLACE_NODE_MAPS.SPELL_FILTER, {
           presentation: 'inline',
           authoring: {
             actions: [
@@ -363,7 +356,7 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
+        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.SPELL_GRANT, {
           presentation: 'inline',
           authoring: {
             actions: [

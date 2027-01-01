@@ -16,7 +16,12 @@ import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUui
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
 import type { CastingTimeAuthored, FacetAuthored } from '@artificer-toolkit/shared/authored'
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
-import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
+import {
+  facetPlaceIssues,
+  pathFacetPlace,
+  type DamageDefenseKind,
+  type FacetPlace
+} from '@artificer-toolkit/shared/core'
 import { v5 as uuidv5 } from 'uuid'
 import * as z from 'zod/mini'
 
@@ -914,52 +919,101 @@ const RETIRED_PREDICATES: readonly JsonValue[] = [
 
 const recordsOf = (value: JsonValue | undefined) => listOf(value).filter(isRecord)
 
-/**
- * Refuses a Feature option restricted by anything but the Character: Builder never read such a
- * context, so it offered the option to everyone (RULES-10).
- */
-function refuseUnreadOptionContexts(options: JsonValue | undefined) {
-  for (const option of recordsOf(options))
-    for (const group of recordsOf(
-      isRecord(option.restrictions) ? option.restrictions.groups : undefined
-    ))
-      for (const { subject } of recordsOf(group.contexts))
-        if (typeof subject === 'string' && subject !== 'CHARACTER')
-          throw new Error(
-            `The option "${String(option.label)}" has a ${subject} restriction, which was never read when the option was offered. Restrict it by the Character first.`
-          )
+/** The grants whose Restrictions nothing read, so the grant always applied and still does. */
+const UNRESTRICTED_GRANT_KINDS: readonly JsonValue[] = [
+  'FEAT_GRANT',
+  'PROFICIENCY_GRANT',
+  'SENSE_GRANT'
+]
+const holdsUnreadRestrictions = (record: { [key: string]: JsonValue }) =>
+  UNRESTRICTED_GRANT_KINDS.includes(record.grantKind ?? null) && record.restrictions !== undefined
+
+/** The place of each facet `record` holds, by the field that holds it. */
+function facetPlacesOf(
+  record: { [key: string]: JsonValue },
+  isOption: boolean
+): Record<string, FacetPlace | null> {
+  const restrictions = (): FacetPlace | null => {
+    if (record.valueDomainCode !== undefined) return 'MODIFIER_GRANT'
+    if (record.grantKind === 'SPELL_GRANT') return 'SPELL_GRANT'
+    if (typeof record.pathCode === 'string') return pathFacetPlace(record.pathCode)
+    if (record.kind === 'BASIC_ACTION') return 'BASIC_ACTION'
+    if (isOption) return 'FEATURE_OPTION'
+    return record.category === undefined ? 'FEATURE' : 'ITEM'
+  }
+  return {
+    restrictions: restrictions(),
+    filters: record.grantKind === 'SPELL_GRANT' ? 'SPELL_FILTER' : null,
+    requirements: 'ITEM_EFFECT',
+    eligibility: 'STARTING_EQUIPMENT'
+  }
+}
+
+/** Refuses what a facet asks where nothing read it (RULES-10), by its record's name and its place. */
+function refuseUnreadConditions(
+  record: { [key: string]: JsonValue },
+  label: string,
+  isOption: boolean
+) {
+  for (const [field, place] of Object.entries(facetPlacesOf(record, isOption))) {
+    const facet = record[field]
+    if (!place || !isRecord(facet)) continue
+    const text = (value: JsonValue | undefined) => (typeof value === 'string' ? value : undefined)
+    const [issue] = facetPlaceIssues(place, {
+      groups: recordsOf(facet.groups).map((group) => ({
+        contexts: recordsOf(group.contexts).map((context) => ({
+          subject: text(context.subject),
+          conditions: recordsOf(context.conditions).map(({ kind, predicateCode }) => ({
+            kind: text(kind),
+            predicateCode: text(predicateCode)
+          }))
+        }))
+      }))
+    })
+    if (issue)
+      throw new Error(`"${label}": ${issue.message} Nothing read it there; change it first.`)
+  }
 }
 
 /**
  * `value` without the modifiers and conditions no longer in the format (RULES-10). A modifier that
- * changed nothing goes, and `removedValues` reports it. A condition is refused instead: without it,
- * what it limited would apply everywhere.
+ * changed nothing goes, and so does the Restrictions of a grant that always applied;
+ * `removedValues` reports both. A condition is refused instead: without it, what it limited would
+ * apply everywhere.
  */
-function withoutRetiredOptions(value: JsonValue): JsonValue {
+function withoutRetiredOptions(value: JsonValue, label = '', isOption = false): JsonValue {
   if (Array.isArray(value))
     return value
       .filter((item) => !isRecord(item) || !isRetiredModifier(item))
-      .map(withoutRetiredOptions)
+      .map((item) => withoutRetiredOptions(item, label, isOption))
   if (!isRecord(value)) return value
   if (RETIRED_PREDICATES.includes(value.predicateCode ?? null))
     throw new Error(
       `A restriction asks for ${String(value.predicateCode)}, which is no longer a condition. Remove it first.`
     )
-  refuseUnreadOptionContexts(value.options)
+  const holder = typeof value.label === 'string' ? value.label : label
+  const unread = holdsUnreadRestrictions(value)
+  if (!unread) refuseUnreadConditions(value, holder, isOption)
   return Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, withoutRetiredOptions(child)])
+    Object.entries(value)
+      .filter(([key]) => !unread || key !== 'restrictions')
+      .map(([key, child]) => [key, withoutRetiredOptions(child, holder, key === 'options')])
   )
 }
 
 /**
  * Every authored value the conversion removes from the stored `value` because the format no longer
  * holds it, for the migration's report: a creature's XP that is not what its challenge rating gives,
- * and a modifier that nothing applied.
+ * a modifier that nothing applied, and the Restrictions of a grant that nothing read.
  */
 export function removedValues(
   value: JsonValue,
   label = ''
-): { label: string; kind: 'TYPED_XP' | 'RETIRED_MODIFIER'; text: string }[] {
+): {
+  label: string
+  kind: 'TYPED_XP' | 'RETIRED_MODIFIER' | 'UNREAD_RESTRICTIONS'
+  text: string
+}[] {
   if (Array.isArray(value)) return value.flatMap((item) => removedValues(item, label))
   if (!isRecord(value)) return []
   const holder = typeof value.label === 'string' ? value.label : label
@@ -979,6 +1033,15 @@ export function removedValues(
             label: holder,
             kind: 'TYPED_XP' as const,
             text: `${typed.xp} XP; its challenge rating gives ${typed.ratingXp.join(' or ') || 'none'}`
+          }
+        ]
+      : []),
+    ...(holdsUnreadRestrictions(value)
+      ? [
+          {
+            label: holder,
+            kind: 'UNREAD_RESTRICTIONS' as const,
+            text: `${String(value.grantKind)} ${String(value.id)}`
           }
         ]
       : []),

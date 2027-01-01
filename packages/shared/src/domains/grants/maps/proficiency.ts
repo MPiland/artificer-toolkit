@@ -9,20 +9,10 @@ import {
   ROUNDING_OPTIONS,
   SCALING_AMOUNT_OPTIONS
 } from '#core'
-import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
-import {
-  AUTHORING_ACTION_PRESENTATIONS,
-  buildNodeMap,
-  type NodeMap,
-  SYSTEM_FIELD_AUTHORING
-} from '#utils'
+import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 
 type ProficiencyGrantUnion = AllUnionFields<ProficiencyGrantAuthored>
-
-const PROFICIENCY_RESTRICTIONS_NODE_MAP = FACET_NODE_MAP as NodeMap<
-  NonNullable<ProficiencyGrantUnion['restrictions']>
->
 
 const proficiencyNodeMap = buildNodeMap<ProficiencyGrantUnion>()
 
@@ -39,7 +29,7 @@ export const PROFICIENCY_NODE_MAP = proficiencyNodeMap.define(
       'category',
       'properties'
     ])
-    const { text, number, selectSingle, selectMulti, groupObject } = nodes
+    const { text, number, selectSingle, selectMulti } = nodes
     const { and, or } = logic
     const local = cond.local()
     const { table } = data
@@ -247,21 +237,6 @@ export const PROFICIENCY_NODE_MAP = proficiencyNodeMap.define(
             ])
           }
         )
-      )
-      .set(
-        'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => PROFICIENCY_RESTRICTIONS_NODE_MAP, {
-          presentation: 'inline',
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
-          }
-        })
       )
   }
 )

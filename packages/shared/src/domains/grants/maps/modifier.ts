@@ -17,7 +17,7 @@ import {
 } from '#core'
 import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
 import { EFFECT_ID_NODE_MAP, EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
-import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
+import { FACET_PLACE_NODE_MAPS } from '../../shared/maps/facet.js'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/savingThrow.js'
 import {
   AUTHORED_LENGTH_AMOUNT_MAX,
@@ -1121,7 +1121,7 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
+        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.MODIFIER_GRANT, {
           presentation: 'inline',
           section: MODIFIER_GRANT_SECTIONS.modifier,
           order: 40,
