@@ -798,6 +798,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
 {
   "result": {
     "evidenceRoll": null,
+    "failedSaveUseGone": null,
     "occurrence": null,
     "projection": {
       "actors": [
@@ -2115,6 +2116,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
 {
   "result": {
     "evidenceRoll": null,
+    "failedSaveUseGone": null,
     "occurrence": null,
     "projection": {
       "actors": [
@@ -2804,6 +2806,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
     "kind": "COMPLETE",
     "result": {
       "evidenceRoll": null,
+      "failedSaveUseGone": null,
       "occurrence": {
         "occurrenceId": "<uuid:0>",
         "occurrenceVersion": 1,

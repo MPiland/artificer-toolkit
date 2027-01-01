@@ -459,6 +459,7 @@ describe('room Legendary Resistance on an area save', () => {
 
     const choice = {
       actorId: RESISTER_ID,
+      saveAbility: 'DEXTERITY',
       options: [
         {
           optionId: expect.stringMatching(/^[a-f0-9]{64}$/),
