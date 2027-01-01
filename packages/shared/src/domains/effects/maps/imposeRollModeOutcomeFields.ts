@@ -17,7 +17,7 @@ export function registerImposeRollModeOutcomeFields(
     'rollMode',
     nodes.selectSingle(
       ['rollMode'],
-      'Roll Mode',
+      'Advantage or Disadvantage',
       {
         kind: 'DATA',
         relationship: data.table('roll_modes', { selectColumns: ['id', 'label', 'description'] })

@@ -51,7 +51,7 @@ function checkCastingEffectActivations(
       context.addIssue({
         code: 'custom',
         path: ['effects', index, 'invocation', 'activation'],
-        message: `Effect ${index + 1} happens as the spell is cast, so it uses its casting time (${formatCastingTime(spell.castingTime)}). Clear its "Action used". If it is used on a later turn, link it from the effect that starts the spell.`
+        message: `Effect ${index + 1} happens as the spell is cast, so it uses its casting time (${formatCastingTime(spell.castingTime)}). Clear its "Action Cost". If it is used on a later turn, link it from the effect that starts the spell.`
       })
   })
 }

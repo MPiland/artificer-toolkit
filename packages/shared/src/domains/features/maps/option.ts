@@ -34,7 +34,7 @@ const OPTION_ACTION_REFERENCE_NODE_MAP = actionReference.define(
       )
       .set(
         'chargeCost',
-        nodes.number(['chargeCost'], 'Charge cost', { constraints: { minimum: 1 } })
+        nodes.number(['chargeCost'], 'Charge Cost', { constraints: { minimum: 1 } })
       )
   }
 )

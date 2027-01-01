@@ -529,7 +529,7 @@ export const CREATURE_NODE_MAP = creatureNode.define(
           },
           {
             description:
-              'Filled in from the challenge rating. Type a different amount to use your own.',
+              'The challenge rating fills this in when it gives one amount. Type a different amount to use your own.',
             constraints: { minimum: 0 },
             section: CREATURE_SECTIONS.stats,
             order: 110,

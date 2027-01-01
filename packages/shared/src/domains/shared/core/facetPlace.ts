@@ -150,7 +150,7 @@ export function facetPlaceIssues(
           if (emptyContext === 'READ') return []
           if (emptyContext === 'READ_WHEN_SELECTED' && authoringModeKind !== 'ALL') return []
           const needed =
-            emptyContext === 'NEEDS_CONDITION' ? 'a condition' : 'a condition or a selection'
+            emptyContext === 'NEEDS_CONDITION' ? 'a requirement' : 'a requirement or a selection'
           return [
             {
               path: [...path, 'conditions'],

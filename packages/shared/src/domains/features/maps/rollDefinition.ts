@@ -45,7 +45,7 @@ export const FEATURE_ROLL_DEFINITION_NODE_MAP = rollDefinition.define(
       )
       .set(
         'rollMode',
-        selectSingle(['rollMode'], 'Roll Mode', {
+        selectSingle(['rollMode'], 'Advantage or Disadvantage', {
           kind: 'DATA',
           relationship: table('roll_modes', { selectColumns: ['id', 'label', 'description'] })
         })

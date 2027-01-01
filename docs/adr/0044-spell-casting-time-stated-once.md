@@ -63,5 +63,5 @@ The casting effect is the first effect with an activation that no `REPEAT_SOURCE
 
 - A spell page prints the casting time the book prints, and a reaction spell prints when it can be cast.
 - A corpus spell whose two statements disagree fails a test instead of shipping.
-- An author states the action type once. The spell form's "Action used" is optional on a spell's effect and is filled in only for an effect used on a later turn.
+- An author states the action type once. The spell form's "Action Cost" is optional on a spell's effect and is filled in only for an effect used on a later turn.
 - A minutes-long spell can no longer be quickened, and no longer blocks or is blocked by a bonus action spell in the same turn.

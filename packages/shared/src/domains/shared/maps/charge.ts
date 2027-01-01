@@ -71,14 +71,14 @@ const CHARGE_BONUS_NODE_MAP = chargeBonus.define('chargeBonus', ({ map, nodes, c
     )
     .set(
       'min',
-      number(['min'], 'Min. Amount', {
+      number(['min'], 'Minimum', {
         constraints: { minimum: 0 },
         order: 3
       })
     )
     .set(
       'max',
-      number(['max'], 'Max. Amount', {
+      number(['max'], 'Maximum', {
         constraints: { minimum: 0 },
         order: 3
       })
@@ -292,7 +292,7 @@ export const CHARGE_NODE_MAP = charges.define('charges', ({ map, nodes, logic, c
     )
     .set(
       'min',
-      number(['min'], 'Min. Amount', {
+      number(['min'], 'Minimum', {
         order: 5,
         showIf: and([
           not(local.field(['limitKind']).eq(CHARGE_LIMIT_KIND.FIXED_AMOUNT)),
@@ -304,7 +304,7 @@ export const CHARGE_NODE_MAP = charges.define('charges', ({ map, nodes, logic, c
     )
     .set(
       'max',
-      number(['max'], 'Max. Amount', {
+      number(['max'], 'Maximum', {
         order: 6,
         showIf: and([
           not(local.field(['limitKind']).eq(CHARGE_LIMIT_KIND.FIXED_AMOUNT)),

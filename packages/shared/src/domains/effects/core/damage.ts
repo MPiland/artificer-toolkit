@@ -49,7 +49,7 @@ export const HEAL_VALUE_OPTIONS: readonly CoreMeta<
   {
     code: 'RESOURCE_SPENT',
     label: 'Per Resource Spent',
-    description: 'Regain an amount for each unit spent from the resource pool this action uses.'
+    description: 'Regain an amount for each unit spent from the charges this action uses.'
   },
   {
     code: 'DAMAGE_DEALT',

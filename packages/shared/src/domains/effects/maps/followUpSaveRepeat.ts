@@ -60,7 +60,7 @@ export const FOLLOW_UP_SAVE_REPEAT_ROLL_INFLUENCE_NODE_MAP = followUpSaveRepeatR
     map
       .set(
         'influence',
-        selectSingle(['influence'], 'Influence', {
+        selectSingle(['influence'], 'Advantage or Disadvantage', {
           kind: 'DATA',
           relationship: table('roll_influences', { selectColumns: ['id', 'label', 'description'] })
         })
@@ -106,7 +106,7 @@ export const FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP = followUpSaveRepeatTrigger.
       )
       .set(
         'rollInfluence',
-        selectSingle(['rollInfluence'], 'Roll Influence', {
+        selectSingle(['rollInfluence'], 'Advantage or Disadvantage', {
           kind: 'DATA',
           relationship: table('roll_influences', { selectColumns: ['id', 'label', 'description'] })
         })
