@@ -182,7 +182,7 @@ async function planNativeContestHold(
   const execution: Parameters<typeof prepareNativeActionEffectsPlan>[0]['execution'] = {
     published: input.published,
     execution: rolls.execution,
-    d20: {
+    settledD20: {
       requestId: input.initiatorRequestId,
       rollMode: initiator.rollMode,
       keep: initiator.keep,

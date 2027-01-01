@@ -304,14 +304,14 @@ export async function completeAreaCommit(args: {
   )
   const caughtEntries = sealedEntries.filter((_, index) => !caught[index]!.lost)
   // A zone a failed save leaves around its target is left only when the creature it encloses failed
-  // that save and did not turn it into a success.
+  // that save.
   const placement =
     args.placement?.zone.attachment === 'PRIMARY_TARGET' &&
     !caughtKept.some(
-      ({ actor }, index) =>
+      (_, index) =>
         caughtSettled.find(
           ({ occurrenceId }) => occurrenceId === caughtEntries[index]!.occurrenceId
-        )?.complete.d20?.resultPath === 'ON_SAVE_FAIL' && audits.get(actor.id)?.selection !== 'USE'
+        )?.complete.settledD20?.resultPath === 'ON_SAVE_FAIL'
     )
       ? null
       : args.placement

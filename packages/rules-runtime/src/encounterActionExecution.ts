@@ -779,7 +779,8 @@ export async function continueNativeActionAfterTest(
       initialFactsChecksum: current.factsChecksum,
       phaseReceipts: input.boundary.phaseReceipts,
       d20: input.boundary.d20,
-      nestedD20: null
+      nestedD20: null,
+      failedSaveChoice: audit
     })
   }
   if (outcome.kind !== 'OUTCOME')

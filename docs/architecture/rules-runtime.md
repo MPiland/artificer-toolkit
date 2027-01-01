@@ -2293,7 +2293,9 @@ player or the GM answers `DECLINE` or `OPTION`, and nothing is spent while it wa
 On `USE` the save counts as a success everywhere its result matters: the OUTCOME continues on the success
 branch, or, for a follow-up save, runs again with that save forced and the same dice. The use is spent with the
 action: a Creature's charge as `targetFeatureResourceConsumption`, a Character's Sheet pool as
-`targetPoolConsumption`. GM undo returns either. A target that answered for an action is not asked again in it.
+`targetPoolConsumption`. GM undo returns either. The stored `d20` keeps the path it rolled; whatever reads the
+result of a completed action (its lasting effects, immunities and zones) reads `settledD20`, which
+`actionComplete` alone derives with the success. A target that answered for an action is not asked again in it.
 
 Waiting never strands the action. The offered pools are left out of the target's staleness check. If the picked
 source was emptied meanwhile, the answer settles as `UNAVAILABLE`, the failure stands and the action completes.

@@ -680,7 +680,7 @@ export async function persistEncounterAreaCommit(
       sourceCommandId: command.commandId,
       commandId: encounterAreaTargetCommandId(occurrenceId),
       occurredAt: input.occurredAt,
-      forceVersionAdvance: false,
+      forceVersionAdvance: actor.kind === 'CHARACTER' && createdEffects.length > 0,
       sourceMutation: merged ? sourceMutation : {},
       extra: enterForm ? { enterForm } : {},
       applyMechanics: callbacks.applyMechanics
