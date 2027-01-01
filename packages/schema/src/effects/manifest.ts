@@ -1,9 +1,10 @@
+import type { SummonStatBlockAuthored } from '@artificer-toolkit/shared/authored'
 import { z, lazySchema } from '../zod.js'
 import { heldEscapeDcDtoSchema } from './check.js'
 import { zoneMoveDtoSchema } from './effectOffer.js'
 import { manifestDestructionCriterionDtoSchema } from './destructionCriterion.js'
 import { manifestNestedBehaviorDtoSchema } from './effect.js'
-import { modifierGrantDtoSchema, type ModifierGrantDto } from '../grants/modifier.js'
+import { modifierGrantDtoSchema } from '../grants/modifier.js'
 import { shapeDtoSchema } from '../shared/shape.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import { numericExprSchema } from '../shared/numericExpr.js'
@@ -201,31 +202,30 @@ const SUMMON_GRANT_DOMAINS: ReadonlySet<string> = new Set([
   'CONDITION_IMMUNITY'
 ])
 
-/** Named, so a schema that holds a stat block does not restate every modifier domain in its type. */
-export interface SummonGrantsDto {
-  modifiers?: ModifierGrantDto[] | undefined
-}
-
-/** A conjured creature applies its defenses; any other modifier would do nothing, so it is refused. */
-const summonGrantsDtoSchema: z.ZodMiniType<SummonGrantsDto> = lazySchema(() =>
-  z.object({
-    modifiers: z.optional(
-      authoredNestedCollectionSchema(modifierGrantDtoSchema).check(
-        z.superRefine((modifiers, ctx) => {
-          modifiers.forEach(({ valueDomainCode }, index) => {
-            if (!SUMMON_GRANT_DOMAINS.has(valueDomainCode))
-              ctx.addIssue({
-                code: 'custom',
-                message:
-                  "A summoned creature's stat block grants only resistances, immunities and vulnerabilities.",
-                path: [index, 'valueDomainCode']
-              })
+/**
+ * A conjured creature applies its defenses; any other modifier would do nothing, so it is refused.
+ * Typed by name, so a schema that holds a stat block does not restate every modifier domain.
+ */
+const summonGrantsDtoSchema: z.ZodMiniType<NonNullable<SummonStatBlockAuthored['grants']>> =
+  lazySchema(() =>
+    z.object({
+      modifiers: z.optional(
+        authoredNestedCollectionSchema(modifierGrantDtoSchema).check(
+          z.superRefine((modifiers, ctx) => {
+            modifiers.forEach(({ valueDomainCode }, index) => {
+              if (!SUMMON_GRANT_DOMAINS.has(valueDomainCode))
+                ctx.addIssue({
+                  code: 'custom',
+                  message:
+                    "A summoned creature's stat block grants only resistances, immunities and vulnerabilities.",
+                  path: [index, 'valueDomainCode']
+                })
+            })
           })
-        })
+        )
       )
-    )
-  })
-)
+    })
+  )
 
 export const summonStatBlockDtoSchema = lazySchema(() =>
   z.object({
