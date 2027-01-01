@@ -393,8 +393,8 @@ describe('publishing what turns a failed save into a success (RULES-9.T4a)', () 
     { limit: 'a free hand', restriction: condition('CHARACTER', 'FREE_HAND'), offered: true },
     { limit: 'magic', restriction: againstMagic(0xf610), offered: true },
     {
-      limit: 'the save ability, which nothing reads yet',
-      restriction: condition('CHARACTER', 'SAVING_THROW_ABILITY', { authoringModeKind: 'ALL' }),
+      limit: 'an ability score without naming the ability, which nothing reads',
+      restriction: condition('CHARACTER', 'ABILITY_SCORE', { authoringModeKind: 'ALL', min: 1 }),
       offered: false
     },
     {
