@@ -2,8 +2,7 @@ import assert from 'node:assert/strict'
 import type { ConvexHttpClient } from 'convex/browser'
 import {
   type EncounterCommandResultDto,
-  type ResolveRuleOccurrenceInputDto,
-  resolveEncounterActionInputDtoSchema
+  type ResolveRuleOccurrenceInputDto
 } from '@artificer-toolkit/schema/api/encounters'
 import { api } from '../convex/_generated/api.js'
 import type { DevelopmentClient } from './developmentClient'
@@ -61,72 +60,29 @@ export async function verifyEncounterGiantKiller({
   checkpoint: () => Promise<void>
   browser: EncounterGiantKillerBrowserRunner
 }) {
-  const {
-    encounterId,
-    hero,
-    creature,
-    scene,
-    tokenIds,
-    execute,
-    readProjection,
-    readChoices,
-    settle
-  } = await startPlayerEncounterJourney({
-    name: 'Giant Killer',
-    owner,
-    player,
-    campaignId,
-    characterId,
-    playerUserId,
-    creatureSourceId,
-    // The Ogre stands one square from the Character: inside its 5 feet of reach.
-    creatureX: 150,
-    spellSubjectIds,
-    classId,
-    initiativePolicyDefinitionId,
-    initiativePolicyCatalogueId,
-    checkpoint
-  })
+  const { encounterId, hero, creature, scene, readProjection, creatureAttacksHero, settle } =
+    await startPlayerEncounterJourney({
+      name: 'Giant Killer',
+      owner,
+      player,
+      campaignId,
+      characterId,
+      playerUserId,
+      creatureSourceId,
+      // The Ogre stands one square from the Character: inside its 5 feet of reach.
+      creatureX: 150,
+      spellSubjectIds,
+      classId,
+      initiativePolicyDefinitionId,
+      initiativePolicyCatalogueId,
+      checkpoint
+    })
   const hitPoints = async (actorId: string) =>
     (await readProjection()).actors.find((actor) => actor.id === actorId)?.currentHitPoints
 
-  // Stand-in for the Ogre's turn: the owner's API issues its Greatclub at the Hunter and enters its dice.
-  await execute({
-    type: 'SET_CURRENT_ACTOR',
-    encounterId,
-    commandId: crypto.randomUUID(),
-    expectedVersion: (await readProjection()).version,
-    actorId: creature.id
-  })
-  const greatclub = (await readChoices(creature.id)).actions.find(({ label }) =>
-    label.startsWith('Greatclub')
-  )
-  if (!greatclub) throw new Error('The Ogre has no Greatclub action choice.')
-  const { gmRollVisibility } = await owner.query(api.account.rollPreferences, {})
-  const header = await owner.query(api.scenes.recipientReads.header, { sceneId: scene.id })
   const ogreFull = (await hitPoints(creature.id)) ?? 0
   const heroFull = (await hitPoints(hero.id)) ?? 0
-  const attack = await execute(
-    resolveEncounterActionInputDtoSchema.parse({
-      type: 'RESOLVE_ACTION',
-      encounterId,
-      commandId: crypto.randomUUID(),
-      expectedVersion: (await readProjection()).version,
-      actorId: creature.id,
-      target: { kind: 'ACTOR', actorId: hero.id },
-      actionId: greatclub.id,
-      sceneContext: {
-        sceneId: scene.id,
-        expectedSceneVersion: header.version,
-        sourceTokenId: tokenIds.creature,
-        targetTokenId: tokenIds.hero
-      },
-      visibility: gmRollVisibility,
-      acknowledgedWarnings: [],
-      acceptedWieldConflict: null,
-      optionalCombatIntent: null
-    })
-  )
+  const attack = await creatureAttacksHero('Greatclub')
   // The Ogre's d20 shows a hit; the room then raises the Hunter's reaction offer as the pending decision.
   await settle(attack, 19, 'REACTION_OFFER')
   await checkpoint()
