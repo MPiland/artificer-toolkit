@@ -79,9 +79,10 @@ function stored(room: Room) {
         sheetVersion: play.streamVersion,
         play: readCharacterPlay(play),
         actors: store.documents('encounterRunActors').map(({ stateJson }) => stateJson),
-        effects: store
-          .documents('activeRuleEffects')
-          .map(({ id, version, lifecycleJson }) => ({ id, version, lifecycleJson })),
+        effects: [
+          ...store.documents('characterActiveRuleEffects'),
+          ...store.documents('encounterActiveRuleEffects')
+        ].map(({ id, version, lifecycleJson }) => ({ id, version, lifecycleJson })),
         concentrations: store.documents('encounterMaintainedEffectStates').map(({ id }) => id)
       }
     }
@@ -350,6 +351,8 @@ describe('a turn that waits on the save of a Character that changed', () => {
       root: { outgoingTurn: { kind: 'STAGED' } }
     })
     await expectCancelOnlyOnceChanged(room, TURN_CHANGED)
+    // The save it had made ended nothing: the effect is still held for the turn to end again.
+    expect((await stored(room)).kept.effects.map(({ id }) => id)).toContain(testUuid(0x3d04))
   }, 60_000)
 
   it('is cancelled when a dying Character is healed while its death save waits', async () => {
