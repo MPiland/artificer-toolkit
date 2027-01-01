@@ -56,6 +56,55 @@ test.describe('the authoring canvas in the authoring page', () => {
     await expect.poll(() => featureOrder(page)).toEqual([second, first, 'Reorder Hold Fast'])
   })
 
+  for (const [surface, width] of [
+    ['canvas', 1440],
+    ['phone form', 390]
+  ] as const) {
+    test(`says a keyboard move on the ${surface} by the row's name and place, never by its id`, async ({
+      page
+    }) => {
+      await page.setViewportSize({ width, height: 900 })
+      await page.goto(story('owned-feat-draft'))
+      const handle = page.getByRole('button', { name: 'Reorder Pin', exact: true })
+      await expect(page.getByText('Grappler').first()).toBeVisible({ timeout: 60_000 })
+      // The form shows one step at a time; the list is on a later one.
+      const next = page.getByRole('link', { name: 'Next', exact: true })
+      for (let step = 0; step < 8 && !(await handle.isVisible()); step += 1) {
+        if (!(await next.isVisible())) break
+        await next.click()
+      }
+      await expect(handle).toBeVisible({ timeout: 60_000 })
+      // Everything a screen reader is told, from every live region, as it is said.
+      await page.evaluate(() => {
+        const said: string[] = []
+        Object.assign(window, { said })
+        new MutationObserver((changes) => {
+          for (const { target } of changes) {
+            const region = (target instanceof Element ? target : target.parentElement)?.closest(
+              '[aria-live], [role="status"], [role="alert"]'
+            )
+            const text = region?.textContent?.trim()
+            if (text) said.push(text)
+          }
+        }).observe(document.body, { characterData: true, childList: true, subtree: true })
+      })
+      const said = () => page.evaluate(() => (window as unknown as { said: string[] }).said)
+
+      await handle.focus()
+      await page.keyboard.press('Enter')
+      await expect.poll(said).toContain('Picked up Pin, position 2 of 2.')
+      await page.keyboard.press('ArrowUp')
+      await expect.poll(said).toContain('Pin moved to position 1 of 2.')
+      await page.keyboard.press('Enter')
+      await expect.poll(said).toContain('Pin placed at position 1 of 2.')
+      // The library's own words wait half a second before they are said.
+      await page.waitForTimeout(1_000)
+      expect(
+        (await said()).filter((text) => /[0-9a-f]{8}-[0-9a-f]{4}-|draggable|droppable/i.test(text))
+      ).toEqual([])
+    })
+  }
+
   test('leads a failed Activate to the first blank the record still needs', async ({ page }) => {
     const root = await openStory(page, 'new-creature', 'Creature')
 

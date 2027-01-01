@@ -186,6 +186,7 @@ __metadata:
     "@cloudflare/vite-plugin": "npm:^1.66.0"
     "@convex-dev/better-auth": "npm:0.12.6"
     "@convex-dev/react-query": "npm:0.1.0"
+    "@dnd-kit/dom": "npm:^0.5.1"
     "@dnd-kit/react": "npm:^0.5.1"
     "@mantine/core": "npm:9.7.4"
     "@mantine/hooks": "npm:9.7.4"

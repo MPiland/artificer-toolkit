@@ -1,6 +1,7 @@
 import { useCallback, useId, useMemo, useState } from 'react'
 import { VisuallyHidden } from '@mantine/core'
 import { GripVertical } from 'lucide-react'
+import { Accessibility } from '@dnd-kit/dom'
 import { DragDropProvider } from '@dnd-kit/react'
 import { isSortable, useSortable } from '@dnd-kit/react/sortable'
 import {
@@ -12,6 +13,20 @@ import type {
   ManualCollectionOrderingRowProps
 } from './manualCollectionOrdering.types'
 import * as styles from './CollectionField.css'
+
+/**
+ * The drag library says each move by the id of the row. The list says it below by the row's name
+ * and place, so the library's own words are left unsaid.
+ */
+const unspoken = () => undefined
+const silentLibraryAnnouncements = Accessibility.configure({
+  announcements: {
+    dragstart: unspoken,
+    dragmove: unspoken,
+    dragover: unspoken,
+    dragend: unspoken
+  }
+})
 
 export function ManualCollectionOrderingProvider({
   children,
@@ -31,6 +46,7 @@ export function ManualCollectionOrderingProvider({
   return (
     <ManualCollectionOrderingContext.Provider value={context}>
       <DragDropProvider
+        plugins={(defaults) => [...defaults, silentLibraryAnnouncements]}
         onDragStart={({ operation }) => {
           const source = operation.source
           if (!source || !isSortable(source)) return

@@ -42,6 +42,7 @@
     "@artificer-toolkit/shared": "workspace:^",
     "@convex-dev/better-auth": "0.12.6",
     "@convex-dev/react-query": "0.1.0",
+    "@dnd-kit/dom": "^0.5.1",
     "@dnd-kit/react": "^0.5.1",
     "@mantine/core": "9.7.4",
     "@mantine/hooks": "9.7.4",
