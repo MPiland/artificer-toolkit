@@ -43,7 +43,10 @@ export const basicActionTimingDtoSchema = lazySchema(() =>
   z.object({
     effects: z.array(
       z.object({
-        invocation: z.object({ kind: z.string(), reactionTrigger: z.optional(z.unknown()) })
+        invocation: z.object({
+          kind: z.optional(z.string()),
+          reactionTrigger: z.optional(z.unknown())
+        })
       })
     )
   })
