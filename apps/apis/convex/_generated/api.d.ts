@@ -296541,6 +296541,7 @@ export declare const api: {
                     optionId: string;
                     remaining: number;
                   }>;
+                  saveAbility: string | null;
                 }>;
                 kind: "AREA_SAVES";
                 occurrenceId: string;
@@ -296604,6 +296605,7 @@ export declare const api: {
                   optionId: string;
                   remaining: number;
                 }>;
+                saveAbility: string | null;
                 targetActorId: string;
               }
             | {
@@ -297449,6 +297451,7 @@ export declare const api: {
             rollMode: string | null;
             value: number;
           } | null;
+          failedSaveUseGone?: string | null;
           occurrence?: {
             occurrenceId: string;
             occurrenceVersion: number;
@@ -297553,6 +297556,7 @@ export declare const api: {
                       optionId: string;
                       remaining: number;
                     }>;
+                    saveAbility: string | null;
                   }>;
                   kind: "AREA_SAVES";
                   occurrenceId: string;
@@ -297619,6 +297623,7 @@ export declare const api: {
                     optionId: string;
                     remaining: number;
                   }>;
+                  saveAbility: string | null;
                   targetActorId: string;
                 }
               | {
@@ -299257,6 +299262,7 @@ export declare const api: {
                 optionId: string;
                 remaining: number;
               }>;
+              saveAbility: string | null;
             }>;
             kind: "AREA_SAVES";
             occurrenceId: string;
@@ -299320,6 +299326,7 @@ export declare const api: {
               optionId: string;
               remaining: number;
             }>;
+            saveAbility: string | null;
             targetActorId: string;
           }
         | {
@@ -300985,6 +300992,7 @@ export declare const api: {
                     optionId: string;
                     remaining: number;
                   }>;
+                  saveAbility: string | null;
                 }>;
                 kind: "AREA_SAVES";
                 occurrenceId: string;
@@ -301048,6 +301056,7 @@ export declare const api: {
                   optionId: string;
                   remaining: number;
                 }>;
+                saveAbility: string | null;
                 targetActorId: string;
               }
             | {
