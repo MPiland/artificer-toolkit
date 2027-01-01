@@ -1,6 +1,9 @@
-import type { FeatureDto } from '@artificer-toolkit/schema/features/feature'
+import { featureDtoSchema, type FeatureDto } from '@artificer-toolkit/schema/features/feature'
 import { printedDefenses } from '@artificer-toolkit/shared/core'
-import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import {
+  defensesFeature,
+  type StatBlockDefenseRows
+} from '@artificer-toolkit/source-data/srd/defenseGrants.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { describe, expect, it } from 'vitest'
 
@@ -15,6 +18,8 @@ const [fire, cold, slashing] = ['FIRE', 'COLD', 'SLASHING'].map(damageTypeId) as
   string
 ]
 const bite: FeatureDto = { id: 'bite', label: 'Bite', description: 'A bite.', order: 1 }
+const defenses = (damageDefenses: StatBlockDefenseRows['damageDefenses']) =>
+  featureDtoSchema.parse(defensesFeature('creature', 2, { damageDefenses }))
 
 describe('the defenses Guided asks for', () => {
   it('go in one feature the first answer adds and the last empty answer removes', () => {
@@ -36,12 +41,10 @@ describe('the defenses Guided asks for', () => {
   })
 
   it('keep a defense Advanced limited to some attacks', () => {
-    const limited = defensesFeature('creature', 2, {
-      damageDefenses: [
-        { kind: 'RESISTANCE', damageTypeIds: [slashing], bypassedBy: ['MAGICAL'] },
-        { kind: 'RESISTANCE', damageTypeIds: [fire] }
-      ]
-    })
+    const limited = defenses([
+      { kind: 'RESISTANCE', damageTypeIds: [slashing], bypassedBy: ['MAGICAL'] },
+      { kind: 'RESISTANCE', damageTypeIds: [fire] }
+    ])
     expect(guidedDefenseIds([limited], 'DAMAGE_RESISTANCE')).toEqual([fire])
 
     const changed = withGuidedDefense([limited], 'DAMAGE_RESISTANCE', [cold])
@@ -58,9 +61,7 @@ describe('the defenses Guided asks for', () => {
 
   it('leave a described feature that grants a defense to its author', () => {
     const hide = {
-      ...defensesFeature('creature', 2, {
-        damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: [fire] }]
-      }),
+      ...defenses([{ kind: 'IMMUNITY', damageTypeIds: [fire] }]),
       description: 'Its hide is cinder.'
     }
     expect(guidedDefenseIds([hide], 'DAMAGE_IMMUNITY')).toEqual([])

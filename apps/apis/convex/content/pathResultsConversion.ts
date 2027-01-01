@@ -481,7 +481,10 @@ const DEFENSE_TYPE_LISTS: Record<
  * (D245). One it already had is kept beside it: every group of it also asks for the attack. An
  * Active Effect holds a restriction as the grant fold reads it, and any other store as authored.
  */
-function withDefenseRestriction(modifier: { [key: string]: JsonValue }, text: DefenseText) {
+function withDefenseRestriction(
+  modifier: { [key: string]: JsonValue },
+  text: DefenseText
+): { [key: string]: JsonValue } {
   const keys =
     typeof modifier.valueDomainCode === 'string'
       ? DEFENSE_TYPE_LISTS[modifier.valueDomainCode]
