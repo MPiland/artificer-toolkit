@@ -379,11 +379,17 @@ const AuthoringCanvasTree = withForm({
           moveAndRenumberCollectionRows(rows, place.index, toIndex, place.orderPath)
         )
     }
-    const build = (slot: CanvasSlot, kind?: string, shape?: Record<string, string>) => {
+    const build = (
+      slot: CanvasSlot,
+      kind?: string,
+      shape?: Record<string, string>,
+      pasted?: Record<string, unknown>
+    ) => {
       const rows = getAuthoringFieldValue(form.state.values, slot.fieldName)
       return createCanvasPart({
         convex,
         kind,
+        pasted,
         queryClient,
         rowCount: Array.isArray(rows) ? rows.length : 0,
         shape,
@@ -418,11 +424,18 @@ const AuthoringCanvasTree = withForm({
       return id
     }
     /** Adds a new part of `kind`, or `pasted` in its place. */
-    const add = (row: CanvasRow, slot: CanvasSlot, kind?: string, pasted?: unknown) =>
+    const add = (
+      row: CanvasRow,
+      slot: CanvasSlot,
+      kind?: string,
+      pasted?: Record<string, unknown>
+    ) =>
       change('The part was not added', async () => {
         const { result } = row
         if (!result) {
-          return opened(attachCanvasPart(canvasForm, slot, pasted ?? (await build(slot, kind))))
+          return opened(
+            attachCanvasPart(canvasForm, slot, await build(slot, kind, undefined, pasted))
+          )
         }
 
         let list = result.join(kind)
@@ -443,7 +456,9 @@ const AuthoringCanvasTree = withForm({
             ?.result?.join(kind)
         }
         if (!list) throw new Error('No record accepts the new effect.')
-        return opened(attachCanvasPart(canvasForm, list, pasted ?? (await build(list, kind))))
+        return opened(
+          attachCanvasPart(canvasForm, list, await build(list, kind, undefined, pasted))
+        )
       })
     const copy = (node: CanvasNode) => {
       setCopied({
@@ -771,9 +786,10 @@ const AuthoringCanvasTree = withForm({
                     ? { title: copied.title, kind: copied.kind }
                     : undefined
                 }
-                onPaste={(chosen) =>
-                  void add(row, chosen, copied?.kind, cloneAuthoringGroupValue(copied?.value, 0))
-                }
+                onPaste={(chosen) => {
+                  const pasted = cloneAuthoringGroupValue(copied?.value, 0)
+                  if (isRecord(pasted)) void add(row, chosen, copied?.kind, pasted)
+                }}
                 onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
                 onShape={(shape) => void addShaped(row, shape)}
                 opened={menuId === menuKey}

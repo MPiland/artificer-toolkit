@@ -113,6 +113,7 @@ describe('copies of an entry on the canvas', () => {
 
   it('pastes a copied effect where its kind is offered, and nowhere else', async () => {
     const { user, save, more, resolveInOrder } = await openFireball()
+    const asked = vi.spyOn(fixtureNodeRuntimeClient, 'query')
 
     await more('Damage, under On Save Failure', 'Copy')
     await user.click(screen.getByRole('button', { name: 'Add to On Save Success' }))
@@ -125,9 +126,18 @@ describe('copies of an entry on the canvas', () => {
         screen.getAllByRole('group', { name: /^Damage, under (On Save Success|Shared settings)/ })
       ).toHaveLength(2)
     )
+    const source = outcomes(fireball, 0)[0]!
+    // What the new place does not ask for is cleared as it is for a new part: the copy went through
+    // the same step, with what now holds it.
+    const [, request] = asked.mock.calls.at(-1)! as unknown as [
+      unknown,
+      { ancestors: unknown[]; values: unknown }
+    ]
+    expectFreshCopy(request.values, source)
+    expect(JSON.stringify(request.ancestors)).toContain('ON_SAVE_SUCCESS')
+    asked.mockRestore()
     await resolveInOrder()
     const pasted = outcomes(await save(), 1)
-    const source = outcomes(fireball, 0)[0]!
     expect(pasted).toHaveLength(2)
     expect(pasted[0]).toEqual(outcomes(fireball, 1)[0])
     expectFreshCopy(pasted[1], source)

@@ -32,6 +32,8 @@ type CreateCanvasPartOptions = {
   queryClient: QueryClient
   /** The chosen option of the part's kind field, when it has one. */
   kind?: string
+  /** A copied part to put here in place of a new one. */
+  pasted?: Record<string, unknown>
   rowCount: number
   /** How the record is to be, where the author picked that instead of an effect for it. */
   shape?: Record<string, unknown>
@@ -51,10 +53,14 @@ export function createDefaultCanvasPart({ group }: CanvasSlot, rowCount: number)
     : item
 }
 
-/** Builds a new part of the chosen kind, holding only what the node map allows for that kind. */
+/**
+ * Builds a new part of the chosen kind, or takes a pasted one, holding only what the node map allows
+ * for it in the place it lands.
+ */
 export async function createCanvasPart({
   convex,
   kind,
+  pasted,
   queryClient,
   rowCount,
   shape,
@@ -65,9 +71,10 @@ export async function createCanvasPart({
   const usual = createDefaultCanvasPart(slot, rowCount)
   // Another shape holds its own list, so it starts without the usual one's first block.
   const defaults =
-    shape && group.authoring.part?.applies
+    pasted ??
+    (shape && group.authoring.part?.applies
       ? { ...usual, [group.authoring.part.applies.list]: [], ...shape }
-      : usual
+      : usual)
   const kindPath = group.authoring.part?.kindPath
   const kindFieldName = kindPath && toAuthoringFieldName(undefined, kindPath)
   const changesKind =
@@ -96,6 +103,8 @@ export async function createCanvasPart({
   )
   const { values } = normalization
   if (!isRecord(values)) throw new Error('The new part has no values.')
+  // A pasted part is whole already.
+  if (pasted) return values
   const model = await fetchNodeRuntimeResolve(queryClient, { ...request, values })
 
   return completeMergedParts({ dropsChildParts: changesKind, mapId: model.mapId, model, values })
