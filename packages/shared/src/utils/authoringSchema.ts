@@ -179,7 +179,7 @@ export type NodeObjectAuthoringMeta = NodeAuthoringMeta & {
    * that fits is used. On a list's rows a line fits only when it names every value set on the row,
    * apart from quiet fields, the field that turns the row into its opposite, and the field its title
    * is read from, so a line never hides a value. A line that starts with the row's title is read
-   * without it beside that title.
+   * without it beside that title. A plus before a number below zero reads as a minus: "1d4 - 1".
    * Without one the group reads by its map's own pattern.
    */
   summaryPattern?: string

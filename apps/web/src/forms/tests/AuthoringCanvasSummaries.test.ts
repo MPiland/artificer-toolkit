@@ -54,6 +54,15 @@ describe('Authoring canvas summaries', () => {
     )
   })
 
+  it('reads adding a number below zero as taking it away', async () => {
+    expect(await read('creature', '', 'hitDice')).toBe('17d12 + 85')
+    expect(
+      await read('creature', '', 'hitDice', (creature) => {
+        creature.hitDice = { count: 1, die: 4, modifier: -1 }
+      })
+    ).toBe('1d4 - 1')
+  })
+
   it("passes over a group's line that would leave a set value unsaid", async () => {
     const legendary = adultBlackDragon.features.findIndex((feature) =>
       feature.label.startsWith('Legendary Resistance')
