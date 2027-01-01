@@ -346,7 +346,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         'influence',
         selectSingle(
           ['influence'],
-          'Roll Influence',
+          'Advantage or Disadvantage',
           {
             kind: 'DATA',
             relationship: table('roll_influences', {
@@ -449,7 +449,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         'conditionTypeId',
         selectSingle(
           ['conditionTypeId'],
-          'Condition Type',
+          'Condition',
           {
             kind: 'DATA',
             relationship: table('condition_types', {
@@ -467,7 +467,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         'conditionTypeIds',
         selectMulti(
           ['conditionTypeIds'],
-          'Condition Types',
+          'Conditions',
           {
             kind: 'DATA',
             relationship: table('condition_types', {
@@ -627,7 +627,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
       )
       .set(
         'bonusMin',
-        number(['min'], 'Min', {
+        number(['min'], 'Minimum', {
           constraints: { minimum: 0 },
           showIf: or([
             and([isBonus, local.field(['valueKind']).eq('ABILITY_MODIFIER')]),
@@ -638,7 +638,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
       )
       .set(
         'bonusMax',
-        number(['max'], 'Max', {
+        number(['max'], 'Maximum', {
           constraints: { minimum: 0 },
           showIf: or([
             and([isBonus, local.field(['valueKind']).eq('ABILITY_MODIFIER')]),

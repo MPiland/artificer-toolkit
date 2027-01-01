@@ -99,12 +99,12 @@ describe('a modifier’s Restrictions (RULES-10)', () => {
       restrictions: facet(context)
     })
 
-  it('needs a condition of a context that says nothing alone', () => {
+  it('needs a requirement of a context that says nothing alone', () => {
     expect(messages(parse({ subject: 'SUBCLASS', subclassIds: [uuid(1)] }))).toEqual([
-      "Subclass needs a condition in a modifier's Restrictions."
+      "Subclass needs a requirement in a modifier's Restrictions."
     ])
     expect(messages(parse({ subject: 'EQUIPMENT', authoringModeKind: 'ALL' }))).toEqual([
-      "Equipment needs a condition or a selection in a modifier's Restrictions."
+      "Equipment needs a requirement or a selection in a modifier's Restrictions."
     ])
     for (const context of [
       { subject: 'EQUIPMENT', authoringModeKind: 'SELECTED', equipmentIds: [uuid(1)] },

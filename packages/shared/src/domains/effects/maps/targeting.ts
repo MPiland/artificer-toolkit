@@ -279,7 +279,7 @@ export const TARGETING_NODE_MAP: NodeMap<TargetingAuthored> = targeting.define(
       )
       .set(
         'maxTargets',
-        number(['maxTargets'], 'Max Targets', {
+        number(['maxTargets'], 'Maximum Targets', {
           order: 3,
           showIf: local.field(['selectionKind']).eq('CHOSEN_CREATURES')
         })
@@ -288,7 +288,7 @@ export const TARGETING_NODE_MAP: NodeMap<TargetingAuthored> = targeting.define(
         'maxTargetsScaling',
         groupObject(
           ['maxTargetsScaling'],
-          'Max Targets Scaling',
+          'Maximum Targets Scaling',
           () => TARGET_COUNT_SCALING_NODE_MAP,
           {
             presentation: 'inline',

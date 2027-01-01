@@ -49,8 +49,8 @@ export const NODE_SUBJECT: NodeSubjectRegistry = {
 
   RESOURCE: {
     code: 'RESOURCE',
-    label: 'Resource',
-    description: 'Narrows to a class resource.'
+    label: 'Charges',
+    description: 'Narrows to charges a class has.'
   }
 } as const
 

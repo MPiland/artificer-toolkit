@@ -66,7 +66,7 @@ export const MANIFEST_OCCUPANT_SAVE_BONUS_NODE_MAP: NodeMap<ManifestOccupantSave
           { requiredIf: true, showIf: isAbilityModifier }
         )
       )
-      .set('minimum', number(['minimum'], 'Minimum Bonus', { showIf: isAbilityModifier }))
+      .set('minimum', number(['minimum'], 'Minimum', { showIf: isAbilityModifier }))
       .set(
         'dispositionFilter',
         selectSingle(
