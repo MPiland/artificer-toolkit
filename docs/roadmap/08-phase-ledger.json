@@ -6935,8 +6935,12 @@
             {
               "id": "RULES-9.6",
               "text": "No authoring field asks the author to pick an internal rule record.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/systemPickedRulesAuthoringParity.test.ts",
+                "packages/authoring/src/nodeRuntime/concentrationSaveFeatAuthoringParity.test.ts",
+                "Merged m981 (8a3563a67)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
               ]
@@ -7064,7 +7068,7 @@
             },
             {
               "id": "RULES-9.T8",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.6"],
               "wsjf": {
                 "bv": 5,
@@ -7072,7 +7076,7 @@
                 "rr": 5,
                 "size": 3
               },
-              "text": "Remaining rule selects: list basic actions by name, derive movement reaction eligibility, hide the optional-rule field from authors, replace the save modifier rule with a restriction, remove the capabilities select; delete the reusable-definition source."
+              "text": "Remaining rule selects: list basic actions by name, derive movement reaction eligibility, hide the optional-rule field from authors, replace the save modifier rule with a restriction, remove the capabilities select; delete the reusable-definition source. Merged m981 (8a3563a67)."
             },
             {
               "id": "RULES-9.T9",
