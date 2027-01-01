@@ -16,8 +16,8 @@ import type { CombatPerceptionRequirement } from '../../vtt/combatPerception.js'
 /**
  * Conditions a save failed by at least `failedBy` also applies, for the save's duration ("if the
  * saving throw fails by 5 or more, the target falls unconscious"). They end on their own triggers,
- * independently of the failure's outcomes. A follow-up save carries it, and so does the failed
- * result block of a direct saving throw.
+ * independently of the failure's outcomes. Only a follow-up save carries it; a direct saving throw
+ * reads its margin with the `FAILED_BY_TIERS` path selection.
  */
 export type FailureMarginRiderAuthored = {
   id: string

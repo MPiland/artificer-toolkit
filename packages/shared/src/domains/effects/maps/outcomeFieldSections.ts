@@ -96,7 +96,7 @@ export const PathSections = {
     map
       .sectionRest(details)
       .inSection(ending, ['duration', 'lifecycle'])
-      .inSection(special, ['gate', 'failureMarginRider', 'suppressedByDamageTypeIds']),
+      .inSection(special, ['gate', 'suppressedByDamageTypeIds']),
   choiceOption: <L extends object>(map: NodeMapBuilder<L>) =>
     map
       .sectionRest(details)

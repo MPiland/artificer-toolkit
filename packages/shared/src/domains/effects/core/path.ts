@@ -435,6 +435,16 @@ export const PATH_SELECTION_KIND_OPTIONS = [
   }
 ] as const
 
+/** How only a saving throw's failed path can pick its result: by how much the save failed. */
+export const FAILED_SAVE_SELECTION_KIND_OPTIONS = [
+  {
+    code: 'FAILED_BY_TIERS',
+    label: 'Failed By',
+    description:
+      'How much the save failed by picks the result. Only the highest row reached applies.'
+  }
+] as const
+
 /** Whether a result block holds one outcome or outcomes resolved in order. */
 export const PATH_RESULT_KIND_OPTIONS = [
   {

@@ -7044,7 +7044,7 @@
             },
             {
               "id": "RULES-9.T6",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.5"],
               "wsjf": {
                 "bv": 8,
@@ -7052,11 +7052,11 @@
                 "rr": 5,
                 "size": 5
               },
-              "text": "Failed-by rows on a failed save, highest matching row applies: Mummy, Mummy Lord, Ghost and Medusa."
+              "text": "Failed-by rows on a failed save, highest matching row applies: Mummy, Mummy Lord, Ghost and Medusa. Merged m982 (82de07ec1)."
             },
             {
               "id": "RULES-9.T7",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-9.5"],
               "wsjf": {
                 "bv": 5,

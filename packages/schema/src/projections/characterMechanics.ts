@@ -44,6 +44,7 @@ import {
   escapeActorKindsDtoSchema,
   heldEscapeDcDtoSchema
 } from '../effects/check.js'
+import { failedByDtoSchema } from '../effects/followUpSave.js'
 import { manualAdjudicationTextDtoSchema } from '../effects/manualAdjudication.js'
 import {
   manifestAttachmentKindSchema,
@@ -224,6 +225,8 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
     endsWithHeldEffectId: z.optional(serverUuidIdentityDtoSchema),
     /** Set on a plan of a hit-point-tiered action: it holds only for a target at most this many hit points. */
     hitPointTier: z.optional(z.strictObject({ atMost: z.number().check(z.int()).check(z.gte(1)) })),
+    /** Set on a plan of a failed save's row: it holds only when that row is the highest the save failed by. */
+    failedByTier: z.optional(z.strictObject({ failedBy: failedByDtoSchema })),
     /** Set on a plan of a roll-table row: it holds only when the table's roll lands in these faces. */
     rollTableRow: z.optional(
       z.strictObject({
@@ -587,8 +590,8 @@ const compiledActionActiveEffectPlanSchema: z.ZodMiniType<CompiledActionActiveEf
 
 /**
  * Every lasting effect an action can leave on a target, each ending on its own terms. A plan that
- * names a `hitPointTier` or a `rollTableRow` is made only for the tier the target's hit points
- * pick or a row the table's roll lands in, and one that names a `resultGate` only on its result
+ * names a `hitPointTier`, a `failedByTier` or a `rollTableRow` is made only for the tier the target's
+ * hit points or its failed save pick or a row the table's roll lands in, and one that names a `resultGate` only on its result
  * paths; a plan that names none is made for every target. The cap keeps a 20-row table whose rows
  * each hold three effects legal.
  */
@@ -1012,6 +1015,11 @@ const compiledActionHitPointTiersSchema = lazySchema(() =>
   )
 )
 
+/** The rows of an action whose failed save is read by its margin, kept as `hitPointTiers` are. */
+const compiledActionFailedByTiersSchema = lazySchema(() =>
+  z.optional(z.array(failedByDtoSchema).check(z.minLength(1)).check(z.maxLength(30)))
+)
+
 const compiledActionEntryPointSchema = lazySchema(() =>
   z.union([
     z.strictObject({
@@ -1046,6 +1054,7 @@ const compiledActionEntryPointSchema = lazySchema(() =>
         kind: z.literal('COMPILED'),
         activeEffectPlans: compiledActionActiveEffectPlansSchema,
         hitPointTiers: compiledActionHitPointTiersSchema,
+        failedByTiers: compiledActionFailedByTiersSchema,
         executionPlan: compiledActionExecutionPlanSchema
       })
     }),
@@ -1067,6 +1076,7 @@ const compiledActionEntryPointSchema = lazySchema(() =>
         resourceBinding: z.nullable(compiledActionResourceBindingSchema),
         activeEffectPlans: compiledActionActiveEffectPlansSchema,
         hitPointTiers: compiledActionHitPointTiersSchema,
+        failedByTiers: compiledActionFailedByTiersSchema,
         /**
          * Set for an action that places a zone; its `executionPlan` then runs only as the save each
          * creature in the zone's area makes as it appears (a TEST_OUTCOME, D154), else never.
