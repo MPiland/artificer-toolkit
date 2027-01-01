@@ -9,7 +9,7 @@ import {
   SPELL_GRANT_ATTRIBUTE_OPTIONS
 } from '#core'
 import { CHARGE_NODE_MAP } from '../../shared/maps/charge.js'
-import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
+import { FACET_PLACE_NODE_MAPS } from '../../shared/maps/facet.js'
 import {
   AUTHORING_ACTION_PRESENTATIONS,
   buildNodeMap,
@@ -22,8 +22,6 @@ type SpellGrantProgression = Extract<
   { scalingKind: 'PER_LEVEL' }
 >['progression']
 type SpellGrantLevel = SpellGrantProgression['levels'][number]
-
-const SPELL_FILTER_NODE_MAP = FACET_NODE_MAP as NodeMap<FacetAuthored<'SPELL'>>
 
 const perTargetLockout = buildNodeMap<NonNullable<SpellGrantAuthored['perTargetLockout']>>()
 
@@ -348,7 +346,7 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
       )
       .set(
         'filters',
-        groupObject(['filters'], 'Spell Filters', () => SPELL_FILTER_NODE_MAP, {
+        groupObject(['filters'], 'Spell Filters', () => FACET_PLACE_NODE_MAPS.SPELL_FILTER, {
           presentation: 'inline',
           authoring: {
             actions: [
@@ -363,18 +361,23 @@ export const SPELL_GRANT_NODE_MAP = spellGrant.define(
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
-          presentation: 'inline',
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
+        groupObject(
+          ['restrictions'],
+          'Restrictions',
+          () => FACET_PLACE_NODE_MAPS.SPELL_GRANT as NodeMap<FacetAuthored>,
+          {
+            presentation: 'inline',
+            authoring: {
+              actions: [
+                {
+                  type: 'collection.add',
+                  label: 'Add',
+                  presentation: AUTHORING_ACTION_PRESENTATIONS.button
+                }
+              ]
+            }
           }
-        })
+        )
       )
       .set(
         'progression',

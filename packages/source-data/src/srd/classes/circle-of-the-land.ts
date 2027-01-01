@@ -158,7 +158,6 @@ function specializationRestriction(specializationId: string, specializationOrder
             id: circleSpellRestrictionId(specializationOrder, 3),
             order: 1,
             subject: 'SUBCLASS' as const,
-            authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
             subclassIds: [SUBCLASS_IDS.LAND],
             conditions: [
               {

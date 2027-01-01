@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import { parsePublicationDocument } from '@artificer-toolkit/rules-runtime/authoredPublicationRead'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
+import { FACET_PLACE_CODES, facetPlaceMapIds } from '@artificer-toolkit/shared/core'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
@@ -87,9 +88,19 @@ type Path = readonly (string | number)[]
 type SubjectKind = Parameters<typeof parsePublicationDocument>[0]
 
 /** A scaled value's factory also declares the map of its breakpoint rows. */
-function mapIdsDeclaredIn(domain: string) {
+function mapIdsDeclaredIn(domain: string): string[] {
   const folder = new URL(`../../../shared/src/domains/${domain}/maps/`, import.meta.url)
-  return readdirSync(folder).flatMap((file) =>
+  // The restriction maps are built by one factory: each place's ids come from the registry of places.
+  const facetMapIds =
+    domain === 'shared'
+      ? [
+          ...FACET_PLACE_CODES.flatMap((place) => Object.values(facetPlaceMapIds(place))),
+          'characterFacet',
+          'characterFacetGroup',
+          'characterFacetContext'
+        ]
+      : []
+  const literal = readdirSync(folder).flatMap((file) =>
     Array.from(
       readFileSync(new URL(file, folder), 'utf8').matchAll(
         /(?:[Dd]efine\w*|create\w*NodeMap)\(\s*'(\w+)'/g
@@ -97,6 +108,7 @@ function mapIdsDeclaredIn(domain: string) {
       (match) => [match[1]!, `${match[1]}Breakpoint`]
     ).flat()
   )
+  return [...literal, ...facetMapIds]
 }
 
 function valueAt(source: unknown, path: Path): unknown {

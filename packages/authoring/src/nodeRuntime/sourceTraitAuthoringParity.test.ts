@@ -46,7 +46,6 @@ const sourceTraitRestriction = (index: number, traits: readonly string[]): Facet
             id: id(2),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: 'ALL',
             conditions: [
               {
                 id: id(3),

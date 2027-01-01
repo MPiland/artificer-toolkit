@@ -1,7 +1,10 @@
+import type { CharacterGrantFoldInput } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type {
   CharacterRulePolicyInput,
   CharacterRulePolicyOutput
 } from '@artificer-toolkit/schema/api/characterRules'
+
+import { subclassRestrictionsHold } from './subclassSpecialization.js'
 
 type SpellAccessOutput = Pick<
   CharacterRulePolicyOutput,
@@ -9,18 +12,12 @@ type SpellAccessOutput = Pick<
 >
 
 function denialReason(
-  candidate: CharacterRulePolicyInput['spellAccessCandidates'][number]
+  candidate: CharacterRulePolicyInput['spellAccessCandidates'][number],
+  classes: CharacterGrantFoldInput['base']['classes']
 ): CharacterRulePolicyOutput['spellAccessDecisions'][number]['reasonCode'] {
   if (candidate.inheritedFeatureDuplicate) return 'INHERITED_FEATURE_DUPLICATE'
   if (candidate.activeSourceLevel < candidate.featureAvailableAtLevel) return 'SOURCE_LEVEL_LOCKED'
-  if (
-    (candidate.sourceKind === 'CLASS' || candidate.sourceKind === 'SUBCLASS') &&
-    candidate.specializationRestrictionIds !== null &&
-    (candidate.specializationId === null ||
-      !candidate.specializationRestrictionIds.includes(candidate.specializationId))
-  ) {
-    return 'SPECIALIZATION_MISMATCH'
-  }
+  if (!subclassRestrictionsHold(candidate.restrictions, classes)) return 'SPECIALIZATION_MISMATCH'
   if (
     candidate.scalingKind === 'PER_LEVEL' &&
     candidate.owningClassId === null &&
@@ -47,13 +44,14 @@ function denialReason(
 export function evaluateDnd5eCharacterSpellAccess(
   input: CharacterRulePolicyInput
 ): SpellAccessOutput {
+  const { classes } = input.grantFoldFacts.base
   const decisions = input.spellAccessCandidates.map((candidate) => {
-    const reasonCode = denialReason(candidate)
+    const reasonCode = denialReason(candidate, classes)
     const duplicate = input.spellAccessCandidates.some(
       (earlier) =>
         earlier.sequence < candidate.sequence &&
         earlier.accessId === candidate.accessId &&
-        denialReason(earlier) === 'ACCESS_GRANTED'
+        denialReason(earlier, classes) === 'ACCESS_GRANTED'
     )
     return {
       candidate,

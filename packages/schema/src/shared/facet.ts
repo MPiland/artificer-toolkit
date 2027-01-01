@@ -1,5 +1,8 @@
 import {
+  CONTEXT_SELECTION,
+  facetPlaceIssues,
   getPredicateOptionsForSubject,
+  type FacetPlace,
   type NodeSubjectCode,
   type PredicateCode,
   type PredicatePayloadByCode
@@ -15,7 +18,6 @@ import {
   equipmentCategoryCodeSchema,
   equipmentPropertyCodeSchema,
   predicateCodeSchema,
-  proficiencyKindSchema,
   scalingAmountKindSchema
 } from './enums.js'
 import {
@@ -336,20 +338,12 @@ const predicatePayloadSchemas = lazySchemaParts(
           }
         )
       ),
-      ABILITY_SCORE: z.intersection(
-        z.object({
-          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ABILITY_SCORE)
-        }),
-        selectableSchema(
-          {
-            abilities: systemCoreCodeSchema
-          },
-          {
-            min: z.number(),
-            max: z.optional(z.number())
-          }
-        )
-      ),
+      ABILITY_SCORE: z.object({
+        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ABILITY_SCORE),
+        abilities: systemCoreCodeSchema,
+        min: z.number(),
+        max: z.optional(z.number())
+      }),
       WHILE_SOURCE_CARRIED: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.WHILE_SOURCE_CARRIED)
       }),
@@ -404,7 +398,7 @@ export type FacetDto = {
   groups: FacetGroupDto[]
 }
 
-export type SubjectFacetDto<S extends NodeSubjectCode> = {
+export type SubjectFacetDto<S extends NodeSubjectCode = NodeSubjectCode> = {
   id: string
   groups: Array<{
     id: string
@@ -415,21 +409,12 @@ export type SubjectFacetDto<S extends NodeSubjectCode> = {
 const subjectSelectionShapes = lazySchemaParts(() => {
   const ids = authoredReferenceCollectionSchema(authoredIdentifierSchema)
   return {
-    CLASS: { classIds: ids },
-    FEATURE: { featureIds: ids },
     SPELL: { spellIds: ids },
     EQUIPMENT: { equipmentIds: ids },
-    FEAT: { featIds: ids },
-    RACE: { raceIds: ids },
-    BACKGROUND: { backgroundIds: ids },
     CREATURE: { creatureIds: ids },
     VEHICLE: { vehicleIds: ids },
-    PROFICIENCY_GRANT: { proficiencyKind: proficiencyKindSchema },
-    OPTION: { optionIds: ids },
-    SUBRACE: { subraceIds: ids },
     SUBCLASS: { subclassIds: ids },
     RESOURCE: { resourceIds: ids },
-    RACE_ANCESTRY_OPTION: { ancestryOptionIds: ids },
     CHARACTER: {}
   } satisfies { [S in NodeSubjectCode]: z.core.$ZodShape }
 })
@@ -514,41 +499,42 @@ function facetContextBaseShape<S extends NodeSubjectCode, C extends z.ZodMiniTyp
   }
 }
 
-/** A context states its subject, then ALL of it or SELECTED ids of it; the mode is always explicit. */
-function facetContextFor<S extends Exclude<NodeSubjectCode, 'CHARACTER'>, C extends z.ZodMiniType>(
+/** A context states its subject, then which of it it covers (`CONTEXT_SELECTION`), always explicitly. */
+function facetContextFor<S extends NodeSubjectCode, C extends z.ZodMiniType>(
   subject: S,
   condition: C
 ) {
   const base = facetContextBaseShape(subject, condition)
+  const named = { ...base, ...subjectSelectionShapes()[subject] }
   const mode = authoringModeKindSchema._zod.def.entries
-  return z.union([
-    z.object({ ...base, authoringModeKind: z.literal(mode.ALL) }),
-    z.object({
-      ...base,
-      authoringModeKind: z.literal(mode.SELECTED),
-      ...subjectSelectionShapes()[subject]
-    })
-  ])
+  return {
+    NONE: z.object(base),
+    NAMED: z.object(named),
+    ALL_OR_NAMED: z.discriminatedUnion('authoringModeKind', [
+      z.object({ ...base, authoringModeKind: z.literal(mode.ALL) }),
+      z.object({ ...named, authoringModeKind: z.literal(mode.SELECTED) })
+    ])
+  }[CONTEXT_SELECTION[subject]]
 }
 
-function subjectFacetSchemaFor<
-  S extends Exclude<NodeSubjectCode, 'CHARACTER'>,
-  C extends z.ZodMiniType
->(subject: S, condition: C) {
+function subjectFacetSchemaFor<S extends NodeSubjectCode, C extends z.ZodMiniType>(
+  subject: S,
+  condition: C
+) {
   return { body: facetBodyFor(subject, condition), context: facetContextFor(subject, condition) }
 }
 
 type SubjectFacetSchemas = {
   [S in NodeSubjectCode]: {
     body: z.ZodMiniType<FacetBodyAuthored<S>>
-    context: z.ZodMiniType<FacetContextAuthored<S>>
+    context: z.ZodMiniType<FacetContextAuthored<S>> & z.core.$ZodTypeDiscriminable
   }
 }
 
 /**
  * The facet schemas of every subject, mirroring the shared `FacetContextAuthored` /
  * `FacetBodyAuthored`: a context's conditions are the predicates of its own subject plus EXISTS hops
- * to the subjects it relates to (`RELATIONS`), and every selection states its authoring mode.
+ * to the subjects it relates to (`RELATIONS`).
  */
 const subjectFacetSchemas = lazySchemaParts((): SubjectFacetSchemas => {
   const characterCondition = z.union([
@@ -557,96 +543,22 @@ const subjectFacetSchemas = lazySchemaParts((): SubjectFacetSchemas => {
     existsConditionTo('VEHICLE')
   ])
   return {
-    CLASS: subjectFacetSchemaFor(
-      'CLASS',
-      z.union([
-        predicateConditionFor('CLASS'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('SUBCLASS'),
-        existsConditionTo('RESOURCE'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    SUBCLASS: subjectFacetSchemaFor(
-      'SUBCLASS',
-      z.union([
-        predicateConditionFor('SUBCLASS'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('RESOURCE'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    FEATURE: subjectFacetSchemaFor(
-      'FEATURE',
-      z.union([
-        predicateConditionFor('FEATURE'),
-        existsConditionTo('OPTION'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    FEAT: subjectFacetSchemaFor(
-      'FEAT',
-      z.union([
-        predicateConditionFor('FEAT'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    EQUIPMENT: subjectFacetSchemaFor(
-      'EQUIPMENT',
-      z.union([predicateConditionFor('EQUIPMENT'), existsConditionTo('FEATURE')])
-    ),
-    OPTION: subjectFacetSchemaFor(
-      'OPTION',
-      z.union([predicateConditionFor('OPTION'), existsConditionTo('PROFICIENCY_GRANT')])
-    ),
-    BACKGROUND: subjectFacetSchemaFor(
-      'BACKGROUND',
-      z.union([
-        predicateConditionFor('BACKGROUND'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('PROFICIENCY_GRANT')
-      ])
-    ),
-    RACE: subjectFacetSchemaFor(
-      'RACE',
-      z.union([
-        predicateConditionFor('RACE'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('SUBRACE'),
-        existsConditionTo('RACE_ANCESTRY_OPTION')
-      ])
-    ),
-    SUBRACE: subjectFacetSchemaFor(
-      'SUBRACE',
-      z.union([
-        predicateConditionFor('SUBRACE'),
-        existsConditionTo('FEATURE'),
-        existsConditionTo('RACE_ANCESTRY_OPTION')
-      ])
-    ),
-    RACE_ANCESTRY_OPTION: subjectFacetSchemaFor(
-      'RACE_ANCESTRY_OPTION',
-      z.union([predicateConditionFor('RACE_ANCESTRY_OPTION'), existsConditionTo('FEATURE')])
-    ),
+    SUBCLASS: subjectFacetSchemaFor('SUBCLASS', predicateConditionFor('SUBCLASS')),
+    EQUIPMENT: subjectFacetSchemaFor('EQUIPMENT', predicateConditionFor('EQUIPMENT')),
     SPELL: subjectFacetSchemaFor('SPELL', predicateConditionFor('SPELL')),
     CREATURE: subjectFacetSchemaFor('CREATURE', predicateConditionFor('CREATURE')),
     VEHICLE: subjectFacetSchemaFor('VEHICLE', predicateConditionFor('VEHICLE')),
     RESOURCE: subjectFacetSchemaFor('RESOURCE', predicateConditionFor('RESOURCE')),
-    PROFICIENCY_GRANT: subjectFacetSchemaFor(
-      'PROFICIENCY_GRANT',
-      predicateConditionFor('PROFICIENCY_GRANT')
-    ),
-    CHARACTER: {
-      body: facetBodyFor('CHARACTER', characterCondition),
-      context: z.object(facetContextBaseShape('CHARACTER', characterCondition))
-    }
+    CHARACTER: subjectFacetSchemaFor('CHARACTER', characterCondition)
   }
 })
 
 const facetContextSchema: z.ZodMiniType<FacetContextAuthored> = lazySchema(() => {
-  const schemas = subjectFacetSchemas()
-  return z.union(Object.values(schemas).map((subjectSchemas) => subjectSchemas.context))
+  const [first, ...rest] = Object.values(subjectFacetSchemas()).map(({ context }) => context)
+  if (!first) throw new Error('A facet context needs at least one subject.')
+  // Keyed on the subject: a plain union parsed each context as every other subject first, and wrote
+  // out each one's issues, which was most of the time a document with many restrictions took to parse.
+  return z.discriminatedUnion('subject', [first, ...rest])
 })
 
 const facetGroupSchema = lazySchema(() =>
@@ -659,9 +571,10 @@ const facetGroupSchema = lazySchema(() =>
 
 /**
  * A facet is OR-groups of AND-contexts; each context is typed by its subject exactly as the shared
- * `FacetAuthored`. Invariant: a context, an EXISTS hop and every selectable predicate state their
- * `authoringModeKind` (ALL or SELECTED) explicitly, a SELECTED one carries its ids, and conditions
- * are limited to the predicates and relations of the context's subject. Nesting is bounded by
+ * `FacetAuthored`. Invariant: an EXISTS hop, every selectable predicate and a context that may
+ * cover all of its subject state their `authoringModeKind` (ALL or SELECTED) explicitly, a SELECTED
+ * one carries its ids, and conditions are limited to the predicates and relations of the context's
+ * subject. Nesting is bounded by
  * `AUTHORED_LIMITS.facetNestingDepth`.
  */
 export const facetDtoSchema: z.ZodMiniType<FacetDto> = lazySchema(() =>
@@ -701,6 +614,20 @@ export const characterFacetDtoSchema: z.ZodMiniType<SubjectFacetDto<'CHARACTER'>
 export const spellFacetDtoSchema: z.ZodMiniType<SubjectFacetDto<'SPELL'>> = lazySchema(() =>
   subjectFacetDtoSchema(subjectFacetSchemas().SPELL.context)
 )
+
+/** A facet schema that accepts only what its place reads (`FACET_PLACES`), named in its refusals. */
+export function facetAt<S extends NodeSubjectCode>(
+  place: FacetPlace,
+  schema: z.ZodMiniType<SubjectFacetDto<S>>
+): z.ZodMiniType<SubjectFacetDto<S>> {
+  return schema.check(
+    z.superRefine((facet, context) => {
+      for (const { path, message } of facetPlaceIssues(place, facet))
+        context.addIssue({ code: 'custom', path, message })
+    })
+  )
+}
+
 function rejectExcessiveFacetNesting(value: unknown, context: z.core.ParsePayload): unknown {
   if (!exceedsFacetNestingDepth(value)) return value
 

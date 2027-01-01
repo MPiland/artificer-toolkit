@@ -1,4 +1,5 @@
 import { normalizeCharacterGrantRestrictions } from '@artificer-toolkit/rules-runtime/character/characterGrantFoldRestrictionFacts'
+import { MANIFEST_BEHAVIOR_RESTRICTIONS_MESSAGE } from '@artificer-toolkit/schema/effects/path'
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
 import { damageDefenseBypassCodeSchema } from '@artificer-toolkit/schema/shared/enums'
 import { sourceTraitRestriction } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
@@ -16,7 +17,18 @@ import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUui
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
 import type { CastingTimeAuthored, FacetAuthored } from '@artificer-toolkit/shared/authored'
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
-import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
+import {
+  type CheckProficiencyCode,
+  CONTEXT_SELECTION,
+  type FeatureHolder,
+  facetPlaceIssues,
+  NODE_SUBJECT_OPTIONS,
+  unreadFeatureParts,
+  VEHICLE_CATEGORY_OPTIONS,
+  pathFacetPlace,
+  type DamageDefenseKind,
+  type FacetPlace
+} from '@artificer-toolkit/shared/core'
 import { v5 as uuidv5 } from 'uuid'
 import * as z from 'zod/mini'
 
@@ -843,26 +855,25 @@ const XP_BY_CHALLENGE_RATING = new Map<string, readonly number[]>(
   SRD_CHALLENGE_RATINGS.map(({ id, xpChoices }) => [id, xpChoices])
 )
 
-/** A creature's typed XP and the amounts its challenge rating is worth; undefined for anything else. */
+/** A creature's typed XP and the amounts its challenge rating gives; undefined for anything else. */
 function typedXp(record: { [key: string]: JsonValue }) {
   if (!isRecord(record.abilityScores) || typeof record.xp !== 'number') return undefined
-  const ratingXp = XP_BY_CHALLENGE_RATING.get(String(record.challengeRatingId)) ?? []
-  return { xp: record.xp, ratingXp }
+  return { xp: record.xp, ratingXp: XP_BY_CHALLENGE_RATING.get(String(record.challengeRatingId)) }
 }
 
 /**
- * `value` with no creature stating the XP its challenge rating decides (RULES-10). An amount stays
- * only where the rating is worth several and it is one of them. `removedValues` reports each other
- * amount this leaves out.
+ * `value` with no creature stating the XP its challenge rating fills in (RULES-10). Any other amount
+ * is its author's own and stays, unless the creature has no rating, where no form offers XP;
+ * `removedValues` reports that one.
  */
 function withoutTypedXp(value: JsonValue): JsonValue {
   if (Array.isArray(value)) return value.map(withoutTypedXp)
   if (!isRecord(value)) return value
   const typed = typedXp(value)
-  const isChoice = typed && typed.ratingXp.length > 1 && typed.ratingXp.includes(typed.xp)
+  const isFilledIn = typed?.ratingXp?.length === 1 && typed.ratingXp[0] === typed.xp
   return Object.fromEntries(
     Object.entries(value)
-      .filter(([key]) => key !== 'xp' || !typed || isChoice)
+      .filter(([key]) => key !== 'xp' || !typed || (typed.ratingXp && !isFilledIn))
       .map(([key, child]) => [key, withoutTypedXp(child)])
   )
 }
@@ -914,52 +925,237 @@ const RETIRED_PREDICATES: readonly JsonValue[] = [
 
 const recordsOf = (value: JsonValue | undefined) => listOf(value).filter(isRecord)
 
+/** The grants whose Restrictions nothing read, so the grant always applied and still does. */
+const UNRESTRICTED_GRANT_KINDS: readonly JsonValue[] = [
+  'FEAT_GRANT',
+  'PROFICIENCY_GRANT',
+  'SENSE_GRANT'
+]
+const holdsUnreadRestrictions = (record: { [key: string]: JsonValue }) =>
+  UNRESTRICTED_GRANT_KINDS.includes(record.grantKind ?? null) && record.restrictions !== undefined
+
+/** The place of each facet `record` holds, by the field that holds it. */
+function facetPlacesOf(
+  record: { [key: string]: JsonValue },
+  isOption: boolean
+): Record<string, FacetPlace | null> {
+  const restrictions = (): FacetPlace | null => {
+    if (record.valueDomainCode !== undefined) return 'MODIFIER_GRANT'
+    if (record.grantKind === 'SPELL_GRANT') return 'SPELL_GRANT'
+    if (typeof record.pathCode === 'string') return pathFacetPlace(record.pathCode)
+    if (record.kind === 'BASIC_ACTION') return 'BASIC_ACTION'
+    if (isOption) return 'FEATURE_OPTION'
+    return record.category === undefined ? 'FEATURE' : 'ITEM'
+  }
+  return {
+    restrictions: restrictions(),
+    filters: record.grantKind === 'SPELL_GRANT' ? 'SPELL_FILTER' : null,
+    requirements: 'ITEM_EFFECT',
+    eligibility: 'STARTING_EQUIPMENT'
+  }
+}
+
+const text = (value: JsonValue | undefined) => (typeof value === 'string' ? value : undefined)
+
+/** The one choice the two proficiency toggles of an ability check modifier became, if it set one. */
+function checkProficiency(
+  { proficientOnly, unproficientOnly }: { [key: string]: JsonValue },
+  holder: string
+): { proficiency?: CheckProficiencyCode } {
+  if (proficientOnly === true && unproficientOnly === true)
+    throw new Error(
+      `"${holder}": a modifier on checks that both add proficiency and add none covers no check. Remove one first.`
+    )
+  if (proficientOnly === true) return { proficiency: 'PROFICIENT' }
+  return unproficientOnly === true ? { proficiency: 'NOT_PROFICIENT' } : {}
+}
+
+/** What holds `record`'s features, when that is a Creature or a Vehicle; its stored record has no kind. */
+function featureHolderOf(record: { [key: string]: JsonValue }): FeatureHolder | null {
+  if (!Array.isArray(record.features)) return null
+  if (isRecord(record.abilityScores)) return 'CREATURE'
+  return VEHICLE_CATEGORY_OPTIONS.some(({ code }) => code === record.category) ? 'VEHICLE' : null
+}
+
+/** The parts of a Creature's or a Vehicle's features that nothing read, each with the record it is on. */
+function unreadPartsOf(holder: FeatureHolder, features: readonly { [key: string]: JsonValue }[]) {
+  const partsOf = ({ restrictions, grants, effects }: { [key: string]: JsonValue }) => ({
+    restrictions,
+    ...(isRecord(grants) && { grants }),
+    effects: recordsOf(effects).map(({ paths }) => ({
+      paths: recordsOf(paths).map((path) => ({
+        pathCode: text(path.pathCode),
+        restrictions: path.restrictions
+      }))
+    }))
+  })
+  return unreadFeatureParts(
+    holder,
+    features.map((feature) => ({
+      ...partsOf(feature),
+      options: recordsOf(feature.options).map(partsOf)
+    }))
+  ).map(({ path, message }) => {
+    const feature = features[Number(path[0])]!
+    const owner = path[1] === 'options' ? recordsOf(feature.options)[Number(path[2])]! : feature
+    return { owner, message, grantKey: path.at(-2) === 'grants' ? String(path.at(-1)) : null }
+  })
+}
+
 /**
- * Refuses a Feature option restricted by anything but the Character: Builder never read such a
- * context, so it offered the option to everyone (RULES-10).
+ * A Creature or a Vehicle without the grants of its features that nothing read; `removedValues`
+ * reports them. A restriction is refused instead: its author meant to limit something.
  */
-function refuseUnreadOptionContexts(options: JsonValue | undefined) {
-  for (const option of recordsOf(options))
-    for (const group of recordsOf(
-      isRecord(option.restrictions) ? option.restrictions.groups : undefined
-    ))
-      for (const { subject } of recordsOf(group.contexts))
-        if (typeof subject === 'string' && subject !== 'CHARACTER')
-          throw new Error(
-            `The option "${String(option.label)}" has a ${subject} restriction, which was never read when the option was offered. Restrict it by the Character first.`
-          )
+function withoutUnreadParts(
+  record: { [key: string]: JsonValue },
+  holder: FeatureHolder
+): { [key: string]: JsonValue } {
+  const features = recordsOf(record.features)
+  const unreadGrants = new Map<JsonValue, string[]>()
+  for (const { owner, message, grantKey } of unreadPartsOf(holder, features)) {
+    if (grantKey === null)
+      throw new Error(
+        `"${text(record.label)}": "${text(owner.label)}": ${message} Nothing read them; remove them first.`
+      )
+    unreadGrants.set(owner, [...(unreadGrants.get(owner) ?? []), grantKey])
+  }
+  const withoutGrants = (owner: { [key: string]: JsonValue }) => {
+    const keys = unreadGrants.get(owner)
+    if (!keys || !isRecord(owner.grants)) return owner
+    const { grants, ...rest } = owner
+    const kept = Object.entries(grants).filter(([key]) => !keys.includes(key))
+    return kept.length === 0 ? rest : { ...rest, grants: Object.fromEntries(kept) }
+  }
+  return {
+    ...record,
+    features: features.map((feature) => ({
+      ...withoutGrants(feature),
+      ...(Array.isArray(feature.options) && {
+        options: recordsOf(feature.options).map(withoutGrants)
+      })
+    }))
+  }
+}
+
+/** Refuses the restrictions of a manifest's behaviors, which nothing applied. */
+function refuseBehaviorRestrictions(record: { [key: string]: JsonValue }, label: string) {
+  for (const behavior of recordsOf([...listOf(record.behaviors), record.behavior ?? null]))
+    if (recordsOf(behavior.paths ?? behavior.entries).some(({ restrictions }) => restrictions))
+      throw new Error(
+        `"${label}": ${MANIFEST_BEHAVIOR_RESTRICTIONS_MESSAGE} Nothing applied them; remove them first.`
+      )
+}
+
+/** A facet context as `CONTEXT_SELECTION` states which of its subject it covers, with no mode of its own. */
+function withContextSelection(context: JsonValue, label: string): JsonValue {
+  if (!isRecord(context)) return context
+  const subject = NODE_SUBJECT_OPTIONS.find(({ code }) => code === context.subject)
+  const selection = subject && CONTEXT_SELECTION[subject.code]
+  if (!selection || selection === 'ALL_OR_NAMED') return context
+  const { authoringModeKind, ...kept } = context
+  if (authoringModeKind === (selection === 'NONE' ? 'SELECTED' : 'ALL'))
+    throw new Error(
+      selection === 'NONE'
+        ? `"${label}": a ${subject.label} context cannot name which ones, and nothing read those it named. Remove them first.`
+        : `"${label}": a ${subject.label} context must name which ones, and one for all of them was never met. Name them first.`
+    )
+  return kept
+}
+
+/** Refuses what a facet asks where nothing read it (RULES-10), by its record's name and its place. */
+function refuseUnreadConditions(
+  record: { [key: string]: JsonValue },
+  label: string,
+  isOption: boolean
+) {
+  for (const [field, place] of Object.entries(facetPlacesOf(record, isOption))) {
+    const facet = record[field]
+    if (!place || !isRecord(facet)) continue
+    const [issue] = facetPlaceIssues(place, {
+      groups: recordsOf(facet.groups).map((group) => ({
+        contexts: recordsOf(group.contexts).map((context) => ({
+          subject: text(context.subject),
+          authoringModeKind: text(context.authoringModeKind),
+          conditions: recordsOf(context.conditions).map(({ kind, predicateCode }) => ({
+            kind: text(kind),
+            predicateCode: text(predicateCode)
+          }))
+        }))
+      }))
+    })
+    if (issue)
+      throw new Error(`"${label}": ${issue.message} Nothing read it there; change it first.`)
+  }
 }
 
 /**
  * `value` without the modifiers and conditions no longer in the format (RULES-10). A modifier that
- * changed nothing goes, and `removedValues` reports it. A condition is refused instead: without it,
- * what it limited would apply everywhere.
+ * changed nothing goes, and so do the Restrictions of a grant that always applied and a Creature's or
+ * a Vehicle's grants that nothing read; `removedValues` reports each. A condition is refused instead: without it, what it limited would
+ * apply everywhere. An Ability Score condition names its ability, so it has no mode, and an ability check
+ * modifier names the proficiency it covers in one choice.
  */
-function withoutRetiredOptions(value: JsonValue): JsonValue {
+function withoutRetiredOptions(value: JsonValue, label = '', isOption = false): JsonValue {
   if (Array.isArray(value))
     return value
       .filter((item) => !isRecord(item) || !isRetiredModifier(item))
-      .map(withoutRetiredOptions)
+      .map((item) => withoutRetiredOptions(item, label, isOption))
   if (!isRecord(value)) return value
   if (RETIRED_PREDICATES.includes(value.predicateCode ?? null))
     throw new Error(
       `A restriction asks for ${String(value.predicateCode)}, which is no longer a condition. Remove it first.`
     )
-  refuseUnreadOptionContexts(value.options)
-  return Object.fromEntries(
-    Object.entries(value).map(([key, child]) => [key, withoutRetiredOptions(child)])
-  )
+  const holder = typeof value.label === 'string' ? value.label : label
+  const isAbilityScore = value.predicateCode === 'ABILITY_SCORE'
+  if (isAbilityScore && value.authoringModeKind === 'ALL')
+    throw new Error(
+      `"${holder}": an Ability Score condition on every ability was never met. Choose one ability first.`
+    )
+  const featureHolder = featureHolderOf(value)
+  const read = featureHolder ? withoutUnreadParts(value, featureHolder) : value
+  refuseBehaviorRestrictions(value, holder)
+  const proficiency = checkProficiency(value, holder)
+  const unread = holdsUnreadRestrictions(value)
+  if (!unread) refuseUnreadConditions(value, holder, isOption)
+  return {
+    ...Object.fromEntries(
+      Object.entries(read)
+        .filter(
+          ([key]) =>
+            !(unread && key === 'restrictions') &&
+            !(isAbilityScore && key === 'authoringModeKind') &&
+            key !== 'proficientOnly' &&
+            key !== 'unproficientOnly'
+        )
+        .map(([key, child]) => [
+          key,
+          withoutRetiredOptions(
+            key === 'contexts'
+              ? listOf(child).map((context) => withContextSelection(context, holder))
+              : child,
+            holder,
+            key === 'options'
+          )
+        ])
+    ),
+    ...proficiency
+  }
 }
 
 /**
  * Every authored value the conversion removes from the stored `value` because the format no longer
  * holds it, for the migration's report: a creature's XP that is not what its challenge rating gives,
- * and a modifier that nothing applied.
+ * a modifier that nothing applied, the Restrictions of a grant that nothing read, and a grant on a
+ * Creature's or a Vehicle's feature that nothing read.
  */
 export function removedValues(
   value: JsonValue,
   label = ''
-): { label: string; kind: 'TYPED_XP' | 'RETIRED_MODIFIER'; text: string }[] {
+): {
+  label: string
+  kind: 'TYPED_XP' | 'RETIRED_MODIFIER' | 'UNREAD_RESTRICTIONS' | 'UNREAD_GRANTS'
+  text: string
+}[] {
   if (Array.isArray(value)) return value.flatMap((item) => removedValues(item, label))
   if (!isRecord(value)) return []
   const holder = typeof value.label === 'string' ? value.label : label
@@ -972,13 +1168,37 @@ export function removedValues(
       }
     ]
   const typed = typedXp(value)
+  const featureHolder = featureHolderOf(value)
   return [
-    ...(typed && !typed.ratingXp.includes(typed.xp)
+    ...(featureHolder ? unreadPartsOf(featureHolder, recordsOf(value.features)) : []).flatMap(
+      ({ owner, grantKey }) =>
+        grantKey === null || !isRecord(owner.grants)
+          ? []
+          : [
+              {
+                label: holder,
+                kind: 'UNREAD_GRANTS' as const,
+                text: `${text(owner.label)}: ${grantKey} ${listOf(owner.grants[grantKey])
+                  .map((grant) => (isRecord(grant) ? String(grant.id) : 'no id'))
+                  .join(', ')}`
+              }
+            ]
+    ),
+    ...(typed && !typed.ratingXp
       ? [
           {
             label: holder,
             kind: 'TYPED_XP' as const,
-            text: `${typed.xp} XP; its challenge rating gives ${typed.ratingXp.join(' or ') || 'none'}`
+            text: `${typed.xp} XP; it has no challenge rating`
+          }
+        ]
+      : []),
+    ...(holdsUnreadRestrictions(value)
+      ? [
+          {
+            label: holder,
+            kind: 'UNREAD_RESTRICTIONS' as const,
+            text: `${String(value.grantKind)} ${String(value.id)}`
           }
         ]
       : []),

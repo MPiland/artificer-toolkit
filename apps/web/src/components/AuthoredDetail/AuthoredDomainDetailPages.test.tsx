@@ -449,7 +449,6 @@ const grapplerResponse: NonNullable<FeatResponseDto> = {
                   kind: 'PREDICATE',
                   constraint: 'INCLUDE',
                   predicateCode: 'ABILITY_SCORE',
-                  authoringModeKind: 'SELECTED',
                   abilities: 'STRENGTH',
                   min: 13
                 }

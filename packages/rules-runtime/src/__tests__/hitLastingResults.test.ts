@@ -393,7 +393,6 @@ describe('a failed save’s result that only some creatures take (RULES-7)', () 
                             id: testUuid(0xd7a3),
                             order: 0,
                             subject: 'CREATURE' as const,
-                            authoringModeKind: 'ALL' as const,
                             conditions: [
                               {
                                 id: testUuid(0xd7a4),

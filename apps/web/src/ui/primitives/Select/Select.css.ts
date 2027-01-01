@@ -31,20 +31,6 @@ export const description = style({
   }
 })
 
-/** A value the System decides, on the same line as the inputs beside it. */
-export const derivedValue = style({
-  '@layer': {
-    [app]: {
-      alignItems: 'center',
-      color: foundationVars.color.text.primary,
-      display: 'flex',
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      fontVariantNumeric: 'tabular-nums',
-      minHeight: '40px'
-    }
-  }
-})
-
 export const required = style({
   '@layer': {
     [app]: {

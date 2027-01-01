@@ -16,7 +16,7 @@ import {
 import { diceExpressionDtoSchema } from '../shared/dice.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import { ATTACK_TRIGGER_CODES } from '../effects/effect.js'
-import { featureDtoSchema } from '../features/feature.js'
+import { featureDtoSchema, validateFeaturesHeldBy } from '../features/feature.js'
 import { proficiencyGrantDtoSchema } from '../grants/proficiency.js'
 import { senseRangeDtoSchema } from '../grants/sense.js'
 import { costDtoSchema } from './shared.js'
@@ -397,7 +397,7 @@ const creatureAuthoredDtoObject = lazySchema(() =>
     senses: creatureSensesSchema,
     passivePerception: z.optional(z.number()),
     challengeRatingId: z.optional(authoredIdentifierSchema),
-    xp: z.optional(z.number()),
+    xp: z.optional(z.number().check(z.int()).check(z.nonnegative())),
     npcProfile: z.optional(creatureNpcProfileDtoSchema),
     cost: z.optional(costDtoSchema),
     carryingCapacity: z.optional(
@@ -417,7 +417,8 @@ const creatureAuthoredDtoSchemaBase = lazySchema(() =>
   creatureAuthoredDtoObject.check(
     z.superRefine(validateCreatureEquipmentLoadout),
     z.superRefine(validateCreatureWeaponAttacks),
-    z.superRefine(validateCreatureActionReferences)
+    z.superRefine(validateCreatureActionReferences),
+    z.superRefine(validateFeaturesHeldBy('CREATURE'))
   )
 )
 
@@ -435,7 +436,8 @@ export const creatureAuthoringInputDtoSchema = lazySchema(() =>
     .check(
       z.superRefine(validateCreatureEquipmentLoadout),
       z.superRefine(validateCreatureWeaponAttacks),
-      z.superRefine(validateCreatureActionReferences)
+      z.superRefine(validateCreatureActionReferences),
+      z.superRefine(validateFeaturesHeldBy('CREATURE'))
     )
 )
 

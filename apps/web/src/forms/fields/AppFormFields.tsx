@@ -1,14 +1,15 @@
 import {
+  Combobox,
   Group,
-  Input,
   NumberInput,
   Stack,
   Switch,
   TagsInput,
   TextInput,
-  Textarea
+  Textarea,
+  useCombobox
 } from '@mantine/core'
-import { useId, type ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import RichTextEditor, { DeferredRichTextEditor } from '#ui/primitives/RichTextEditor'
 import { AppMultiSelect, AppSelect } from '#ui/primitives/Select'
 import * as inputStyles from '#ui/primitives/Select/Select.css'
@@ -241,20 +242,78 @@ export function SelectField({
   )
 }
 
-/** A value the System decides from the other fields: shown where its input would be, never edited. */
-export function DerivedValue({ label, value }: { label: string; value: string }) {
-  const labelId = useId()
+/**
+ * A number the System fills in and the author may replace. Blank shows a lone option, which is never
+ * stored; several are offered and the author must give a value.
+ */
+export function OverridableNumberField({
+  label,
+  description,
+  error,
+  required,
+  readOnly,
+  maximum,
+  minimum,
+  data
+}: AppSelectFieldProps) {
+  const field = useFieldContext<number | undefined>()
+  const combobox = useCombobox()
+  const [isCleared, setIsCleared] = useState(false)
+  const offers = data.length > 1 && !readOnly
+  const filledIn = data.length === 1 ? Number(data[0]!.value) : undefined
+  // While its text is deleted the input stays empty, so another amount can be typed.
+  const shown = field.state.value ?? (isCleared ? undefined : filledIn)
+
   return (
-    <Input.Wrapper
-      label={label}
-      labelElement='div'
-      labelProps={{ id: labelId }}
-      classNames={{ root: inputStyles.root, label: inputStyles.label }}
+    <Combobox
+      store={combobox}
+      disabled={!offers}
+      onOptionSubmit={(value) => {
+        field.handleChange(Number(value))
+        combobox.closeDropdown()
+      }}
     >
-      <output aria-labelledby={labelId} className={inputStyles.derivedValue}>
-        {value}
-      </output>
-    </Input.Wrapper>
+      <Combobox.Target withAriaAttributes={offers} withKeyboardNavigation={offers}>
+        <NumberInput
+          hideControls
+          allowDecimal={false}
+          thousandSeparator=','
+          role={offers ? 'combobox' : undefined}
+          label={label}
+          description={description}
+          required={required}
+          name={field.name}
+          value={shown ?? ''}
+          error={error ?? getFieldError(field)}
+          readOnly={readOnly}
+          max={maximum}
+          min={minimum}
+          classNames={fieldClassNames}
+          onClick={() => combobox.openDropdown()}
+          onFocus={() => combobox.openDropdown()}
+          onBlur={() => {
+            combobox.closeDropdown()
+            setIsCleared(false)
+            field.handleBlur()
+          }}
+          onChange={(value) => {
+            if (readOnly || value === (shown ?? '')) return
+            const next = typeof value === 'number' ? value : undefined
+            setIsCleared(next === undefined)
+            field.handleChange(next === filledIn ? undefined : next)
+          }}
+        />
+      </Combobox.Target>
+      <Combobox.Dropdown className={inputStyles.dropdown}>
+        <Combobox.Options aria-label={label}>
+          {data.map(({ value, label }) => (
+            <Combobox.Option key={value} value={value} className={inputStyles.option}>
+              {label}
+            </Combobox.Option>
+          ))}
+        </Combobox.Options>
+      </Combobox.Dropdown>
+    </Combobox>
   )
 }
 

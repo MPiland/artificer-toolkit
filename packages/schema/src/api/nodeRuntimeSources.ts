@@ -8,15 +8,11 @@ export const nodeRuntimeSourceManifest = {
   ability_modifier_references: ['description', 'id', 'label'],
   action_traits: ['description', 'id', 'label'],
   alignments: ['description', 'id', 'label'],
-  background_features: ['background_id', 'feature_id'],
-  background_proficiency_grants: ['background_id', 'proficiency_grant_id', 'proficiency_kind'],
   backgrounds: ['id', 'label'],
   basic_actions: ['id', 'label'],
   challenge_rating_xp: ['challenge_rating_id', 'description', 'id', 'label'],
   challenge_ratings: ['description', 'id', 'label'],
   charges: ['document_id', 'id', 'label'],
-  class_features: ['class_id', 'feature_id'],
-  class_proficiency_grants: ['class_id', 'proficiency_grant_id', 'proficiency_kind'],
   class_resources: ['class_id', 'id', 'label'],
   class_specializations: ['class_id', 'id', 'label'],
   classes: ['category', 'id', 'label', 'parent_class_id'],
@@ -34,32 +30,15 @@ export const nodeRuntimeSourceManifest = {
   effect_result_block_outcomes: ['outcome_id', 'result_block_id'],
   equipment: ['category', 'id', 'label'],
   equipment_effects: ['effect_id', 'equipment_id'],
-  equipment_features: ['equipment_id', 'feature_id'],
   equipment_properties: ['equipment_id', 'property_code'],
-  feat_effects: ['effect_id', 'feat_id'],
-  feat_features: ['feat_id', 'feature_id'],
-  feat_proficiency_grants: ['feat_id', 'proficiency_grant_id', 'proficiency_kind'],
   feats: ['id', 'label'],
-  feature_effects: ['effect_id', 'feature_id'],
   feature_options: ['feature_id', 'option_id'],
-  feature_proficiency_grants: ['feature_id', 'proficiency_grant_id', 'proficiency_kind'],
   features: ['id', 'label'],
   heritages: ['description', 'id', 'label'],
   languages: ['description', 'id', 'label'],
   magic_schools: ['description', 'id', 'label'],
-  option_effects: ['effect_id', 'option_id'],
-  option_proficiency_grants: ['option_id', 'proficiency_grant_id', 'proficiency_kind'],
   options: ['id', 'label'],
   passives: ['description', 'id', 'label'],
-  proficiency_grant_equipment: ['equipment_id', 'proficiency_grant_id'],
-  proficiency_grant_equipment_properties: ['proficiency_grant_id', 'property_code'],
-  proficiency_grant_languages: ['language_id', 'proficiency_grant_id'],
-  proficiency_grant_save_abilities: ['ability_code', 'proficiency_grant_id'],
-  proficiency_grant_skills: ['proficiency_grant_id', 'skill_id'],
-  race_ancestries: ['id', 'race_id'],
-  race_ancestry_option_features: ['ancestry_option_id', 'feature_id'],
-  race_ancestry_options: ['ancestry_id', 'id', 'label'],
-  race_features: ['feature_id', 'race_id'],
   races: ['category', 'id', 'label', 'parent_race_id'],
   rarities: ['description', 'id', 'label'],
   roll_influences: ['description', 'id', 'label'],
@@ -114,7 +93,7 @@ export function isNodeRuntimeSourceColumn(table: NodeRuntimeSourceTable, column:
  * different rows from the same document; an older or absent version is re-derived by the seed
  * (canonical rows) and `content/sourceMigrations` (all rows), never treated as a conflict.
  */
-export const AUTHORED_SOURCE_FACTS_VERSION = 11
+export const AUTHORED_SOURCE_FACTS_VERSION = 12
 
 // Server-derived, checksum-bound option metadata on a cohesive authored root. These
 // source keys adapt the existing resolver, not independent editable SQL-style tables.

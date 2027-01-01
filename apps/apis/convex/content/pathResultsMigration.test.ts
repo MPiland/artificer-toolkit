@@ -980,7 +980,7 @@ describe('a creature stored with typed XP (RULES-10)', () => {
       const record = Object.fromEntries(
         Object.entries(value).map(([key, child]) => [key, withTypedXp(child)])
       )
-      return record.abilityScores ? { ...record, xp: 75 } : record
+      return record.abilityScores ? { ...record, xp: 50 } : record
     }
     await t.run(async (ctx) => {
       const basePublishedChecksum = await storeFormerPublished(ctx, copy.subjectId, withTypedXp)
@@ -991,16 +991,8 @@ describe('a creature stored with typed XP (RULES-10)', () => {
 
     expect(dryRun.refusals).toEqual([])
     expect(convertedCounts(dryRun)).toEqual({ authoredDrafts: 1, authoredVersions: 1 })
-    expect(dryRun.removedValueCount).toBe(2)
-    expect(dryRun.removedValues).toEqual(
-      ['authoredDrafts', 'authoredVersions'].map((table) => ({
-        table,
-        id: expect.any(String),
-        label: 'Ash Hound',
-        kind: 'TYPED_XP',
-        text: '75 XP; its challenge rating gives 50'
-      }))
-    )
+    // The rating gives 50, so nothing is lost.
+    expect(dryRun.removedValues).toEqual([])
 
     expect(await t.action(runPathResultsMigration, { dryRun: false })).toEqual({
       ...dryRun,

@@ -2,7 +2,6 @@ import {
   ACTIVATION_CODE,
   ATTACK_DOMAIN_CODE,
   ATTACK_OCCASION_CODE,
-  AUTHORING_MODE_KIND,
   AUTHORING_SELECTION_KIND,
   CLASS_CATEGORY,
   EFFECT_KIND,
@@ -90,7 +89,6 @@ function colossusSlayerEffect(variant: 'MELEE' | 'RANGED'): EffectAuthored {
                   id: id(3),
                   order: 0,
                   subject: 'CREATURE',
-                  authoringModeKind: AUTHORING_MODE_KIND.ALL,
                   conditions: [
                     {
                       id: id(4),

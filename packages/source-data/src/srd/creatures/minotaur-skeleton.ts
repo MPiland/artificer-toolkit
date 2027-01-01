@@ -55,9 +55,6 @@ export const minotaurSkeleton: CreatureAuthored = {
       id: S.featureId(199, 2),
       label: 'Language Limitation',
       description: "understands Abyssal but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(199, 1, 'ABYSSAL')]
-      },
       order: 2
     },
     {

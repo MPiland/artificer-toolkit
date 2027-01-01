@@ -9,7 +9,7 @@ import { repeatedFixedPaths, resolvePathResults } from '@artificer-toolkit/share
 import { parseRollExpression } from '@artificer-toolkit/shared/rolls'
 import { z, lazySchema, lazySchemaParts } from '../zod.js'
 
-import { manifestBehaviorPathDtoSchema, pathDtoSchema } from './path.js'
+import { manifestBehaviorPathDtoSchema, PATH_RESTRICTIONS_MESSAGE, pathDtoSchema } from './path.js'
 import {
   activationCodeSchema,
   equipmentGripSchema,
@@ -18,7 +18,7 @@ import {
   triggerCodeSchema
 } from '../shared/enums.js'
 import { activationDtoSchema } from './activation.js'
-import { facetDtoSchema } from '../shared/facet.js'
+import { characterFacetDtoSchema, facetAt } from '../shared/facet.js'
 import { checkDtoSchema } from './check.js'
 import { checkConditionEndTriggers } from './condition.js'
 import { failedByRowIssues } from './followUpSave.js'
@@ -311,20 +311,11 @@ function checkWeaponDamageTypeChoices(
     })
 }
 
-/** What a saving throw knows about each creature that makes it, which its result paths may check. */
-const SAVE_TARGET_PREDICATE_CODES: ReadonlySet<string> = new Set([
-  'CREATURE_TYPE',
-  'CREATURE_SIZE',
-  'TARGET_BELOW_MAXIMUM_HIT_POINTS'
-])
-
 /**
- * Path restrictions and usage limits gate the damage an attack's hit or critical owes (D119); the
- * roll mode and the turn they read exist only for that attack, so no other path can carry one. An
- * activated action's ON_USE path may carry restrictions too: the holder conditions its user must
- * meet to take it (Frenzy only while raging). A saving throw's result path may carry restrictions
- * that check only the creature making the save ("an undead that fails also..."), which is all a
- * save knows of the attack's circumstances (RULES-7).
+ * A usage limit gates the damage an attack's hit or critical owes (D119), so no other path can carry
+ * one. An ON_USE path's restrictions are the conditions its user must meet to take the action (Frenzy
+ * only while raging), so only an activated action has them. Which conditions each path's restrictions
+ * may hold is its place's (`FACET_PLACES`).
  */
 function checkPathRestrictions(
   effect: Pick<SpellEffectAuthored, 'invocation' | 'paths'>,
@@ -334,25 +325,11 @@ function checkPathRestrictions(
     effect.invocation.kind === 'ACTION' && effect.invocation.triggerCode === 'ACTIVATED'
   effect.paths.forEach((path, index) => {
     if (path.pathCode === 'ON_HIT' || path.pathCode === 'ON_CRIT') return
-    const checksOnlySaveTarget =
-      (path.pathCode === 'ON_SAVE_FAIL' || path.pathCode === 'ON_SAVE_SUCCESS') &&
-      path.restrictions?.groups.every((group) =>
-        group.contexts.every(
-          (facetContext) =>
-            facetContext.subject === 'CREATURE' &&
-            (facetContext.conditions ?? []).every(
-              (condition) =>
-                condition.kind === 'PREDICATE' &&
-                SAVE_TARGET_PREDICATE_CODES.has(condition.predicateCode)
-            )
-        )
-      )
-    if (path.restrictions && !(activated && path.pathCode === 'ON_USE') && !checksOnlySaveTarget)
+    if (path.restrictions && path.pathCode === 'ON_USE' && !activated)
       context.addIssue({
         code: 'custom',
         path: ['paths', index, 'restrictions'],
-        message:
-          "Only an ON_HIT or ON_CRIT path, an activated action's ON_USE path, or a save result path that checks its target's creature type, size or hit points can carry restrictions."
+        message: PATH_RESTRICTIONS_MESSAGE
       })
     if (path.usage)
       context.addIssue({
@@ -659,7 +636,7 @@ export const equipmentEffectDtoSchema = lazySchema(() =>
     z
       .extend(createEffectDtoSchema(pathDtoSchema), {
         grip: z.nullable(equipmentGripSchema),
-        requirements: z.optional(facetDtoSchema)
+        requirements: z.optional(facetAt('ITEM_EFFECT', characterFacetDtoSchema))
       })
       .check(
         z.superRefine((effect, context) => {

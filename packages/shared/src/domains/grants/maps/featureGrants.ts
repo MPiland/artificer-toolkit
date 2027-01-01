@@ -1,4 +1,5 @@
 import type { FeatureBaseAuthored } from '#authored'
+import { FEATURE_HOLDERS } from '#core'
 import { buildNodeMap } from '#utils'
 import { FEAT_GRANT_NODE_MAP } from './feat.js'
 import { MODIFIER_GRANT_NODE_MAP } from './modifier.js'
@@ -67,3 +68,12 @@ export const FEATURE_GRANTS_NODE_MAP = featureGrants.define('featureGrants', ({ 
       })
     )
 })
+
+/** The grants of a Creature's feature: those its stat block applies (`FEATURE_HOLDERS`). */
+export const CREATURE_FEATURE_GRANTS_NODE_MAP = featureGrants.define(
+  'creatureFeatureGrants',
+  ({ map }) => {
+    for (const key of FEATURE_HOLDERS.CREATURE.grants)
+      map.merge({ [key]: FEATURE_GRANTS_NODE_MAP.nodes[key] })
+  }
+)

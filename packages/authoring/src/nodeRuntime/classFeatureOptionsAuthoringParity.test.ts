@@ -436,7 +436,7 @@ const CASES: ReadonlyArray<{
       if (floor?.valueDomainCode !== 'ABILITY_CHECK' || floor.modifierKind !== 'MINIMUM_ROLL')
         throw new Error('Reliable Talent must author an ability check floor.')
       // A homebrew variant that floors proficient Strength checks at 12.
-      floor.domain = { ability: 'STRENGTH', proficientOnly: true }
+      floor.domain = { ability: 'STRENGTH', proficiency: 'PROFICIENT' }
       floor.payload = { amount: 12 }
       return variant
     }

@@ -53,9 +53,6 @@ export const ogreZombie: CreatureAuthored = {
       id: S.featureId(210, 2),
       label: 'Language Limitation',
       description: "understands Common and Giant but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(210, 2, 'COMMON', 'GIANT')]
-      },
       order: 2
     },
     {

@@ -1,4 +1,3 @@
-import type { FacetAuthored } from '@artificer-toolkit/shared/authored'
 import type { MovementPassageOption } from '@artificer-toolkit/shared/core'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
@@ -46,17 +45,12 @@ function srdCreature(label: string): CreatureAuthored {
 }
 
 /** A homebrew feature granting passage, authored only from the core modifier options. */
-function authoredPassageFeature(
-  id: string,
-  payload: MovementPassageOption,
-  restrictions?: FacetAuthored
-): CreatureFeature {
+function authoredPassageFeature(id: string, payload: MovementPassageOption): CreatureFeature {
   return {
     id,
     label: 'Homebrew Passage',
     description: 'Moves through what it may.',
     order: 99,
-    ...(restrictions ? { restrictions } : {}),
     grants: {
       modifiers: [
         {
@@ -77,23 +71,6 @@ function authoredPassageFeature(
 
 function withFeature(creature: CreatureAuthored, feature: CreatureFeature): CreatureAuthored {
   return { ...creature, features: [...creature.features, feature] }
-}
-
-function holderRestriction(subject: 'CHARACTER' | 'CREATURE'): FacetAuthored {
-  return {
-    id: testUuid(0x3100),
-    groups: [
-      {
-        id: testUuid(0x3101),
-        order: 0,
-        contexts: [
-          subject === 'CHARACTER'
-            ? { id: testUuid(0x3102), order: 0, subject, conditions: [] }
-            : { id: testUuid(0x3102), order: 0, subject, authoringModeKind: 'ALL', conditions: [] }
-        ]
-      }
-    ]
-  }
 }
 
 const creaturePassage = (creature: CreatureAuthored) =>
@@ -129,29 +106,6 @@ describe('MOVEMENT_PASSAGE grants on SRD Creatures (SPELLS-33.T6k1)', () => {
       throughBarriers: false,
       costMultiplier: 1
     })
-  })
-})
-
-describe('the Creature feature-grant fold', () => {
-  const payload = {
-    creatures: 'ANY',
-    mayEndInCreature: false,
-    blockingBarriers: false,
-    costMultiplier: 1
-  } as const
-
-  it('accepts a feature restricted to Creatures and refuses one restricted to Characters', () => {
-    const creature = (subject: 'CHARACTER' | 'CREATURE') =>
-      withFeature(
-        srdCreature('Goblin'),
-        authoredPassageFeature(testUuid(0x3300), payload, holderRestriction(subject))
-      )
-    expect(
-      foldDnd5eCreatureFeatureGrants(creature('CREATURE')).map(
-        ({ valueDomainCode }) => valueDomainCode
-      )
-    ).toEqual(['MOVEMENT_PASSAGE'])
-    expect(foldDnd5eCreatureFeatureGrants(creature('CHARACTER'))).toEqual([])
   })
 })
 

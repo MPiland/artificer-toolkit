@@ -37,11 +37,6 @@ export const pegasus: CreatureAuthored = {
       id: S.featureId(217, 1),
       label: 'Language Limitation',
       description: "understands Celestial, Common, Elvish, and Sylvan but can't speak",
-      grants: {
-        proficiencies: [
-          S.grantedLanguageProficiency(217, 3, 'CELESTIAL', 'COMMON', 'ELVISH', 'SYLVAN')
-        ]
-      },
       order: 1
     },
     {

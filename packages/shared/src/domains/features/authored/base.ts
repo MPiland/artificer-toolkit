@@ -72,10 +72,10 @@ export interface FeatureBaseAuthored<N extends NodeSubjectCode = NodeSubjectCode
   rollDefinitions?: FeatureRollDefinitionAuthored[]
   charges?: ChargeAuthored<true>
   grants?: {
-    feats?: FeatGrantAuthored<N>[]
+    feats?: FeatGrantAuthored[]
     modifiers?: ModifierGrantAuthored<N>[]
-    proficiencies?: ProficiencyGrantAuthored<N>[]
-    senses?: SenseGrantAuthored<N>[]
+    proficiencies?: ProficiencyGrantAuthored[]
+    senses?: SenseGrantAuthored[]
     spells?: SpellGrantAuthored<N>[]
     spellSlots?: SpellSlotTableAuthored
   }

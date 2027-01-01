@@ -42,7 +42,6 @@ export const grappler: FeatAuthored = {
                 kind: 'PREDICATE',
                 constraint: AUTHORING_CONSTRAINT.INCLUDE,
                 predicateCode: 'ABILITY_SCORE',
-                authoringModeKind: 'SELECTED',
                 abilities: 'STRENGTH',
                 min: 13
               }

@@ -70,6 +70,11 @@ const convex = (...args) => [
   ...args,
   ...convexCliArguments(localConvex.url, adminKey)
 ]
+// The seed, then the user time of its slowest calls.
+const seed = [
+  convex('run', 'content/seed:seed'),
+  ['exec', 'tsx', 'apps/apis/scripts/liveBackendSeedTimes.ts', `--container=${options.container}`]
+]
 // Each step is a list of Yarn commands run from the repository root.
 const allSteps = {
   manifest: [['workspace', '@artificer-toolkit/apis', 'generate:srd:manifest']],
@@ -84,7 +89,7 @@ const allSteps = {
       `--container=${options.container}`
     ]
   ],
-  seed: [convex('run', 'content/seed:seed')],
+  seed,
   // Replaces canonical subjects, the System, content source, catalogue and a reusable definition in
   // place and times each mutation; the reseed then replaces the one subject the probe leaves
   // changed, and the audit proves the corpus is exact again.
@@ -96,7 +101,7 @@ const allSteps = {
       `--container=${options.container}`
     ]
   ],
-  reseed: [convex('run', 'content/seed:seed')],
+  reseed: seed,
   audit: [convex('run', 'content/seed:audit')],
   snapshots: awaitSnapshotBuilds
 }

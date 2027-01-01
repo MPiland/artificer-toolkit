@@ -883,7 +883,7 @@ describe('non-character authored domain layout coverage', () => {
     })
   }, 20_000)
 
-  it('shows the XP its challenge rating decides, and asks for it where the rating has a choice', async () => {
+  it('fills in the XP of its challenge rating, and asks for it where the rating has a choice', async () => {
     const { authoringData } = authoredEditRouteLoaderData.creature
     const creature = authoringData.response.item
     if (!creature) throw new Error('Expected the owned Creature fixture.')
@@ -913,27 +913,26 @@ describe('non-character authored domain layout coverage', () => {
     }
 
     const decided = await openStats('CR_5')
-    expect(await screen.findByRole('status', { name: 'XP' })).toHaveTextContent('1,800')
-    expect(screen.queryByRole('combobox', { name: /^XP/ })).not.toBeInTheDocument()
+    const filledIn = await screen.findByRole('textbox', { name: 'XP' })
+    expect(filledIn).toHaveValue('1,800')
+    await user.clear(filledIn)
+    expect(filledIn).toHaveValue('')
+    await user.type(filledIn, '18005')
+    expect(filledIn).toHaveValue('18,005')
+    await user.clear(filledIn)
+    await user.tab()
+    expect(filledIn).toHaveValue('1,800')
     decided.unmount()
 
     await openStats('CR_0')
     const choice = await screen.findByRole('combobox', { name: /^XP/ })
     expect(choice).toHaveValue('')
-    let verify = () => {}
-    convexMocks.query.mockImplementationOnce(async (reference, input) => {
-      await new Promise<void>((resolve) => {
-        verify = resolve
-      })
-      return resolveNormalization(reference, input)
-    })
     await user.click(choice)
     await user.click(await screen.findByRole('option', { name: '10' }))
-    // A browser drops the focus of a disabled control, which would refuse the value it still shows.
-    expect(choice).toHaveAttribute('readonly')
-    expect(choice).toBeEnabled()
-    verify()
-    await waitFor(() => expect(choice).toHaveValue('10'))
+    expect(choice).toHaveValue('10')
+    await user.clear(choice)
+    await user.type(choice, '25')
+    expect(choice).toHaveValue('25')
   }, 20_000)
 
   it('asks before a new challenge rating clears the XP its author chose', async () => {
@@ -978,9 +977,7 @@ describe('non-character authored domain layout coverage', () => {
     await user.click(
       within(await chooseRated()).getByRole('button', { name: 'Clear and continue' })
     )
-    await waitFor(() =>
-      expect(screen.getByRole('status', { name: 'XP' })).toHaveTextContent('1,800')
-    )
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'XP' })).toHaveValue('1,800'))
     expect(rating).toHaveValue(rated!.label)
 
     await user.click(screen.getByRole('button', { name: 'Save Draft' }))

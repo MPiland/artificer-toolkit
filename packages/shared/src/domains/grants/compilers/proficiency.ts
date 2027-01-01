@@ -12,6 +12,6 @@ export type CompiledProficiencyGrant<T extends ProficiencyKind = ProficiencyKind
 export function compileProficiencyGrant(
   authored: ProficiencyGrantAuthored
 ): CompiledProficiencyGrant {
-  const { restrictions: _restrictions, scalingKind: _scalingKind, ...compiled } = authored
+  const { scalingKind: _scalingKind, ...compiled } = authored
   return compiled
 }

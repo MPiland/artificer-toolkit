@@ -1,10 +1,10 @@
 import type { NodeRuntimeInputNodeDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { useFieldContext } from '../app-form/AppForm'
 import {
-  DerivedValue,
   MultiSelectField,
   NumberField,
   NumberSelectField,
+  OverridableNumberField,
   RichTextField,
   SelectField,
   TextField,
@@ -42,10 +42,6 @@ export function ResolvedInputControl({
   }
 
   const renderControl = () => {
-    if ('derived' in node && node.derived)
-      return node.options.map(({ value, label }) => (
-        <DerivedValue key={value} label={node.label} value={label} />
-      ))
     switch (node.type) {
       case 'TEXT':
         return <TextField {...commonProps} />
@@ -86,6 +82,8 @@ export function ResolvedInputControl({
           />
         )
       case 'SELECT_NUMBER':
+        if (node.overridableDefault)
+          return <OverridableNumberField {...commonProps} data={node.options} />
         return (
           <NumberSelectField
             {...commonProps}

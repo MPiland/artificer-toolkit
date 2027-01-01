@@ -1,5 +1,6 @@
 import type {
   AuthoringConstraintCode,
+  CONTEXT_SELECTION,
   NodeSubjectCode,
   SubjectPredicateCode,
   RelationCode,
@@ -28,6 +29,13 @@ export type FacetRelationSelectionAuthored<
   R extends RelationCode<S> = RelationCode<S>
 > = SubjectSelectionAuthored<RelationTargetSubject<S, R>>
 
+/** What a facet context says of which ones it covers (`CONTEXT_SELECTION`). */
+type ContextSelectionAuthored<S extends NodeSubjectCode> = {
+  NONE: EmptyObject
+  NAMED: SubjectSelectionPayload<S>
+  ALL_OR_NAMED: SubjectSelectionAuthored<S>
+}[(typeof CONTEXT_SELECTION)[S]]
+
 /* ──────────────────────────────────────────────────────────────
  * Single-subject body (used inside EXISTS.where)
  * OR-of-AND groups scoped to a single subject.
@@ -43,15 +51,6 @@ export type FacetBodyGroupAuthored<S extends NodeSubjectCode = NodeSubjectCode> 
   /** AND-combined property checks. Omit rather than passing []. */
   conditions?: readonly FacetConditionAuthored<S>[]
 }
-
-/**
- * Single-subject entry-point facet (optional helper).
- * Useful when an authored field is explicitly rooted at a single subject.
- */
-export type ScopedFacetAuthored<S extends NodeSubjectCode = NodeSubjectCode> = {
-  id: string
-  subject: S
-} & FacetBodyAuthored<S>
 
 /* ──────────────────────────────────────────────────────────────
  * Multi-subject facet
@@ -75,9 +74,9 @@ export type FacetGroupAuthored<N extends NodeSubjectCode = NodeSubjectCode> = {
  * The chain is: **subject type → identity selection → property predicates (optional)**
  *
  * 1. `subject` — declares the kind of node being checked (e.g. `'CHARACTER'`, `'SPELL'`, `'EQUIPMENT'`).
- * 2. Identity selection (from `SubjectSelectionAuthored<N>`) — narrows to specific instances
- *    by ID (e.g. `spellIds: [ELDRITCH_BLAST_ID]`). `CHARACTER` has no selection payload
- *    because there is always exactly one character in context.
+ * 2. Identity selection (`CONTEXT_SELECTION`) — narrows to specific instances by ID (e.g.
+ *    `spellIds: [ELDRITCH_BLAST_ID]`). `CHARACTER` and `CREATURE` have none because their reader
+ *    has exactly one in context; `SUBCLASS` and `RESOURCE` always name theirs.
  * 3. `conditions` (optional) — further AND-combined property checks on the selected subjects
  *    (e.g. `MAGIC_SCHOOL`, `SPELL_LEVEL`). Predicates are the terminal nodes of the chain.
  *    Omitting `conditions` means the identity selection alone is the complete restriction —
@@ -110,7 +109,7 @@ export type FacetContextAuthored<N extends NodeSubjectCode = NodeSubjectCode> =
         order: number
         subject: N
         conditions?: readonly FacetConditionAuthored<N>[] // AND; omit rather than passing []
-      } & (N extends 'CHARACTER' ? EmptyObject : SubjectSelectionAuthored<N>)
+      } & ContextSelectionAuthored<N>
     : never
 
 /* ──────────────────────────────────────────────────────────────

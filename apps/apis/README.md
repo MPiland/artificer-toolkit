@@ -662,7 +662,10 @@ so at most 3 records; `importBatches.ts`), every Class gets a batch alone, and a
 individual document remains whole. Ten Class records were about 1.27 MB and exceeded the hosted
 mutation CPU limit, and a count-and-size bound still let a loaded host push `importSubjects` past
 1 s (PLATFORM-5.T1: measurements),
-so batches are budgeted by measured cost without reducing domain validation or checksum checks. Exact repeats reuse content and may backfill
+so batches are budgeted by measured cost without reducing domain validation or checksum checks. Each imported
+document is parsed once, and its catalogue facts and a Subclass's parent check read documents already parsed or
+verified by checksum. `importCost.test.ts` fails when parsing one canonical document takes more than its budget of
+property reads, which grows with the schema and not with the host. Exact repeats reuse content and may backfill
 missing server-derived Equipment option facts after verifying the unchanged root and version. A
 replayed subject is compared with the stored root, version and document, and is never canonicalized
 for storage (PLATFORM-5.T2: dropping the stored-document comparison did not lower reseed

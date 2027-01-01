@@ -4,7 +4,9 @@ import {
   CREATURE_FEATURE_NODE_MAP,
   CREATURE_OPTION_NODE_MAP,
   FEATURE_NODE_MAP,
-  OPTION_NODE_MAP
+  OPTION_NODE_MAP,
+  VEHICLE_FEATURE_NODE_MAP,
+  VEHICLE_OPTION_NODE_MAP
 } from '#maps'
 
 type ChildMap = { mapId: string; nodes: Record<string, unknown> }
@@ -27,6 +29,47 @@ describe('Creature-only Feature authoring fields (D51, D57)', () => {
     expect(childMap(FEATURE_NODE_MAP.nodes.options).mapId).toBe('option')
     expect(OPTION_NODE_MAP.nodes.actionReference).toBeUndefined()
     expect(childMap(OPTION_NODE_MAP.nodes.effects).nodes.grip).toBeUndefined()
+  })
+})
+
+describe('Creature restrictions, which nothing reads (RULES-10)', () => {
+  it('offers no Restrictions of a Creature feature or option, nor On Use ones of their effects', () => {
+    for (const [creature, other] of [
+      [CREATURE_FEATURE_NODE_MAP, FEATURE_NODE_MAP],
+      [CREATURE_OPTION_NODE_MAP, OPTION_NODE_MAP]
+    ] as const) {
+      expect(creature.nodes).not.toHaveProperty('restrictions')
+      expect(other.nodes).toHaveProperty('restrictions')
+      const paths = (map: typeof creature | typeof other) =>
+        childMap(childMap(map.nodes.effects).nodes.paths).nodes
+      const { useRestrictions, ...kept } = paths(other)
+      expect(useRestrictions).toBeDefined()
+      expect(paths(creature)).toEqual(kept)
+    }
+  })
+})
+
+describe('what a Creature or a Vehicle feature gives (RULES-10)', () => {
+  it('offers the grants each reads, and none on their options', () => {
+    expect(Object.keys(childMap(CREATURE_FEATURE_NODE_MAP.nodes.grants).nodes)).toEqual([
+      'modifiers',
+      'spells',
+      'spellSlots'
+    ])
+    for (const map of [CREATURE_OPTION_NODE_MAP, VEHICLE_FEATURE_NODE_MAP, VEHICLE_OPTION_NODE_MAP])
+      expect(map.nodes).not.toHaveProperty('grants')
+    for (const map of [FEATURE_NODE_MAP, OPTION_NODE_MAP])
+      expect(Object.keys(childMap(map.nodes.grants).nodes)).toHaveLength(6)
+  })
+
+  it('offers no restriction anywhere on a Vehicle', () => {
+    expect(childMap(VEHICLE_FEATURE_NODE_MAP.nodes.options).mapId).toBe('vehicleOption')
+    for (const map of [VEHICLE_FEATURE_NODE_MAP, VEHICLE_OPTION_NODE_MAP]) {
+      expect(map.nodes).not.toHaveProperty('restrictions')
+      const paths = childMap(childMap(map.nodes.effects).nodes.paths).nodes
+      expect(Object.keys(paths).filter((nodeId) => /restrictions/i.test(nodeId))).toEqual([])
+      expect(paths).toHaveProperty('results')
+    }
   })
 })
 

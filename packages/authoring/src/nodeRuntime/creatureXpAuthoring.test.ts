@@ -31,27 +31,40 @@ async function xpNode(values: object) {
 
 const blank = (creature: object) => ({ ...creature, xp: undefined })
 
+const ratingId = (code: string) =>
+  srdSystemRecord.challengeRatings.find((rating) => rating.code === code)!.id
+const normalizers = [normalizeNodeRuntimeValues, normalizeIngressValues]
+
 describe('Creature XP', () => {
-  it('is the amount of the challenge rating, shown and never stored', async () => {
+  it('is filled in from the challenge rating, and that amount is never stored', async () => {
     const { node, clearPaths } = await xpNode(airElemental)
     expect(node).toMatchObject({
       visible: true,
       required: false,
-      derived: true,
+      overridableDefault: true,
       options: [{ value: '1800', label: '1,800' }]
     })
-    expect(clearPaths).toContainEqual(['xp'])
+    expect(clearPaths).not.toContainEqual(['xp'])
 
-    for (const normalize of [normalizeNodeRuntimeValues, normalizeIngressValues]) {
-      const { values } = await normalize(reader, request({ ...airElemental, xp: 7 }))
+    for (const normalize of normalizers) {
+      const { values } = await normalize(reader, request({ ...airElemental, xp: 1800 }))
       expect(values).not.toHaveProperty('xp')
       expect(values).toMatchObject({ challengeRatingId: airElemental.challengeRatingId })
     }
   })
 
-  it('is a blank, required choice where the rating has several amounts', async () => {
+  it.each([
+    { creature: airElemental, xp: 2000 },
+    { creature: airElemental, xp: 0 },
+    { creature: rat, xp: 450 }
+  ])('keeps the $xp XP its author typed for $creature.label', async ({ creature, xp }) => {
+    for (const normalize of normalizers)
+      expect((await normalize(reader, request({ ...creature, xp }))).values).toMatchObject({ xp })
+  })
+
+  it('is blank and required where the rating has several amounts, and offers them', async () => {
     const { node, clearPaths } = await xpNode(blank(rat))
-    expect(node).toMatchObject({ visible: true, required: true, derived: false })
+    expect(node).toMatchObject({ visible: true, required: true, overridableDefault: true })
     expect(node.options.map(({ value }) => value)).toEqual(['0', '10'])
     expect(clearPaths).not.toContainEqual(['xp'])
 
@@ -68,10 +81,21 @@ describe('Creature XP', () => {
     expect(values).toMatchObject({ xp: creature.xp })
   })
 
-  it('refuses an amount the rating does not offer', async () => {
-    await expect(
-      normalizeIngressValues(reader, request({ ...rat, xp: 450 }))
-    ).rejects.toMatchObject({ path: ['xp'] })
+  it('loses an amount its author typed when the rating changes, and only then', async () => {
+    const before = { ...airElemental, xp: 2000 }
+    const edit = (change: object) =>
+      normalizeNodeRuntimeValues(reader, {
+        ...request({ ...before, ...change }),
+        previousValues: before
+      })
+    expect(await edit({ challengeRatingId: ratingId('CR_6') })).toMatchObject({
+      clearedPaths: [['xp']],
+      clearedLabels: ['XP']
+    })
+    expect(await edit({ hitPoints: 12 })).toMatchObject({
+      clearedPaths: [],
+      values: { xp: 2000 }
+    })
   })
 
   it('is hidden and cleared with no challenge rating', async () => {

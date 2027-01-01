@@ -97,39 +97,10 @@ export const triggerCodeSchema = lazySchema(() =>
 )
 
 export const nodeSubjectCodeSchema = lazySchema(() =>
-  z.enum([
-    'CLASS',
-    'FEATURE',
-    'SPELL',
-    'EQUIPMENT',
-    'FEAT',
-    'RACE',
-    'BACKGROUND',
-    'CREATURE',
-    'VEHICLE',
-    'PROFICIENCY_GRANT',
-    'OPTION',
-    'SUBRACE',
-    'SUBCLASS',
-    'RESOURCE',
-    'RACE_ANCESTRY_OPTION',
-    'CHARACTER'
-  ])
+  z.enum(['SPELL', 'EQUIPMENT', 'CREATURE', 'VEHICLE', 'SUBCLASS', 'RESOURCE', 'CHARACTER'])
 )
 
-export const relationCodeSchema = lazySchema(() =>
-  z.enum([
-    'FEATURE',
-    'SUBCLASS',
-    'RESOURCE',
-    'PROFICIENCY_GRANT',
-    'OPTION',
-    'SUBRACE',
-    'RACE_ANCESTRY_OPTION',
-    'CREATURE',
-    'VEHICLE'
-  ])
-)
+export const relationCodeSchema = lazySchema(() => z.enum(['CREATURE', 'VEHICLE']))
 
 export const predicateCodeSchema = lazySchema(() =>
   z.enum([

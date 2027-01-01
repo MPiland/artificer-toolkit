@@ -1208,13 +1208,12 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
               subject: 'CHARACTER',
               conditions: [
                 {
-                  id: 'any-ability',
+                  id: 'related-creature',
                   order: 0,
-                  kind: 'PREDICATE',
+                  kind: 'EXISTS',
                   constraint: 'EXCLUDE',
-                  predicateCode: 'ABILITY_SCORE',
-                  authoringModeKind: 'ALL',
-                  min: 1
+                  relationCode: 'CREATURE',
+                  authoringModeKind: 'ALL'
                 }
               ]
             }
@@ -1249,9 +1248,9 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
       ...character.facts,
       grantFoldFacts: { ...character.facts.grantFoldFacts, background: source }
     })
-    expect(group!.conditions.find(({ conditionId }) => conditionId === 'any-ability')!.kind).toBe(
-      'UNAVAILABLE'
-    )
+    expect(
+      group!.conditions.find(({ conditionId }) => conditionId === 'related-creature')!.kind
+    ).toBe('UNSUPPORTED')
     expect(output.derivedStats.armorClass.effective).toBe(10)
   })
 
@@ -1286,7 +1285,6 @@ describe('D&D 5e restrictions and spell-scoped damage', () => {
                 id: `${id}-creature-context`,
                 order: 0,
                 subject: 'CREATURE',
-                authoringModeKind: 'ALL',
                 conditions: [
                   {
                     id: `${id}-creature-type`,

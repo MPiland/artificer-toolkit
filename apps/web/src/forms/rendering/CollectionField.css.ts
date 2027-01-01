@@ -851,12 +851,17 @@ globalStyle(
 globalStyle(
   `${groupEditorContent} ${collectionContainerFlat} > ${collectionListFlat} > ${collectionItemFlat}:last-child ${collectionItemHeaderInline}`,
   {
-    position: 'absolute',
-    insetBlockEnd: 0,
-    insetInlineEnd: 0,
-    minBlockSize: 44,
-    marginBlockStart: 0,
-    alignItems: 'center'
+    '@media': {
+      // Beside the Add action, which takes the whole width on a narrow screen.
+      '(min-width: 769px)': {
+        position: 'absolute',
+        insetBlockEnd: 0,
+        insetInlineEnd: 0,
+        minBlockSize: 44,
+        marginBlockStart: 0,
+        alignItems: 'center'
+      }
+    }
   }
 )
 

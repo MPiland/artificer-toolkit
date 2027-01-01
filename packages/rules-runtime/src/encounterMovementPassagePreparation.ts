@@ -29,7 +29,6 @@ import type {
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import type { CharacterRulePolicyOutput } from '@artificer-toolkit/schema/api/characterRules'
-import { addsFullProficiency } from '@artificer-toolkit/schema/api/characterSheet'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import {
   characterCheckSkillId,
@@ -144,9 +143,11 @@ export function actorContestFacts<TCharacterFacts extends CharacterMovementFacts
   const abilityCode = checkAbilityCode(input.system, input.checkKind, input.checkDefinitionId)
   const withConditions = (
     facts: Omit<ContestFacts, 'addedDice' | 'minimumRoll'>,
-    floorHolder: Pick<Parameters<typeof abilityCheckMinimumRoll>[0], 'character' | 'proficient'> = {
-      character: null,
-      proficient: false
+    floorHolder: Pick<
+      Parameters<typeof abilityCheckMinimumRoll>[0],
+      'character' | 'proficiencyLevel'
+    > = {
+      character: null
     }
   ): ContestFacts => ({
     ...facts,
@@ -219,7 +220,7 @@ export function actorContestFacts<TCharacterFacts extends CharacterMovementFacts
       },
       {
         character: { grantFold: policy.grantFold, registry: facts.ruleEvaluation.registry },
-        proficient: addsFullProficiency(proficiency)
+        proficiencyLevel: proficiency
       }
     )
   }

@@ -17,14 +17,16 @@ import {
 } from '#core'
 import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
 import { EFFECT_ID_NODE_MAP, EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
-import { FACET_NODE_MAP } from '../../shared/maps/facet.js'
+import { FACET_PLACE_NODE_MAPS } from '../../shared/maps/facet.js'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/savingThrow.js'
 import {
   AUTHORED_LENGTH_AMOUNT_MAX,
   AUTHORING_ACTION_PRESENTATIONS,
   buildNodeMap,
+  type NodeMap,
   SYSTEM_FIELD_AUTHORING
 } from '#utils'
+import type { FacetAuthored } from '#authored'
 import {
   DAMAGE_DIE_CAST_LEVEL_SCALING_NODE_MAP,
   DAMAGE_INTERCEPTION_EXCLUDES_NODE_MAP,
@@ -1121,20 +1123,25 @@ export const MODIFIER_GRANT_NODE_MAP = modifierGrant.define(
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => FACET_NODE_MAP, {
-          presentation: 'inline',
-          section: MODIFIER_GRANT_SECTIONS.modifier,
-          order: 40,
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
+        groupObject(
+          ['restrictions'],
+          'Restrictions',
+          () => FACET_PLACE_NODE_MAPS.MODIFIER_GRANT as NodeMap<FacetAuthored>,
+          {
+            presentation: 'inline',
+            section: MODIFIER_GRANT_SECTIONS.modifier,
+            order: 40,
+            authoring: {
+              actions: [
+                {
+                  type: 'collection.add',
+                  label: 'Add',
+                  presentation: AUTHORING_ACTION_PRESENTATIONS.button
+                }
+              ]
+            }
           }
-        })
+        )
       )
   },
   {

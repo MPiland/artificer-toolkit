@@ -141,7 +141,7 @@ import type {
   NodeRuntimeArrayGroupNodeDto,
   NodeRuntimeObjectGroupNodeDto
 } from '@artificer-toolkit/schema/api/nodeRuntime'
-import { getAuthoringDefaultKind } from './authoringNodeDefaultRegistry'
+import { getAuthoringDefaultKind, getSoleFacetSubject } from './authoringNodeDefaultRegistry'
 import {
   createEmptyStartingEquipment,
   createEmptyStartingEquipmentItem
@@ -375,25 +375,29 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       } satisfies FacetBodyGroupAuthored
     case 'facetCondition':
       return createFacetCondition(order)
-    case 'facetContext':
+    case 'facetContext': {
+      // A context to be chosen has no conditions yet; the form shows them once it is.
+      const subject = getSoleFacetSubject(childMapId)
       return {
         id: crypto.randomUUID(),
         order,
-        // The character context map offers no other subject.
-        subject: 'CHARACTER',
-        conditions: [createFacetCondition(1)]
+        subject,
+        conditions: subject ? [createFacetCondition(1)] : []
       } satisfies Unfinished<
-        Partial<Omit<FacetContextAuthored<'CHARACTER'>, 'conditions'>> & {
+        Partial<Pick<FacetContextAuthored, 'id' | 'order' | 'subject'>> & {
           conditions: object[]
         }
       >
+    }
     case 'facetExists':
       return {
         id: crypto.randomUUID(),
         order,
         kind: 'EXISTS',
         authoringModeKind: 'ALL'
-      } satisfies Unfinished<Partial<Extract<ExistsConditionAuthored, { relationCode: 'FEATURE' }>>>
+      } satisfies Unfinished<
+        Partial<Extract<ExistsConditionAuthored, { relationCode: 'CREATURE' }>>
+      >
     case 'facetGroup':
       return {
         id: crypto.randomUUID(),

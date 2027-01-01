@@ -7167,8 +7167,12 @@
             {
               "id": "RULES-10.3",
               "text": "A modifier limited by proficiency offers one choice: any, proficient or not proficient.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/abilityCheckBonus.test.ts",
+                "apps/web/src/forms/tests/AuthoredDomainAuthoringLayout.test.tsx",
+                "Merged m988 (082f05e33b7fa234fc1a616e3997e58d0f02f790)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
               ]
@@ -7185,8 +7189,13 @@
             {
               "id": "RULES-10.5",
               "text": "A creature's XP is filled in from its challenge rating. At challenge rating 0 the author chooses 0 or 10. An author can type a different amount; clearing it returns to the amount for the rating.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/creatureXpAuthoring.test.ts",
+                "apps/web/src/forms/tests/AuthoredDomainAuthoringLayout.test.tsx",
+                "apps/web/src/domains/creatures/guided/GuidedCreatureAuthoring.test.tsx",
+                "Merged m988 (082f05e33b7fa234fc1a616e3997e58d0f02f790)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\"",
                 "User decision (2027-01-01, D248): \"let's make it editable but default like you said\"."
@@ -7244,7 +7253,7 @@
             },
             {
               "id": "RULES-10.T3",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.3"],
               "wsjf": {
                 "bv": 3,
@@ -7268,7 +7277,7 @@
             },
             {
               "id": "RULES-10.T5",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.5"],
               "wsjf": {
                 "bv": 5,
