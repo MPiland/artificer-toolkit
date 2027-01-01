@@ -14,8 +14,8 @@ import {
 import {
   buildNodeMap,
   SYSTEM_FIELD_AUTHORING,
-  type BuildNodeMap,
   type ConditionIfExpr,
+  type NodeEntry,
   type NodeMap,
   type NormalizeForAccess
 } from '#utils'
@@ -32,11 +32,8 @@ type BranchNode = NormalizeForAccess<FollowUpSaveBranchAuthored>
 type FailureNode = NormalizeForAccess<FollowUpSaveFailureAuthored>
 type RowNode = NormalizeForAccess<FailedByRowAuthored & FollowUpSaveBandAuthored>
 type Outcomes = () => NodeMap<NormalizeForAccess<OutcomeAuthored>>
-type BandApi = Pick<
-  Parameters<Parameters<BuildNodeMap<BranchNode>['define']>[1]>[0],
-  'map' | 'nodes'
->
 
+const followUpSaveBand = buildNodeMap<FollowUpSaveBandAuthored>()
 const followUpSaveBranch = buildNodeMap<BranchNode>()
 const followUpSaveFailure = buildNodeMap<FailureNode>()
 const followUpSaveFailedByRow = buildNodeMap<RowNode>()
@@ -59,32 +56,25 @@ function isOneImmediateSave(up: number): ConditionIfExpr {
 }
 
 /** What a branch or a Failed By row does when it resolves outcomes. */
-function registerBandFields(
-  { map, nodes }: BandApi,
+function bandNodes(
   outcomes: Outcomes,
-  shown: { showIf?: ConditionIfExpr }
-) {
-  const { selectSingle, toggle, groupArray, groupObject } = nodes
-  map
-    .set('endCurrent', toggle(['endCurrent'], 'End Current Result', shown))
-    .set(
-      'resultKind',
-      selectSingle(['resultKind'], 'Outcome Type', inlineOptions(PATH_RESULT_KIND_OPTIONS), {
-        requiredIf: true,
-        ...shown
-      })
-    )
-    .set(
-      'gate',
-      groupObject(['gate'], 'Gate', () => RESULT_BLOCK_GATE_NODE_MAP, {
-        presentation: 'inline',
-        ...shown
-      })
-    )
-    .set(
-      'outcomes',
-      groupArray(['outcomes'], 'Outcomes', outcomes, { presentation: 'summary', ...shown })
-    )
+  shown: { showIf?: ConditionIfExpr } = {}
+): Record<string, NodeEntry<NormalizeForAccess<FollowUpSaveBandAuthored>>> {
+  const { selectSingle, toggle, groupArray, groupObject } = followUpSaveBand.nodes
+  return {
+    endCurrent: toggle(['endCurrent'], 'End Current Result', shown),
+    resultKind: selectSingle(
+      ['resultKind'],
+      'Outcome Type',
+      inlineOptions(PATH_RESULT_KIND_OPTIONS),
+      { requiredIf: true, ...shown }
+    ),
+    gate: groupObject(['gate'], 'Gate', () => RESULT_BLOCK_GATE_NODE_MAP, {
+      presentation: 'inline',
+      ...shown
+    }),
+    outcomes: groupArray(['outcomes'], 'Outcomes', outcomes, { presentation: 'summary', ...shown })
+  }
 }
 
 export const followUpSaveBranchNodeMap = (outcomes: Outcomes): NodeMap<BranchNode> =>
@@ -96,9 +86,7 @@ export const followUpSaveBranchNodeMap = (outcomes: Outcomes): NodeMap<BranchNod
         requiredIf: true
       })
     )
-    registerBandFields({ map, nodes }, outcomes, {
-      showIf: cond.local().field(['kind']).eq('OUTCOMES')
-    })
+    map.merge(bandNodes(outcomes, { showIf: cond.local().field(['kind']).eq('OUTCOMES') }))
   })
 
 const followUpSaveFailedByRowNodeMap = (outcomes: Outcomes): NodeMap<RowNode> =>
@@ -109,7 +97,7 @@ const followUpSaveFailedByRowNodeMap = (outcomes: Outcomes): NodeMap<RowNode> =>
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
       .set('order', number(['order'], 'Order', { ...SYSTEM_FIELD_AUTHORING, requiredIf: true }))
       .set('failedBy', number(['failedBy'], FAILED_BY_FIELD.label, FAILED_BY_FIELD.meta))
-    registerBandFields({ map, nodes } as unknown as BandApi, outcomes, {})
+    map.merge(bandNodes(outcomes))
   })
 
 /** A failure is a branch that may also pick its result by how much an immediate save failed by. */
@@ -145,9 +133,7 @@ export const followUpSaveFailureNodeMap = (outcomes: Outcomes): NodeMap<FailureN
           showIf: kind.eq('FAILED_BY_TIERS')
         })
       )
-    registerBandFields({ map, nodes } as unknown as BandApi, outcomes, {
-      showIf: kind.eq('OUTCOMES')
-    })
+    map.merge(bandNodes(outcomes, { showIf: kind.eq('OUTCOMES') }))
   })
 }
 
