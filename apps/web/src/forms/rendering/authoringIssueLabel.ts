@@ -3,6 +3,8 @@ import type {
   NodeRuntimeResolveResponseDto
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 
+import { singularLabel } from './singularLabel'
+
 /**
  * Names the field an issue path points at, in the words the form uses: each node-map label on the
  * way, numbered where it names a list row. A part no node owns is read from the path's own keys,
@@ -26,7 +28,7 @@ export function describeIssuePath(
     const label = labels.get(JSON.stringify(path.slice(0, length)))
     if (!label) continue
     const row = path[length]
-    parts.push(typeof row === 'number' ? `${singular(label)} ${row + 1}` : label)
+    parts.push(typeof row === 'number' ? `${singularLabel(label)} ${row + 1}` : label)
     ownedLength = typeof row === 'number' ? length + 1 : length
   }
 
@@ -35,7 +37,7 @@ export function describeIssuePath(
     if (typeof segment !== 'string' || /\d/.test(segment)) continue
     const row = path[index + 1]
     const words = toWords(segment)
-    parts.push(typeof row === 'number' ? `${singular(words)} ${row + 1}` : words)
+    parts.push(typeof row === 'number' ? `${singularLabel(words)} ${row + 1}` : words)
   }
 
   return parts.join(', ')
@@ -48,10 +50,4 @@ function toWords(key: string) {
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .toLowerCase()
   return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-function singular(label: string) {
-  if (label.endsWith('ies')) return `${label.slice(0, -3)}y`
-  if (/(ss|x|ch|sh)es$/.test(label)) return label.slice(0, -2)
-  return label.replace(/s$/, '')
 }

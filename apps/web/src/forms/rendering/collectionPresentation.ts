@@ -17,6 +17,7 @@ import {
   VALUE_DOMAIN_OPTIONS
 } from '@artificer-toolkit/shared/core'
 import { isRecord } from '../utils/valueGuards'
+import { singularLabel } from './singularLabel'
 
 type CollectionAuthoring = NodeRuntimeCollectionAuthoringDto
 type RowSummary = CollectionAuthoring['rowSummary']
@@ -57,7 +58,7 @@ export function getCollectionPresentation(
   node: NodeRuntimeArrayGroupNodeDto
 ): CollectionPresentation {
   const collection = node.authoring.collection
-  const itemLabel = collection.itemLabel ?? toSingularLabel(node.label)
+  const itemLabel = collection.itemLabel ?? singularLabel(node.label)
 
   return {
     addAction: findCollectionAction(collection.actions, 'collection.add'),
@@ -76,7 +77,7 @@ export function getCollectionPresentation(
 
 export function getObjectGroupPresentation(node: NodeRuntimeObjectGroupNodeDto) {
   const authoring = node.authoring
-  const itemLabel = toSingularLabel(node.label)
+  const itemLabel = singularLabel(node.label)
 
   return {
     addAction: findObjectAction(authoring.actions, 'collection.add'),
@@ -397,14 +398,6 @@ function formatEnumLabel(value: string | undefined): string | undefined {
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat('en-US').format(value)
-}
-
-function toSingularLabel(label: string) {
-  const trimmed = label.trim()
-  if (/ies$/i.test(trimmed)) return `${trimmed.slice(0, -3)}y`
-  if (/ses$/i.test(trimmed)) return trimmed.slice(0, -2)
-  if (/s$/i.test(trimmed)) return trimmed.slice(0, -1)
-  return trimmed
 }
 
 function toTitleCase(value: string) {
