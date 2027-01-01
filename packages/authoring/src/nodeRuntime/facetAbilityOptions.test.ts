@@ -34,7 +34,7 @@ const reader = createNodeRuntimeSourceReader({
   system: srdSystemRecord,
   readAuthoredRows: (table) =>
     (classFacts.rows as Record<string, never[] | undefined>)[table] ?? [],
-  readReusableDefinitions: async () => []
+  readBasicActions: async () => []
 })
 
 const EVERY_ABILITY = [...Object.values(ABILITY_CODE)].sort()

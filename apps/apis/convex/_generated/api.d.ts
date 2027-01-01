@@ -27744,7 +27744,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -31439,7 +31438,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -37651,7 +37649,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -41282,7 +41279,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -47564,7 +47560,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -51195,7 +51190,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -57607,7 +57601,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -61302,7 +61295,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -67514,7 +67506,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -71145,7 +71136,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -77427,7 +77417,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -81058,7 +81047,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -87479,7 +87467,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -91174,7 +91161,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -97386,7 +97372,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -101017,7 +101002,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -107299,7 +107283,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -110930,7 +110913,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -117342,7 +117324,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -121037,7 +121018,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -127249,7 +127229,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -130880,7 +130859,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -137162,7 +137140,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -140793,7 +140770,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -147240,7 +147216,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -150935,7 +150910,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -157147,7 +157121,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -160778,7 +160751,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -167060,7 +167032,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -170691,7 +170662,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -177103,7 +177073,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -180798,7 +180767,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -187010,7 +186978,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -190641,7 +190608,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -196923,7 +196889,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -200554,7 +200519,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -206954,7 +206918,6 @@ export declare const api: {
                                   };
                               reactionTrigger:
                                 | {
-                                    eligibilityDefinitionId: string;
                                     kind: "MOVEMENT";
                                     movementInterruption?: null | {
                                       kind: "STOP";
@@ -210633,7 +210596,6 @@ export declare const api: {
                                   };
                               reactionTrigger:
                                 | {
-                                    eligibilityDefinitionId: string;
                                     kind: "MOVEMENT";
                                     movementInterruption?: null | {
                                       kind: "STOP";
@@ -216765,7 +216727,6 @@ export declare const api: {
                             };
                         reactionTrigger:
                           | {
-                              eligibilityDefinitionId: string;
                               kind: "MOVEMENT";
                               movementInterruption?: null | {
                                 kind: "STOP";
@@ -220347,7 +220308,6 @@ export declare const api: {
                             };
                         reactionTrigger:
                           | {
-                              eligibilityDefinitionId: string;
                               kind: "MOVEMENT";
                               movementInterruption?: null | {
                                 kind: "STOP";
@@ -226547,7 +226507,6 @@ export declare const api: {
                             };
                         reactionTrigger:
                           | {
-                              eligibilityDefinitionId: string;
                               kind: "MOVEMENT";
                               movementInterruption?: null | {
                                 kind: "STOP";
@@ -230129,7 +230088,6 @@ export declare const api: {
                             };
                         reactionTrigger:
                           | {
-                              eligibilityDefinitionId: string;
                               kind: "MOVEMENT";
                               movementInterruption?: null | {
                                 kind: "STOP";
@@ -236531,7 +236489,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -240226,7 +240183,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -246438,7 +246394,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -250069,7 +250024,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -256351,7 +256305,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -259982,7 +259935,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -266394,7 +266346,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -270089,7 +270040,6 @@ export declare const api: {
                                     };
                                 reactionTrigger:
                                   | {
-                                      eligibilityDefinitionId: string;
                                       kind: "MOVEMENT";
                                       movementInterruption?: null | {
                                         kind: "STOP";
@@ -276301,7 +276251,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -279932,7 +279881,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -286214,7 +286162,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -289845,7 +289792,6 @@ export declare const api: {
                               };
                           reactionTrigger:
                             | {
-                                eligibilityDefinitionId: string;
                                 kind: "MOVEMENT";
                                 movementInterruption?: null | {
                                   kind: "STOP";
@@ -308887,6 +308833,9 @@ export declare const internal: {
               backgrounds?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              basic_actions?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               challenge_ratings?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -309038,9 +308987,6 @@ export declare const internal: {
               rarities?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              reusable_definitions?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               roll_influences?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -309085,6 +309031,7 @@ export declare const internal: {
               | "background_features"
               | "background_proficiency_grants"
               | "backgrounds"
+              | "basic_actions"
               | "challenge_ratings"
               | "charges"
               | "class_features"
@@ -309140,7 +309087,6 @@ export declare const internal: {
               | "race_features"
               | "races"
               | "rarities"
-              | "reusable_definitions"
               | "roll_influences"
               | "roll_modes"
               | "senses"
@@ -309857,6 +309803,13 @@ export declare const internal: {
             table: string;
           }>;
           refusals: Array<{ id: string; reason: string; table: string }>;
+          removedRuleRecords: Array<{
+            id: string;
+            kind: "HELD_CAPABILITY" | "MOVEMENT_REACTION_RULE";
+            label: string;
+            table: string;
+            text: string;
+          }>;
           unconverted: number;
           unmappedDefenses: Array<{
             id: string;
@@ -309901,6 +309854,14 @@ export declare const internal: {
           }>;
           refusalCount: number;
           refusals: Array<{ id: string; reason: string; table: string }>;
+          removedRuleRecordCount: number;
+          removedRuleRecords: Array<{
+            id: string;
+            kind: "HELD_CAPABILITY" | "MOVEMENT_REACTION_RULE";
+            label: string;
+            table: string;
+            text: string;
+          }>;
           stores: Array<{
             converted: number;
             current: number;

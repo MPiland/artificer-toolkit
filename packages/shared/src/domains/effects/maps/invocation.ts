@@ -499,19 +499,6 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
         )
       )
       .set(
-        'eligibilityDefinitionId',
-        selectSingle(
-          ['eligibilityDefinitionId'],
-          'Eligibility rule',
-          {
-            kind: 'DATA',
-            relationship: table('reusable_definitions', { selectColumns: ['id', 'label'] }),
-            preserveUnknownOptions: true
-          },
-          { order: 4, requiredIf: isMovement, showIf: isMovement }
-        )
-      )
-      .set(
         'damageTypeIds',
         selectMulti(
           ['damageTypeIds'],

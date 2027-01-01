@@ -22,7 +22,7 @@ useLocalRoomWorker()
 it.each([false, true])(
   'stops native Character movement at a used automatic reaction with spatial prefix %s',
   async (withSpatialPrefix) => {
-    const value = await setupAutomaticCharacterMovement(['AUTOMATIC', 'AUTOMATIC'], true)
+    const value = await setupAutomaticCharacterMovement(2, true)
     // The Bite's attack d20 is the only die drawn: the prefix and the Bite deal fixed damage.
     await queueRoomRolls(value.base.campaign.id, { rolls: [14], repeat: 0 })
     if (withSpatialPrefix) {

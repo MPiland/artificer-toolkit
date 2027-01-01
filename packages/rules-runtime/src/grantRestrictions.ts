@@ -182,6 +182,15 @@ export function hasSourceRestriction(restrictions: ModifierRestrictions): boolea
   return restrictions.some((group) => group.conditions.some(isSourceCondition))
 }
 
+/** Whether a restriction names the save made to keep Concentration, which only that save can meet. */
+export function hasConcentrationSaveRestriction(restrictions: ModifierRestrictions): boolean {
+  return restrictions.some((group) =>
+    group.conditions.some(
+      ({ kind }) => kind === 'CONCENTRATION_SAVE' || kind === 'CONCENTRATION_DAMAGE_OVER'
+    )
+  )
+}
+
 export function hasHolderStateRestriction(restrictions: ModifierRestrictions): boolean {
   return restrictions.some((group) =>
     group.conditions.some(

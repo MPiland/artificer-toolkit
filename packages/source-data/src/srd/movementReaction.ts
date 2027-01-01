@@ -5,9 +5,7 @@ import { SRD_SYSTEM_ID } from './vocabulary.js'
 
 const GRAPH_FAMILY = 'rules-runtime-graph' as const
 
-/** The leave-reach eligibility graph the opportunity attack binds (D231). */
-export const SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID =
-  '00000000-0000-4000-8000-0000000000d1'
+const SRD_MOVEMENT_REACTION_ELIGIBILITY_DEFINITION_ID = '00000000-0000-4000-8000-0000000000d1'
 const SRD_DND5E_MOVEMENT_REACTION_CHOICE_GRAPH_DEFINITION_ID =
   '00000000-0000-4000-8000-0000000000d3'
 
@@ -15,10 +13,10 @@ function fact(factKey: string) {
   return { kind: 'FACT' as const, factKey }
 }
 
-/** Whether a creature leaving reach may be answered by a reaction, and which allowance it spends. */
-const opportunityEligibilityGraph = ruleGraphDefinitionDtoSchema.parse({
+/** Whether a creature leaving or entering reach may be answered by a reaction, and which allowance it spends. */
+const eligibilityGraph = ruleGraphDefinitionDtoSchema.parse({
   schemaVersion: 1,
-  id: SRD_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
+  id: SRD_MOVEMENT_REACTION_ELIGIBILITY_DEFINITION_ID,
   gameSystemId: SRD_SYSTEM_ID,
   definitionFamilyKey: GRAPH_FAMILY,
   nodes: [
@@ -26,8 +24,6 @@ const opportunityEligibilityGraph = ruleGraphDefinitionDtoSchema.parse({
       id: 'eligibility',
       operation: { key: 'dnd5e.movement-reaction-eligibility', contractVersion: 1 },
       inputs: {
-        actualStage: fact('dnd5e.reaction-stage'),
-        expectedStage: { kind: 'LITERAL', value: 'BEFORE_LEAVE_REACH' },
         movementKind: fact('dnd5e.reaction-movement-kind'),
         contactValid: fact('dnd5e.reaction-contact-valid'),
         perceptionSatisfied: fact('dnd5e.reaction-perception-satisfied'),
@@ -68,15 +64,15 @@ const movementReactionChoiceGraph = ruleGraphDefinitionDtoSchema.parse({
   outputs: { selectedIndex: { kind: 'NODE_OUTPUT', nodeId: 'choice', port: 'selectedIndex' } }
 })
 
-/** The published graphs a movement reaction binding names. */
+/** The published graphs the System decides a movement reaction with. */
 export const SRD_MOVEMENT_REACTION_DEFINITIONS = [
   {
-    id: opportunityEligibilityGraph.id,
+    id: eligibilityGraph.id,
     definitionFamilyKey: GRAPH_FAMILY,
-    label: 'Leave-reach reaction eligibility graph',
-    description: 'D&D eligibility of a reaction to a creature leaving reach.',
-    document: opportunityEligibilityGraph,
-    checksum: checksumRuleDocument(opportunityEligibilityGraph)
+    label: 'Movement reaction eligibility graph',
+    description: 'D&D eligibility of a reaction to a creature leaving or entering reach.',
+    document: eligibilityGraph,
+    checksum: checksumRuleDocument(eligibilityGraph)
   },
   {
     id: movementReactionChoiceGraph.id,

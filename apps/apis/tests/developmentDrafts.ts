@@ -3131,9 +3131,7 @@ try {
     if (lifecycle) {
       const { createEncounterLifecyclePolicyFixture } =
         await import('./fixtures/encounterInitiative')
-      const policies = createEncounterLifecyclePolicyFixture(owner.identity.userId, {
-        includeMovementReactionPolicies: movementBrowser || workload
-      })
+      const policies = createEncounterLifecyclePolicyFixture(owner.identity.userId)
       lifecyclePolicyFixtures.push(policies.cleanup)
       assert.deepEqual(await cli('content/import:bootstrap', policies.bootstrap, false), {
         inserted: 2,
@@ -4141,12 +4139,7 @@ try {
           systemId: srdSystemRecord.id,
           subjectKind: 'CREATURE'
         })
-        if (!policies.movementReaction)
-          throw new Error('Movement reaction browser fixture policies are unavailable.')
-        const creature = await publishMovementReactionCreature(
-          owner.client,
-          policies.movementReaction.eligibilityDefinitionId
-        )
+        const creature = await publishMovementReactionCreature(owner.client)
         const fixture = await prepareEncounterMovementFixture({
           owner: owner.client,
           player: player.client,
@@ -4551,8 +4544,6 @@ try {
       if (workload) {
         if (!independentCampaignId)
           throw new Error('V15 independent workload Campaign is unavailable.')
-        if (!policies.movementReaction)
-          throw new Error('V15 workload movement reaction policy is unavailable.')
         publicationAuthors.push({
           client: owner.client,
           userId: owner.identity.userId,
@@ -4561,9 +4552,7 @@ try {
         })
         browserDraftAuthors.push({ client: owner.client, subjectKind: 'CREATURE' })
         const { createCutoverWorkloadCreature } = await import('./fixtures/encounterAction')
-        const workloadCreature = createCutoverWorkloadCreature(
-          policies.movementReaction.eligibilityDefinitionId
-        )
+        const workloadCreature = createCutoverWorkloadCreature()
         const workloadDraft = await owner.client.mutation(api.content.drafts.save, {
           subjectKind: 'CREATURE',
           subjectId: crypto.randomUUID(),

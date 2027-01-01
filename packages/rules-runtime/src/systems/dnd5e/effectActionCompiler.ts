@@ -602,16 +602,6 @@ export function relationshipPlan(action: Dnd5eCompiledEffectActionSource):
       unsupported('D&D relationship condition is not in the pinned System vocabulary.')
     return condition.conditionId
   })
-  const capabilitySuppressions = modules.flatMap((module) =>
-    module.kind === 'TARGET_CAPABILITY_SUPPRESSION'
-      ? [
-          {
-            contributionId: module.id,
-            capabilityDefinitionIds: module.capabilityDefinitionIds
-          }
-        ]
-      : []
-  )
   if (new Set(conditionIds).size !== conditionIds.length)
     unsupported('D&D relationship conditions must be unique.')
   const recurrence = relationshipRecurrencePlan(relationship)
@@ -628,8 +618,7 @@ export function relationshipPlan(action: Dnd5eCompiledEffectActionSource):
       heldAtOnce: relationship.heldAtOnce,
       ...(relationship.appliesWhen ? { appliesWhen: relationship.appliesWhen } : {}),
       modules,
-      conditionIds,
-      capabilitySuppressions
+      conditionIds
     },
     ...(entry.pathCode !== 'ON_USE' && { resultGate: dnd5eResultGate(entry.pathCode) }),
     adapterFacts: relationshipAdapterFacts(recurrence, entry.pathCode),
@@ -2881,7 +2870,6 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
           candidate !== null &&
           (candidate as { abilityDefinitionId?: unknown }).abilityDefinitionId ===
             nestedSaveAbilityDefinitionId &&
-          (candidate as { ruleDefinitionId?: unknown }).ruleDefinitionId === undefined &&
           (candidate as { conditionTypeId?: unknown }).conditionTypeId === undefined
       )
       if (
@@ -3141,7 +3129,6 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
         candidate !== null &&
         (candidate as { abilityDefinitionId?: unknown }).abilityDefinitionId ===
           abilityDefinitionId &&
-        (candidate as { ruleDefinitionId?: unknown }).ruleDefinitionId === undefined &&
         (candidate as { conditionTypeId?: unknown }).conditionTypeId === undefined
     )
     if (

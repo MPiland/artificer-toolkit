@@ -77,7 +77,7 @@ async function reactorChecksum(value: Setup, reactorId: string) {
 it.each(['PROMPT', 'AUTO_ROLL'] as const)(
   'offers a System-automatic reaction to its controller as Use/Decline in Assisted mode, then applies it on Use (%s dice)',
   async (rolls) => {
-    const base = await setupCreatureReactionRun(null, false, false, 'AUTOMATIC', 'AUTOMATIC', {
+    const base = await setupCreatureReactionRun(null, false, false, 'AUTHORED', 'AUTHORED', {
       outcomeDice: true
     })
     // The GM controls both Creatures, so it answers the choice and rolls the reaction dice.
@@ -198,7 +198,7 @@ it.each(['PROMPT', 'AUTO_ROLL'] as const)(
 )
 
 it('skips a declined System-automatic reaction in Assisted mode without rolling or spending it', async () => {
-  const base = await setupCreatureReactionRun(null, false, false, 'AUTOMATIC', 'AUTOMATIC', {
+  const base = await setupCreatureReactionRun(null, false, false, 'AUTHORED', 'AUTHORED', {
     outcomeDice: true
   })
   const value = await setupReactionMovementScene(base, [base.reactor, base.mover], [50])

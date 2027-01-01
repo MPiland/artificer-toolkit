@@ -52,7 +52,7 @@ type Base = Pick<Awaited<ReturnType<typeof setupAutomaticSceneMovement>>['base']
 
 // Two reactors in reach of the move each offer an Assisted Use/Decline choice.
 const twoChoices = {
-  policies: ['CHOICE', 'CHOICE'] as const,
+  reactions: ['SRD', 'SRD'] as const,
   reactorPositions: [150, 150] as const,
   path: [
     { x: 150, y: 50 },

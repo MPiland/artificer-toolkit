@@ -1,4 +1,3 @@
-import { DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
 import type { EquipmentAuthored } from '@artificer-toolkit/shared/authored'
 import { club } from '@artificer-toolkit/source-data/srd/equipment/club.js'
 import {
@@ -36,7 +35,6 @@ export function reactionWeapon(damageTypeCode: string): EquipmentAuthored {
             kind: 'MOVEMENT' as const,
             stage: 'BEFORE_LEAVE_REACH' as const,
             perceptionRequirement: null,
-            eligibilityDefinitionId: DND5E_OPPORTUNITY_REACTION_ELIGIBILITY_DEFINITION_ID,
             movementInterruption: null
           }
         }

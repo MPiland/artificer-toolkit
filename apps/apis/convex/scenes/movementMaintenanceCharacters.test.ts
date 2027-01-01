@@ -13,10 +13,8 @@ import type {
 import { encounterRunActorStateSchema } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { characterAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/character'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { withEncounterRuleUsageUsed } from '@artificer-toolkit/rules-runtime/encounterActorState'
-import { createDnd5eMovementReactionEligibilityDefinition } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
-import { srdMovementReactionChoiceDefinition } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
+import { SRD_MOVEMENT_REACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/movementReaction.js'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { plainWolf as wolf } from '../../tests/fixtures/srdCreatures'
 import {
@@ -91,37 +89,16 @@ async function setup() {
     )
   })
 
-  const eligibilityDefinitions = [0, 1].map(() => {
-    const id = crypto.randomUUID()
-    const published = createDnd5eMovementReactionEligibilityDefinition({
-      definitionId: id,
-      stage: 'BEFORE_LEAVE_REACH'
-    })
-    const definition = structuredClone(published.definition)
-    const outputs = { ...definition.outputs }
-    delete outputs.choiceDefinitionId
-    outputs.selectionPolicy = { kind: 'LITERAL' as const, value: 'AUTOMATIC' }
-    definition.outputs = outputs
-    return { ...published, id, definition: { ...definition, id } }
-  })
-  const choice = srdMovementReactionChoiceDefinition()
   for (const batch of sourceImportBatches([
     ...SRD_RULE_STATE_DEFINITIONS,
-    ...[...eligibilityDefinitions, choice].map((entry) => ({
-      id: entry.id,
-      definitionFamilyKey: entry.definitionFamilyKey,
-      label: 'Maintained Character movement reaction',
-      description: 'Fixture',
-      document: entry.definition,
-      checksum: checksumRuleDocument(entry.definition)
-    }))
+    ...SRD_MOVEMENT_REACTION_DEFINITIONS
   ]))
     await base.t.mutation(internal.content.import.importDefinitions, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
       definitions: batch
     })
 
-  const creatures = eligibilityDefinitions.map((eligibility) => {
+  const creatures = [0, 1].map(() => {
     const document = creatureAuthoredDtoSchema.parse({
       ...wolf,
       id: crypto.randomUUID(),
@@ -143,7 +120,6 @@ async function setup() {
               kind: 'MOVEMENT' as const,
               stage: 'BEFORE_LEAVE_REACH' as const,
               perceptionRequirement: null,
-              eligibilityDefinitionId: eligibility.id,
               movementInterruption: null
             }
           },

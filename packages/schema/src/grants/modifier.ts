@@ -127,7 +127,6 @@ const savingThrowParamDtoSchema = lazySchema(() =>
   z.object({
     ability: systemCoreCodeSchema,
     conditionTypeId: z.optional(authoredIdentifierSchema),
-    ruleDefinitionId: z.optional(postgresUuidSchema),
     requiresHolderSeesSource: z.optional(z.boolean())
   })
 )

@@ -86,8 +86,7 @@ function relationshipEffect(input: {
             influence: input.influence
           }
         ],
-        conditionIds: [],
-        capabilitySuppressions: []
+        conditionIds: []
       }
     ]
   }

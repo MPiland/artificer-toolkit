@@ -14,12 +14,12 @@ import type { MoraleSaveProposal } from './optionalCombatPolicyCapability.js'
 import { savingThrowCapabilityRegistry } from './platformPolicyModules.js'
 import type { CurrentReusableDefinitionSource } from './ruleCapabilityStateService.js'
 
-/** A creature's own saving throws: the rows no rule or condition scopes, conditions applied. */
+/** A creature's own saving throws: the rows no condition scopes, conditions applied. */
 function plainSaveRows(gameSystemId: string, target: MovementTarget) {
   return savingThrowCapabilityRegistry
     .require(gameSystemId)
     .holderSaves(target)
-    .filter((row) => row.ruleDefinitionId === undefined && row.conditionTypeId === undefined)
+    .filter((row) => row.conditionTypeId === undefined)
 }
 
 /**

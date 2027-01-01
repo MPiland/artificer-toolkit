@@ -9,6 +9,7 @@ import { describe, expect, it } from 'vitest'
 
 import { featureDtoSchema } from '@artificer-toolkit/schema/features/feature'
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { facetDtoSchema } from '@artificer-toolkit/schema/shared/facet'
 import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
 import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
@@ -29,6 +30,7 @@ import {
   convertPathResults,
   convertStoredPathResults,
   keptCastingActivations,
+  removedRuleRecords,
   restatedCastingTimes,
   convertPrintedStatBlock,
   unmappedDefenses,
@@ -829,6 +831,163 @@ describe('defenses as modifiers (D245)', () => {
         payload: { damageTypeId: typeId('FIRE') }
       }
       expect(convertPathResults(replacement)).toEqual(replacement)
+    })
+  })
+})
+
+describe('fields that named an internal rule record (RULES-9.T8, D245)', () => {
+  const BREATHING = '00000000-0000-4000-8000-0000000000d6'
+  const OPPORTUNITY = '00000000-0000-4000-8000-0000000000d1'
+  const CONCENTRATION = '00000000-0000-4000-8000-0000000000c3'
+  const OTHER = '00000000-0000-4000-8000-0000000000ff'
+  const trigger = { kind: 'MOVEMENT', stage: 'BEFORE_LEAVE_REACH', perceptionRequirement: null }
+
+  it('leaves the rule of a movement reaction to the System, and reports one it did not use', () => {
+    const reaction = (eligibilityDefinitionId: string) => ({
+      label: 'Riposte',
+      invocation: { reactionTrigger: { ...trigger, eligibilityDefinitionId } }
+    })
+    const converted = { label: 'Riposte', invocation: { reactionTrigger: trigger } }
+
+    expect(convertPathResults(reaction(OPPORTUNITY))).toEqual(converted)
+    expect(removedRuleRecords(reaction(OPPORTUNITY))).toEqual([])
+    expect(convertPathResults(reaction(OTHER))).toEqual(converted)
+    expect(removedRuleRecords(reaction(OTHER))).toEqual([
+      { label: 'Riposte', kind: 'MOVEMENT_REACTION_RULE', text: OTHER }
+    ])
+    expect(convertPathResults(converted)).toEqual(converted)
+    expect(removedRuleRecords(converted)).toEqual([])
+  })
+
+  it('takes the capabilities a hold stopped out of every shape, and reports each', () => {
+    const state = {
+      id: 'state',
+      order: 1,
+      kind: 'CONDITIONAL_TARGET_STATE',
+      conditionIds: ['blind']
+    }
+    const follow = { id: 'follow', order: 2, kind: 'SOURCE_FOLLOWS_TARGET' }
+    const hold = { label: 'Crush', outcomes: [{ modules: [state, follow] }] }
+    const active = { kind: 'ACTOR_RELATIONSHIP', relationshipOutcomeId: 'hold', modules: [follow] }
+
+    const storedHold = {
+      label: 'Crush',
+      outcomes: [
+        {
+          modules: [
+            { ...state, capabilityDefinitionIds: [BREATHING] },
+            follow,
+            {
+              id: 'stop',
+              order: 3,
+              kind: 'TARGET_CAPABILITY_SUPPRESSION',
+              capabilityDefinitionIds: [BREATHING, OTHER]
+            }
+          ]
+        }
+      ]
+    }
+    expect(convertPathResults(storedHold)).toEqual(hold)
+    expect(removedRuleRecords(storedHold)).toEqual([
+      { label: 'Crush', kind: 'HELD_CAPABILITY', text: 'Breathing' },
+      { label: 'Crush', kind: 'HELD_CAPABILITY', text: 'Breathing' },
+      { label: 'Crush', kind: 'HELD_CAPABILITY', text: OTHER }
+    ])
+
+    const storedActive = {
+      ...active,
+      capabilitySuppressions: [
+        { id: 'stop', order: 0, kind: 'CAPABILITY_SUPPRESS', capabilityDefinitionIds: [BREATHING] }
+      ]
+    }
+    expect(convertStoredPathResults(storedActive)).toEqual(active)
+    expect(removedRuleRecords(storedActive)).toEqual([
+      { label: '', kind: 'HELD_CAPABILITY', text: 'Breathing' }
+    ])
+  })
+
+  it('keeps what a condition stops, since the runtime reads it', () => {
+    const condition = {
+      kind: 'CONDITION_RULE_STATE',
+      capabilitySuppressions: [
+        { id: 'stop', order: 0, kind: 'CAPABILITY_SUPPRESS', capabilityDefinitionIds: [OTHER] }
+      ]
+    }
+    expect(convertPathResults(condition)).toEqual(condition)
+    expect(removedRuleRecords(condition)).toEqual([])
+  })
+
+  describe('a saving throw modifier that named the Concentration rule', () => {
+    const modifier = (domain: Record<string, JsonValue>) => ({
+      id: 'focus',
+      valueDomainCode: 'SAVING_THROW_MODIFIER',
+      modifierKind: 'ROLL_INFLUENCE',
+      payload: { influence: 'ADVANTAGE' },
+      domain
+    })
+    const plain = modifier({ ability: 'CONSTITUTION' })
+    const named = modifier({ ability: 'CONSTITUTION', ruleDefinitionId: CONCENTRATION })
+
+    it('is restricted to saves made to keep Concentration, in a form the schema reads', () => {
+      const converted = convertPathResults(named)
+      expect(converted).toEqual({
+        ...plain,
+        restrictions: {
+          id: 'focus:concentration-save',
+          groups: [
+            expect.objectContaining({
+              contexts: [
+                expect.objectContaining({
+                  subject: 'CHARACTER',
+                  conditions: [expect.objectContaining({ predicateCode: 'CONCENTRATION_SAVE' })]
+                })
+              ]
+            })
+          ]
+        }
+      })
+      expect(
+        facetDtoSchema.safeParse((converted as { restrictions: unknown }).restrictions).success
+      ).toBe(true)
+      expect(convertPathResults(jsonValueSchema.parse(converted))).toEqual(converted)
+    })
+
+    it('keeps the restriction it had: each group also asks for the save', () => {
+      const raging = { id: 'raging', subject: 'CHARACTER', order: 0, conditions: [] }
+      expect(
+        convertPathResults({
+          ...named,
+          restrictions: { id: 'held', groups: [{ id: 'group', order: 0, contexts: [raging] }] }
+        })
+      ).toMatchObject({
+        restrictions: {
+          id: 'held',
+          groups: [
+            {
+              contexts: [
+                raging,
+                { order: 1, conditions: [{ predicateCode: 'CONCENTRATION_SAVE' }] }
+              ]
+            }
+          ]
+        }
+      })
+    })
+
+    it('restricts an active effect in the form the grant fold reads', () => {
+      expect(convertPathResults({ ...named, restrictions: [] })).toMatchObject({
+        domain: { ability: 'CONSTITUTION' },
+        restrictions: [{ conditions: [{ kind: 'HOLDER_KIND' }, { kind: 'CONCENTRATION_SAVE' }] }]
+      })
+    })
+
+    it('drops a rule never chosen, and refuses one no restriction states', () => {
+      expect(convertPathResults(modifier({ ability: 'WISDOM', ruleDefinitionId: '' }))).toEqual(
+        modifier({ ability: 'WISDOM' })
+      )
+      expect(() =>
+        convertPathResults(modifier({ ability: 'WISDOM', ruleDefinitionId: OTHER }))
+      ).toThrow('no restriction states')
     })
   })
 })

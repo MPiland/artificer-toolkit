@@ -34,7 +34,7 @@ const twoReactionPath = [
 /** An Assisted scene whose entered (not rolled) dice the GM answers: the room rolls nothing itself. */
 async function enteredDiceScene() {
   const value = await setupAutomaticSceneMovement({
-    policies: ['CHOICE', 'CHOICE'],
+    reactions: ['SRD', 'SRD'],
     reactorPositions: [150, 150],
     path: twoReactionPath
   })

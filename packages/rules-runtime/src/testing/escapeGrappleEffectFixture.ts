@@ -126,8 +126,7 @@ export function escapeGrappleEffectDefinition(input: {
             ? [{ id: fixtureId(9), order: 4, kind: 'SOURCE_FOLLOWS_TARGET' as const }]
             : [])
         ],
-        conditionIds: [...input.conditionIds],
-        capabilitySuppressions: []
+        conditionIds: [...input.conditionIds]
       },
       ...input.conditionIds.map((conditionId) => ({
         kind: 'CONDITION_OWNERSHIP' as const,

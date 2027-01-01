@@ -2,6 +2,7 @@ import { effectDtoSchema } from '@artificer-toolkit/schema/effects'
 import { DND5E_SHOVE_ASIDE_DEFINITION_ID } from '@artificer-toolkit/schema/shared/optionalCombat'
 import { compileEffect } from '@artificer-toolkit/shared/compilers'
 import { PATH_NODE_MAP } from '@artificer-toolkit/shared/maps'
+import { SYSTEM_FIELD_AUTHORING } from '@artificer-toolkit/shared/utils'
 import {
   SRD_BASIC_ACTION_DEFINITIONS,
   SRD_BASIC_ACTION_IDS
@@ -63,7 +64,7 @@ const compiledGatedShove = (first = false) => compileEffect(gatedShoveEffect(fir
 const labels = (options: readonly { label: string }[]) => options.map(({ label }) => label)
 
 describe('A cast pick option gated on an optional combat rule (MOVE-2.T2a)', () => {
-  it('is authored from core options: the schema accepts the gate and the option map offers it', () => {
+  it('keeps the gate in the contract and hides it from authors (RULES-9.T8)', () => {
     expect(effectDtoSchema.safeParse(gatedShoveEffect()).success).toBe(true)
     const optionsNode = PATH_NODE_MAP.nodes.options
     if (optionsNode?.kind !== 'GROUP') throw new Error('Expected choice options to be a group.')
@@ -72,7 +73,9 @@ describe('A cast pick option gated on an optional combat rule (MOVE-2.T2a)', () 
     const gateNode = optionMap.nodes.requiresOptionalRule
     if (gateNode?.kind !== 'GROUP') throw new Error('Expected the option gate to be a group.')
     const gateMap = typeof gateNode.nodes === 'function' ? gateNode.nodes() : gateNode.nodes
-    expect(gateMap.nodes.definitionId).toMatchObject({ kind: 'INPUT', type: 'SELECT_SINGLE' })
+    const hidden = SYSTEM_FIELD_AUTHORING
+    expect(gateNode).toMatchObject(hidden)
+    expect(gateMap.nodes.definitionId).toMatchObject({ kind: 'INPUT', type: 'TEXT', ...hidden })
   })
 
   it('carries the gate from the authored option onto its compiled pick option', () => {

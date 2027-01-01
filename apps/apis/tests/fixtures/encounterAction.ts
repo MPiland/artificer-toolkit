@@ -117,7 +117,7 @@ function fixedDamagePaths(pathCode: 'ON_USE' | 'ON_HIT' | 'ON_MISS' | 'ON_CRIT')
     )
 }
 
-export function createCutoverWorkloadCreature(eligibilityDefinitionId: string) {
+export function createCutoverWorkloadCreature() {
   const biteEffect = bite.effects?.[0]
   if (!biteEffect) throw new Error('The V15 workload requires the SRD Wolf Bite Effect.')
   const activatedFeature = (
@@ -190,7 +190,7 @@ export function createCutoverWorkloadCreature(eligibilityDefinitionId: string) {
               ...biteEffect.invocation,
               triggerCode: 'MELEE_WEAPON_ATTACK' as const,
               activation: { code: 'REACTION' as const, amount: 1 },
-              reactionTrigger: { ...reactionBinding, eligibilityDefinitionId }
+              reactionTrigger: reactionBinding
             },
             paths: [
               ...(fixedDamagePaths('ON_HIT') ?? []),

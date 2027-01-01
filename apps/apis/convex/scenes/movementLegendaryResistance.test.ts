@@ -44,7 +44,7 @@ function command(input: {
 it.each(['USE', 'DECLINE'] as const)(
   'settles Scene Legendary Resistance %s once and retains spatial history at STOP',
   async (selection) => {
-    const base = await setupCreatureReactionRun(null, false, false, 'CHOICE', 'CHOICE', {
+    const base = await setupCreatureReactionRun(null, false, false, 'SRD', 'SRD', {
       outcomeDice: true,
       stopOnFailedSave: true
     })
@@ -117,7 +117,7 @@ it.each(['USE', 'DECLINE'] as const)(
 )
 
 it('issues and settles Legendary Resistance for a used automatic Scene reaction', async () => {
-  const base = await setupCreatureReactionRun(null, false, false, 'AUTOMATIC', 'AUTOMATIC', true)
+  const base = await setupCreatureReactionRun(null, false, false, 'AUTHORED', 'AUTHORED', true)
   const value = await setupReactionMovementScene(base, [base.reactor, base.mover], [50])
   await queueRoomRolls(base.campaign.id, { rolls: [], repeat: 0 })
   const used = await useMovementReactionsInRoom(value)
@@ -135,7 +135,7 @@ it('issues and settles Legendary Resistance for a used automatic Scene reaction'
 }, 30_000)
 
 it('retains assisted TEST evidence before issuing Legendary Resistance', async () => {
-  const base = await setupCreatureReactionRun(null, false, false, 'CHOICE', 'CHOICE', {
+  const base = await setupCreatureReactionRun(null, false, false, 'SRD', 'SRD', {
     outcomeDice: true
   })
   await setAutoRollDice(base.t, base.owner.userId, false)

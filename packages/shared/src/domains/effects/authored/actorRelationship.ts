@@ -49,17 +49,10 @@ export type ActorRelationshipModuleAuthored =
   | {
       id: string
       order: number
-      kind: 'TARGET_CAPABILITY_SUPPRESSION'
-      capabilityDefinitionIds: string[]
-    }
-  | {
-      id: string
-      order: number
       kind: 'CONDITIONAL_TARGET_STATE'
       /** A code from the System's roll-mode vocabulary. */
       whenResolvedAttackD20Mode: string
       conditionIds: string[]
-      capabilityDefinitionIds: string[]
     }
 
 export type ActorRelationshipAuthored = {

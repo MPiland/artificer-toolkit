@@ -202,7 +202,7 @@ describe('GM void command', () => {
 
   it('declines movement reaction choices, keeping a paused move fenced until it settles', async () => {
     const value = await setupAutomaticSceneMovement({
-      policies: ['CHOICE', 'CHOICE'],
+      reactions: ['SRD', 'SRD'],
       reactorPositions: [150, 150],
       path: [
         { x: 150, y: 50 },

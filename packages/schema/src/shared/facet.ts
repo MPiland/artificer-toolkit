@@ -277,6 +277,9 @@ const predicatePayloadSchemas = lazySchemaParts(
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.HOLDER_IN_BRIGHT_LIGHT),
         requiresDaylight: z.boolean()
       }),
+      CONCENTRATION_SAVE: z.object({
+        predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CONCENTRATION_SAVE)
+      }),
       CONCENTRATION_DAMAGE_OVER: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CONCENTRATION_DAMAGE_OVER),
         over: z.number(),

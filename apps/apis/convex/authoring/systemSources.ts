@@ -9,7 +9,7 @@ import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUui
 import type { QueryCtx } from '../_generated/server'
 import { readSystem } from '../content/systemDocuments'
 import { readAuthoringSources } from '../content/sources'
-import { readCurrentSourceDefinitionChoices } from '../content/definitionStore'
+import { readCurrentSourceBasicActionChoices } from '../content/definitionStore'
 import { createAuthoredSourceReader } from './authoredSources'
 
 export async function createSystemSourceReader(
@@ -41,13 +41,13 @@ export async function createSystemSourceReader(
       ...(await authored(table, roots, columns)),
       ...(currentDraftFacts?.rows[table] ?? [])
     ],
-    readReusableDefinitions: () => readDefinitionOptions(ctx, systemId, userId)
+    readBasicActions: () => readBasicActionOptions(ctx, systemId, userId)
   })
 }
 
-async function readDefinitionOptions(ctx: QueryCtx, systemId: string, userId: string) {
+async function readBasicActionOptions(ctx: QueryCtx, systemId: string, userId: string) {
   const sources = await readAuthoringSources(ctx, systemId, userId)
-  return readCurrentSourceDefinitionChoices(ctx, sources, userId).catch(() => {
+  return readCurrentSourceBasicActionChoices(ctx, sources, userId).catch(() => {
     throw new Error('Stored authoring definition mismatch.')
   })
 }

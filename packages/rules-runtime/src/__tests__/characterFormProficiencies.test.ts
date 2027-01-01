@@ -61,8 +61,7 @@ const grapple = activeEffect({
           actorKinds: ['TARGET']
         }
       ],
-      conditionIds: [],
-      capabilitySuppressions: []
+      conditionIds: []
     }
   ]
 })

@@ -13,7 +13,7 @@ import {
 } from '@artificer-toolkit/schema/shared/encounterLifecycle'
 import { postgresUuidSchema } from '@artificer-toolkit/schema/shared/postgresUuid'
 import { castingTimeDtoSchema } from '@artificer-toolkit/schema/subjects/castingTime'
-import type { CastingTimeAuthored } from '@artificer-toolkit/shared/authored'
+import type { CastingTimeAuthored, FacetAuthored } from '@artificer-toolkit/shared/authored'
 import { castingActivation, repeatedFixedPaths } from '@artificer-toolkit/shared/compilers'
 import type { DamageDefenseKind } from '@artificer-toolkit/shared/core'
 import * as z from 'zod/mini'
@@ -477,9 +477,175 @@ const DEFENSE_TYPE_LISTS: Record<
 }
 
 /**
+ * `modifier` with the one context of `added` in its restriction: every group it already had also
+ * asks for it. An Active Effect holds a restriction as the grant fold reads it, and any other store
+ * as authored.
+ */
+function withAddedRestriction(
+  modifier: { [key: string]: JsonValue },
+  added: FacetAuthored
+): { [key: string]: JsonValue } {
+  const held = modifier.restrictions
+  if (Array.isArray(held)) {
+    const [group] = normalizeCharacterGrantRestrictions(added)
+    return {
+      ...modifier,
+      restrictions:
+        held.length === 0
+          ? [group!]
+          : held.map((other) =>
+              isRecord(other)
+                ? { ...other, conditions: [...listOf(other.conditions), ...group!.conditions] }
+                : other
+            )
+    }
+  }
+  const groups = isRecord(held) ? listOf(held.groups) : []
+  const restrictions = jsonValueSchema.parse(added)
+  if (!isRecord(held) || groups.length === 0) return { ...modifier, restrictions }
+  const [context] = added.groups[0]!.contexts
+  return {
+    ...modifier,
+    restrictions: {
+      ...held,
+      groups: groups.map((group, index) =>
+        isRecord(group)
+          ? {
+              ...group,
+              contexts: [
+                ...listOf(group.contexts),
+                jsonValueSchema.parse({
+                  ...context,
+                  id: `${context!.id}:${index}`,
+                  order: listOf(group.contexts).length
+                })
+              ]
+            }
+          : group
+      )
+    }
+  }
+}
+
+/** The rule records a saving throw modifier named for Concentration saves, and a movement reaction for its eligibility. */
+const CONCENTRATION_SAVE_RULE_ID = '00000000-0000-4000-8000-0000000000c3'
+const MOVEMENT_REACTION_RULE_ID = '00000000-0000-4000-8000-0000000000d1'
+
+/**
+ * A saving throw modifier that named the Concentration rule record restricted to saves made to keep
+ * Concentration instead (D245). No restriction says what any other record meant, and dropping it
+ * would widen the modifier to every save, so it throws and the migration reports the row.
+ */
+function withConcentrationSaveRestriction(modifier: { [key: string]: JsonValue }) {
+  if (
+    modifier.valueDomainCode !== 'SAVING_THROW_MODIFIER' ||
+    !isRecord(modifier.domain) ||
+    !('ruleDefinitionId' in modifier.domain)
+  )
+    return modifier
+  const { ruleDefinitionId, ...domain } = modifier.domain
+  const converted = { ...modifier, domain }
+  if (ruleDefinitionId === null || ruleDefinitionId === '') return converted
+  if (ruleDefinitionId !== CONCENTRATION_SAVE_RULE_ID)
+    throw new Error(
+      `A saving throw modifier names the rule record ${String(ruleDefinitionId)}, which no restriction states.`
+    )
+  const id = `${String(modifier.id)}:concentration-save`
+  return withAddedRestriction(converted, {
+    id,
+    groups: [
+      {
+        id: `${id}:group`,
+        order: 0,
+        contexts: [
+          {
+            id: `${id}:context`,
+            order: 0,
+            subject: 'CHARACTER',
+            conditions: [
+              {
+                id: `${id}:condition`,
+                order: 0,
+                kind: 'PREDICATE',
+                constraint: 'INCLUDE',
+                predicateCode: 'CONCENTRATION_SAVE'
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  })
+}
+
+/** What the retired capability records were called, since the seed no longer writes them. */
+const RETIRED_CAPABILITY_LABELS: Record<string, string> = {
+  '00000000-0000-4000-8000-0000000000d6': 'Breathing'
+}
+const FORMER_CAPABILITY_MODULE = 'TARGET_CAPABILITY_SUPPRESSION'
+/** The keys a hold, its modules and its Active Effect listed stopped capabilities under. */
+const holdsCapabilities = (record: { [key: string]: JsonValue }) =>
+  record.kind === 'CONDITIONAL_TARGET_STATE' || record.kind === FORMER_CAPABILITY_MODULE
+    ? 'capabilityDefinitionIds'
+    : record.relationshipOutcomeId !== undefined
+      ? 'capabilitySuppressions'
+      : undefined
+
+/**
+ * `value` with no field naming an internal rule record (D245): a movement reaction names no
+ * eligibility rule, a hold stops no capability, and a saving throw modifier is restricted to
+ * Concentration saves (`withConcentrationSaveRestriction`). `removedRuleRecords` reports what this
+ * leaves out.
+ */
+function withoutRuleRecords(value: JsonValue): JsonValue {
+  if (Array.isArray(value))
+    return value
+      .filter((item) => !isRecord(item) || item.kind !== FORMER_CAPABILITY_MODULE)
+      .map(withoutRuleRecords)
+  if (!isRecord(value)) return value
+  const capabilities = holdsCapabilities(value)
+  return withConcentrationSaveRestriction(
+    Object.fromEntries(
+      Object.entries(value)
+        .filter(([key]) => key !== 'eligibilityDefinitionId' && key !== capabilities)
+        .map(([key, child]) => [key, withoutRuleRecords(child)])
+    )
+  )
+}
+
+/**
+ * Every rule record the conversion removes from the stored `value` with no field that states it,
+ * for the migration's report: each capability a hold stopped, and a movement reaction's rule when it
+ * was not the one the System uses.
+ */
+export function removedRuleRecords(
+  value: JsonValue,
+  label = ''
+): { label: string; kind: 'HELD_CAPABILITY' | 'MOVEMENT_REACTION_RULE'; text: string }[] {
+  if (Array.isArray(value)) return value.flatMap((item) => removedRuleRecords(item, label))
+  if (!isRecord(value)) return []
+  const holder = typeof value.label === 'string' ? value.label : label
+  const capabilities = holdsCapabilities(value)
+  const suppressed = listOf(capabilities === undefined ? undefined : value[capabilities])
+  const rule = value.eligibilityDefinitionId
+  return [
+    ...suppressed
+      .flatMap((entry) => (isRecord(entry) ? listOf(entry.capabilityDefinitionIds) : [entry]))
+      .map((id) => ({
+        label: holder,
+        kind: 'HELD_CAPABILITY' as const,
+        text: RETIRED_CAPABILITY_LABELS[String(id)] ?? String(id)
+      })),
+    ...(typeof rule === 'string' && rule !== '' && rule !== MOVEMENT_REACTION_RULE_ID
+      ? [{ label: holder, kind: 'MOVEMENT_REACTION_RULE' as const, text: rule }]
+      : []),
+    ...Object.values(value).flatMap((child) => removedRuleRecords(child, holder))
+  ]
+}
+
+/**
  * A defense modifier that lists its types and states the attacks it leaves out as a restriction
- * (D245). One it already had is kept beside it: every group of it also asks for the attack. An
- * Active Effect holds a restriction as the grant fold reads it, and any other store as authored.
+ * (D245). One it already had is kept beside it: every group of it also asks for the attack.
  */
 function withDefenseRestriction(
   modifier: { [key: string]: JsonValue },
@@ -503,51 +669,14 @@ function withDefenseRestriction(
   }
   const traits = bypassTraitsSchema.parse(bypassedBy ?? [])
   if (traits.length === 0) return converted
-  const added = sourceTraitRestriction(
-    (entry) => `${String(modifier.id)}:source-trait:${entry}`,
-    'EXCLUDE',
-    traits
+  return withAddedRestriction(
+    converted,
+    sourceTraitRestriction(
+      (entry) => `${String(modifier.id)}:source-trait:${entry}`,
+      'EXCLUDE',
+      traits
+    )
   )
-  const held = modifier.restrictions
-  if (Array.isArray(held)) {
-    const [group] = normalizeCharacterGrantRestrictions(added)
-    return {
-      ...converted,
-      restrictions:
-        held.length === 0
-          ? [group!]
-          : held.map((other) =>
-              isRecord(other)
-                ? { ...other, conditions: [...listOf(other.conditions), ...group!.conditions] }
-                : other
-            )
-    }
-  }
-  const groups = isRecord(held) ? listOf(held.groups) : []
-  const restrictions = jsonValueSchema.parse(added)
-  if (!isRecord(held) || groups.length === 0) return { ...converted, restrictions }
-  const [context] = added.groups[0]!.contexts
-  return {
-    ...converted,
-    restrictions: {
-      ...held,
-      groups: groups.map((group, index) =>
-        isRecord(group)
-          ? {
-              ...group,
-              contexts: [
-                ...listOf(group.contexts),
-                jsonValueSchema.parse({
-                  ...context,
-                  id: `${context!.id}:${index}`,
-                  order: listOf(group.contexts).length
-                })
-              ]
-            }
-          : group
-      )
-    }
-  }
 }
 
 const requiredId = (record: { [key: string]: JsonValue }) => {
@@ -639,10 +768,12 @@ export function convertPrintedStatBlock(statBlock: JsonValue, text: DefenseText)
   }
 }
 
-/** The shape every store's paths, casting times, turn resets and defenses take. */
+/** The shape every store's paths, casting times, turn resets, rule records and defenses take. */
 function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
   return withDefenseModifiers(
-    withStatedFeatureRules(withStatedCastingTimes(mergeRepeatedPaths(converted(value, false)))),
+    withoutRuleRecords(
+      withStatedFeatureRules(withStatedCastingTimes(mergeRepeatedPaths(converted(value, false))))
+    ),
     text
   )
 }
@@ -664,7 +795,8 @@ function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
  * that restated the casting time is then left to inherit it (`withInheritedActivations`); a
  * compiled projection keeps the activation each Effect runs with.
  *
- * A Feature then states what the rule records it named did (D245, see `withStatedFeatureRules`).
+ * A Feature then states what the rule records it named did (D245, see `withStatedFeatureRules`), and
+ * no other field names one (`withoutRuleRecords`).
  *
  * Last, a stat block's defenses become modifiers (D245, see `withDefenseModifiers`), and a defense
  * modifier lists its types and states the attacks it leaves out as a restriction. Text that names a

@@ -157,8 +157,8 @@ The web has no second resolver. Authoring stories and tests resolve node maps th
 `resolveNodeRuntime` and `normalizeNodeRuntimeValues` over an in-memory reader built from the SRD
 baseline (`apps/web/src/test/nodeRuntimeResolver.ts`). The reader is the one
 `createNodeRuntimeSourceReader` factory the Convex source reader also uses (System vocabulary, sorted
-reusable definitions, projected columns, System check); only the storage of authored rows and
-reusable definitions differs, and the harness builds those rows through the production import
+basic actions, projected columns, System check); only the storage of authored rows and
+basic actions differs, and the harness builds those rows through the production import
 checksum and `authoredSourceFacts` path, so options match the server's. Test fixtures that need
 scopes for a handcrafted model call the exported `resolveNestedRuntimeScopes`.
 `FormArchitectureBoundaries.test.ts` fails if production web code imports
@@ -250,7 +250,8 @@ Selection Model, so changing the model starts the list empty after the editor's 
 Only the structural-change guard sends `previousValues`; load, activation and import do not, so
 they never clear on this rule. Rows are matched to their earlier selves by index, which holds
 because a guarded edit changes one field and never adds, removes or moves a row. The current Convex reader verifies the System document and
-serves its vocabulary, same-System visible reusable definitions, and published authored references.
+serves its vocabulary, the basic actions of the visible sources, and published authored references. No source lists the other
+reusable definitions: they are internal rule records, and an author never picks one (RULES-9.T8, D245).
 Content-source visibility is explicit: `PLATFORM` sources have no owner; `USER` sources belong
 to the authenticated owner. Indexed reads select only platform sources and that owner's sources.
 Published roots must agree with their source's System and ownership; private reference labels
