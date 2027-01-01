@@ -37,7 +37,6 @@ const distanceSource: EncounterMovementReactionContactSource = {
       kind: 'MOVEMENT',
       stage: 'BEFORE_LEAVE_REACH',
       perceptionRequirement: null,
-      eligibilityDefinitionId: '00000000-0000-4000-8000-00000000d005',
       movementInterruption: null
     }
   }

@@ -7,7 +7,6 @@ import {
 } from '@artificer-toolkit/shared'
 import { SRD_DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID } from '../concentration.js'
 import { conditionTypeId } from '../equipment/shared.js'
-import { SRD_BREATHING_CAPABILITY_DEFINITION_ID } from '../ruleState.js'
 import * as S from './shared.js'
 /** The 15-foot sphere of magical darkness around the darkmantle. */
 const darknessAuraShape = (offset: number) => ({
@@ -168,8 +167,7 @@ export const darkmantle: CreatureAuthored = {
                           order: 6,
                           kind: 'CONDITIONAL_TARGET_STATE',
                           whenResolvedAttackD20Mode: 'ADVANTAGE',
-                          conditionIds: [conditionTypeId('BLINDED')],
-                          capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
+                          conditionIds: [conditionTypeId('BLINDED')]
                         }
                       ]
                     }

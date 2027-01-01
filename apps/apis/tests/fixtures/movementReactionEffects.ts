@@ -22,7 +22,6 @@ import {
   encounterRunStateSchema
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import {
   SRD_CONTENT_SOURCE,
   SRD_RULES_CATALOGUE
@@ -30,10 +29,7 @@ import {
 import { plainWolf as wolf } from './srdCreatures'
 import { SRD_RULE_STATE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/ruleState.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
-import {
-  srdMovementReactionChoiceDefinition,
-  srdOpportunityReactionEligibilityDefinition
-} from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
+import { SRD_MOVEMENT_REACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/movementReaction.js'
 import { writeRunActor } from '@artificer-toolkit/encounter-persistence/documents'
 import { fixture } from './characters'
 import { reactionBinding } from './reactionBinding'
@@ -203,62 +199,17 @@ async function settleStart(
 export async function setupCreatureReactionRun(
   perceptionRequirement: 'SEE' | null = null,
   withAttackRoll = false,
-  additionalReactor = false,
-  selectionPolicy: 'AUTOMATIC' | 'CHOICE' = 'CHOICE',
-  additionalSelectionPolicy: 'AUTOMATIC' | 'CHOICE' = selectionPolicy
+  additionalReactor = false
 ) {
   const base = await fixture()
   const policies = createEncounterLifecyclePolicyFixture(base.owner.userId)
   await base.t.mutation(internal.content.import.bootstrap, policies.bootstrap)
   await base.t.mutation(internal.content.import.importDefinitions, policies.imported)
-  const opportunity = srdOpportunityReactionEligibilityDefinition()
-  const withSelectionPolicy = (
-    definition: typeof opportunity.definition,
-    policy: 'AUTOMATIC' | 'CHOICE'
-  ) => {
-    const value = structuredClone(definition)
-    if (policy !== 'AUTOMATIC') return value
-    const outputs: Record<string, (typeof definition.outputs)[string]> = {
-      ...value.outputs
-    }
-    delete outputs.choiceDefinitionId
-    outputs.selectionPolicy = { kind: 'LITERAL', value: 'AUTOMATIC' }
-    value.outputs = outputs
-    return value
-  }
-  const opportunityDefinition = withSelectionPolicy(opportunity.definition, selectionPolicy)
-  const publishedOpportunity =
-    selectionPolicy === 'AUTOMATIC'
-      ? {
-          ...opportunity,
-          definition: opportunityDefinition,
-          checksum: checksumRuleDocument(opportunityDefinition)
-        }
-      : opportunity
-  const additionalOpportunityId = crypto.randomUUID()
-  const additionalOpportunityDefinition = {
-    ...withSelectionPolicy(opportunity.definition, additionalSelectionPolicy),
-    id: additionalOpportunityId
-  }
-  const publishedAdditionalOpportunity = {
-    ...opportunity,
-    id: additionalOpportunityId,
-    definition: additionalOpportunityDefinition,
-    checksum: checksumRuleDocument(additionalOpportunityDefinition)
-  }
   const definitions = [
     ...SRD_RULE_STATE_DEFINITIONS,
-    ...[
-      publishedOpportunity,
-      ...(additionalReactor ? [publishedAdditionalOpportunity] : []),
-      srdMovementReactionChoiceDefinition()
-    ].map((published) => ({
-      id: published.id,
-      definitionFamilyKey: published.definitionFamilyKey,
-      label: 'Native movement reaction fixture',
-      description: 'Current D&D movement reaction policy fixture.',
-      document: jsonValueSchema.parse(published.definition),
-      checksum: published.checksum
+    ...SRD_MOVEMENT_REACTION_DEFINITIONS.map((definition) => ({
+      ...definition,
+      document: jsonValueSchema.parse(definition.document)
     }))
   ]
   for (const batch of sourceImportBatches(definitions))
@@ -299,23 +250,7 @@ export async function setupCreatureReactionRun(
   })
   const additionalCreature = {
     ...creature,
-    id: crypto.randomUUID(),
-    features: creature.features.map((feature) => ({
-      ...feature,
-      effects: feature.effects?.map((effect) => ({
-        ...effect,
-        invocation:
-          'reactionTrigger' in effect.invocation && effect.invocation.reactionTrigger
-            ? {
-                ...effect.invocation,
-                reactionTrigger: {
-                  ...effect.invocation.reactionTrigger,
-                  eligibilityDefinitionId: additionalOpportunityId
-                }
-              }
-            : effect.invocation
-      }))
-    }))
+    id: crypto.randomUUID()
   }
   await importSeededSubjects(base.t, {
     contentSourceId: SRD_CONTENT_SOURCE.id,

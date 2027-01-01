@@ -176,7 +176,7 @@ describe('movement-path Concentration ends (D95)', () => {
     }
   )
 
-  it("ends Concentration when a reaction leaves a state effect that suppresses the holder's actions", async () => {
+  it('ends Concentration when a reaction leaves the holder in a hold that incapacitates it', async () => {
     const room = await holderRoom({
       actors: [
         srdCreatureActor({ id: REACTOR_ID, creature: incapacitatingReactionWolf }),

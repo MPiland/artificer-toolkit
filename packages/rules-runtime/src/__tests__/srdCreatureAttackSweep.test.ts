@@ -48,8 +48,7 @@ const heldByAttacker = activeEffect({
       relationshipOutcomeId: testUuid(0xa4),
       sealedReachFeet: 5,
       modules: [],
-      conditionIds: [],
-      capabilitySuppressions: []
+      conditionIds: []
     }
   ]
 })

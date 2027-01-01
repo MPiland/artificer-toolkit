@@ -6,7 +6,7 @@ import { BASIC_ACTION_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/sh
 import type { ReusableDefinitionCurrentDto } from '@artificer-toolkit/schema/shared/reusableDefinitions'
 import type { EncounterRunState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import { actionEconomyCapabilityRegistry } from './platformPolicyModules.js'
-import { activeEffectCapabilitySuppressions } from './encounterActionEconomy.js'
+import { encounterActiveGrantCapabilitySuppressions } from './encounterActiveGrants.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 import {
   resolveRuleCapabilityState,
@@ -28,7 +28,7 @@ export async function encounterActorCannotAct(input: {
     gameSystemId: input.gameSystemId,
     activeConditionDefinitionIds: input.conditionIds,
     capabilityDefinitionIds: [capabilityDefinitionId],
-    activeEffectSuppressions: activeEffectCapabilitySuppressions(
+    activeEffectSuppressions: encounterActiveGrantCapabilitySuppressions(
       input.gameSystemId,
       input.activeEffects
     )

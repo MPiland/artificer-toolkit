@@ -27,15 +27,14 @@ const actionIdentitySchema = lazySchema(() =>
 )
 
 /**
- * An authored reaction can bind to a movement lifecycle stage. The referenced
- * eligibility graph supplies all policy beyond this factual event boundary.
+ * An authored reaction can bind to a movement lifecycle stage. The System's movement reaction
+ * policy decides everything beyond this factual event boundary.
  */
 export const reactionMovementTriggerBindingDtoSchema = lazySchema(() =>
   z.strictObject({
     kind: z.literal('MOVEMENT'),
     stage: z.enum(['BEFORE_LEAVE_REACH', 'ENTER_REACH']),
     perceptionRequirement: z.nullable(combatPerceptionRequirementDtoSchema),
-    eligibilityDefinitionId: postgresUuidSchema,
     /** Explicit authored movement-only directive; no outcome/name inference. */
     movementInterruption: z._default(
       z.union([

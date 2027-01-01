@@ -516,8 +516,7 @@ describe('effect schema parsing', () => {
         reactionTrigger: {
           kind: 'MOVEMENT',
           stage: 'ENTER_REACH',
-          perceptionRequirement: null,
-          eligibilityDefinitionId: 'AAAAAAAA-0000-4000-8000-000000000001'
+          perceptionRequirement: null
         }
       },
       paths: [
@@ -539,8 +538,7 @@ describe('effect schema parsing', () => {
       reactionTrigger: {
         kind: 'MOVEMENT',
         stage: 'ENTER_REACH',
-        perceptionRequirement: null,
-        eligibilityDefinitionId: 'aaaaaaaa-0000-4000-8000-000000000001'
+        perceptionRequirement: null
       }
     })
     expect(

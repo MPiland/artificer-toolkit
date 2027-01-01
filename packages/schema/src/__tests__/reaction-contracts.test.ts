@@ -12,7 +12,6 @@ const ACTOR_ID = '00000000-0000-4000-8000-000000000101'
 const MOVER_ID = '00000000-0000-4000-8000-000000000102'
 const TOKEN_ID = '00000000-0000-4000-8000-000000000103'
 const CHARACTER_ID = '00000000-0000-4000-8000-000000000104'
-const ELIGIBILITY_ID = '00000000-0000-4000-8000-000000000105'
 const ALLOWANCE_ID = '00000000-0000-4000-8000-000000000106'
 const CHOICE_DEFINITION_ID = '00000000-0000-4000-8000-000000000111'
 const COMMAND_ID = '00000000-0000-4000-8000-000000000107'
@@ -39,8 +38,7 @@ function option(actionId: string, optionId: string, contactSourceId = 'c'.repeat
     binding: {
       kind: 'MOVEMENT' as const,
       stage: 'BEFORE_LEAVE_REACH' as const,
-      perceptionRequirement: 'SEE' as const,
-      eligibilityDefinitionId: ELIGIBILITY_ID
+      perceptionRequirement: 'SEE' as const
     },
     policy: {
       eligible: true,

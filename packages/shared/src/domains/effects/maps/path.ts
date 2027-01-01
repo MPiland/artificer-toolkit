@@ -1929,7 +1929,7 @@ const CHOICE_OPTION_NODE_MAP: NodeMap<PathChoiceOptionAuthored> = choiceOption.d
           ['requiresOptionalRule'],
           'Requires Optional Rule',
           () => CHOICE_OPTION_REQUIRED_RULE_NODE_MAP,
-          { presentation: 'inline' }
+          { presentation: 'inline', ...SYSTEM_FIELD_AUTHORING }
         )
       )
       .set(
@@ -1966,7 +1966,7 @@ const NON_MANIFEST_CHOICE_OPTION_NODE_MAP: NodeMap<
         ['requiresOptionalRule'],
         'Requires Optional Rule',
         () => CHOICE_OPTION_REQUIRED_RULE_NODE_MAP,
-        { presentation: 'inline' }
+        { presentation: 'inline', ...SYSTEM_FIELD_AUTHORING }
       )
     )
     .set(

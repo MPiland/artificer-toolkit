@@ -5,12 +5,10 @@ import type {
   EncounterBlueprintDto,
   EncounterGmProjectionDto
 } from '@artificer-toolkit/schema/api/encounters'
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { plainWolf as wolf } from './srdCreatures'
 import { SRD_CONTENT_SOURCE } from '@artificer-toolkit/source-data/srd/catalogue.js'
 import { SRD_RULE_STATE_DEFINITIONS } from '@artificer-toolkit/source-data/srd/ruleState.js'
-import { createDnd5eMovementReactionEligibilityDefinition } from '@artificer-toolkit/rules-runtime/systems/dnd5e/reactionEligibilityPolicy'
-import { srdMovementReactionChoiceDefinition } from '@artificer-toolkit/rules-runtime/testing/srdMovementReactionPolicy'
+import { SRD_MOVEMENT_REACTION_DEFINITIONS } from '@artificer-toolkit/source-data/srd/movementReaction.js'
 import { characterAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/character'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { importedSubject, importSeededSubjects } from './publication'
@@ -71,29 +69,9 @@ async function addFixturePlayer(base: Awaited<ReturnType<typeof setupCharacterRu
   return { caller, userId: identity.userId }
 }
 
-function eligibility(policy: 'AUTOMATIC' | 'CHOICE', id: string) {
-  const published = createDnd5eMovementReactionEligibilityDefinition({
-    definitionId: id,
-    stage: 'BEFORE_LEAVE_REACH'
-  })
-  const definition = structuredClone(published.definition)
-  if (policy === 'AUTOMATIC') {
-    const outputs = { ...definition.outputs }
-    delete outputs.choiceDefinitionId
-    outputs.selectionPolicy = { kind: 'LITERAL' as const, value: 'AUTOMATIC' }
-    definition.outputs = outputs
-  }
-  return {
-    ...published,
-    id,
-    definition: { ...definition, id },
-    checksum: checksumRuleDocument({ ...definition, id })
-  }
-}
-
-/** Character mover with independently published Creature reaction policies. */
+/** A Character mover and `reactorCount` Creatures, each with its own test-authored reaction. */
 export async function setupAutomaticCharacterMovement(
-  policies: readonly ('AUTOMATIC' | 'CHOICE')[],
+  reactorCount: number,
   stop = false,
   options: Parameters<typeof setupCharacterRun>[0] = {},
   includeAdditionalCharacter = false
@@ -136,24 +114,15 @@ export async function setupAutomaticCharacterMovement(
 
     additionalCharacter = character
   }
-  const definitions = policies.map((policy) => eligibility(policy, crypto.randomUUID()))
-  const choice = srdMovementReactionChoiceDefinition()
   for (const batch of sourceImportBatches([
     ...SRD_RULE_STATE_DEFINITIONS,
-    ...[...definitions, choice].map((published) => ({
-      id: published.id,
-      definitionFamilyKey: published.definitionFamilyKey,
-      label: 'Character reaction policy',
-      description: 'Fixture',
-      document: published.definition,
-      checksum: published.checksum
-    }))
+    ...SRD_MOVEMENT_REACTION_DEFINITIONS
   ]))
     await base.t.mutation(internal.content.import.importDefinitions, {
       contentSourceId: SRD_CONTENT_SOURCE.id,
       definitions: batch
     })
-  const creatures = definitions.map((definition, index) => {
+  const creatures = Array.from({ length: reactorCount }, (_, index) => {
     const id = crypto.randomUUID()
     const document = creatureAuthoredDtoSchema.parse({
       ...wolf,
@@ -185,7 +154,6 @@ export async function setupAutomaticCharacterMovement(
               kind: 'MOVEMENT' as const,
               stage: 'BEFORE_LEAVE_REACH' as const,
               perceptionRequirement: null,
-              eligibilityDefinitionId: definition.id,
               movementInterruption:
                 stop && index === 0
                   ? { kind: 'STOP' as const, whenResultPath: 'ON_HIT' as const }
@@ -259,7 +227,7 @@ export async function setupAutomaticCharacterMovement(
       )
     : null
   if (
-    reactors.length !== policies.length ||
+    reactors.length !== reactorCount ||
     !mover ||
     (additionalCharacter && !additionalCharacterActor)
   )
@@ -280,18 +248,17 @@ export async function setupAutomaticCharacterMovement(
       mover,
       additionalCharacter,
       additionalCharacterActor,
-      additionalPlayer,
-      policies
+      additionalPlayer
     },
     additionalCharacterActor
       ? [reactors[0]!, mover, additionalCharacterActor, ...reactors.slice(1)]
       : [reactors[0]!, mover, ...reactors.slice(1)],
     additionalCharacterActor
       ? [100, 300, ...reactors.slice(1).map((_, index) => 400 + index * 100)]
-      : policies.map((_, index) => 50 + index * 100),
+      : reactors.map((_, index) => 50 + index * 100),
     [
       { x: 150, y: 50 },
-      { x: 250 + policies.length * 100 + (additionalCharacterActor ? 200 : 0), y: 50 }
+      { x: 250 + reactorCount * 100 + (additionalCharacterActor ? 200 : 0), y: 50 }
     ]
   )
   return { ...scene, additionalCharacter, additionalCharacterActor, additionalPlayer }

@@ -860,16 +860,18 @@ and conditions from them, never from the facts captured before the move, so an e
 a made repeat save already ended is not released twice. A move left PENDING at a save has already committed
 the ends and grants of the contacts before it.
 
-**Authored Concentration save predicates (current, SPELLS-12.T3b).** A save modifier scoped to Concentration
-(`domain.ruleDefinitionId`) is an ordinary roll-influence or bonus grant; two Equipment-context predicates
-gate it on the save being rolled. The existing `HOLDER_CONCENTRATION_COUNT` (`min`, `max?`) counts the
+**Authored Concentration save predicates (current, SPELLS-12.T3b, RULES-9.T8).** A save modifier meant only for
+keeping Concentration (War Caster) is an ordinary roll-influence or bonus grant restricted by the
+`CONCENTRATION_SAVE` predicate ("Concentration Save"); it names no rule record. Two more predicates narrow it by the save being
+rolled. `HOLDER_CONCENTRATION_COUNT` (`min`, `max?`) counts the
 Concentrations the holder keeps, the one saved for included; one predicate serves the holder-state grants and the save. `CONCENTRATION_DAMAGE_OVER` (`over`, `perSpellLevel`) holds when the
 damage exceeds `over + perSpellLevel x` the level of the spell saved for (`descriptor.spellLevel`; it fails
-closed when no spell cast the state), so "10 + the spell's level" is data, not code. Both fold to the
-action-condition kinds `HOLDER_CONCENTRATION_COUNT` and `CONCENTRATION_DAMAGE_OVER`, deferred like a spell
-condition: the Character-wide save leaves them out, and `saveFacts` re-evaluates the scoped save with
-`resolveCharacterRuleSavingThrow` for each roll (`Dnd5eModifierTarget.concentrationSave`). The facts reach it
-as `heldCount` on `createNativeConcentrationContext`, from both the non-movement and the movement chain.
+closed when no spell cast the state), so "10 + the spell's level" is data, not code. All three are deferred like a spell
+condition: the Character-wide save leaves such a grant out, and `saveFacts` adds the ones that apply to this roll
+(`withConcentrationSaveGrants`, `Dnd5eModifierTarget.concentrationSave`) to the Constitution save the holder rolls from, so what its
+conditions do to that save (Exhaustion) stays. A Creature's save reads no such grant. The facts reach it
+as `heldCount` on `createNativeConcentrationContext`, from both the non-movement and the movement chain. A save
+against massive damage is not authorable: the System rolls the holder's ordinary save for it.
 
 ## Assisted soft enforcement and GM undo (current, ADR 0034 decision 2)
 
@@ -2458,15 +2460,16 @@ MOVE-1.T1a charges every movement reaction child as one reaction (current). `eva
 replaces the source's own activation with `REACTION` 1 whenever the child carries an offered allowance, as the
 delegated-attack path does, so an Action attack answering a move spends the offered allowance and never opens
 or continues its holder's Attack action. Every movement source discovered today is already `REACTION`-activated,
-so the rule changes no current charge. The SRD publishes the leave-reach eligibility graph and the reaction
+so the rule changes no current charge. The SRD publishes one movement reaction eligibility graph and the reaction
 choice graph it names as `rules-runtime-graph` reusable definitions (`source-data/src/srd/movementReaction.ts`,
-in `SRD_REUSABLE_DEFINITIONS`), equal to `createDnd5eMovementReactionEligibilityDefinition` at
-`BEFORE_LEAVE_REACH` and `createReactionChoiceDefinition` under their fixed ids.
+in `SRD_REUSABLE_DEFINITIONS`), equal to `createDnd5eMovementReactionEligibilityDefinition` and
+`createReactionChoiceDefinition` under their fixed ids. The graph serves a creature leaving reach and one entering it: the
+contact already proves the stage the reaction names, and the System picks the graph (`DND5E_MOVEMENT_REACTION_ELIGIBILITY_DEFINITION_ID`), so no
+authored reaction names one (RULES-9.T8).
 
 MOVE-1.T1b binds them through one System basic reaction (D231, current). The SRD's Opportunity Attack basic
 action (`SRD_BASIC_ACTION_IDS.OPPORTUNITY_ATTACK`, `actionCost` `REACTION`) authors a `MELEE_WEAPON_ATTACK` and an
-`UNARMED_ATTACK` effect, each a `weaponAttack` pairing with the `MOVEMENT` `BEFORE_LEAVE_REACH` binding to the
-leave-reach graph. The System adapter names it (`basicReactionDefinitionIds`, the D&D policy's
+`UNARMED_ATTACK` effect, each a `weaponAttack` pairing with a `MOVEMENT` `BEFORE_LEAVE_REACH` binding. The System adapter names it (`basicReactionDefinitionIds`, the D&D policy's
 `DND5E_OPPORTUNITY_ATTACK_DEFINITION_ID`); `readEncounterMovementBasicReactions` reads it and the movement facts
 carry it as `basicReactions`. `discoverEncounterMovementReactionSources` pairs each such effect with every
 `ACTION`-activated attack of the same trigger code the reactor has and that carries no reaction trigger of its
@@ -3474,7 +3477,7 @@ The facet predicate `SOURCE_CREATURE_TYPE` (selectable `creatureTypeIds`, System
 
 `SOURCE_TRAIT` (selectable `traits`: `MAGICAL`, `SILVERED`, `ADAMANTINE`; SPELLS-4.T2j2a) is the same deferred source restriction for the attack's traits: `prepareEncounterActionMechanics` passes a `GrantSource` (creature type ids plus the traits of the attack) to `sourceQualifierAdmits`. Holy Aura (attack disadvantage from any attacker on every attack domain, plus advantage on every saving throw, on chosen creatures) and Dispel Evil and Good (the same disadvantage from celestials, elementals, fey, fiends and undead) are authored from these grants; their `CLOSED_RULE` outcomes are removed. Break Enchantment and Dismissal ship as `MANUAL_ADJUDICATION` GM rulings (T2lb2b1, D187a), and Eyebite is a GM ruling the same way (its per-turn retarget is a GM ruling; see future-enhancements "Deferred rules pieces (D187a)"). Proofs: `encounterHolyAuraDispelEvilGrants.test.ts`, `sourceTraitAuthoringParity.test.ts`, and the room journey `apps/session-worker/test/nativeRoomHolyAuraDispelEvil.test.ts`.
 
-Saving throws against a source (current, SPELLS-33.T4j, SPELLS-32.T4j): a `SAVING_THROW_MODIFIER` grant with a source restriction and no `conditionTypeId` or `ruleDefinitionId` ("advantage on saves against magic") joins no save row when the holder is prepared; neither the Character fold nor `withCreatureActiveGrantSaves` applies it unconditionally. `encounterSourceSaves` collects such grants from the holder's active effects and own features (a Character's grant fold, a Creature's `featureModifiers`) into `MovementTarget.sourceSaves`, and `withSourceSaves` merges the ones the source admits into every save row of their ability, at the same two points as `sourceConditionImmunities`: action preparation (the attacker as source, a spell cast adding `spellCastSourceTraits`) and `executeTargetBoundActiveRuleEffect` (the effect's origin, magical when it is a spell). "Against poison" needs no source: it is the POISONED-scoped save row. Magic Resistance, Gnome Cunning, Duergar Resilience (POISONED, CHARMED and PARALYZED rows plus magic), Fey Ancestry (CHARMED rows plus a `MAGICAL` `CONDITION_IMMUNITY` to unconscious) and Dwarven Resilience are authored from these options with the data helpers `advantageGrants`/`magicResistanceGrants` (creatures) and `conditionSaveAdvantageGrants`/`magicSaveAdvantageGrants`/`magicConditionImmunityGrant` (`classes/mechanics.ts`); the angelic and hellish weapons are `magicWeaponsGrants`, and Turn Resistance is description-only. Their closed rule kinds are deleted. Proofs: `againstMagicSaveGrants.test.ts`, `againstMagicSaveAuthoringParity.test.ts`.
+Saving throws against a source (current, SPELLS-33.T4j, SPELLS-32.T4j): a `SAVING_THROW_MODIFIER` grant with a source restriction and no `conditionTypeId` ("advantage on saves against magic") joins no save row when the holder is prepared; neither the Character fold nor `withCreatureActiveGrantSaves` applies it unconditionally. `encounterSourceSaves` collects such grants from the holder's active effects and own features (a Character's grant fold, a Creature's `featureModifiers`) into `MovementTarget.sourceSaves`, and `withSourceSaves` merges the ones the source admits into every save row of their ability, at the same two points as `sourceConditionImmunities`: action preparation (the attacker as source, a spell cast adding `spellCastSourceTraits`) and `executeTargetBoundActiveRuleEffect` (the effect's origin, magical when it is a spell). "Against poison" needs no source: it is the POISONED-scoped save row. Magic Resistance, Gnome Cunning, Duergar Resilience (POISONED, CHARMED and PARALYZED rows plus magic), Fey Ancestry (CHARMED rows plus a `MAGICAL` `CONDITION_IMMUNITY` to unconscious) and Dwarven Resilience are authored from these options with the data helpers `advantageGrants`/`magicResistanceGrants` (creatures) and `conditionSaveAdvantageGrants`/`magicSaveAdvantageGrants`/`magicConditionImmunityGrant` (`classes/mechanics.ts`); the angelic and hellish weapons are `magicWeaponsGrants`, and Turn Resistance is description-only. Their closed rule kinds are deleted. Proofs: `againstMagicSaveGrants.test.ts`, `againstMagicSaveAuthoringParity.test.ts`.
 
 Damage defenses and condition immunities (current, RULES-9.T10, D245): every holder has them as modifiers, never as a list of its own. `DAMAGE_RESISTANCE`, `DAMAGE_IMMUNITY` and `DAMAGE_VULNERABILITY` name `damageTypeIds`, and `CONDITION_IMMUNITY` names `conditionTypeIds`. "From nonmagical attacks" is a `SOURCE_TRAIT` restriction on the modifier (`MAGICAL`, `SILVERED`, `ADAMANTINE`; `EXCLUDE` for attacks with none of them, `INCLUDE` for attacks with one), so a feature, item, feat or spell gives it the same way. `foldGrantedDefenses` (`grantedDefenses.ts`) is the one fold: a defense against every source joins `defenses`, and one its restriction limits joins `sourceDefenses` with that restriction as its `sourceQualifier`. A Character folds it in its policy, and any other holder in `creatureGrantProtection` from its feature modifiers and active effects. `damageDefensesAgainstSource` decides the limited ones where the source is known. On a damage defense the trait asks about attacks only, in both directions: damage that is not from an attack (Fireball) meets no defense limited this way. A creature conjured from a stat block has the modifiers of `statBlock.grants`: `summonGrantFeatures` makes them a feature of a form's Creature, and `buildEncounterSummon` keeps them folded in a `CUSTOM` actor's snapshot, which `summonedActorModifiers` reads. Protection from Evil and Good (and Purity of Spirit), Stoneskin and Wind Walk are authored from these options and their closed rule kinds are deleted.
 
@@ -4502,7 +4505,7 @@ active-effect plan (more than one hit grant, or a grant beside a relationship, i
 reaches that path (a critical hit reaches both). A TEST/OUTCOME action accepts grant plans only. A
 `REACTION_COUNT SET_VALUE 0` grant suppresses the reaction-allowance capability
 (`encounterActiveGrantCapabilitySuppressions`, read by `resolveEncounterRuleCapabilityStates` beside
-relationship suppressions), so its holder is offered no movement reaction while the grant lasts.
+what the holder's conditions suppress; a hold suppresses nothing itself, and its condition does), so its holder is offered no movement reaction while the grant lasts.
 
 **Granted extra Actions (ATTACK-9.3).** Action Surge is a core-authored free self action that spends its
 charge and applies a `TURN` / `END_OF_TURN` `ACTION_COUNT SET_VALUE {amount: 2}` grant. The System's ACTION

@@ -13,10 +13,7 @@ import { reactionBinding } from './fixtures/reactionBinding'
 type ActionClient = DevelopmentClient & Pick<ConvexHttpClient, 'action'>
 type MovementScenario = 'REACTION' | 'PASSAGE'
 
-export async function publishMovementReactionCreature(
-  owner: ActionClient,
-  eligibilityDefinitionId: string
-) {
+export async function publishMovementReactionCreature(owner: ActionClient) {
   const subjectId = crypto.randomUUID()
   const bite = wolf.features?.find((feature) => feature.label === 'Bite')
   if (!bite) throw new Error('Movement reaction fixture requires the SRD Wolf Bite Feature.')
@@ -51,7 +48,7 @@ export async function publishMovementReactionCreature(
             ? {
                 triggerCode: 'MELEE_WEAPON_ATTACK' as const,
                 activation: { code: 'REACTION' as const, amount: 1 },
-                reactionTrigger: { ...reactionBinding, eligibilityDefinitionId }
+                reactionTrigger: reactionBinding
               }
             : {})
         },

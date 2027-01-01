@@ -284,10 +284,6 @@ export interface CharacterRuleActionActiveEffectPlan {
     modules: readonly ActorRelationshipModuleAuthored[]
     /** Concrete state selected at settlement; conditional state is omitted unless evidenced. */
     conditionIds: readonly string[]
-    capabilitySuppressions: readonly {
-      contributionId: string
-      capabilityDefinitionIds: readonly string[]
-    }[]
   }
   adapterFacts: Readonly<Record<string, RuleValue>>
   /**

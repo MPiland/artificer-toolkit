@@ -7,6 +7,7 @@ import {
   type ReusableDefinitionCurrentDto,
   type ReusableDefinitionRootRecord
 } from '@artificer-toolkit/schema/shared/reusableDefinitions'
+import { BASIC_ACTION_DEFINITION_FAMILY_KEY } from '@artificer-toolkit/schema/shared/reusableDefinitionIdentity'
 import type { ReusableDefinitionStore } from '@artificer-toolkit/authoring/reusableDefinitions'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { MutationCtx, QueryCtx } from '../_generated/server'
@@ -36,19 +37,21 @@ export async function readCurrentSourceDefinitions(
 }
 
 /**
- * The published definitions an author may choose, as the stored identity and label only. Each row
+ * The published basic actions an author may choose, as the stored identity and label only. Each row
  * passes the same source, ownership and publication checks as a full read, but its document is
  * not decoded: a choice never reads it, and decoding every document overran resolve's 1 s budget.
  */
-export async function readCurrentSourceDefinitionChoices(
+export async function readCurrentSourceBasicActionChoices(
   ctx: QueryCtx,
   sources: readonly Doc<'contentSources'>[],
   actorUserId: string
 ): Promise<{ id: string; label: string }[]> {
-  return (await readPublishedSourceDefinitions(ctx, sources)).map(([definition, source]) => {
-    assertStoredDefinitionRecord(definition, source, actorUserId)
-    return { id: definition.id, label: definition.label }
-  })
+  return (await readPublishedSourceDefinitions(ctx, sources))
+    .filter(([definition]) => definition.definitionFamilyKey === BASIC_ACTION_DEFINITION_FAMILY_KEY)
+    .map(([definition, source]) => {
+      assertStoredDefinitionRecord(definition, source, actorUserId)
+      return { id: definition.id, label: definition.label }
+    })
 }
 
 async function readPublishedSourceDefinitions(

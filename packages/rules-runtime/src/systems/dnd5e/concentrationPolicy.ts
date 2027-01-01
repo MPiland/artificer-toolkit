@@ -29,8 +29,7 @@ import type { RollModeKeep } from '@artificer-toolkit/schema/shared/systemCoreCo
 import { DND5E_KEEP_BY_ROLL_MODE } from './rollModePolicy.js'
 import { dnd5eSaveOutcomeRule } from './effectActionContracts.js'
 import { encounterConditionSaveAutoFails } from '../../conditionSaveAutoFail.js'
-import { resolveCharacterRuleSavingThrow } from './characterRuleRollProjection.js'
-import { DND5E_CHARACTER_WIDE_TARGET } from './modifierApplicability.js'
+import { withConcentrationSaveGrants } from './characterRuleRollProjection.js'
 
 const DND5E_CONCENTRATION_CHECK_DEFINITION_ID = '00000000-0000-4000-8000-0000000000c2'
 const DND5E_CONCENTRATION_DAMAGE_DC_OPERATION_KEY = 'dnd5e.concentration-damage-dc'
@@ -107,7 +106,6 @@ export const dnd5eConcentrationCapabilityContribution = {
 const creatureSaveRowsSchema = z.array(
   z.looseObject({
     abilityDefinitionId: z.string(),
-    ruleDefinitionId: z.optional(z.string()),
     conditionTypeId: z.optional(z.string()),
     modifier: z.number(),
     rollMode: z.string(),
@@ -145,7 +143,6 @@ export function dnd5eConcentrationHolderSaves(target: {
 type Dnd5eHolderSaveRows = {
   savingThrowDefinitions?: readonly {
     abilityDefinitionId: string
-    ruleDefinitionId?: string
     conditionTypeId?: string
     modifier: number
     rollMode: string
@@ -154,13 +151,11 @@ type Dnd5eHolderSaveRows = {
 }
 
 /**
- * The holder's one saving throw of an ability for a rule: the save scoped to that rule when the
- * holder has one, else its unscoped save; null when it has no single such save. No default
- * modifier, contributor set or code is permitted.
+ * The holder's one saving throw of an ability that no condition scopes; null when it has no single
+ * such save. No default modifier, contributor set or code is permitted.
  */
 export function resolveDnd5eHolderSave(input: {
   abilityDefinitionId: string
-  ruleDefinitionId: string
   rulePolicyOutput: Dnd5eHolderSaveRows
 }): {
   rollMode: string
@@ -169,19 +164,11 @@ export function resolveDnd5eHolderSave(input: {
   contributors: ReadonlyArray<ReceiptD20ContributorDto>
   contributorChecksum: string
 } | null {
-  const abilitySaves = (input.rulePolicyOutput.savingThrowDefinitions ?? []).filter(
-    (candidate) => candidate.abilityDefinitionId === input.abilityDefinitionId
+  const savingThrow = (input.rulePolicyOutput.savingThrowDefinitions ?? []).filter(
+    (candidate) =>
+      candidate.abilityDefinitionId === input.abilityDefinitionId &&
+      candidate.conditionTypeId === undefined
   )
-  const scopedSaves = abilitySaves.filter(
-    (candidate) => candidate.ruleDefinitionId === input.ruleDefinitionId
-  )
-  const savingThrow =
-    scopedSaves.length > 0
-      ? scopedSaves
-      : abilitySaves.filter(
-          (candidate) =>
-            candidate.ruleDefinitionId === undefined && candidate.conditionTypeId === undefined
-        )
   if (savingThrow.length !== 1 || !Number.isSafeInteger(savingThrow[0]!.modifier)) return null
   const rollMode = savingThrow[0]!.rollMode
   if (rollMode !== 'NORMAL' && rollMode !== 'ADVANTAGE' && rollMode !== 'DISADVANTAGE')
@@ -212,44 +199,34 @@ export function resolveDnd5eHolderSave(input: {
 const DND5E_CONSTITUTION_ABILITY_CODE = 'CONSTITUTION'
 
 /**
- * The holder's saves with its Concentration save evaluated for this roll's own facts: the grants
- * scoped to Concentration whose conditions read the held count, the spell level and the damage
- * (a Character's; a Creature has none) apply or not as those facts decide.
+ * The holder's saves with its Constitution save made the one to keep Concentration: a Character's
+ * grants restricted to that save apply or not as the held count, spell level and damage of this roll
+ * decide. They join the save the holder rolls from, so its condition contributors stay. A Creature
+ * has no such grants.
  */
 function dnd5eConcentrationSaveRows(
   input: Parameters<MaintenanceLinkCapabilityAdapter['saveFacts']>[0]
 ): Dnd5eHolderSaveRows {
   const holderSaves = dnd5eConcentrationHolderSaves(input.target)
   const output = input.target.effectiveRulePolicyOutput
-  const save =
-    output === null
-      ? null
-      : resolveCharacterRuleSavingThrow(
-          output,
-          {
-            abilityCode: DND5E_CONSTITUTION_ABILITY_CODE,
-            abilityDefinitionId: DND5E_CONSTITUTION_ABILITY_DEFINITION_ID,
-            ruleDefinitionId: DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID
-          },
-          {
-            ...DND5E_CHARACTER_WIDE_TARGET,
-            concentrationSave: {
-              heldCount: input.heldCount,
-              spellLevel: input.spellLevel,
-              damage: input.appliedDamage
-            }
-          }
-        )
-  if (!save) return holderSaves
+  if (output === null) return holderSaves
   return {
-    savingThrowDefinitions: [
-      ...(holderSaves.savingThrowDefinitions ?? []).filter(
-        (row) =>
-          row.abilityDefinitionId !== save.abilityDefinitionId ||
-          row.ruleDefinitionId !== save.ruleDefinitionId
-      ),
-      save
-    ]
+    savingThrowDefinitions: holderSaves.savingThrowDefinitions?.map((save) =>
+      save.abilityDefinitionId === DND5E_CONSTITUTION_ABILITY_DEFINITION_ID &&
+      save.conditionTypeId === undefined
+        ? {
+            ...save,
+            ...withConcentrationSaveGrants(output, save, {
+              abilityCode: DND5E_CONSTITUTION_ABILITY_CODE,
+              concentrationSave: {
+                heldCount: input.heldCount,
+                spellLevel: input.spellLevel,
+                damage: input.appliedDamage
+              }
+            })
+          }
+        : save
+    )
   }
 }
 
@@ -277,7 +254,6 @@ export function resolveDnd5eConcentrationSaveFacts(input: {
   const appliedDamage = positiveSafeInteger(input.appliedDamage, 'Applied damage')
   const save = resolveDnd5eHolderSave({
     abilityDefinitionId: DND5E_CONSTITUTION_ABILITY_DEFINITION_ID,
-    ruleDefinitionId: DND5E_CONCENTRATION_MAINTENANCE_DEFINITION_ID,
     rulePolicyOutput: input.rulePolicyOutput
   })
   if (!save) throw new Error('D&D concentration saving throw is unavailable.')

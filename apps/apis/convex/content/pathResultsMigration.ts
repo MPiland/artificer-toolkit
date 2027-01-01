@@ -49,6 +49,7 @@ import {
   isRecord,
   keptCastingActivations,
   restatedCastingTimes,
+  removedRuleRecords,
   unmappedDefenses,
   type DefenseText
 } from './pathResultsConversion'
@@ -61,7 +62,8 @@ import { readSystem } from './systemDocuments'
  * repeated FIXED paths into one, with the one conversion in `pathResultsConversion`. The same
  * conversion states a spell's casting time as the book prints it (RULES-8, ADR 0044), and the report
  * lists each spell it restated. It also makes a stat block's defenses
- * modifiers (RULES-9, D245), and the report lists each one stored as text that names no type.
+ * modifiers (RULES-9, D245), and the report lists each one stored as text that names no type. No
+ * field names an internal rule record after it, and the report lists each record it removed.
  *
  * `run` first reads every store and writes nothing; it then writes only when that pass refused no row. Each row is either already in the new shape, converted
  * with its checksums, counted as unconverted (a row nothing parses again) or refused by table, id
@@ -244,7 +246,7 @@ async function convertedRetainedRules(
 ) {
   if (!retainedRulesJson) return undefined
   const stored: JsonValue = JSON.parse(retainedRulesJson)
-  report.defenses(stored)
+  report.removals(stored)
   const rules = convertStoredPathResults(stored, ctx)
   if (!isRecord(rules) || !Array.isArray(rules.sources))
     throw new Error('Stored retained rules are not readable.')
@@ -273,8 +275,8 @@ function convertedDefinition(ctx: MigrationCtx, documentJson: string) {
 type Report = {
   /** Takes the document or draft of a row an author wrote. */
   castingTimes: (stored: JsonValue) => void
-  /** Takes any value that can hold a stat block, with the System it does not name. */
-  defenses: (stored: JsonValue, systemId?: string) => void
+  /** Takes any value that can hold a stat block or a rule record, with the System it does not name. */
+  removals: (stored: JsonValue, systemId?: string) => void
 }
 
 function store<Name extends Table>(
@@ -294,6 +296,7 @@ function store<Name extends Table>(
         castingTimes: [],
         keptActivations: [],
         unmappedDefenses: [],
+        removedRuleRecords: [],
         cursor: rows.isDone ? null : rows.continueCursor
       }
       for (const row of rows.page) {
@@ -325,11 +328,14 @@ function store<Name extends Table>(
           }
           const planned = await plan(ctx, row, {
             castingTimes,
-            defenses: (stored, systemId) => {
+            removals: (stored, systemId) => {
               result.unmappedDefenses.push(
                 ...unmappedDefenses(stored, { defenseTypes: ctx.defenseTypes, systemId }).map(
                   (defense) => ({ table, id, ...defense })
                 )
+              )
+              result.removedRuleRecords.push(
+                ...removedRuleRecords(stored).map((removed) => ({ table, id, ...removed }))
               )
             }
           })
@@ -356,7 +362,7 @@ const stores = [
   store('authoredDrafts', 1, async (ctx, row, report) => {
     const stored: JsonValue = JSON.parse(await readDraftPayloadJson(ctx, row))
     report.castingTimes(stored)
-    report.defenses(stored, row.systemId)
+    report.removals(stored, row.systemId)
     // No schema: a working draft may hold unfinished paths, and they are kept as they are.
     const payload = convertPathResults(stored, {
       defenseTypes: ctx.defenseTypes,
@@ -391,18 +397,18 @@ const stores = [
   store('reusableDefinitions', 1, (ctx, row, report) => {
     // The seed replaces canonical definitions; a root with no published version holds no document.
     if (row.ownerUserId === undefined || row.documentJson === undefined) return undefined
-    report.defenses(JSON.parse(row.documentJson))
+    report.removals(JSON.parse(row.documentJson))
     const patch = convertedDefinition(ctx, row.documentJson)
     return patch && (() => ctx.db.patch(row._id, patch))
   }),
   store('reusableDefinitionDrafts', 1, (ctx, row, report) => {
-    report.defenses(JSON.parse(row.documentJson))
+    report.removals(JSON.parse(row.documentJson))
     const patch = convertedDefinition(ctx, row.documentJson)
     return patch && (() => ctx.db.patch(row._id, patch))
   }),
   store('encounterBlueprints', 1, async (ctx, row, report) => {
     const stored: JsonValue = JSON.parse(row.setupJson)
-    report.defenses(stored)
+    report.removals(stored)
     if (!isRecord(stored) || !Array.isArray(stored.snapshots))
       throw new Error('Stored Encounter Blueprint setup is not readable.')
     const snapshots = []
@@ -467,7 +473,7 @@ const stores = [
     const form = row.lifecycle.carriedCreatureForm
     const storedSnapshot: JsonValue = form ? JSON.parse(form.snapshotJson) : null
     const snapshot = form ? await convertedSnapshot(ctx, storedSnapshot) : null
-    report.defenses([stored, storedSnapshot])
+    report.removals([stored, storedSnapshot])
     if (same(converted, stored) && same(snapshot, storedSnapshot)) return undefined
     const definition = activeRuleEffectDefinitionDtoSchema.parse(converted)
     const lifecycle = activeRuleEffectLifecycleDtoSchema.parse(
@@ -534,7 +540,7 @@ const stores = [
     const systemId =
       isRecord(actor) && typeof actor.systemId === 'string' ? actor.systemId : undefined
     const stored: JsonValue = JSON.parse(row.factsJson)
-    report.defenses(stored, systemId)
+    report.removals(stored, systemId)
     if (!isRecord(stored)) throw new Error('Stored Encounter source facts are not readable.')
     const text = { defenseTypes: ctx.defenseTypes, systemId }
     // Its stat block is what was printed, not one that grants: it keeps its defense lines.
@@ -595,7 +601,7 @@ const stores = [
     const stored = await readStoredAuthoredVersionDocument(ctx, row)
     const text = { defenseTypes: ctx.defenseTypes, systemId: row.systemId }
     report.castingTimes(stored)
-    report.defenses(stored, row.systemId)
+    report.removals(stored, row.systemId)
     const document = convertPathResults(stored, text)
     const documentJson = canonicalizeRuleDocument(document)
     const checksum = checksumRuleDocument(document)
@@ -692,6 +698,18 @@ const unmappedDefense = v.object({
   ),
   text: v.string()
 })
+/**
+ * A rule record the conversion removes with no field that states it (D245), on the record `label`: a
+ * capability a hold stopped, which the runtime never read, or a movement reaction's rule that was
+ * not the one the System uses.
+ */
+const removedRuleRecord = v.object({
+  table: v.string(),
+  id: v.string(),
+  label: v.string(),
+  kind: v.union(v.literal('HELD_CAPABILITY'), v.literal('MOVEMENT_REACTION_RULE')),
+  text: v.string()
+})
 const defenseType = v.object({
   systemId: v.string(),
   kind: v.union(v.literal('DAMAGE_TYPE'), v.literal('CONDITION_TYPE')),
@@ -707,6 +725,7 @@ const pageResult = v.object({
   castingTimes: v.array(restatedCastingTime),
   keptActivations: v.array(keptActivation),
   unmappedDefenses: v.array(unmappedDefense),
+  removedRuleRecords: v.array(removedRuleRecord),
   cursor: v.union(v.string(), v.null())
 })
 const report = v.object({
@@ -731,7 +750,10 @@ const report = v.object({
   keptActivations: v.array(keptActivation),
   unmappedDefenseCount: v.number(),
   /** The first unmapped defenses; `unmappedDefenseCount` counts them all. */
-  unmappedDefenses: v.array(unmappedDefense)
+  unmappedDefenses: v.array(unmappedDefense),
+  removedRuleRecordCount: v.number(),
+  /** The first removed rule records; `removedRuleRecordCount` counts them all. */
+  removedRuleRecords: v.array(removedRuleRecord)
 })
 
 const MAX_REPORTED_REFUSALS = 100
@@ -824,7 +846,9 @@ async function pass(ctx: ActionCtx, write: boolean, defenseTypes: Infer<typeof d
     keptActivationCount: 0,
     keptActivations: [],
     unmappedDefenseCount: 0,
-    unmappedDefenses: []
+    unmappedDefenses: [],
+    removedRuleRecordCount: 0,
+    removedRuleRecords: []
   }
   for (const [index, { table }] of stores.entries()) {
     const count = { table, current: 0, converted: 0, unconverted: 0 }
@@ -854,6 +878,10 @@ async function pass(ctx: ActionCtx, write: boolean, defenseTypes: Infer<typeof d
       result.unmappedDefenseCount += rows.unmappedDefenses.length
       result.unmappedDefenses.push(
         ...rows.unmappedDefenses.slice(0, MAX_REPORTED_CHANGES - result.unmappedDefenses.length)
+      )
+      result.removedRuleRecordCount += rows.removedRuleRecords.length
+      result.removedRuleRecords.push(
+        ...rows.removedRuleRecords.slice(0, MAX_REPORTED_CHANGES - result.removedRuleRecords.length)
       )
       cursor = rows.cursor
     } while (cursor !== null)

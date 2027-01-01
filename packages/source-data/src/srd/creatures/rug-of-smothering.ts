@@ -1,7 +1,6 @@
 import type { CreatureAuthored } from '@artificer-toolkit/shared'
 import { SRD_ACROBATICS_SKILL_ID, SRD_ATHLETICS_SKILL_ID } from '../vocabulary.js'
 import { conditionTypeId } from '../equipment/shared.js'
-import { SRD_BREATHING_CAPABILITY_DEFINITION_ID } from '../ruleState.js'
 import * as S from './shared.js'
 export const rugOfSmothering: CreatureAuthored = {
   id: S.CREATURE_IDS.RUG_OF_SMOTHERING,
@@ -116,12 +115,6 @@ export const rugOfSmothering: CreatureAuthored = {
                           },
                           dc: { kind: 'FIXED', value: 13 },
                           actorKinds: ['TARGET']
-                        },
-                        {
-                          id: S.actionId(7705, 8),
-                          order: 5,
-                          kind: 'TARGET_CAPABILITY_SUPPRESSION',
-                          capabilityDefinitionIds: [SRD_BREATHING_CAPABILITY_DEFINITION_ID]
                         }
                       ],
                       conditions: [

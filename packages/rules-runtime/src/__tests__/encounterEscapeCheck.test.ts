@@ -86,8 +86,7 @@ function grappled(owner: string, modules: EscapeModule[] = [escapeModule()]) {
         relationshipOutcomeId: OUTCOME_ID,
         sealedReachFeet: 5,
         modules,
-        conditionIds: [],
-        capabilitySuppressions: []
+        conditionIds: []
       }
     ]
   })
@@ -541,8 +540,7 @@ describe('the holder a won contested escape moves (MOVE-4.3)', () => {
                 ...(movement ? { holderForcedMovement: movement } : {})
               })
             ],
-            conditionIds: [],
-            capabilitySuppressions: []
+            conditionIds: []
           }
         ]
       })

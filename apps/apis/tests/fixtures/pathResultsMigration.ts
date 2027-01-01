@@ -228,6 +228,7 @@ interface PathResultsPage {
     castingTime: string
   }[]
   unmappedDefenses: { table: string; id: string; label: string; kind: string; text: string }[]
+  removedRuleRecords: { table: string; id: string; label: string; kind: string; text: string }[]
   cursor: string | null
 }
 
@@ -242,6 +243,8 @@ interface PathResultsReport {
   keptActivations: PathResultsPage['keptActivations']
   unmappedDefenseCount: number
   unmappedDefenses: PathResultsPage['unmappedDefenses']
+  removedRuleRecordCount: number
+  removedRuleRecords: PathResultsPage['removedRuleRecords']
 }
 
 export const runPathResultsMigration = makeFunctionReference<

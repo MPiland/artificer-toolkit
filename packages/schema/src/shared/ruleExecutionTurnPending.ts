@@ -17,7 +17,8 @@ import {
 import { MAX_ACTIVE_RULE_EFFECTS_PER_OWNER } from './activeRuleEffects.js'
 import {
   spatialTurnExecutionDtoSchema,
-  turnEffectExecutionDtoSchema
+  turnEffectExecutionDtoSchema,
+  turnEffectOwnerDtoSchema
 } from './ruleExecutionEffectEvidence.js'
 import { resolvedD20StageDtoSchema, spatialTurnCandidateDtoSchema } from './ruleExecutionSpatial.js'
 import {
@@ -74,16 +75,7 @@ const turnEffectPendingCandidateDtoSchema = lazySchema(() =>
     boundaryOrdinal: integerSchema.check(z.gte(0)).check(z.lte(1)),
     stage: z.enum(['START_OF_TURN', 'END_OF_TURN']),
     targetActorId: uuidSchema,
-    owner: z.discriminatedUnion('kind', [
-      z.strictObject({
-        kind: z.literal('CHARACTER'),
-        characterId: uuidSchema,
-        streamVersion: integerSchema.check(z.gte(0)),
-        projectionChecksum: checksumSchema,
-        mechanicalContextChecksum: checksumSchema
-      }),
-      z.strictObject({ kind: z.literal('ENCOUNTER_ACTOR') })
-    ]),
+    owner: z.lazy(() => turnEffectOwnerDtoSchema),
     activeEffectId: uuidSchema,
     createdOrdinal: positiveIntegerSchema,
     effectVersion: positiveIntegerSchema,
