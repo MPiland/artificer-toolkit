@@ -50,6 +50,7 @@ import {
   findRepeatedRecord,
   getFullListReason,
   locateRefusedBox,
+  takesDuplicate,
   isMergedPart,
   locateCanvasField,
   markRow,
@@ -724,7 +725,7 @@ const AuthoringCanvasTree = withForm({
           onSelect: () => setSelectedId(node.id),
           onCopy: node.entry && (() => copy(node)),
           onDuplicate:
-            node.entry && !readOnly && !isBusy && !guard.blocked
+            takesDuplicate(node) && !readOnly && !isBusy && !guard.blocked
               ? () => void duplicate(node)
               : undefined,
           onRemove: nodeRemoval
@@ -772,7 +773,7 @@ const AuthoringCanvasTree = withForm({
           event.preventDefault()
           if (key === 'z' && !event.shiftKey) undo?.()
           else redo?.()
-        } else if (key === 'd' && entry && !isLocked) {
+        } else if (key === 'd' && entry && takesDuplicate(entry) && !isLocked) {
           event.preventDefault()
           void duplicate(entry)
         } else if (key === 'c' && entry && window.getSelection()?.isCollapsed !== false) {

@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { notifications } from '@mantine/notifications'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
 import { AuthoringCanvasHarness, fixtureNodeRuntimeClient } from '#test/AuthoringCanvasHarness'
@@ -11,7 +12,11 @@ vi.mock('convex/react', async (importOriginal) => ({
   useConvex: () => fixtureNodeRuntimeClient
 }))
 
-afterEach(cleanup)
+// A notice outlives the canvas that raised it, and would be read as the next test's own.
+afterEach(() => {
+  cleanup()
+  notifications.clean()
+})
 
 type FormValues = Record<string, unknown>
 type Outcome = { id: string; effectKind: string }
@@ -89,6 +94,35 @@ describe('copies of an entry on the canvas', () => {
     ])
   }, 60_000)
 
+  it('offers no second entry of a list that takes one for each option', async () => {
+    const { user } = await openFireball()
+    const subjects = () =>
+      [...document.querySelectorAll<HTMLElement>('[data-canvas-node]')].filter((box) =>
+        /\.contexts\[\d+\]$/.test(box.dataset.canvasNode ?? '')
+      )
+    await user.click(
+      await within(
+        await screen.findByRole(
+          'group',
+          { name: 'Damage, under On Save Failure' },
+          { timeout: 20_000 }
+        )
+      ).findByRole('button', { name: 'Add restrictions' }, { timeout: 20_000 })
+    )
+    await waitFor(() => expect(subjects()).toHaveLength(1), { timeout: 20_000 })
+    const [subject] = subjects()
+
+    // A copy would be a second entry for the same subject, which its list has no place for.
+    await user.click(within(subject!).getByRole('button', { name: /^More for / }))
+    expect(await screen.findByRole('menuitem', { name: /^Duplicate/ })).toBeDisabled()
+    expect(screen.getByRole('menuitem', { name: /^Copy/ })).toBeEnabled()
+    await user.keyboard('{Escape}')
+
+    subject!.focus()
+    await user.keyboard('{Control>}d{/Control}')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(subjects()).toHaveLength(1)
+  }, 60_000)
   it('duplicates an effect right after its original, under new ids, as one step to undo', async () => {
     const { user, save, more, resolveInOrder } = await openFireball()
 

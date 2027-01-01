@@ -383,6 +383,12 @@ export function getFullListReason(values: Record<string, unknown>, fieldName: st
     : undefined
 }
 
+/** Whether a copy of an entry may go beside it: not in a list that takes one entry for each option. */
+export function takesDuplicate({ entry }: Pick<CanvasNode, 'entry'>) {
+  const group = entry?.slot.group
+  return group?.groupKind === 'ARRAY' && !group.authoring.collection.oneEachOf
+}
+
 /** Thrown in place of adding to a full list; its message is the reason to show the author. */
 export class CanvasListFullError extends Error {}
 
