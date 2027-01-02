@@ -7991,9 +7991,9 @@
         {
           "id": "BUILDER-7",
           "title": "Feat prerequisites are enforced",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/e2e/app/characterBuilder.spec.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2027-01-01, D247), on showing and enforcing feat prerequisites: \"Yes, agreed. This should work as intended.\""
           ],
@@ -8001,8 +8001,14 @@
             {
               "id": "BUILDER-7.1",
               "text": "The Builder shows a feat's prerequisite and blocks the feat until it is met.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/featPrerequisites.test.ts",
+                "apps/apis/convex/characters/builderFeatPrerequisite.test.ts",
+                "apps/web/src/domains/characters/builder/choices/CharacterChosenGrantChoices.test.tsx",
+                "apps/web/tests/e2e/app/characterBuilder.spec.ts",
+                "Merged m1001 (4079baf1a)"
+              ],
               "origin": [
                 "User decision (2027-01-01, D247), on showing and enforcing feat prerequisites: \"Yes, agreed. This should work as intended.\""
               ]
@@ -8017,7 +8023,7 @@
           "tasks": [
             {
               "id": "BUILDER-7.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["BUILDER-7.1"],
               "wsjf": {
                 "bv": 8,
