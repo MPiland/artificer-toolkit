@@ -1,24 +1,15 @@
-import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import {
   useAuthoringNavigation,
   useAuthoringResolution,
-  useAuthoringSession,
-  useAuthoringStagedEditor
+  useAuthoringSession
 } from '../layout/AuthoringFormContext'
 import { BASICS_SECTION_ID, toResolvedNodeValues } from '../node-map/nodeFormUtils'
 import { useAuthoringResolvedModel } from '../hooks/useAuthoringResolvedModel'
 import { RESOLUTION_DEBOUNCE_MS, useDebouncedFormState } from '../hooks/useDebouncedFormState'
 import { withForm } from '../app-form/AppForm'
-import {
-  getAuthoringFieldValue,
-  toAuthoringFieldName,
-  toTypedAuthoringFieldName
-} from '../utils/pathUtils'
-import {
-  isNavigableAuthoringGroupNode,
-  type AuthoringNavigationTarget
-} from '../layout/authoringNavigation'
+import { getAuthoringFieldValue, toTypedAuthoringFieldName } from '../utils/pathUtils'
 import { toEditorValues, isRenderableNode } from './FormRenderer.utils'
 import { useStructuralChangeGuard, type StructuralChangeGuard } from './useStructuralChangeGuard'
 import {
@@ -33,8 +24,6 @@ import {
 import { createResolvedInputField } from './ResolvedInputField.factory'
 import { createResolvedArrayGroup } from './ResolvedArrayGroup.factory'
 import { createResolvedObjectGroup } from './ResolvedObjectGroup.factory'
-import { createResolvedCollectionOverview } from './ResolvedCollectionOverview.factory'
-import { captureGroupEditorSnapshot } from './groupEditorTransaction'
 import { AuthoringValidationAlert } from './AuthoringValidationAlert'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { StructuralChangeConfirmationModal } from './StructuralChangeConfirmationModal'
@@ -55,11 +44,9 @@ type SharedRendererProps = {
   fieldPathPrefix?: string
   mapId?: string
   model?: NodeRuntimeResolveResponseDto
-  navigationTarget?: AuthoringNavigationTarget
   parentValues?: Record<string, unknown>
   readOnly?: boolean
   renderAllSteps?: boolean
-  renderNavigationTarget?: boolean
   /** False where the caller draws the removal of the groups it hands over. */
   removesGroups?: boolean
   resolveModel?: boolean
@@ -78,7 +65,6 @@ export function FormRenderer<TValues extends object>({
   const ResolvedInputField = createResolvedInputField(defaultValues)
   const ResolvedArrayGroup = createResolvedArrayGroup(defaultValues)
   const ResolvedObjectGroup = createResolvedObjectGroup(defaultValues)
-  const ResolvedCollectionOverview = createResolvedCollectionOverview(defaultValues)
   const Renderer = withForm({
     defaultValues,
     props: {} as SharedRendererProps,
@@ -90,11 +76,9 @@ export function FormRenderer<TValues extends object>({
       form,
       mapId,
       model,
-      navigationTarget,
       parentValues,
       readOnly,
       renderAllSteps = false,
-      renderNavigationTarget = false,
       removesGroups = true,
       resolveModel,
       systemId,
@@ -104,18 +88,16 @@ export function FormRenderer<TValues extends object>({
       const session = useAuthoringSession()
       const navigation = useAuthoringNavigation()
       const providerResolution = useAuthoringResolution()
-      const stagedEditor = useAuthoringStagedEditor()
       const [expandedInlineRowIds, setExpandedInlineRowIds] = useState<ReadonlySet<string>>(
         () => new Set()
       )
-      const [localGroupEditor, setLocalGroupEditor] = useState<GroupEditorTransaction>()
+      const [groupEditor, setGroupEditor] = useState<GroupEditorTransaction>()
       const [groupRemoval, setGroupRemoval] = useState<GroupRemoval>()
       const resolvedFieldPathPrefix = fieldPathPrefix
       const resolvedMapId = mapId ?? session.mapId
       const resolvedReadOnly = readOnly ?? session.readOnly
       const resolvedResolveModel = resolveModel ?? session.resolveModel
       const resolvedSystemId = systemId ?? session.systemId
-      const rendersNavigationTarget = updateAuthoringState || renderNavigationTarget
       const formValues = useDebouncedFormState(form, RESOLUTION_DEBOUNCE_MS).values
       const rootValues = useMemo(() => toResolvedNodeValues(formValues), [formValues])
       const localStructuralChangeGuard = useStructuralChangeGuard({
@@ -152,83 +134,9 @@ export function FormRenderer<TValues extends object>({
         refetch: retryResolution
       } = updateAuthoringState ? providerResolution : ownResolution
       const validationTargets = navigation.navigationTargets
-      const activeTarget =
-        navigationTarget ?? (updateAuthoringState ? navigation.activeNavigationTarget : undefined)
-      const activeCanvasMapId =
-        activeTarget?.kind === 'step' ? activeTarget.mapId : activeTarget?.canvasMapId
-      const activeCanvasFieldPathPrefix =
-        activeTarget?.kind === 'step'
-          ? activeTarget.fieldPathPrefix
-          : activeTarget?.canvasFieldPathPrefix
-      const delegatesNavigationTarget = Boolean(
-        rendersNavigationTarget &&
-        activeTarget &&
-        activeCanvasMapId &&
-        (activeCanvasMapId !== resolvedMapId ||
-          activeCanvasFieldPathPrefix !== resolvedFieldPathPrefix)
-      )
-      const registersStagedEditorState = rendersNavigationTarget && !delegatesNavigationTarget
-      // The canvas renderer shares its staged editor with the provider, so cancel waits for it.
-      const groupEditor = registersStagedEditorState ? stagedEditor.groupEditor : localGroupEditor
-      const setGroupEditor = registersStagedEditorState
-        ? stagedEditor.setGroupEditor
-        : setLocalGroupEditor
-      useEffect(() => {
-        if (
-          !rendersNavigationTarget ||
-          activeTarget?.kind !== 'drawer-item' ||
-          !activeTarget.collectionFieldName ||
-          activeTarget.drawerRowIndex === undefined ||
-          !activeTarget.fieldPathPrefix
-        ) {
-          return
-        }
-
-        const collectionFieldName = activeTarget.collectionFieldName
-        const drawerRowIndex = activeTarget.drawerRowIndex
-        const drawerLabel = activeTarget.label
-
-        setGroupEditor((current) => {
-          if (current?.fieldName === collectionFieldName && current.rowIndex === drawerRowIndex) {
-            return current
-          }
-
-          const collection = getAuthoringFieldValue(
-            toResolvedNodeValues(form.state.values),
-            collectionFieldName
-          )
-          const snapshot = captureGroupEditorSnapshot({
-            collection: Array.isArray(collection) ? collection : [],
-            collectionFieldName,
-            fieldMeta: form.state.fieldMeta,
-            rowIndex: drawerRowIndex
-          })
-
-          return {
-            fieldName: collectionFieldName,
-            label: `Edit ${drawerLabel}`,
-            mode: 'edit',
-            opener: document.activeElement instanceof HTMLElement ? document.activeElement : null,
-            rowIndex: drawerRowIndex,
-            ...snapshot
-          }
-        })
-      }, [activeTarget, form, rendersNavigationTarget, setGroupEditor])
-      const targetStepId =
-        currentStepId ??
-        (activeTarget?.kind === 'step'
-          ? activeTarget.mapId === resolvedMapId &&
-            activeTarget.fieldPathPrefix === resolvedFieldPathPrefix
-            ? activeTarget.stepId
-            : undefined
-          : activeTarget &&
-              activeTarget.canvasMapId === resolvedMapId &&
-              activeTarget.canvasFieldPathPrefix === resolvedFieldPathPrefix
-            ? activeTarget.canvasStepId
-            : undefined)
       const visibleSteps = updateAuthoringState ? navigation.visibleSteps : ownResolution.steps
-      const currentStep = targetStepId
-        ? visibleSteps.find((step) => step.id === targetStepId)
+      const currentStep = currentStepId
+        ? visibleSteps.find((step) => step.id === currentStepId)
         : updateAuthoringState
           ? navigation.activeStep
           : visibleSteps[0]
@@ -283,13 +191,8 @@ export function FormRenderer<TValues extends object>({
           setGroupEditor,
           setGroupRemoval
         }),
-        [expandedInlineRowIds, groupEditor, groupRemoval, setGroupEditor]
+        [expandedInlineRowIds, groupEditor, groupRemoval]
       )
-
-      useEffect(() => {
-        if (!registersStagedEditorState) return
-        return () => stagedEditor.setGroupEditor(undefined)
-      }, [registersStagedEditorState, stagedEditor.setGroupEditor])
 
       const structuralChangeConfirmationModal = ownsStructuralChangeGuard ? (
         <StructuralChangeConfirmationModal guard={structuralChangeGuard} />
@@ -336,81 +239,17 @@ export function FormRenderer<TValues extends object>({
 
       if (!activeModel) return null
 
-      if (delegatesNavigationTarget && activeTarget && activeCanvasMapId) {
-        const delegatedModel = getResolvedAuthoringScope(
-          activeModel,
-          activeCanvasMapId,
-          activeCanvasFieldPathPrefix
-        )
-
-        return (
-          <>
-            <Renderer
-              form={form}
-              ancestors={
-                activeTarget.kind === 'step' ? activeTarget.ancestors : activeTarget.canvasAncestors
-              }
-              currentStepId={
-                activeTarget.kind === 'step' ? activeTarget.stepId : activeTarget.canvasStepId
-              }
-              fieldPathPrefix={activeCanvasFieldPathPrefix}
-              mapId={activeCanvasMapId}
-              model={delegatedModel}
-              navigationTarget={activeTarget}
-              parentValues={
-                activeTarget.kind === 'step'
-                  ? activeTarget.parentValues
-                  : activeTarget.canvasParentValues
-              }
-              readOnly={resolvedReadOnly}
-              renderNavigationTarget
-              resolveModel={resolvedResolveModel && delegatedModel === undefined}
-              systemId={resolvedSystemId}
-              structuralChangeGuard={structuralChangeGuard}
-              updateAuthoringState={false}
-            />
-            {structuralChangeConfirmationModal}
-          </>
-        )
-      }
-
       if (!currentStep) return structuralChangeConfirmationModal
-      const rendersCollectionCanvas =
-        (activeTarget?.kind === 'overview' || activeTarget?.kind === 'drawer-item') &&
-        activeTarget.canvasMapId === resolvedMapId &&
-        activeTarget.canvasFieldPathPrefix === resolvedFieldPathPrefix
       const renderedSteps = renderAllSteps ? visibleSteps : [currentStep]
       const renderedSections = renderedSteps
         .flatMap((step) => step.sections)
         .filter((section) => section.nodes.some(isRenderableNode))
-      const renderedValidationTarget = updateAuthoringState
-        ? activeTarget
-        : navigation.activeNavigationTarget?.kind === 'step' &&
-            navigation.activeNavigationTarget.mapId === resolvedMapId &&
-            navigation.activeNavigationTarget.fieldPathPrefix === resolvedFieldPathPrefix
+      const renderedValidationTarget =
+        navigation.activeNavigationTarget?.kind === 'step' &&
+        navigation.activeNavigationTarget.mapId === resolvedMapId &&
+        navigation.activeNavigationTarget.fieldPathPrefix === resolvedFieldPathPrefix
           ? navigation.activeNavigationTarget
           : undefined
-      const soleRenderedSection = renderedSections.length === 1 ? renderedSections[0] : undefined
-      const soleRenderableNodes = soleRenderedSection?.nodes.filter(isRenderableNode) ?? []
-      const soleRenderableNode =
-        soleRenderableNodes.length === 1 ? soleRenderableNodes[0] : undefined
-      const soleNavigableCollectionNode =
-        soleRenderableNode?.kind === 'GROUP' &&
-        soleRenderableNode.groupKind === 'ARRAY' &&
-        isNavigableAuthoringGroupNode(soleRenderableNode, rootValues, resolvedFieldPathPrefix)
-          ? soleRenderableNode
-          : undefined
-      const stepOwnsSoleSectionLabel =
-        soleRenderedSection !== undefined &&
-        isSameAuthoringLabel(soleRenderedSection.label, currentStep.label)
-      const usesRowsOnlySectionStack =
-        rendersNavigationTarget &&
-        soleRenderedSection !== undefined &&
-        soleNavigableCollectionNode !== undefined &&
-        ((!stepOwnsSoleSectionLabel &&
-          isSameAuthoringLabel(soleRenderedSection.label, soleNavigableCollectionNode.label)) ||
-          isSameAuthoringLabel(currentStep.label, soleNavigableCollectionNode.label))
-      const stepDescription = currentStep.description?.trim()
       return (
         <AuthoringRendererScopeProvider value={rendererScope}>
           <AuthoringRendererInteractionsProvider value={rendererInteractions}>
@@ -419,27 +258,8 @@ export function FormRenderer<TValues extends object>({
               target={renderedValidationTarget}
               validationTargets={validationTargets}
             />
-            {rendersNavigationTarget ? (
-              <div className={styles.canvasStepHeader}>
-                <h2 className={styles.canvasStepTitle}>{currentStep.label}</h2>
-                {stepDescription ? (
-                  <>
-                    <span className={styles.canvasStepDivider} aria-hidden='true' />
-                    <span className={styles.canvasStepDescription}>{stepDescription}</span>
-                  </>
-                ) : null}
-              </div>
-            ) : null}
-            <div
-              className={`${styles.canvasSectionStack} ${
-                usesRowsOnlySectionStack ? styles.canvasSectionStackRowsOnly : ''
-              }`}
-              data-section-surface={usesRowsOnlySectionStack ? 'rows-only' : 'panel'}
-            >
+            <div className={styles.canvasSectionStack} data-section-surface='panel'>
               {renderedSections.map((section) => {
-                const stepOwnsSectionLabel =
-                  rendersNavigationTarget && isSameAuthoringLabel(section.label, currentStep.label)
-                const showSectionHeader = !stepOwnsSectionLabel
                 const isAdvancedBasics =
                   resolvedMapId === session.mapId &&
                   resolvedFieldPathPrefix === undefined &&
@@ -456,91 +276,21 @@ export function FormRenderer<TValues extends object>({
                     : section.nodes
 
                 return (
-                  <section
-                    key={section.id}
-                    aria-labelledby={
-                      showSectionHeader ? `authoring-section-${section.id}` : undefined
-                    }
-                  >
-                    {showSectionHeader ? (
-                      <div className={styles.sectionHeading}>
-                        <h3
-                          className={styles.sectionHeadingTitle}
-                          id={`authoring-section-${section.id}`}
-                        >
-                          {section.label}
-                        </h3>
-                        <CircleHelp size={15} aria-label={`About ${section.label}`} />
-                      </div>
-                    ) : null}
+                  <section key={section.id} aria-labelledby={`authoring-section-${section.id}`}>
+                    <div className={styles.sectionHeading}>
+                      <h3
+                        className={styles.sectionHeadingTitle}
+                        id={`authoring-section-${section.id}`}
+                      >
+                        {section.label}
+                      </h3>
+                      <CircleHelp size={15} aria-label={`About ${section.label}`} />
+                    </div>
                     <div className={isAdvancedBasics ? styles.basicsFieldGrid : styles.fieldGrid}>
                       {sectionNodes.map((node) => {
                         if (!isRenderableNode(node)) return null
-                        if (
-                          rendersCollectionCanvas &&
-                          !(
-                            node.kind === 'GROUP' &&
-                            isNavigableAuthoringGroupNode(node, rootValues, resolvedFieldPathPrefix)
-                          )
-                        ) {
-                          return null
-                        }
                         if (node.kind === 'GROUP') {
-                          if (
-                            rendersNavigationTarget &&
-                            isNavigableAuthoringGroupNode(node, rootValues, resolvedFieldPathPrefix)
-                          ) {
-                            if (node.groupKind === 'ARRAY') {
-                              const collectionFieldName = toAuthoringFieldName(
-                                resolvedFieldPathPrefix,
-                                node.path
-                              )
-                              const overviewTarget = validationTargets.find(
-                                (target) =>
-                                  target.kind === 'overview' &&
-                                  target.collectionFieldName === collectionFieldName
-                              )
-                              if (overviewTarget) {
-                                const rows = getAuthoringFieldValue(rootValues, collectionFieldName)
-                                const isActiveCollection =
-                                  activeTarget?.collectionFieldName === collectionFieldName
-                                if (
-                                  rendersCollectionCanvas &&
-                                  !isActiveCollection &&
-                                  (!Array.isArray(rows) || rows.length === 0)
-                                ) {
-                                  return null
-                                }
-                                const drawerTarget =
-                                  activeTarget?.kind === 'drawer-item' &&
-                                  activeTarget.collectionFieldName === collectionFieldName
-                                    ? activeTarget
-                                    : undefined
-                                return (
-                                  <ResolvedCollectionOverview
-                                    key={node.id}
-                                    drawerTarget={drawerTarget}
-                                    form={form}
-                                    hideHeading={
-                                      (showSectionHeader &&
-                                        isSameAuthoringLabel(section.label, node.label)) ||
-                                      (rendersNavigationTarget &&
-                                        isSameAuthoringLabel(currentStep.label, node.label))
-                                    }
-                                    target={overviewTarget}
-                                    validationTargets={validationTargets}
-                                  />
-                                )
-                              }
-                            }
-                            return null
-                          }
-
-                          const hideHeading =
-                            (showSectionHeader &&
-                              isSameAuthoringLabel(section.label, node.label)) ||
-                            (rendersNavigationTarget &&
-                              isSameAuthoringLabel(currentStep.label, node.label))
+                          const hideHeading = isSameAuthoringLabel(section.label, node.label)
                           return node.groupKind === 'ARRAY' ? (
                             <ResolvedArrayGroup
                               key={node.id}

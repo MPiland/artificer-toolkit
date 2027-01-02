@@ -106,44 +106,6 @@ beforeEach(() => {
 })
 
 describe('a refused activation', () => {
-  it('moves to the first refused field, marks it, and clears on edit', async () => {
-    const user = userEvent.setup()
-    render(
-      <TestRouterProvider user={author}>
-        <AuthoringLayout
-          data={{ ...loaderData, draft, response: null }}
-          domain='class'
-          mode='edit'
-        />
-      </TestRouterProvider>
-    )
-    const rail = await screen.findByLabelText('Authoring steps navigation', { exact: false })
-    const items = await within(rail).findAllByText('Features', {}, { timeout: 20000 })
-    await user.click(items.at(-1)!)
-
-    const activate = screen.getByRole('button', { name: 'Activate' })
-    await waitFor(() => expect(activate).toBeEnabled())
-    await user.click(activate)
-
-    const canvas = within(screen.getByTestId('authoring-form-canvas'))
-    const name = await canvas.findByRole('textbox', { name: /^name/i }, { timeout: 10000 })
-    await waitFor(() =>
-      expect(name).toHaveAccessibleDescription(expect.stringContaining(NAME_ISSUE))
-    )
-    expect(name).toBeInvalid()
-    const alert = canvas.getByRole('alert')
-    expect(alert).toHaveTextContent(NAME_ISSUE)
-    expect(
-      within(alert)
-        .getAllByRole('listitem')
-        .map((item) => item.textContent)
-    ).toEqual([`Name: ${NAME_ISSUE}`, `User: ${UNSHOWN_ISSUE}`])
-
-    await user.type(name, ' Revised')
-    await waitFor(() => expect(name).not.toBeInvalid())
-    expect(canvas.getByRole('alert')).not.toHaveTextContent(NAME_ISSUE)
-  }, 60000)
-
   it('lists every issue on the Guided review, which has no step rail', async () => {
     const user = userEvent.setup()
     render(

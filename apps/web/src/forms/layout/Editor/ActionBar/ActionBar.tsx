@@ -4,13 +4,7 @@ import { ActionIcon, Tooltip } from '@mantine/core'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { useLocation } from '@tanstack/react-router'
-import {
-  useAuthoringActions,
-  useAuthoringNavigation,
-  useAuthoringSession,
-  useAuthoringStagedEditor
-} from '../../AuthoringFormContext'
-import { useAuthoringFormStatus } from '../../useAuthoringFormStatus'
+import { useAuthoringNavigation, useAuthoringStagedEditor } from '../../AuthoringFormContext'
 import { getAuthoringStepHref } from '../../authoringSearch'
 
 type ActionBarProps = {
@@ -20,26 +14,17 @@ type ActionBarProps = {
 }
 
 export function ActionBar({ className, padding = 'flush', surface = 'canvas' }: ActionBarProps) {
-  const { activateLabel, domain, isHostedForm, readOnly } = useAuthoringSession()
-  const { activate } = useAuthoringActions()
   const {
-    activeNavigationTarget,
     activeStep,
     goToNextStep,
     goToPreviousStep,
     isFirstStep,
     isLastStep,
-    navigationTargets,
-    visibleSteps
+    visibleSteps: destinations
   } = useAuthoringNavigation()
-  const { canFinalize, isSubmitting } = useAuthoringFormStatus()
   const stagedEditorOpen = Boolean(useAuthoringStagedEditor().groupEditor)
   const currentHref = useLocation({ select: (location) => location.href })
-  const destinations = isHostedForm ? visibleSteps : (navigationTargets ?? [])
-  const activeId = isHostedForm ? activeStep?.id : activeNavigationTarget?.id
-  // A registered authored form activates from its last step; a hosted form only advances.
-  const activatesHere = Boolean(domain) && isLastStep
-  const activeIndex = destinations.findIndex((entry) => entry.id === activeId)
+  const activeIndex = destinations.findIndex((entry) => entry.id === activeStep?.id)
   const previousStepId = activeIndex > 0 ? destinations[activeIndex - 1]?.id : undefined
   const nextStepId = activeIndex >= 0 ? destinations[activeIndex + 1]?.id : undefined
   const previousHref = previousStepId
@@ -98,20 +83,8 @@ export function ActionBar({ className, padding = 'flush', surface = 'canvas' }: 
           </Tooltip>
         </div>
         <div className={styles.end}>
-          <Tooltip label={activatesHere ? activateLabel : 'Next'}>
-            {activatesHere ? (
-              <ActionIcon
-                aria-label={activateLabel}
-                className={styles.primaryButton}
-                disabled={readOnly || !canFinalize || stagedEditorOpen}
-                loading={isSubmitting}
-                onClick={() => void activate()}
-                type='button'
-                variant='transparent'
-              >
-                <span className={styles.buttonLabel}>{activateLabel}</span>
-              </ActionIcon>
-            ) : nextHref && !isLastStep && !stagedEditorOpen ? (
+          <Tooltip label='Next'>
+            {nextHref && !isLastStep && !stagedEditorOpen ? (
               <ActionIcon
                 component='a'
                 href={nextHref}

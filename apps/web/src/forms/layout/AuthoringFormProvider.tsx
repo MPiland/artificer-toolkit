@@ -559,81 +559,35 @@ export function AuthoringFormProvider({
     },
     [navigationTargets, visitedStepIds]
   )
+  // Only a hosted form moves step by step; an authored record is one builder.
   const goToNextStep = useCallback(() => {
-    if (isHostedForm) {
-      const nextStep = visibleSteps[Math.min(activeStepIndex + 1, visibleSteps.length - 1)]
-      if (!nextStep || nextStep.id === activeStep?.id) return
+    const nextStep = visibleSteps[Math.min(activeStepIndex + 1, visibleSteps.length - 1)]
+    if (!isHostedForm || !nextStep || nextStep.id === activeStep?.id) return
 
-      onStepIntent?.()
-      setActiveProviderStep(nextStep.id)
-      navigateToAuthoringStep(nextStep.id)
-      return
-    }
-
-    if (navigationTargets.length > 0 && activeNavigationTargetIndex >= 0) {
-      const nextTarget =
-        navigationTargets[Math.min(activeNavigationTargetIndex + 1, navigationTargets.length - 1)]
-      if (nextTarget) {
-        setActiveNavigationTarget(nextTarget.id)
-        navigateToAuthoringStep(nextTarget.id)
-        return
-      }
-    }
-
-    if (visibleSteps.length > 0 && activeStepIndex >= 0) {
-      const nextStep = visibleSteps[Math.min(activeStepIndex + 1, visibleSteps.length - 1)]
-      if (nextStep) {
-        setActiveProviderStep(nextStep.id)
-        navigateToAuthoringStep(nextStep.id)
-      }
-    }
+    onStepIntent?.()
+    setActiveProviderStep(nextStep.id)
+    navigateToAuthoringStep(nextStep.id)
   }, [
-    activeNavigationTargetIndex,
     activeStepIndex,
     isHostedForm,
-    navigationTargets,
     navigateToAuthoringStep,
     onStepIntent,
-    setActiveNavigationTarget,
     setActiveProviderStep,
     activeStep?.id,
     visibleSteps
   ])
   const goToPreviousStep = useCallback(() => {
-    if (isHostedForm) {
-      const previousStep = visibleSteps[Math.max(activeStepIndex - 1, 0)]
-      if (!previousStep || previousStep.id === activeStep?.id) return
+    const previousStep = visibleSteps[Math.max(activeStepIndex - 1, 0)]
+    if (!isHostedForm || !previousStep || previousStep.id === activeStep?.id) return
 
-      onStepIntent?.()
-      setActiveProviderStep(previousStep.id)
-      navigateToAuthoringStep(previousStep.id)
-      return
-    }
-
-    if (navigationTargets.length > 0 && activeNavigationTargetIndex >= 0) {
-      const previousTarget = navigationTargets[Math.max(activeNavigationTargetIndex - 1, 0)]
-      if (previousTarget) {
-        setActiveNavigationTarget(previousTarget.id)
-        navigateToAuthoringStep(previousTarget.id)
-        return
-      }
-    }
-
-    if (visibleSteps.length > 0 && activeStepIndex >= 0) {
-      const previousStep = visibleSteps[Math.max(activeStepIndex - 1, 0)]
-      if (previousStep) {
-        setActiveProviderStep(previousStep.id)
-        navigateToAuthoringStep(previousStep.id)
-      }
-    }
+    onStepIntent?.()
+    setActiveProviderStep(previousStep.id)
+    navigateToAuthoringStep(previousStep.id)
   }, [
-    activeNavigationTargetIndex,
     activeStepIndex,
     isHostedForm,
-    navigationTargets,
     navigateToAuthoringStep,
     onStepIntent,
-    setActiveNavigationTarget,
     setActiveProviderStep,
     activeStep?.id,
     visibleSteps
@@ -648,56 +602,15 @@ export function AuthoringFormProvider({
     }
     authoredForm.resetForm()
   }, [authoredForm, hostedActions])
-  const goToNavigationTarget = useCallback(
-    (targetId: string) => {
-      if (setActiveNavigationTarget(targetId)) {
-        navigateToAuthoringStep(targetId)
-        return
-      }
-
-      setSession((current) => {
-        const next = {
-          ...current,
-          activeNavigationTargetId: targetId,
-          visitedStepIds: addVisitedStep(current.visitedStepIds, targetId)
-        }
-
-        return isSameSession(current, next) ? current : next
-      })
-      navigateToAuthoringStep(targetId)
-    },
-    [navigateToAuthoringStep, setActiveNavigationTarget]
-  )
   const goToStep = useCallback(
     (stepId: string) => {
-      if (isHostedForm) {
-        if (!visibleSteps.some((step) => step.id === stepId)) return
+      if (!isHostedForm || !visibleSteps.some((step) => step.id === stepId)) return
 
-        onStepIntent?.()
-        setActiveProviderStep(stepId)
-        navigateToAuthoringStep(stepId)
-        return
-      }
-
-      const target = navigationTargets.find(
-        (navigationTarget) => navigationTarget.id === stepId || navigationTarget.stepId === stepId
-      )
-      if (target && setActiveNavigationTarget(target.id)) {
-        navigateToAuthoringStep(target.id)
-        return
-      }
+      onStepIntent?.()
       setActiveProviderStep(stepId)
       navigateToAuthoringStep(stepId)
     },
-    [
-      isHostedForm,
-      navigateToAuthoringStep,
-      navigationTargets,
-      onStepIntent,
-      setActiveNavigationTarget,
-      setActiveProviderStep,
-      visibleSteps
-    ]
+    [isHostedForm, navigateToAuthoringStep, onStepIntent, setActiveProviderStep, visibleSteps]
   )
   const commitRequestedNavigation = useCallback(
     (stepId: string | undefined) => {
@@ -845,7 +758,6 @@ export function AuthoringFormProvider({
             isFirstStep: activeStepIndex <= 0,
             isLastStep: activeStepIndex === Math.max(visibleSteps.length - 1, 0)
           }),
-      goToNavigationTarget,
       goToNextStep,
       goToPreviousStep,
       goToStep,
@@ -856,7 +768,6 @@ export function AuthoringFormProvider({
       activeNavigationTargetIndex,
       activeStep,
       activeStepIndex,
-      goToNavigationTarget,
       goToNextStep,
       goToPreviousStep,
       goToStep,

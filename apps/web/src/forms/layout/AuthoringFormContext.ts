@@ -227,7 +227,6 @@ export type AuthoringNavigationContextValue = AuthoringFormNavigationState & {
   activeStepId?: string
   activeStepLabel?: string
   fieldPathPrefix?: string
-  goToNavigationTarget: (targetId: string) => void
   goToNextStep: AuthoringFormAction
   goToPreviousStep: AuthoringFormAction
   goToStep: (stepId: string) => void

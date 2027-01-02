@@ -43,22 +43,8 @@ export const canvasSectionStack = style([
   }
 ])
 
-export const canvasSectionStackRowsOnly = style({
-  '@layer': {
-    [app]: {
-      border: 0,
-      borderRadius: 0,
-      backgroundColor: 'transparent'
-    }
-  }
-})
-
 globalStyle(`${canvasSectionStack} > section`, {
   padding: foundationVars.space[3]
-})
-
-globalStyle(`${canvasSectionStackRowsOnly} > section`, {
-  paddingBlock: 0
 })
 
 globalStyle(`${canvasSectionStack} > section + section`, {
@@ -136,92 +122,6 @@ export const wideField = style({
   '@layer': {
     [app]: {
       gridColumn: '1 / -1'
-    }
-  }
-})
-
-export const canvasStepHeader = style({
-  '@layer': {
-    [app]: {
-      display: 'flex',
-      alignItems: 'center',
-      gap: foundationVars.space[2],
-      minBlockSize: 56,
-      minInlineSize: 0,
-      inlineSize: '100%',
-      marginBlockEnd: 0,
-      padding: `${foundationVars.space[3]} ${foundationVars.space[4]}`,
-      border: `1px solid ${foundationVars.color.authoring.border}`,
-      borderRadius: foundationVars.radius.sm,
-      boxSizing: 'border-box',
-      backgroundColor: foundationVars.color.authoring.active,
-      color: foundationVars.color.text.secondary,
-      '@media': {
-        'screen and (max-width: 760px)': {
-          alignItems: 'flex-start',
-          flexDirection: 'column',
-          gap: foundationVars.space[1]
-        },
-        [AUTHORING_WIDE_DESKTOP_QUERY]: {
-          inlineSize: `calc(100% + ${foundationVars.space[4]} + ${foundationVars.space[4]})`,
-          marginBlockStart: `calc(0px - ${foundationVars.space[4]})`,
-          marginInline: `calc(0px - ${foundationVars.space[4]})`,
-          borderInline: 0,
-          borderRadius: 0
-        }
-      }
-    }
-  }
-})
-
-export const canvasStepTitle = style({
-  '@layer': {
-    [app]: {
-      margin: 0,
-      color: foundationVars.color.text.primary,
-      fontSize: '20px',
-      fontWeight: foundationVars.fontWeight.bold,
-      lineHeight: foundationVars.typography.heading.lineHeight
-    }
-  }
-})
-
-export const canvasStepDivider = style({
-  '@layer': {
-    [app]: {
-      inlineSize: 1,
-      blockSize: 20,
-      flexShrink: 0,
-      backgroundColor: foundationVars.color.authoring.border,
-      '@media': {
-        'screen and (max-width: 760px)': {
-          display: 'none'
-        }
-      }
-    }
-  }
-})
-
-export const canvasStepDescription = style({
-  '@layer': {
-    [app]: {
-      minInlineSize: 0,
-      overflow: 'hidden',
-      color: foundationVars.color.text.muted,
-      fontSize: '12px',
-      lineHeight: '18px',
-      textOverflow: 'ellipsis',
-      whiteSpace: 'nowrap',
-      '@media': {
-        'screen and (max-width: 760px)': {
-          display: '-webkit-box',
-          overflow: 'hidden',
-          textOverflow: 'clip',
-          whiteSpace: 'normal',
-          WebkitBoxOrient: 'vertical',
-          WebkitLineClamp: 2
-        }
-      }
     }
   }
 })

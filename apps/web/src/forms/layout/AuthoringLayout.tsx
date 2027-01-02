@@ -232,14 +232,7 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
             rootKindLabel={session.subjectKindLabel}
             systemId={canvasSystemId}
           />
-        ) : (
-          <AuthoredFormRenderer
-            form={form}
-            mapId={session.mapId}
-            readOnly={session.readOnly}
-            systemId={session.systemId}
-          />
-        )}
+        ) : null}
       </Stack>
     )
 
@@ -279,12 +272,12 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
         data-structure-open={isWideDesktop ? 'true' : 'false'}
       >
         <section id='authoring-workspace' className={styles.workspace}>
-          {isGuided || usesCanvas ? null : <Steps />}
+          {isHostedForm ? <Steps /> : null}
           <Editor
             fullBleed={usesCanvas}
             ownsHeader={canvasOwnsHeader}
             showActivate={!isGuided || guidedState.isReview}
-            showStepNavigation={!isGuided && !usesCanvas}
+            showStepNavigation={isHostedForm}
             showStepReset={!usesCanvas}
             title={editorTitle}
           >

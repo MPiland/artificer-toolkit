@@ -11,7 +11,6 @@ import {
   LENGTH_UNIT_OPTIONS,
   MEASUREMENT_UNIT_CODE,
   MODIFIER_KIND_OPTIONS,
-  MODIFIER_SCOPE_OPTIONS,
   NODE_SUBJECT_OPTIONS,
   PATH_CODE_OPTIONS,
   PREDICATE_OPTIONS,
@@ -37,24 +36,6 @@ type CollectionPresentation = {
   rowExpansion: 'collapsible' | 'expanded'
   rowLayout: 'default' | 'card' | 'flat' | 'compact'
 }
-
-type CollectionRowIcon = 'box' | 'sparkles' | 'sword'
-type CollectionColumnKey = 'name' | 'source' | 'restrictions'
-
-type CollectionColumn = {
-  key: CollectionColumnKey
-  label: string
-}
-
-type CollectionRowCell = CollectionColumn & {
-  value: string
-}
-
-const MODIFIER_COLUMNS: readonly CollectionColumn[] = [
-  { key: 'name', label: 'Name' },
-  { key: 'source', label: 'Source' },
-  { key: 'restrictions', label: 'Restrictions' }
-]
 
 export function getCollectionPresentation(
   node: NodeRuntimeArrayGroupNodeDto
@@ -187,84 +168,6 @@ function getProficiencyRowLabel(row: unknown): string | undefined {
   return category ? `${category} proficiency` : `${formatEnumLabel(kind)} proficiency`
 }
 
-export function getCollectionRowDescription(
-  node: NodeRuntimeArrayGroupNodeDto,
-  row: unknown
-): string | undefined {
-  if (!isRecord(row) || node.authoring?.collection?.rowSummary !== 'modifier') return undefined
-
-  const attackDomain = formatEnumLabel(readString(getRecordValue(row, 'domain.attackDomain')))
-  const scope = getOptionLabel(MODIFIER_SCOPE_OPTIONS, readString(row.scope))
-  const valueKind = formatEnumLabel(readString(getRecordValue(row, 'payload.valueKind')))
-  const restriction = getRestrictionLabel(row)
-
-  return [attackDomain, scope, valueKind, restriction].filter(Boolean).join(' · ') || undefined
-}
-
-export function getCollectionRowMetadata(
-  node: NodeRuntimeArrayGroupNodeDto,
-  row: unknown
-): string[] {
-  if (!isRecord(row) || node.authoring?.collection?.rowSummary !== 'modifier') return []
-
-  const valueDomainCode = readString(row.valueDomainCode)
-  const valueDomain =
-    valueDomainCode === 'ATTACK_ROLL'
-      ? 'Attack Roll'
-      : valueDomainCode === 'DAMAGE'
-        ? 'Damage'
-        : getOptionLabel(VALUE_DOMAIN_OPTIONS, valueDomainCode)
-  const attackDomain = formatEnumLabel(readString(getRecordValue(row, 'domain.attackDomain')))
-  const scope = getOptionLabel(MODIFIER_SCOPE_OPTIONS, readString(row.scope))
-  const valueKind = formatEnumLabel(readString(getRecordValue(row, 'payload.valueKind')))
-  const amount = readNumber(getRecordValue(row, 'payload.amount'))
-  const unit = formatEnumLabel(readString(getRecordValue(row, 'payload.unit')))?.toLowerCase()
-  const signedAmount =
-    amount === undefined ? undefined : `${amount > 0 ? '+' : ''}${formatNumber(amount)}`
-  // A speed or sense range amount is a typed length: its unit stands in for the value source.
-  const amountLabel =
-    signedAmount !== undefined && unit
-      ? `${signedAmount} ${unit}`
-      : signedAmount === undefined || !valueKind
-        ? valueKind
-        : `${valueKind} ${signedAmount}`
-
-  return [valueDomain, attackDomain, scope, amountLabel, getRestrictionLabel(row)].filter(
-    (item): item is string => Boolean(item)
-  )
-}
-
-export function getCollectionRowIcon(
-  node: NodeRuntimeArrayGroupNodeDto,
-  row: unknown
-): CollectionRowIcon {
-  if (node.authoring?.collection?.rowSummary !== 'modifier') return 'box'
-  return isRecord(row) && row.valueDomainCode === 'ATTACK_ROLL' ? 'sword' : 'sparkles'
-}
-
-export function getCollectionColumns(
-  node: NodeRuntimeArrayGroupNodeDto
-): readonly CollectionColumn[] {
-  return node.authoring?.collection?.rowSummary === 'modifier' ? MODIFIER_COLUMNS : []
-}
-
-export function getCollectionRowCells(
-  node: NodeRuntimeArrayGroupNodeDto,
-  row: unknown,
-  label: string
-): readonly CollectionRowCell[] {
-  if (!isRecord(row) || node.authoring?.collection?.rowSummary !== 'modifier') return []
-
-  const source =
-    row.scope === 'SOURCE' ? 'This item' : row.scope === 'GLOBAL' ? 'Global' : 'Not specified'
-
-  return [
-    { ...MODIFIER_COLUMNS[0], value: label },
-    { ...MODIFIER_COLUMNS[1], value: source },
-    { ...MODIFIER_COLUMNS[2], value: getRestrictionLabel(row) ?? 'None' }
-  ]
-}
-
 function findCollectionAction<TType extends NodeRuntimeCollectionActionDto['type']>(
   actions: readonly NodeRuntimeCollectionActionDto[],
   type: TType
@@ -364,13 +267,6 @@ function getRowSummaryLabel(
   }
 }
 
-function getRestrictionLabel(row: Record<string, unknown>) {
-  if (hasPredicateCode(row, 'WHILE_SOURCE_ATTUNED')) return 'While source attuned'
-  if (hasPredicateCode(row, 'WHILE_SOURCE_EQUIPPED')) return 'While source equipped'
-  if (hasPredicateCode(row, 'WHILE_SOURCE_CARRIED')) return 'While source carried'
-  return undefined
-}
-
 function getResolvedOptionLabel(
   scope: NodeRuntimeResolveResponseDto | undefined,
   nodeId: string,
@@ -402,13 +298,6 @@ function getRecordValue(record: Record<string, unknown>, path: string): unknown 
     if (!isRecord(value)) return undefined
     return value[segment]
   }, record)
-}
-
-function hasPredicateCode(value: unknown, predicateCode: string): boolean {
-  if (Array.isArray(value)) return value.some((item) => hasPredicateCode(item, predicateCode))
-  if (!isRecord(value)) return false
-  if (value.predicateCode === predicateCode) return true
-  return Object.values(value).some((item) => hasPredicateCode(item, predicateCode))
 }
 
 function readString(value: unknown): string | undefined {

@@ -11,32 +11,21 @@ import { useAuthoringFormStatus } from '../../useAuthoringFormStatus'
 import { useAuthoringPanels } from '../../AuthoringLayoutContext'
 import { Rail } from '#ui'
 import { StatusSummary } from '../StatusSummary/StatusSummary'
-import { toAuthoringNavigationRailItems, toAuthoringRailSummaries } from '../Steps.utils'
+import { toAuthoringRailSummaries } from '../Steps.utils'
 import * as styles from './Footer.css'
 
 export function Footer() {
   const { cancelHref, cancelLabel, mode } = useAuthoringSession()
   const { cancel } = useAuthoringActions()
-  const { navigationTree, progressSummary, stepStatuses, visibleSteps, visitedStepIds } =
-    useAuthoringNavigation()
+  const { progressSummary, stepStatuses, visibleSteps } = useAuthoringNavigation()
   const { hasChanges } = useAuthoringFormStatus()
   const stagedEditorOpen = Boolean(useAuthoringStagedEditor().groupEditor)
   const { isWideDesktop, stepsNavigationOpen, toggleStepsNavigation } = useAuthoringPanels()
-  const navigationProgressItems = navigationTree?.length
-    ? toAuthoringNavigationRailItems({
-        mode,
-        navigationTree,
-        onTargetSelect: () => undefined,
-        visitedStepIds
-      })
-    : undefined
-  const visibleStepCount = navigationProgressItems?.length ?? visibleSteps.length
+  const visibleStepCount = visibleSteps.length
   const completedSteps =
-    navigationProgressItems != null
-      ? navigationProgressItems.filter((item) => item.status === 'complete').length
-      : visibleStepCount > 0
-        ? visibleSteps.filter((step) => stepStatuses?.[step.id] === 'complete').length
-        : (progressSummary?.completeCount ?? 0)
+    visibleStepCount > 0
+      ? visibleSteps.filter((step) => stepStatuses?.[step.id] === 'complete').length
+      : (progressSummary?.completeCount ?? 0)
   const summary = {
     completeCount: completedSteps,
     errorCount: progressSummary?.errorCount ?? 0,

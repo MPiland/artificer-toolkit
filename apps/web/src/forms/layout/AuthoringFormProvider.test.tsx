@@ -148,39 +148,6 @@ describe('AuthoringFormProvider domain registration', () => {
     await user.click(screen.getByRole('button', { name: 'Register again' }))
     expect(screen.getByTestId('session-id').textContent).toBe(sessionId)
   })
-
-  it('derives visible step state and navigation from the resolved model', async () => {
-    const user = userEvent.setup()
-
-    render(
-      <TestRouterProvider initialPath='/races/new'>
-        <AuthoringFormProvider {...RACE_CREATE_REGISTRATION}>
-          <StepStateProbe />
-        </AuthoringFormProvider>
-      </TestRouterProvider>
-    )
-
-    await waitFor(() => {
-      expect(screen.getByTestId('active-step').textContent).toBe('Basics')
-    })
-    expect(screen.getByTestId('step-count').textContent).toBe('2')
-    expect(screen.getByTestId('first-step').textContent).toBe('true')
-    expect(screen.getByTestId('last-step').textContent).toBe('false')
-
-    await user.click(screen.getByRole('button', { name: /next/i }))
-
-    await waitFor(() => {
-      expect(screen.getByTestId('active-step').textContent).toBe('Details')
-    })
-    expect(screen.getByTestId('first-step').textContent).toBe('false')
-    expect(screen.getByTestId('last-step').textContent).toBe('true')
-
-    await user.click(screen.getByRole('button', { name: /previous/i }))
-
-    await waitFor(() => {
-      expect(screen.getByTestId('active-step').textContent).toBe('Basics')
-    })
-  })
 })
 
 describe('AuthoringFormProvider unsaved navigation', () => {
@@ -401,11 +368,11 @@ describe('AuthoringFormProvider URL navigation', () => {
     })
   })
 
-  it('co-commits an authored target with visited status without blocking step-only navigation', async () => {
+  it('opens the authored target a link names as visited, and falls back when that target goes away', async () => {
     const user = userEvent.setup()
 
     render(
-      <TestRouterProvider initialPath='/backgrounds?source=owned&step=step%3Arace%3Aroot%3Abasics'>
+      <TestRouterProvider initialPath='/backgrounds?source=owned&step=step%3Arace%3Aroot%3Adetails'>
         <AuthoringFormProvider
           data={{ system: { id: DND5E_SYSTEM_ID }, systems: [{ id: DND5E_SYSTEM_ID }] }}
           domain='race'
@@ -415,13 +382,6 @@ describe('AuthoringFormProvider URL navigation', () => {
         </AuthoringFormProvider>
       </TestRouterProvider>
     )
-
-    await waitFor(() => {
-      expect(screen.getByTestId('active-target-id').textContent).toBe('step:race:root:basics')
-      expect(screen.getByTestId('active-target-visited').textContent).toBe('true')
-    })
-
-    await user.click(screen.getByRole('button', { name: 'Go to details' }))
 
     await waitFor(() => {
       expect(screen.getByTestId('active-target-id').textContent).toBe('step:race:root:details')
@@ -594,26 +554,6 @@ function DomainDataRegistrationProbe() {
   )
 }
 
-function StepStateProbe() {
-  const { activeStepLabel, goToNextStep, goToPreviousStep, isFirstStep, isLastStep, visibleSteps } =
-    useAuthoringNavigation()
-
-  return (
-    <>
-      <div data-testid='active-step'>{activeStepLabel}</div>
-      <div data-testid='step-count'>{visibleSteps.length}</div>
-      <div data-testid='first-step'>{String(isFirstStep)}</div>
-      <div data-testid='last-step'>{String(isLastStep)}</div>
-      <button type='button' onClick={() => void goToNextStep()}>
-        Next
-      </button>
-      <button type='button' onClick={() => void goToPreviousStep()}>
-        Previous
-      </button>
-    </>
-  )
-}
-
 /**
  * Makes an authored session dirty through an edit in a mounted field of its form. A hosted form
  * (the Character Builder) passes its changes in `hostedForm.status` instead.
@@ -699,7 +639,7 @@ function CharacterUrlNavigationProbe() {
 }
 
 function AuthoredUrlNavigationProbe() {
-  const { activeNavigationTarget, goToNavigationTarget, visitedStepIds } = useAuthoringNavigation()
+  const { activeNavigationTarget, visitedStepIds } = useAuthoringNavigation()
   const { form } = useAuthoringFormStore()
   const search = useRouterState({ select: (state) => state.location.search })
   const activeNavigationTargetId = activeNavigationTarget?.id
@@ -712,9 +652,6 @@ function AuthoredUrlNavigationProbe() {
         {String(Boolean(activeNavigationTargetId && visitedStepIds.has(activeNavigationTargetId)))}
       </div>
       <div data-testid='search'>{JSON.stringify(search)}</div>
-      <button type='button' onClick={() => goToNavigationTarget('step:race:root:details')}>
-        Go to details
-      </button>
       <button type='button' onClick={() => form.setFieldValue('variant', WITHOUT_DETAILS_VARIANT)}>
         Remove details target
       </button>

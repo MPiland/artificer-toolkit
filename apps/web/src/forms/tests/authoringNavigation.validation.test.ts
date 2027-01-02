@@ -13,10 +13,7 @@ import {
   findAuthoringValidationTarget,
   type AuthoringNavigationTarget
 } from '../layout/authoringNavigation'
-import {
-  getCollectionRowLabel,
-  getCollectionRowMetadata
-} from '../rendering/collectionPresentation'
+import { getCollectionRowLabel } from '../rendering/collectionPresentation'
 
 const inputAuthoring = resolveInputAuthoringMeta(undefined)
 
@@ -367,18 +364,5 @@ describe('authoring group row labels', () => {
         0
       )
     ).toBe('Level 5 · 4/2 slots · 5 known')
-  })
-})
-
-describe('authoring modifier row metadata', () => {
-  it('shows a speed or sense range amount with its unit', () => {
-    expect(
-      getCollectionRowMetadata(createArrayNode('modifierGrant', 'Modifiers', 'modifier'), {
-        valueDomainCode: 'SPEED',
-        modifierKind: 'BONUS',
-        scope: 'GLOBAL',
-        payload: { amount: 30, unit: 'FEET' }
-      })
-    ).toContain('+30 feet')
   })
 })

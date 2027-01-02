@@ -7,7 +7,6 @@ import {
 } from 'react'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import type { AnyFieldLikeMetaBase } from '@tanstack/react-form'
-import type { AuthoringNavigationTarget } from '../layout/authoringNavigation'
 import type { StructuralChangeGuard } from './useStructuralChangeGuard'
 
 export type GroupEditorTransaction = {
@@ -33,11 +32,9 @@ export type RenderChildAuthoringSchema = (options: {
   fieldPathPrefix?: string
   mapId: string
   model?: NodeRuntimeResolveResponseDto
-  navigationTarget?: AuthoringNavigationTarget
   parentValues?: Record<string, unknown>
   readOnly: boolean
   renderAllSteps?: boolean
-  renderNavigationTarget?: boolean
 }) => ReactNode
 
 export type AuthoringRendererScope = {

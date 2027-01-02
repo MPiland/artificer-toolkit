@@ -8,7 +8,7 @@ import { Content } from './Content/Content'
 import { Footer } from './Footer/Footer'
 import { Drawer } from '@mantine/core'
 import * as styles from './Steps.css'
-import { toAuthoringNavigationRailItems, toAuthoringRailItems } from './Steps.utils'
+import { toAuthoringRailItems } from './Steps.utils'
 import { useLocation } from '@tanstack/react-router'
 
 export function Steps() {
@@ -17,17 +17,13 @@ export function Steps() {
 
   const { mode } = useAuthoringSession()
   const {
-    activeNavigationTarget,
     activeStep,
-    activeStepId,
-    goToNavigationTarget,
+    activeStepId: stepId,
     goToStep,
-    navigationTree,
     stepStatuses,
     visibleSteps,
     visitedStepIds
   } = useAuthoringNavigation()
-  const stepId = activeNavigationTarget?.id ?? activeStepId
   const activeSections = useMemo(
     () =>
       activeStep?.sections.filter((section) => section.nodes.some((node) => node.visible)) ?? [],
@@ -43,50 +39,30 @@ export function Steps() {
     },
     [goToStep, isWideDesktop, toggleStepsNavigation]
   )
-  const handleTargetSelect = useCallback(
-    (targetId: string, hasChildren: boolean) => {
-      goToNavigationTarget(targetId)
-      if (!isWideDesktop && !hasChildren) {
-        toggleStepsNavigation()
-      }
-    },
-    [goToNavigationTarget, isWideDesktop, toggleStepsNavigation]
+
+  const railItems = useMemo(
+    () =>
+      toAuthoringRailItems({
+        activeSections,
+        activeStepId: stepId,
+        mode,
+        currentHref,
+        onStepSelect: handleStepSelect,
+        steps: visibleSteps,
+        stepStatuses,
+        visitedStepIds
+      }),
+    [
+      activeSections,
+      handleStepSelect,
+      currentHref,
+      mode,
+      stepId,
+      stepStatuses,
+      visibleSteps,
+      visitedStepIds
+    ]
   )
-
-  const railItems = useMemo(() => {
-    const items = navigationTree?.length
-      ? toAuthoringNavigationRailItems({
-          activeTargetId: stepId,
-          mode,
-          currentHref,
-          navigationTree,
-          onTargetSelect: handleTargetSelect,
-          visitedStepIds
-        })
-      : toAuthoringRailItems({
-          activeSections,
-          activeStepId: stepId,
-          mode,
-          currentHref,
-          onStepSelect: handleStepSelect,
-          steps: visibleSteps,
-          stepStatuses,
-          visitedStepIds
-        })
-
-    return items
-  }, [
-    activeSections,
-    handleStepSelect,
-    handleTargetSelect,
-    currentHref,
-    mode,
-    navigationTree,
-    stepId,
-    stepStatuses,
-    visibleSteps,
-    visitedStepIds
-  ])
 
   const stepItems = railItems.map((item) => <Item key={item.id} item={item} />)
 

@@ -52,7 +52,7 @@ export type AuthoringNavigationTarget = {
   stepId?: string
 }
 
-export type AuthoringNavigationNode = {
+type AuthoringNavigationNode = {
   children?: readonly AuthoringNavigationNode[]
   id: string
   label: string
@@ -164,49 +164,6 @@ function createNavigationTargetId({
     fieldPathPrefix && fieldPathPrefix.length > 0 ? fieldPathPrefix : 'root',
     stepId ?? 'overview'
   ].join(':')
-}
-
-export function getFirstArrayItemNavigationTargetId({
-  collectionFieldName,
-  collectionNode,
-  model,
-  rowIndex
-}: {
-  collectionFieldName: string
-  collectionNode: NodeRuntimeArrayGroupNodeDto
-  model?: NodeRuntimeResolveResponseDto
-  rowIndex: number
-}) {
-  const childModel = getResolvedAuthoringScope(
-    model,
-    collectionNode.childMapId,
-    `${collectionFieldName}[${rowIndex}]`
-  )
-  const firstStep = getVisibleAuthoringSteps(childModel)[0]
-  if (!firstStep) return undefined
-
-  return createNavigationTargetId({
-    fieldPathPrefix: `${collectionFieldName}[${rowIndex}]`,
-    kind: 'step',
-    mapId: collectionNode.childMapId,
-    stepId: firstStep.id
-  })
-}
-
-export function getArrayItemDrawerTargetId({
-  collectionFieldName,
-  collectionNode,
-  rowIndex
-}: {
-  collectionFieldName: string
-  collectionNode: NodeRuntimeArrayGroupNodeDto
-  rowIndex: number
-}) {
-  return createNavigationTargetId({
-    fieldPathPrefix: `${collectionFieldName}[${rowIndex}]`,
-    kind: 'drawer-item',
-    mapId: collectionNode.childMapId
-  })
 }
 
 function buildStepNode(
@@ -748,7 +705,7 @@ function hasDirectEditableContent(step: NodeRuntimeStepDto, context: BuildNaviga
   )
 }
 
-export function isNavigableAuthoringGroupNode(
+function isNavigableAuthoringGroupNode(
   node: NodeRuntimeNodeDto,
   rootValues: Record<string, unknown>,
   fieldPathPrefix?: string

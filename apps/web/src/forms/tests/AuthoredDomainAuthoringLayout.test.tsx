@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { notifications } from '@mantine/notifications'
@@ -172,63 +172,6 @@ describe('non-character authored domain layout coverage', () => {
     expect(await screen.findByRole('textbox', { name: /name/i })).toBeInTheDocument()
   })
 
-  it('keeps every effect editor field on its Details page, with Kind first', async () => {
-    const user = userEvent.setup()
-    useFixtureNodeRuntimeResolver()
-    render(
-      <TestRouterProvider user={createAdvancedAuthoringUser()}>
-        {renderEditLayout('spell')}
-      </TestRouterProvider>
-    )
-    const rail = async () => screen.findByLabelText('Authoring steps navigation', { exact: false })
-    const open = async (name: string) => {
-      const items = await within(await rail()).findAllByText(name, {}, { timeout: 10000 })
-      await user.click(items.at(-1)!)
-    }
-    const canvas = () => within(screen.getByTestId('authoring-form-canvas'))
-    const expectFields = async (labels: readonly string[]) => {
-      for (const label of labels) {
-        expect(await canvas().findAllByText(label, {}, { timeout: 10000 }), label).not.toHaveLength(
-          0
-        )
-      }
-    }
-
-    await open('Effects')
-    const effects = await canvas().findAllByRole('button', { name: 'Saving Throw' })
-    await user.click(effects.at(-1)!)
-    await expectFields(['Kind', 'Trigger', 'Action Cost', 'Targeting'])
-    const [kind, trigger] = ['Kind', 'Trigger'].map(
-      (label) => canvas().getAllByText(label, { selector: 'label' })[0]!
-    )
-    expect(kind!.compareDocumentPosition(trigger!)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
-
-    const paths = await canvas().findAllByText('On Save Failure', {}, { timeout: 10000 })
-    await user.click(paths.at(-1)!)
-    await expectFields([
-      'Outcome Path',
-      'Selection Model',
-      'Restrictions',
-      'Usage Limit',
-      'Range Override',
-      'Targeting Override',
-      'Chosen Item',
-      'Limits and requirements'
-    ])
-    // An outcome row opens in a drawer, so it must not look already opened on the page.
-    const damage = canvas().getAllByRole('button', { name: /Damage/ })[0]!
-    expect(damage).toHaveTextContent('Edit')
-    expect(damage).not.toHaveTextContent('Close')
-    await user.click(damage)
-    const drawer = within(await screen.findByRole('dialog', { name: /edit damage/i }))
-    for (const label of ['Damage Type', 'Damage Dice']) {
-      expect(await drawer.findAllByText(label), label).not.toHaveLength(0)
-    }
-    const pages = within(await rail())
-    expect(pages.queryAllByText('Range and targets')).toHaveLength(0)
-    expect(pages.queryAllByText('Special cases')).toHaveLength(0)
-  }, 30_000)
-
   it('shows Back after advancing from the first create step', async () => {
     const user = userEvent.setup()
     useFixtureNodeRuntimeResolver()
@@ -339,43 +282,6 @@ describe('non-character authored domain layout coverage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Moon Blade' })).toBeInTheDocument()
   })
-
-  it('re-renders only the typed field per keystroke and its siblings once per pause (AC 10.2)', async () => {
-    useFixtureNodeRuntimeResolver()
-
-    render(
-      <TestRouterProvider user={createAdvancedAuthoringUser()}>
-        {renderCreateLayout('equipment')}
-      </TestRouterProvider>
-    )
-
-    const name = await screen.findByRole('textbox', { name: 'Name' })
-    await waitFor(() => expect(fieldRenders.size).toBeGreaterThan(1))
-    const siblingLabels = [...fieldRenders.keys()].filter((label) => label !== 'Name')
-    // TanStack Form builds every field's derived meta (its errors array) on the form's first
-    // change, so each field renders once then; later keystrokes keep sibling meta identity.
-    fireEvent.change(name, { target: { value: 'M' } })
-    await settleFieldRenders()
-    fieldRenders.clear()
-
-    // One synchronous change per keystroke: the burst ends well inside one debounce pause.
-    const typed = 'Moon Blade'
-    for (let length = 2; length <= typed.length; length += 1) {
-      fireEvent.change(name, { target: { value: typed.slice(0, length) } })
-    }
-
-    expect(name).toHaveValue(typed)
-    expect(fieldRenders.get('Name')).toBeGreaterThanOrEqual(typed.length - 1)
-    expect(siblingLabels.filter((label) => fieldRenders.has(label))).toEqual([])
-
-    await settleFieldRenders()
-
-    expect(siblingLabels.length).toBeGreaterThan(0)
-    expect(
-      siblingLabels.filter((label) => (fieldRenders.get(label) ?? 0) > 1),
-      'siblings rendered more than once after the pause'
-    ).toEqual([])
-  }, 20_000)
 
   it('rejects a blank name when saving or activating instead of defaulting to "Untitled"', async () => {
     const user = userEvent.setup()
@@ -1161,42 +1067,6 @@ describe('non-character authored domain layout coverage', () => {
     })
   }, 20_000)
 
-  it('renders a freshly added Creature sense editor while the root model has no scope for it', async () => {
-    const user = userEvent.setup()
-    const { authoringData } = authoredEditRouteLoaderData.creature
-    const creature = authoringData.response.item
-    if (!creature) throw new Error('Expected the owned Creature fixture.')
-    convexMocks.nodeRuntimeResolve.mockImplementation((queryKey: readonly unknown[]) => {
-      const { values } = nodeRuntimeResolveRequestDtoSchema.parse(queryKey[2])
-      // The root request that includes the new sense never settles, so the root model keeps no
-      // scope for the added row.
-      if (Array.isArray(values.senses) && values.senses.length > 0)
-        return new Promise(() => undefined)
-      return resolveNodeRuntimeQuery(queryKey)
-    })
-
-    render(
-      <TestRouterProvider>
-        <AuthoringLayout
-          data={{
-            ...authoringData,
-            response: { ...authoringData.response, item: { ...creature, senses: [] } }
-          }}
-          domain='creature'
-          mode='edit'
-        />
-      </TestRouterProvider>
-    )
-
-    await user.click(await screen.findByRole('link', { name: /^stats/i }))
-    await user.click(await screen.findByRole('button', { name: /add sense/i }))
-    await user.click(await screen.findByRole('button', { name: /^sense 1/i }))
-
-    expect(
-      await screen.findByRole('combobox', { name: /^sense/i }, { timeout: 5000 })
-    ).toBeInTheDocument()
-  }, 20_000)
-
   it('loads native Spell copy sources after selection', async () => {
     const user = userEvent.setup()
     useFixtureNodeRuntimeResolver()
@@ -1240,19 +1110,6 @@ async function chooseSpellSchool(user: ReturnType<typeof userEvent.setup>) {
 }
 
 /** Waits for in-flight resolutions and a quiet debounce window, so a load spike cannot split a pause. */
-async function settleFieldRenders() {
-  const countRenders = () => [...fieldRenders.values()].reduce((total, count) => total + count, 0)
-  let renders: number
-  do {
-    renders = countRenders()
-    await act(async () => {
-      await Promise.allSettled(
-        convexMocks.nodeRuntimeResolve.mock.results.map((result) => result.value)
-      )
-      await new Promise((resolve) => setTimeout(resolve, 500))
-    })
-  } while (countRenders() !== renders)
-}
 
 function useFixtureNodeRuntimeResolver() {
   convexMocks.nodeRuntimeResolve.mockImplementation(resolveNodeRuntimeQuery)
