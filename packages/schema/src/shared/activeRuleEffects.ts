@@ -514,23 +514,6 @@ const activeRuleEffectLocationConcealmentContributionDtoSchema = lazySchema(() =
 )
 
 /**
- * The holder belongs to a bond among actors that lasts as long as the effect: each member holds its
- * own effect that lists every member (itself included). The bond is provenance only; it grants no
- * mechanic, and ending the effect on a member leaves the others' bonds to their own durations.
- */
-const activeRuleEffectActorLinkContributionDtoSchema = lazySchema(() =>
-  z.strictObject({
-    kind: z.literal('ACTOR_LINK'),
-    linkOutcomeId: identifierSchema,
-    linkKind: z.enum(['TELEPATHIC']),
-    memberActorIds: z
-      .array(uuidSchema)
-      .check(z.minLength(2))
-      .check(z.maxLength(RULE_GRAPH_LIMITS.NODES))
-  })
-)
-
-/**
  * The holder wears another Creature's form while the effect lasts (D130): the Creature's snapshot
  * and hit points replace the holder's, and the effect ending restores them. The actor's own
  * `form` records the origin; this contribution is the rule that put the holder in the form.
@@ -623,7 +606,6 @@ export const activeRuleEffectDefinitionDtoSchema = lazySchema(() =>
             activeRuleEffectModifierGrantContributionDtoSchema,
             activeRuleEffectTemporaryHitPointsContributionDtoSchema,
             activeRuleEffectLocationConcealmentContributionDtoSchema,
-            activeRuleEffectActorLinkContributionDtoSchema,
             activeRuleEffectCreatureFormContributionDtoSchema,
             activeRuleEffectPlayAbsenceContributionDtoSchema,
             activeRuleEffectSourceImmunityContributionDtoSchema,

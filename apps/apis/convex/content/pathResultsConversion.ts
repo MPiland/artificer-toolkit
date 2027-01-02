@@ -1354,6 +1354,89 @@ export function convertPrintedStatBlock(statBlock: JsonValue, text: DefenseText)
   }
 }
 
+/** The ruling a stored telepathic link or plant portal becomes: what it stated, in words for the GM. */
+function linkRuling(outcome: { [key: string]: JsonValue }) {
+  if (outcome.effectKind === 'TELEPATHIC_LINK')
+    return {
+      label: 'Telepathic Link',
+      instructions: [
+        'Each creature is psychically linked to all the others.',
+        `Until this ends, they can communicate telepathically ${outcome.requiresSharedLanguage === true ? 'if they have a common language' : 'whether or not they have a common language'}.`,
+        ...(outcome.anyDistance === true
+          ? ['The communication is possible over any distance.']
+          : []),
+        `It ${outcome.crossesPlanes === true ? 'can' : "can't"} extend to other planes of existence.`
+      ].join(' ')
+    }
+  if (outcome.effectKind !== 'PLANT_PORTAL') return undefined
+  const size = text(outcome.minimumPlantSize)?.toLowerCase()
+  const cost = isRecord(outcome.movementCost) ? outcome.movementCost : {}
+  return {
+    label: 'Link Two Plants',
+    instructions: [
+      `This creates a magical link between ${size ? `a plant of ${size} size or larger` : 'a plant'} within range and another plant${outcome.samePlaneOnly === true ? ' on the same plane of existence' : ''}, at any distance.`,
+      ...(outcome.requiresInanimatePlant === true ? ['The plant must be inanimate.'] : []),
+      ...(outcome.destinationMustBeSeenOrTouched === true
+        ? ['You must have seen or touched the destination plant at least once before.']
+        : []),
+      `Until this ends, any creature can step into the target plant and exit from the destination plant${typeof cost.amount === 'number' ? ` by using ${cost.amount} ${text(cost.unit)?.toLowerCase()} of movement` : ''}.`
+    ].join(' ')
+  }
+}
+
+/** The ability score a telepathic link under `value` left out, short of another Effect's. */
+function linkAbilityFloor(value: JsonValue): { [key: string]: JsonValue } | undefined {
+  if (Array.isArray(value)) return value.map(linkAbilityFloor).find((floor) => floor !== undefined)
+  if (!isRecord(value) || isRecord(value.invocation)) return undefined
+  if (value.effectKind === 'TELEPATHIC_LINK')
+    return isRecord(value.excludesAbilityAtOrBelow) ? value.excludesAbilityAtOrBelow : undefined
+  return linkAbilityFloor(Object.values(value))
+}
+
+/**
+ * `value` with every telepathic link and plant portal as a GM ruling (RULES-10.T6). The ability
+ * score a link left out moves to its action's targeting, which is refused by name where it chooses
+ * no creatures. A bond a Character holds keeps its duration as a ruling; the list of its other
+ * members, which nothing read, goes.
+ */
+function withLinkRulings(value: JsonValue, label = ''): JsonValue {
+  if (Array.isArray(value)) return value.map((item) => withLinkRulings(item, label))
+  if (!isRecord(value)) return value
+  const ruling = linkRuling(value)
+  if (ruling)
+    return {
+      id: value.id ?? null,
+      effectKind: 'MANUAL_ADJUDICATION',
+      reasonCode: 'EXTERNAL_WORLD_STATE',
+      ...ruling
+    }
+  if (value.kind === 'ACTOR_LINK')
+    return {
+      kind: 'GM_RULING',
+      rulingOutcomeId: value.linkOutcomeId ?? null,
+      ...linkRuling({ effectKind: 'TELEPATHIC_LINK', anyDistance: true })
+    }
+  const holder = typeof value.label === 'string' ? value.label : label
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withLinkRulings(child, holder)])
+  )
+  const { invocation } = result
+  const floor = isRecord(invocation) ? linkAbilityFloor(Object.values(value)) : undefined
+  if (!isRecord(invocation) || !floor) return result
+  const { targeting } = invocation
+  if (
+    !isRecord(targeting) ||
+    !['SINGLE_TARGET', 'CHOSEN_CREATURES'].includes(text(targeting.selectionKind) ?? '')
+  )
+    throw new Error(
+      `"${holder}": its telepathic link leaves out creatures by ability score, but its action chooses no creatures. Change its Target Selection first.`
+    )
+  return {
+    ...result,
+    invocation: { ...invocation, targeting: { ...targeting, excludesAbilityAtOrBelow: floor } }
+  }
+}
+
 /** The shape every store's paths, casting times, turn resets, rule records, XP and defenses take. */
 function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
   return withDefenseModifiers(
@@ -1361,7 +1444,9 @@ function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
       withoutRetiredOptions(
         withoutRuleRecords(
           withStatedFeatureRules(
-            withStatedCastingTimes(withFailedByRows(mergeRepeatedPaths(converted(value, false))))
+            withStatedCastingTimes(
+              withFailedByRows(mergeRepeatedPaths(withLinkRulings(converted(value, false))))
+            )
           )
         )
       )
@@ -1391,6 +1476,8 @@ function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
  *
  * A Feature then states what the rule records it named did (D245, see `withStatedFeatureRules`), and
  * no other field names one (`withoutRuleRecords`).
+ *
+ * A telepathic link or a plant portal becomes a GM ruling (see `withLinkRulings`).
  *
  * Last, a stat block's defenses become modifiers (D245, see `withDefenseModifiers`), and a defense
  * modifier lists its types and states the attacks it leaves out as a restriction. Text that names a

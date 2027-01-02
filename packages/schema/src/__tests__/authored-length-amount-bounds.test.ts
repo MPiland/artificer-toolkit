@@ -4,7 +4,6 @@ import { actorRelationshipModuleDtoSchema } from '../effects/actorRelationship.j
 import { forcedMovementDtoSchema } from '../effects/forcedMovement.js'
 import { manifestDtoSchema } from '../effects/manifest.js'
 import { movementRuleDtoSchema } from '../effects/movementRule.js'
-import { plantPortalDtoSchema } from '../effects/plantPortal.js'
 import { AUTHORED_LENGTH_AMOUNT_MAX } from '../shared/authoredLimits.js'
 import { rangeDtoSchema } from '../shared/range.js'
 import { conditionMechanicAttackRangeDtoSchema } from '../shared/ruleState.js'
@@ -150,16 +149,6 @@ const parsers: Record<string, (amount: number) => boolean> = {
 const positiveParsers: Record<string, (amount: number) => boolean> = {
   'range long amount': (amount) =>
     rangeDtoSchema.safeParse(distanceRange({ amount: 0, longAmount: amount })).success,
-  'plant portal movement cost': (amount) =>
-    plantPortalDtoSchema.safeParse({
-      id: 'portal-1',
-      effectKind: 'PLANT_PORTAL',
-      minimumPlantSize: 'LARGE',
-      requiresInanimatePlant: false,
-      samePlaneOnly: true,
-      destinationMustBeSeenOrTouched: true,
-      movementCost: measurement(amount)
-    }).success,
   'actor relationship release movement cost': (amount) =>
     actorRelationshipModuleDtoSchema.safeParse(relationshipModule({ amount })).success,
   'manifest wall thickness': (amount) =>

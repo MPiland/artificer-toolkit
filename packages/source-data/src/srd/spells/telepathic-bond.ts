@@ -47,7 +47,8 @@ export const telepathicBond: SpellAuthored = {
         targeting: {
           selectionKind: TARGET_SELECTION_KIND.CHOSEN_CREATURES,
           dispositionKind: TARGET_DISPOSITION_KIND.WILLING,
-          maxTargets: 8
+          maxTargets: 8,
+          excludesAbilityAtOrBelow: { ability: ABILITY_CODE.INTELLIGENCE, score: 2 }
         }
       },
       paths: [
@@ -71,12 +72,11 @@ export const telepathicBond: SpellAuthored = {
               outcomes: [
                 {
                   id: spellChildId(SPELL_IDS.TELEPATHIC_BOND, 0x214, 1),
-                  effectKind: EFFECT_KIND.TELEPATHIC_LINK,
-                  maximumCreatures: 8,
-                  excludesAbilityAtOrBelow: { ability: ABILITY_CODE.INTELLIGENCE, score: 2 },
-                  anyDistance: true,
-                  crossesPlanes: false,
-                  requiresSharedLanguage: false
+                  effectKind: EFFECT_KIND.MANUAL_ADJUDICATION,
+                  label: 'Telepathic Link',
+                  reasonCode: 'EXTERNAL_WORLD_STATE',
+                  instructions:
+                    "Each creature is psychically linked to all the others. Until the spell ends, the targets can communicate telepathically through the bond whether or not they have a common language. The communication is possible over any distance, though it can't extend to other planes of existence."
                 }
               ]
             }

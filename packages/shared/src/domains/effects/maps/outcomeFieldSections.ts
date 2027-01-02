@@ -13,13 +13,7 @@ const OUTCOME_SECTION_NODES = {
     'maximumTargetSize',
     'excludesFormlessTargets',
     'endEffectsOriginCreatureTypeIds',
-    'qualifyingDamageTypeIds',
-    'anyDistance',
-    'crossesPlanes',
-    'samePlaneOnly',
-    'destinationMustBeSeenOrTouched',
-    'requiresSharedLanguage',
-    'requiresInanimatePlant'
+    'qualifyingDamageTypeIds'
   ],
   ending: [
     'duration',

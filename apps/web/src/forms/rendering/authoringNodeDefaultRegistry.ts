@@ -110,7 +110,7 @@ type AuthoringDefaultKind =
   | 'damageInterceptionSave'
   | 'damageInterceptionSaveDc'
   | 'incomingGateSuccessImmunity'
-  | 'telepathicLinkAbilityFloor'
+  | 'targetAbilityFloor'
   | 'modifierAttackDecoyArmorClass'
   | 'modifierAttackDecoyThreshold'
   | 'modifierGrant'
@@ -317,7 +317,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   damageInterceptionSave: ['damageInterceptionSave'],
   damageInterceptionSaveDc: ['damageInterceptionSaveDc'],
   incomingGateSuccessImmunity: ['incomingGateSuccessImmunity'],
-  telepathicLinkAbilityFloor: ['telepathicLinkAbilityFloor'],
+  targetAbilityFloor: ['targetAbilityFloor'],
   modifierAttackDecoyArmorClass: ['modifierAttackDecoyArmorClass'],
   modifierAttackDecoyThreshold: ['modifierAttackDecoyThreshold'],
   modifierGrant: ['modifierGrant'],

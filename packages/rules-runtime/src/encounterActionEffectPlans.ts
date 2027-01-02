@@ -173,8 +173,6 @@ export function prepareEncounterActionEffectPlans(input: {
    * null when it beats none. Omitted for every action that plans no concealment.
    */
   concealment?: { concealmentTotal: number; observerActorIds: readonly string[] } | null
-  /** The creatures a bonding action settled on, itself included; omitted for every other action. */
-  link?: { memberActorIds: readonly string[] }
   /** The Creature the caster chose for a form-giving action (D130); omitted for every other action. */
   form?: { creatureId: string }
   /** The source Character's level in each class, by class id, which a level-scaled form duration reads. */
@@ -476,11 +474,6 @@ export function prepareRecurringActiveEffect(
   if (plan.concealmentContribution && input.concealment === undefined)
     throw new EncounterActionEffectPlanError('A concealment plan requires its settled check.')
   const concealment = plan.concealmentContribution ? (input.concealment ?? null) : null
-  const linkContribution = plan.actorLinkContribution ?? null
-  if (linkContribution && !input.link)
-    throw new EncounterActionEffectPlanError('A link plan requires the creatures it bonds.')
-  const linkMemberActorIds = linkContribution ? (input.link?.memberActorIds ?? []) : []
-  if (linkContribution && linkMemberActorIds.length < 2) return null
   const absenceContribution = plan.playAbsenceContribution ?? null
   const rulingContribution = plan.rulingContribution ?? null
   const manifestationContribution = plan.objectManifestationContribution ?? null
@@ -703,7 +696,6 @@ export function prepareRecurringActiveEffect(
       lifetimeScope:
         grantContribution ||
         conditionContributions.length > 0 ||
-        linkContribution ||
         absenceContribution ||
         rulingContribution ||
         manifestationContribution
@@ -746,16 +738,6 @@ export function prepareRecurringActiveEffect(
       ...(rulingContribution ? [{ kind: 'GM_RULING' as const, ...rulingContribution }] : []),
       ...(manifestationContribution
         ? [{ kind: 'OBJECT_MANIFESTATION' as const, ...manifestationContribution }]
-        : []),
-      ...(linkContribution
-        ? [
-            {
-              kind: 'ACTOR_LINK' as const,
-              linkOutcomeId: linkContribution.linkOutcomeId,
-              linkKind: linkContribution.linkKind,
-              memberActorIds: [...linkMemberActorIds].sort()
-            }
-          ]
         : []),
       ...(concealment
         ? [

@@ -26,6 +26,7 @@ import {
   resolveFixtureNodeRuntime
 } from '#test/nodeRuntimeResolver'
 import { TestRouterProvider } from '#test/TestRouterProvider'
+import { playedFeatureLabels, playedVehicleFeature } from '#test/playedVehicleFeature'
 import { AuthoringLayout, AuthoringLayoutContent } from '../layout/AuthoringLayout'
 import { AuthoringFormProvider } from '../layout/AuthoringFormProvider'
 import { useAuthoringActions } from '../layout/AuthoringFormContext'
@@ -1104,6 +1105,44 @@ describe('non-character authored domain layout coverage', () => {
           { id: 'detail-3', order: 2 }
         ]
       }
+    })
+  }, 20_000)
+
+  it('offers nothing a Vehicle feature does in play, and saves what one already holds (D250)', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const { authoringData } = authoredEditRouteLoaderData.vehicle
+    const vehicle = authoringData.response.item
+    if (!vehicle) throw new Error('Expected the owned Vehicle fixture.')
+    render(
+      <TestRouterProvider user={createAdvancedAuthoringUser()}>
+        <AuthoringLayout
+          data={{
+            ...authoringData,
+            response: {
+              ...authoringData.response,
+              item: { ...vehicle, features: [playedVehicleFeature] }
+            }
+          }}
+          domain='vehicle'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+
+    await user.click(await screen.findByRole('link', { name: /^features/i }))
+    const openers = await screen.findAllByRole('button', { name: playedVehicleFeature.label })
+    await user.click(openers.at(-1)!)
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+    for (const label of playedFeatureLabels)
+      expect(screen.queryAllByText(label), label).toHaveLength(0)
+    await user.clear(name)
+    await user.type(name, 'Healing Figurehead')
+    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toMatchObject({
+      payload: { features: [{ ...playedVehicleFeature, label: 'Healing Figurehead' }] }
     })
   }, 20_000)
 

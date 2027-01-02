@@ -195,7 +195,6 @@ export async function planAreaOutcomes(args: {
       occurrenceId,
       commandId,
       activeEffectsByActorId: input.activeEffectsByActorId,
-      link: { memberActorIds: [...new Set(kept.map((entry) => entry.actor.id))] },
       ...(formCreature ? { form: { creatureId: formCreature.sourceId } } : {}),
       holdingZone
     })

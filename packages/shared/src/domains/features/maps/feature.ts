@@ -1,6 +1,12 @@
-import { FEATURE_ATTRIBUTE_OPTIONS, FEATURE_SECTION_OPTIONS, type FeatureHolder } from '#core'
+import {
+  FEATURE_ATTRIBUTE_OPTIONS,
+  FEATURE_HOLDERS,
+  FEATURE_SECTION_OPTIONS,
+  type FeatureHolder
+} from '#core'
 import {
   AUTHORING_ACTION_PRESENTATIONS,
+  AUTHORING_EXPOSURE,
   buildNodeMap,
   ARRANGED_COLLECTION_AUTHORING,
   type NodeMap,
@@ -117,6 +123,11 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
   return feature.define(mapId, ({ map, nodes, logic, cond }) => {
     const { text, richText, selectMulti, selectSingle, groupArray, groupObject, number } = nodes
     const local = cond.local()
+    // System-owned, not hidden: what no form shows keeps its stored value, and a hidden field may not.
+    const exposure =
+      holder && !FEATURE_HOLDERS[holder].offersActions
+        ? AUTHORING_EXPOSURE.SYSTEM
+        : AUTHORING_EXPOSURE.AUTHOR
 
     map
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
@@ -156,7 +167,7 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
             kind: 'INLINE_OPTIONS',
             options: FEATURE_ATTRIBUTE_OPTIONS
           },
-          { section: FEATURE_SECTIONS.basics, order: 40 }
+          { section: FEATURE_SECTIONS.basics, order: 40, authoring: { exposure } }
         )
       )
       .set(
@@ -179,7 +190,7 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
       presentation: 'branch',
       section: FEATURE_SECTIONS.effects,
       order: 10,
-      authoring: ARRANGED_COLLECTION_AUTHORING
+      authoring: { ...ARRANGED_COLLECTION_AUTHORING, exposure }
     } as const
     map.set(
       'effects',
@@ -249,6 +260,7 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
           presentation: 'inline',
           section: FEATURE_SECTIONS.usage,
           order: 20,
+          authoring: { exposure },
           // Compile reads held charges with or without the attribute (Relentless Rage).
           showIf: logic.or([
             local.field(['attributes']).contains(['LIMITED_USE']),
@@ -272,7 +284,8 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
         groupArray(['optionChoices'], 'Option Choices', () => FEATURE_OPTION_CHOICE_NODE_MAP, {
           presentation: 'branch',
           section: FEATURE_SECTIONS.options,
-          order: 10
+          order: 10,
+          authoring: { exposure }
         })
       )
       .set(
@@ -288,7 +301,7 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
             presentation: 'branch',
             section: FEATURE_SECTIONS.options,
             order: 20,
-            authoring: ARRANGED_COLLECTION_AUTHORING
+            authoring: { ...ARRANGED_COLLECTION_AUTHORING, exposure }
           }
         )
       )

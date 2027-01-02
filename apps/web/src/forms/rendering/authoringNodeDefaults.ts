@@ -134,8 +134,8 @@ import type {
   SummonAttackAuthored,
   SummonStatBlockAuthored,
   TargetingAuthored,
-  TargetRequirementAuthored,
-  TelepathicLinkAbilityFloorAuthored
+  TargetAbilityFloorAuthored,
+  TargetRequirementAuthored
 } from '@artificer-toolkit/shared/authored'
 import type {
   NodeRuntimeArrayGroupNodeDto,
@@ -447,8 +447,8 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return { plusDamageTaken: false } satisfies Unfinished<
         NonNullable<ModifierDamageInterceptionAuthored['save']>['dc']
       >
-    case 'telepathicLinkAbilityFloor':
-      return { ability: '' } satisfies Unfinished<TelepathicLinkAbilityFloorAuthored>
+    case 'targetAbilityFloor':
+      return { ability: '' } satisfies Unfinished<TargetAbilityFloorAuthored>
     case 'incomingGateSuccessImmunity':
       return { duration: { id: crypto.randomUUID() } } satisfies Unfinished<
         NonNullable<ModifierIncomingAttackGateAuthored['successImmunity']>
