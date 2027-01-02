@@ -103,10 +103,12 @@ figures are recorded in the [v0.1.0 release](../releases/v0.1.0.md#validation).
 - A change to the SRD corpus needs no backend reset: reseeding replaces a changed subject (for
   example a Class, Race, Equipment, Feat or Background), reusable definition, System, content source
   or catalogue in place and reports it as `replaced` (PLATFORM-18.T1 and T2, D120). The same holds in
-  staging and production. Two corpus changes still need a reset, and the seed refuses both with a
-  named reason before writing: a subject or definition removed from the corpus (removal is deferred,
-  see `docs/roadmap/future-enhancements.md`), and a System change that drops a vocabulary entry id
-  stored data may name.
+  staging and production. The seed removes nothing: it refuses a stored record the corpus no longer
+  holds, with a named reason, before it writes any subject or definition. A removed definition goes
+  through `content/retiredDefinitions:run` first ([remove retired definitions](#remove-retired-definitions)).
+  Two corpus changes still need a reset: a removed subject (deferred, see
+  `docs/roadmap/future-enhancements.md`), and a System change that drops a vocabulary entry id stored
+  data may name.
   - Convex codegen, deploy, seed and audit pass the self-hosted URL and generated key as explicit
     `--url`/`--admin-key` arguments. They never use the CLI's `--deployment local` backend.
   - The lifecycle manifest and stage logs go to `local-validation/pre-staging/<timestamp>/`
@@ -227,6 +229,59 @@ below holds the target list, the read-only rollback captures to run first, and t
 A correctness failure returns to local implementation and the complete affected local lifecycle before
 another promotion attempt. A managed integration/configuration failure may be corrected in the owning
 managed configuration, with the correction and rerun recorded.
+
+### Remove retired definitions
+
+A release whose corpus dropped a canonical definition needs this before its seed. The owner runs the
+internal action `content/retiredDefinitions:run` from the dashboard, with every live table closed:
+
+1. With `{}`. It changes nothing and returns each retired definition (`id`, `label`, `family`) with every
+   stored row that names it. `REPLACED_BY_SEED` is an SRD record the seed is about to write again without it,
+   `REMOVED_TOGETHER` is another retired definition, and `IN_USE` is anything else.
+2. Show the owner that list and ask. Approval of the deploy or of the seed is not approval of this.
+3. With `{ "confirmedIds": ["<id>", …] }`, naming every definition on the list. It repeats the check and
+   removes them together, or refuses and removes none when a row is `IN_USE` or a retired id is not confirmed.
+   Running it again removes nothing.
+4. Run the seed right away: until it finishes, SRD records name definitions that are gone.
+
+Do not delete a definition or a reference by hand when it refuses. Stop and report the row.
+
+### Effect-shape promotion (once, after m952)
+
+This is the next promotion to staging. Its order comes from
+[ADR 0043](../adr/0043-effect-path-results-array.md) and [ADR 0044](../adr/0044-spell-casting-time-stated-once.md).
+**Do not run the m952 seed first, and do not patch m952.** That seed stopped on a timeout, and its batches
+commit one by one, so staging may hold m949 and m952 SRD records side by side. The order below accepts that, and the
+seed in step 6 replaces both.
+`apps/apis/convex/content/releaseOrder.test.ts` runs steps 3 to 8 and the audit over a recorded store of that shape with a
+homebrew Class, homebrew creatures, a Character and a 42-creature Blueprint.
+
+Everything happens in one maintenance window. Every function below is internal: the owner runs it from the
+dashboard's Functions page with exactly the arguments shown.
+
+1. Close every live table and wait for its final checkpoint, end every running Encounter, and finish or cancel
+   every open import. Then take a snapshot export of the deployment: it is the only way back after step 4.
+2. Transitional deploy: dispatch `Deploy Convex` on a throwaway commit of the release ref with
+   `{ schemaValidation: false }` in `apps/apis/convex/schema.ts` (step 1 above).
+3. Two reports that change nothing:
+   - `content/pathResultsMigration:run` with `{ "dryRun": true }`. `refusalCount` must be 0. Clear what it
+     refuses in the app, or redeploy the previous code.
+   - `content/retiredDefinitions:run` with `{}`. Expect six: "Breathing availability", the "Recharge 4–6",
+     "Recharge 5–6" and "Recharge 6" lifecycles, and the "Recharge 5–6" and "Recharge 6" graphs. An `IN_USE` row that
+     the first report converts (homebrew, a draft, a Blueprint, a Character's item or effect) clears in step 4.
+     Stop on any other, while going back is still free.
+4. `content/pathResultsMigration:run` with `{ "dryRun": false }`; `written` must be true. Then the same again: every
+   `converted` count must be 0. If a run stops part-way, run it again.
+5. Remove the retired definitions as [above](#remove-retired-definitions): `{}`, where no row may be `IN_USE` now,
+   then the owner's confirmation, then `{ "confirmedIds": […] }`.
+6. `content/seed:seed` with `{}`. If it stops part-way, run it again: it resumes.
+7. `content/sourceMigrations:backfillAuthoringSources` with `{}`, and wait for it to finish.
+8. Normal deploy: dispatch `Deploy Convex` on the release ref. It fails if a row still has an old shape; then
+   stop and report the row, and leave the transitional deploy in place.
+9. `content/seed:audit` with `{}`, then `contentSnapshots/migrations:rebuild` with `{}`. Deploy the Session Worker and
+   the web app, then open the tables again.
+
+After step 4 the previous code cannot read the store. Going back then means restoring the export of step 1.
 
 ## Run an admin function
 

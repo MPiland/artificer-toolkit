@@ -39,11 +39,10 @@ describe('timedReactionOffer (D207)', () => {
     allowedResponses: ['ROLL_WINDOW_DECLINE', 'ROLL_WINDOW_USE']
   })
 
-  it('takes the first offered reaction on Enter and declines on Esc, by the server deadline', () => {
+  it('takes the first offered reaction on Enter, by the server deadline, and has no answer for Esc', () => {
     expect(timedReactionOffer({ ...reaction, answerBy })).toEqual({
       answerBy: Date.parse(answerBy),
-      take: { kind: 'OPTION', optionId: 'a'.repeat(64) },
-      decline: { kind: 'DECLINE' }
+      take: { kind: 'OPTION', optionId: 'a'.repeat(64) }
     })
   })
 

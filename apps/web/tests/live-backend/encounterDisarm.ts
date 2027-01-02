@@ -16,6 +16,7 @@ import {
   watchAuthenticatedSession
 } from './campaignCollaboration'
 import { captureLegacyRequests } from './sceneLive'
+import { openPendingDecision, setPendingDecisionAside } from './pendingDecision'
 import { captureEncounterCommands, waitForCommand } from './encounterCommandCapture'
 import { routeFromClientAddress } from './clientAddress'
 
@@ -211,6 +212,8 @@ export async function verifyEncounterDisarmBrowser(
         await expect(
           ownerPage.getByText('Action paused for a required decision.', { exact: true })
         ).toBeVisible()
+        // The GM's own roll opened over the actions drawer.
+        await setPendingDecisionAside(ownerPage)
         await ownerPage.getByRole('button', { name: 'Close actions', exact: true }).click()
         return { command: result.command, result: result.result }
       },
@@ -239,7 +242,7 @@ export async function verifyEncounterDisarmBrowser(
         const commands = actor === 'OWNER' ? ownerCommands : playerCommands
         if (expected.resolution.kind !== 'ENTER_DICE')
           throw new Error('Disarm browser proof requires physical dice.')
-        await page.getByRole('button', { name: 'Open pending decision', exact: true }).click()
+        await openPendingDecision(page)
         for (const [index, face] of expected.resolution.rawFaces.entries()) {
           const die = page.getByLabel('Die ' + (index + 1), { exact: true })
           await expect(die).toBeVisible()
@@ -251,9 +254,9 @@ export async function verifyEncounterDisarmBrowser(
         if (result.command.type !== 'RESOLVE_RULE_OCCURRENCE')
           throw new Error('Decision drawer did not submit RESOLVE_RULE_OCCURRENCE.')
         submitted.push({ actor, command: result.command })
-        // The GM sees the defender's decision too (D87), so the GM's drawer stays open on it.
+        // The GM sees the defender's decision too (D87), behind its badge while the player answers.
         if (actor === 'OWNER')
-          await page.getByRole('button', { name: 'Close pending decision', exact: true }).click()
+          await expect(page.getByRole('dialog', { name: 'Pending decision' })).toBeHidden()
         else
           await expect(
             page.getByRole('button', { name: 'Open pending decision', exact: true })

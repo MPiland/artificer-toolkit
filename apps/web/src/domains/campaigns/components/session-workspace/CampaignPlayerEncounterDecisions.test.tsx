@@ -13,6 +13,7 @@ import type { HeldEncounterSession } from '../../vtt/useCampaignLiveSession'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
 import {
   createTabletopCampaign,
+  tabletopCurrentUserId,
   tabletopPlayerEncounter
 } from '../../vtt/CampaignTabletop.stories.fixtures'
 
@@ -96,7 +97,10 @@ describe('CampaignPlayerEncounterDecisions', () => {
   it('shows the eligible prepared decision and retains a newer active summary', async () => {
     const user = userEvent.setup()
     const view = renderWithAppProviders(
-      <CampaignPlayerEncounterDecisions campaign={createTabletopCampaign('PLAYER')} />
+      <CampaignPlayerEncounterDecisions
+        currentUserId={tabletopCurrentUserId}
+        campaign={createTabletopCampaign('PLAYER')}
+      />
     )
 
     expect(screen.getByText('Vault confrontation')).toBeVisible()
@@ -114,7 +118,12 @@ describe('CampaignPlayerEncounterDecisions', () => {
         version: tabletopPlayerEncounter.version
       }
     ]
-    view.rerender(<CampaignPlayerEncounterDecisions campaign={createTabletopCampaign('PLAYER')} />)
+    view.rerender(
+      <CampaignPlayerEncounterDecisions
+        currentUserId={tabletopCurrentUserId}
+        campaign={createTabletopCampaign('PLAYER')}
+      />
+    )
 
     expect(screen.getByText('In progress')).toBeVisible()
     expect(screen.queryByRole('button', { name: 'Open pending decision' })).not.toBeInTheDocument()
@@ -124,6 +133,7 @@ describe('CampaignPlayerEncounterDecisions', () => {
     const user = userEvent.setup()
     renderWithAppProviders(
       <CampaignPlayerEncounterDecisions
+        currentUserId={tabletopCurrentUserId}
         campaign={{ ...createTabletopCampaign('PLAYER'), status: 'ARCHIVED' }}
       />
     )
@@ -163,7 +173,10 @@ describe('CampaignPlayerEncounterDecisions', () => {
       }
       pendingPrepared = []
       renderWithAppProviders(
-        <CampaignPlayerEncounterDecisions campaign={createTabletopCampaign('PLAYER')} />
+        <CampaignPlayerEncounterDecisions
+          currentUserId={tabletopCurrentUserId}
+          campaign={createTabletopCampaign('PLAYER')}
+        />
       )
 
       expect(pendingPreparedArgs()).toBe('skip')
@@ -172,7 +185,12 @@ describe('CampaignPlayerEncounterDecisions', () => {
 
     it('reads prepared decisions from Convex when the room does not hold authority', () => {
       const campaign = createTabletopCampaign('PLAYER')
-      renderWithAppProviders(<CampaignPlayerEncounterDecisions campaign={campaign} />)
+      renderWithAppProviders(
+        <CampaignPlayerEncounterDecisions
+          currentUserId={tabletopCurrentUserId}
+          campaign={campaign}
+        />
+      )
 
       expect(pendingPreparedArgs()).toEqual({ campaignId: campaign.id })
     })

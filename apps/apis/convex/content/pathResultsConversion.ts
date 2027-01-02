@@ -858,6 +858,29 @@ const XP_BY_CHALLENGE_RATING = new Map<string, readonly number[]>(
   SRD_CHALLENGE_RATINGS.map(({ id, xpChoices }) => [id, xpChoices])
 )
 
+/**
+ * A stored System whose challenge ratings state the XP amounts a creature of each is worth
+ * (RULES-10.T5), where they held one `xp` number. Throws for a rating whose amounts are not known.
+ */
+export function withRatingXpChoices(system: JsonValue): JsonValue {
+  if (!isRecord(system) || !Array.isArray(system.challengeRatings))
+    throw new Error('Stored System vocabulary is not readable.')
+  return {
+    ...system,
+    challengeRatings: system.challengeRatings.map((rating) => {
+      if (!isRecord(rating)) throw new Error('Stored challenge rating is not readable.')
+      if (rating.xpChoices !== undefined) return rating
+      const { xp: _xp, ...rest } = rating
+      const xpChoices = XP_BY_CHALLENGE_RATING.get(String(rating.id))
+      if (!xpChoices)
+        throw new Error(
+          `The XP of challenge rating "${String(rating.label)}" (${String(rating.id)}) is not known.`
+        )
+      return { ...rest, xpChoices: [...xpChoices] }
+    })
+  }
+}
+
 /** A creature's typed XP and the amounts its challenge rating gives; undefined for anything else. */
 function typedXp(record: { [key: string]: JsonValue }) {
   if (!isRecord(record.abilityScores) || typeof record.xp !== 'number') return undefined

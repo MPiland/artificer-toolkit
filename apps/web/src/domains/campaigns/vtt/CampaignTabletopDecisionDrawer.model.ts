@@ -31,21 +31,19 @@ export const NO_AREA_AIM: LegendaryAreaAim = {
 export const NO_SCENE_TOKENS: CampaignSceneStateDto['tokens'] = []
 
 /**
- * A reaction offer that declines itself at `answerBy` (D207), with the answers its keys give: Enter
- * takes the first option and Esc declines. Null for every decision that waits.
+ * A reaction offer that declines itself at `answerBy` (D207), with the answer Enter gives: its first
+ * option. Null for every decision that waits.
  */
 export function timedReactionOffer(pending: PendingEncounterRuleOccurrenceSummaryDto): {
   answerBy: number
   take: ResolveRuleOccurrenceInputDto['resolution']
-  decline: ResolveRuleOccurrenceInputDto['resolution']
 } | null {
   if (pending.kind !== 'REACTION_CHOICE' || !pending.answerBy) return null
   const answerBy = Date.parse(pending.answerBy)
   const [first] = pending.options
   return {
     answerBy,
-    take: first ? { kind: 'OPTION', optionId: first.optionId } : { kind: 'DECLINE' },
-    decline: { kind: 'DECLINE' }
+    take: first ? { kind: 'OPTION', optionId: first.optionId } : { kind: 'DECLINE' }
   }
 }
 
@@ -134,11 +132,16 @@ export function decisionNeedsMap(pending: PendingEncounterRuleOccurrenceSummaryD
   )
 }
 
-/** The actor whose controller answers, for a decision the modal shows. */
+/** The actor whose controller answers a decision; null for one that belongs to the GM. */
 export function decisionAnswererId(
   pending: PendingEncounterRuleOccurrenceSummaryDto
 ): string | null {
-  return pending.kind === 'FAILED_SAVE_CHOICE' ? pending.targetActorId : null
+  if ('rollerActorId' in pending) return pending.rollerActorId
+  if ('reactorActorId' in pending) return pending.reactorActorId
+  if ('attackerActorId' in pending) return pending.attackerActorId
+  if ('sourceActorId' in pending) return pending.sourceActorId
+  if ('targetActorId' in pending) return pending.targetActorId
+  return 'actorId' in pending ? pending.actorId : null
 }
 
 /** "Wisdom save"; a save with no ability behind it is a death save. */
@@ -184,7 +187,9 @@ export function decisionHeading(
           : pending.kind === 'ON_HIT_CHOICE'
             ? onHitChoiceTitle(pending.options)
             : decisionTitle(pending.kind)
-  return { title, actorId: null }
+  // A roll and a reaction offer name their creature in the question itself.
+  const named = 'rollerActorId' in pending || 'reactorActorId' in pending
+  return { title, actorId: isGm && !named ? decisionAnswererId(pending) : null }
 }
 
 /** The GM's way out of a pending decision: its button and what pressing it does. */

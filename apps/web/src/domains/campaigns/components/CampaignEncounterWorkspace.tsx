@@ -346,7 +346,6 @@ export function CampaignEncounterWorkspace({
       ) : null}
       {encounter.status === 'PREPARED' ? (
         <CampaignEncounterDecision
-          canVoid={canManage}
           connected={live.commandReady}
           encounter={encounter}
           onResolved={(result) =>
@@ -356,6 +355,7 @@ export function CampaignEncounterWorkspace({
           readEncounter={live.readEncounter}
           room={live.encounterSession}
           sendCommand={live.sendEncounterCommand}
+          viewer={{ campaign, currentUserId }}
         />
       ) : null}
       {!readOnly && !live.commandReady ? (
