@@ -61,6 +61,41 @@ function exposeToAuthor(node: NodeRuntimeNodeDto): NodeRuntimeNodeDto {
   return exposed
 }
 
+/**
+ * The fields of a group that stays on its box, read when its row opens. They are drawn as the box's
+ * own fields are, and a group among them is a row in turn.
+ */
+export function readHeldGroup(
+  block: CanvasBlock,
+  { fieldName, node, value }: CanvasField
+): CanvasBlock | undefined {
+  if (node.kind !== 'GROUP' || node.groupKind !== 'OBJECT' || !isRecord(value)) return undefined
+  const scope = getResolvedAuthoringScope(block.scope, node.childMapId, fieldName)
+  if (!scope) return undefined
+  return {
+    fieldPathPrefix: fieldName,
+    scope,
+    context: {
+      parentValues: block.values,
+      ancestors: [block.values, ...(block.context.ancestors ?? [])]
+    },
+    values: value,
+    fields: listNodes(scope).flatMap((held) => {
+      const heldValue = getAuthoringFieldValue(value, toAuthoringFieldName(undefined, held.path))
+      const drawn = isBlockingSystemField(held, heldValue) ? exposeToAuthor(held) : held
+      if (!isRenderableNode(drawn)) return []
+      return {
+        fieldName: toAuthoringFieldName(fieldName, held.path),
+        node: drawn,
+        value: heldValue,
+        hasContent: hasContent(heldValue),
+        isQuiet: false,
+        opensDetail: false
+      }
+    })
+  }
+}
+
 /** Not an empty path: React Flow treats an empty node id as a missing one. */
 export const CANVAS_ROOT_ID = 'root'
 
@@ -117,14 +152,15 @@ export function buildAuthoringCanvasGraph({
     if (!scope) return
 
     const fields: CanvasField[] = []
+    const blockValues = toEditorValues(getAuthoringFieldValue(values, prefix))
     draft.blocks.push({
       fieldPathPrefix: prefix || undefined,
       scope,
       context,
+      values: blockValues,
       fields,
       removal
     })
-    const blockValues = toEditorValues(getAuthoringFieldValue(values, prefix))
     const childContext: CanvasContext = {
       parentValues: blockValues,
       ancestors: [blockValues, ...(context.ancestors ?? [])]

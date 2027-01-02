@@ -10,6 +10,8 @@ import { FormRenderer } from '../rendering/FormRenderer'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
 import type { StructuralChangeGuard } from '../rendering/useStructuralChangeGuard'
 import type { MissingRequiredField } from '../validation/authoringProgress'
+import { isLeafAuthoringFieldGroup } from '../authoring-schema/resolvedAuthoringScope'
+import { readHeldGroup } from './authoringCanvasGraph'
 import {
   isSameOrInside,
   type CanvasBlock,
@@ -128,10 +130,14 @@ export const AuthoringCanvasFields = withForm({
       block: CanvasBlock,
       label: string,
       fields: readonly CanvasField[],
-      removal?: CanvasBlock['removal']
-    ) => {
-      // A detail exists to edit its groups, so they are open on it rather than on demand.
-      const onDemand = (field: CanvasField) => !node.isDetail && opensOnDemand(field.node)
+      removal?: CanvasBlock['removal'],
+      /** These are the fields of a group that is open on the box. */
+      nested = false
+    ): ReactNode => {
+      // A detail exists to edit its lists, so they are open on it rather than on demand.
+      const onDemand = (field: CanvasField) =>
+        opensOnDemand(field.node) &&
+        (!node.isDetail || (field.node.kind === 'GROUP' && field.node.groupKind === 'OBJECT'))
       const inputs = fields.filter((field) => !onDemand(field))
 
       return (
@@ -164,29 +170,49 @@ export const AuthoringCanvasFields = withForm({
             if (isLeftOut(field)) return null
             const isObject = fieldNode.kind === 'GROUP' && fieldNode.groupKind === 'OBJECT'
             const isAbsent = isObject && (value === undefined || value === null)
-            const isOpen = expanded.has(fieldName) && !isAbsent
+            const held = readHeldGroup(block, field)
+            // A few plain values, such as an amount and its unit, read as one thing under its name.
+            const isPair =
+              nested &&
+              held !== undefined &&
+              fieldNode.kind === 'GROUP' &&
+              fieldNode.presentation === 'inline' &&
+              isLeafAuthoringFieldGroup(held.scope)
+            const row = {
+              label: fieldNode.label,
+              help: fieldNode.description,
+              required: fieldNode.required,
+              onRemove:
+                !readOnly && !isAbsent && isObject && canRemoveObjectGroup(fieldNode)
+                  ? () => onRemove({ fieldName, label: fieldNode.label })
+                  : undefined
+            }
 
             return (
               <div key={fieldName} data-field-name={fieldName}>
-                <FoldedRow
-                  label={fieldNode.label}
-                  help={fieldNode.description}
-                  required={fieldNode.required}
-                  summary={
-                    summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
-                    'Nothing set'
-                  }
-                  {...hiddenUnder([fieldName])}
-                  onRemove={
-                    !readOnly && !isAbsent && isObject && canRemoveObjectGroup(fieldNode)
-                      ? () => onRemove({ fieldName, label: fieldNode.label })
-                      : undefined
-                  }
-                  open={isOpen}
-                  onToggle={readOnly && isAbsent ? undefined : () => onToggleField(field)}
-                >
-                  {renderFields(block, fieldNode.label, [fieldNode])}
-                </FoldedRow>
+                {isPair ? (
+                  <>
+                    <AuthoringCanvasRow {...row} />
+                    <div className={styles.openGroup}>
+                      {drawFields(held, fieldNode.label, held.fields, undefined, true)}
+                    </div>
+                  </>
+                ) : (
+                  <FoldedRow
+                    {...row}
+                    summary={
+                      summarizeAuthoringValue(fieldNode, value, fieldName, block.scope) ||
+                      'Nothing set'
+                    }
+                    {...hiddenUnder([fieldName])}
+                    open={expanded.has(fieldName) && !isAbsent}
+                    onToggle={readOnly && isAbsent ? undefined : () => onToggleField(field)}
+                  >
+                    {held
+                      ? drawFields(held, fieldNode.label, held.fields, undefined, true)
+                      : renderFields(block, fieldNode.label, [fieldNode])}
+                  </FoldedRow>
+                )}
               </div>
             )
           })}
@@ -244,7 +270,7 @@ export const AuthoringCanvasFields = withForm({
           >
             {held.map((block) => (
               <Fragment key={block.fieldPathPrefix ?? ''}>
-                {drawFields(block, fieldNode.label, block.fields)}
+                {drawFields(block, fieldNode.label, block.fields, undefined, true)}
               </Fragment>
             ))}
           </FoldedRow>

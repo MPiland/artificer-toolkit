@@ -372,6 +372,32 @@ describe('Authoring canvas', () => {
     expect(within(box(restrictions)!).getByText('or')).toBeInTheDocument()
   }, 120_000)
 
+  it('asks before removing a part of a restriction, naming it and saying what goes with it', async () => {
+    const { user } = await renderCanvas()
+    const subject = `${failedSaveId}.restrictions.groups[0].contexts[0]`
+    const box = () =>
+      document.querySelector<HTMLElement>(`[data-canvas-node="${CSS.escape(subject)}"]`)
+
+    await user.click(
+      await within(await findGroup('Damage, under On Save Failure')).findByRole(
+        'button',
+        { name: 'Add restrictions' },
+        { timeout: 20_000 }
+      )
+    )
+    await waitFor(() => expect(box()).not.toBeNull(), { timeout: 20_000 })
+    await user.click(within(box()!).getByRole('button', { name: 'Remove Creature context' }))
+
+    const dialog = await screen.findByRole('dialog', { name: 'Remove Creature context?' })
+    expect(dialog).toHaveTextContent('This discards its values and every part attached to it.')
+    expect(within(dialog).getByRole('button', { name: 'Cancel' })).toBeInTheDocument()
+    // Nothing goes until the author says so.
+    expect(box()).not.toBeNull()
+
+    await user.click(within(dialog).getByRole('button', { name: 'Remove' }))
+    await waitFor(() => expect(box()).toBeNull())
+  }, 120_000)
+
   it('saves an edit made in a field on a node', async () => {
     const { user, save } = await renderCanvas()
 

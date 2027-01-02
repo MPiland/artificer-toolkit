@@ -62,6 +62,8 @@ export type CanvasBlock = {
   fieldPathPrefix?: string
   scope: NodeRuntimeResolveResponseDto
   context: CanvasContext
+  /** What the form holds for this map, which the groups among its fields are resolved against. */
+  values: Record<string, unknown>
   fields: readonly CanvasField[]
   /** Present on a merged map the author may take away again. */
   removal?: { fieldName: string; label: string }

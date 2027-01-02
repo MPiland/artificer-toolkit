@@ -427,7 +427,9 @@ const AuthoringCanvasTree = withForm({
       const { field, node } = place
       reveal(whole, [node.id])
       if (field) {
-        setExpanded((current) => new Set([...current, ...getKeysOpening(node, field)]))
+        setExpanded(
+          (current) => new Set([...current, ...getKeysOpening(node, field, fieldName)])
+        )
       }
       setSelectedId(node.id)
       setFocus({ nodeId: node.id, fieldName: field ? fieldName : undefined })
@@ -499,7 +501,7 @@ const AuthoringCanvasTree = withForm({
         // Open every grouped field that hides something still empty.
         const hiding = listMissing(currentModel, current).flatMap((entry) => {
           const place = locateCanvasField(currentGraph, entry.fieldName)
-          return place?.field ? getKeysOpening(place.node, place.field) : []
+          return place?.field ? getKeysOpening(place.node, place.field, entry.fieldName) : []
         })
         setExpanded((keys) => new Set([...keys, ...hiding]))
         reveal(

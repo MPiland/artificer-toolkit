@@ -8,7 +8,7 @@ import {
   manualOrderingRow,
   shortRows
 } from '../rendering/CollectionField.css.ts'
-import { wideField } from '../rendering/FormRenderer.css.ts'
+import { nestedShell, wideField } from '../rendering/FormRenderer.css.ts'
 
 const focusRing = {
   '&:focus-visible': {
@@ -751,6 +751,9 @@ globalStyle(`${block} ${shortRows} > ${addRow}`, {
 globalStyle(`${block} > ${fields}:last-child ${wideField}:last-child > ${shortRows} > ${addRow}`, {
   '@layer': { [app]: { marginBlockEnd: `calc(-1 * ${foundationVars.space[3]})` } }
 })
+
+// A group inside a list's item reads as that item's own fields: no box inside the box.
+globalStyle(`${fields} ${nestedShell}`, { '@layer': { [app]: { border: 0, padding: 0 } } })
 
 globalStyle(`${fields} > [data-section-surface]`, {
   '@layer': { [app]: { border: 0, backgroundColor: 'transparent' } }
