@@ -8038,7 +8038,7 @@
         {
           "id": "BUILDER-8",
           "title": "See where every proficiency, feature and spell comes from",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -8064,7 +8064,7 @@
           "tasks": [
             {
               "id": "BUILDER-8.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["BUILDER-8.1"],
               "wsjf": {
                 "bv": 8,
@@ -8079,9 +8079,9 @@
         {
           "id": "BUILDER-9",
           "title": "Go straight to a missing choice",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/e2e/app/characterBuilder.spec.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
           ],
@@ -8089,8 +8089,15 @@
             {
               "id": "BUILDER-9.1",
               "text": "Every missing choice is named by its feature and level, and selecting it opens that choice, including one that comes from a feat or a chosen option.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/builderChoiceTitles.test.ts",
+                "packages/rules-runtime/src/__tests__/grantedFeats.test.ts",
+                "apps/web/src/domains/characters/builder/core/CharacterBuilderRenderer.test.tsx",
+                "apps/web/src/domains/characters/builder/shared/dependencyClearing.test.ts",
+                "apps/web/tests/e2e/app/characterBuilder.spec.ts",
+                "Merged m1002 (68cf57fdb) and m1003 (728c06270)"
+              ],
               "origin": [
                 "User decision (2027-01-01, D248), on adding three improvements to today's character Builder: \"Yes\"."
               ]
@@ -8105,7 +8112,7 @@
           "tasks": [
             {
               "id": "BUILDER-9.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["BUILDER-9.1"],
               "wsjf": {
                 "bv": 8,
