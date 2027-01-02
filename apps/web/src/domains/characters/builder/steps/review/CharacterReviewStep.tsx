@@ -30,10 +30,10 @@ export const CharacterReviewStep = withForm({
             <Text className={sharedStyles.mutedText}>
               {payload.view.review.ready
                 ? 'Your character is ready to play.'
-                : 'Resolve the items below before activating this character.'}
+                : 'Open each item below to finish it, then activate this character.'}
             </Text>
           </div>
-          <Text fw={750}>{`Level ${summary.totalLevel}`}</Text>
+          <Text flex='none' fw={750}>{`Level ${summary.totalLevel}`}</Text>
         </header>
         <dl className={styles.reviewSummary}>
           <ReviewFact

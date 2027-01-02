@@ -43,6 +43,6 @@ export const characterBuilderSteps: {
   {
     id: 'REVIEW',
     label: 'Review',
-    description: 'Check concrete blockers before activating the character.'
+    description: 'See what is left to choose before you activate this character.'
   }
 ]

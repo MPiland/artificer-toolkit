@@ -19,7 +19,11 @@ export function CharacterChoiceLinks({
       {items.map((item) => (
         <li
           key={`${item.choice?.id}:${item.message}`}
-          className={item.severity === 'warning' ? styles.choiceLinkWarning : undefined}
+          className={
+            item.severity === 'warning'
+              ? `${styles.choiceLinkItem} ${styles.choiceLinkWarning}`
+              : styles.choiceLinkItem
+          }
         >
           {item.choice ? (
             <Anchor

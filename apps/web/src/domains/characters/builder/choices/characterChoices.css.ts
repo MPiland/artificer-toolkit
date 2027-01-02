@@ -67,6 +67,17 @@ export const choiceLinks = style({
   }
 })
 
+export const choiceLinkItem = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'baseline',
+      columnGap: '8px',
+      display: 'flex',
+      flexWrap: 'wrap'
+    }
+  }
+})
+
 export const choiceLinkWarning = style({
   '@layer': { [app]: { color: foundationVars.color.status.warning } }
 })
@@ -77,7 +88,6 @@ export const choiceLink = style({
       alignItems: 'center',
       display: 'inline-flex',
       fontWeight: foundationVars.fontWeight.semibold,
-      marginRight: '8px',
       overflowWrap: 'anywhere',
       '@media': {
         '(pointer: coarse)': { minHeight: '44px' }
