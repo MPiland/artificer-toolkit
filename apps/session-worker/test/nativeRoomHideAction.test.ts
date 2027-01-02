@@ -901,7 +901,7 @@ describe('a die the hider holds for after the d20, in the Hide room (SPELLS-31.T
   })
 
   it('offers a homebrew die authored differently (two dice) through the same path', async () => {
-    const fixture = await hideRoom({ seed: heldDieSeed(heldDieEffect({ count: 2 })) })
+    const fixture = await hideRoom({ seed: heldDieSeed(heldDieEffect({ diceConfig: '2d4' })) })
     const { decision, pending } = await openWindow(fixture)
     expect(pending.options).toMatchObject([{ count: 2, faces: 4 }])
     const settled = await fixture.room.resolve(decision, {

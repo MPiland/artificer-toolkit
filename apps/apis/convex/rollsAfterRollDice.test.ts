@@ -13,7 +13,10 @@ import { createConvexEncounterStore } from './lib/convexEncounterStore'
 type HeldSpell = typeof guidance | typeof resistance | typeof bless
 
 /** The spell's one effect, its die authored to be offered after the d20 and limited to `ability` when given. */
-function heldAfterRoll(spell: HeldSpell, change: { ability?: 'DEXTERITY'; count?: number } = {}) {
+function heldAfterRoll(
+  spell: HeldSpell,
+  change: { ability?: 'DEXTERITY'; diceConfig?: string } = {}
+) {
   const effect = structuredClone(spellEffectsAsCast(spell)[0]!)
   for (const path of effect.paths)
     if (path.selectionKind === 'FIXED')
@@ -23,7 +26,7 @@ function heldAfterRoll(spell: HeldSpell, change: { ability?: 'DEXTERITY'; count?
             if (modifier.modifierKind !== 'ADD_BONUS_DIE') continue
             modifier.payload = {
               ...modifier.payload,
-              ...(change.count === undefined ? {} : { count: change.count }),
+              ...(change.diceConfig === undefined ? {} : { diceConfig: change.diceConfig }),
               timing: 'AFTER_ROLL'
             }
             if (change.ability) modifier.domain = { ability: change.ability }
@@ -205,7 +208,7 @@ describe('a held ability-check die offered after a Sheet roll', () => {
   })
 
   it('offers a homebrew two-dice die through the same path', async () => {
-    const { abilityCheck, add } = await characterHolding(guidance, { count: 2 })
+    const { abilityCheck, add } = await characterHolding(guidance, { diceConfig: '2d4' })
     const rolled = await abilityCheck('STRENGTH')
     const [offer] = rolled.afterRollOffers!
     expect(offer).toEqual(expect.objectContaining({ count: 2, faces: 4 }))
