@@ -12,6 +12,7 @@ import {
   watchAuthenticatedSession
 } from './campaignCollaboration'
 import { captureLegacyRequests } from './sceneLive'
+import { openPendingDecision } from './pendingDecision'
 import { captureEncounterCommands, waitForCommand } from './encounterCommandCapture'
 
 const expect = playwrightExpect.configure({ timeout: 90_000 })
@@ -65,9 +66,7 @@ export async function verifyEncounterGiantKillerBrowser(
     )
     await expect(page.getByText('Scene map ready.', { exact: true })).toBeVisible()
     stage = 'see the reaction offer'
-    const decisionDrawer = page.getByRole('dialog', { name: 'Pending decision' })
-    await page.getByRole('button', { name: 'Open pending decision', exact: true }).click()
-    await expect(decisionDrawer).toBeVisible()
+    const decisionDrawer = await openPendingDecision(page)
     await expect(
       decisionDrawer.getByText(input.ogre.label + ' attacked', { exact: false })
     ).toBeVisible()

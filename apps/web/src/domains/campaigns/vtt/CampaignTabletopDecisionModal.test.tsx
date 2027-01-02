@@ -38,6 +38,24 @@ const failedSave = validated(pendingEncounterRuleOccurrenceSummaryDtoSchema)({
   options: [ironWill, oldSoldier],
   allowedResponses: ['DECLINE', 'OPTION']
 })
+const contestCheck = validated(pendingEncounterRuleOccurrenceSummaryDtoSchema)({
+  kind: 'CONTEST_CHECK',
+  occurrenceId: failedSave.occurrenceId,
+  occurrenceVersion: 2,
+  encounterVersion: tabletopGmEncounter.version,
+  rollerActorId: hero!.id,
+  actionLabel: 'Grapple',
+  requestId: 'contest',
+  rollModes: [{ code: 'NORMAL', label: 'Normal', keep: 'FIRST' }],
+  checks: ['Strength (Athletics)', 'Dexterity (Acrobatics)'].map((label, index) => ({
+    checkDefinitionId: `77777777-7777-4777-8777-77777777779${index + 1}`,
+    label,
+    rollMode: 'NORMAL',
+    keep: 'FIRST',
+    derivedRollModeReasons: []
+  })),
+  allowedResponses: ['CONTEST_CHECK']
+})
 const nextFailedSave = { ...failedSave, occurrenceVersion: 3 }
 
 const resolved = (failedSaveUseGone: string | null = null): EncounterCommandResultDto =>
@@ -73,7 +91,6 @@ function renderDecision(props: Partial<Props> = {}) {
         <button type='button'>Map</button>
         <CampaignTabletopDecisionDrawer
           viewer={player}
-          canVoid={false}
           connected
           encounter={tabletopGmEncounter}
           latestRoll={null}
@@ -164,7 +181,6 @@ describe('the failed-save modal', () => {
 
   it('opens for the GM only when no player answers for the creature', async () => {
     renderDecision({
-      canVoid: true,
       pending: { ...failedSave, targetActorId: warden!.id },
       viewer: gm
     })
@@ -174,7 +190,7 @@ describe('the failed-save modal', () => {
   })
 
   it('waits behind the GM’s badge while a player answers', async () => {
-    const { user } = renderDecision({ canVoid: true, viewer: gm })
+    const { user } = renderDecision({ viewer: gm })
     expect(badge()).toHaveTextContent('Wisdom save failed')
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
 
@@ -183,7 +199,6 @@ describe('the failed-save modal', () => {
   })
   it('lets the GM cancel the action, and says when a save must be answered instead', async () => {
     const { onResolve, user } = renderDecision({
-      canVoid: true,
       pending: { ...failedSave, targetActorId: warden!.id },
       viewer: gm
     })
@@ -254,7 +269,10 @@ describe('a modal that opens by itself never interrupts', () => {
     expect(await dialog()).toBeVisible()
   })
 
-  it('leaves a drawer open beneath it when Esc sets the decision aside', async () => {
+  it.each([
+    ['the question', ''],
+    ['a button inside', '{Tab}']
+  ])('leaves a drawer open beneath it when Esc is pressed on %s', async (_focus, keys) => {
     const onClose = vi.fn()
     const user = userEvent.setup()
     renderWithAppProviders(
@@ -274,7 +292,47 @@ describe('a modal that opens by itself never interrupts', () => {
         />
       </>
     )
-    await dialog()
+    const modal = await dialog()
+    await waitFor(() => expect(modal).toContainElement(document.activeElement as HTMLElement))
+    if (keys) {
+      await user.keyboard(keys)
+      expect(document.activeElement?.tagName).toBe('BUTTON')
+      expect(modal).toContainElement(document.activeElement as HTMLElement)
+    }
+    await user.keyboard('{Escape}')
+    await waitFor(() =>
+      expect(screen.queryByRole('dialog', { name: 'Pending decision' })).not.toBeInTheDocument()
+    )
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
+  it('closes an open list first, then only the decision', async () => {
+    const onClose = vi.fn()
+    const user = userEvent.setup()
+    renderWithAppProviders(
+      <>
+        <Drawer opened title='Actions' onClose={onClose}>
+          <button type='button'>Plan</button>
+        </Drawer>
+        <CampaignTabletopDecisionDrawer
+          connected
+          encounter={tabletopGmEncounter}
+          latestRoll={null}
+          pending={contestCheck}
+          skipped={null}
+          submitting={false}
+          viewer={player}
+          onResolve={async () => resolved()}
+        />
+      </>
+    )
+    const modal = await dialog()
+    await user.click(within(modal).getByRole('combobox', { name: 'Check' }))
+    expect(await screen.findByRole('option', { name: 'Dexterity (Acrobatics)' })).toBeVisible()
+    await user.keyboard('{Escape}')
+    await waitFor(() => expect(screen.queryByRole('option')).not.toBeInTheDocument())
+    expect(modal).toBeVisible()
+
     await user.keyboard('{Escape}')
     await waitFor(() =>
       expect(screen.queryByRole('dialog', { name: 'Pending decision' })).not.toBeInTheDocument()

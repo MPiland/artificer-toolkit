@@ -28,7 +28,7 @@ export function CampaignSessionRunView({
     return (
       <Stack gap='lg'>
         <CampaignTabletopLauncher campaign={campaign} />
-        <CampaignPlayerEncounterDecisions campaign={campaign} />
+        <CampaignPlayerEncounterDecisions campaign={campaign} currentUserId={currentUserId} />
         <section className={styles.sessionUtilityPanel} aria-label='Shared Session notes'>
           <CampaignSharedSessionNotes
             campaign={campaign}

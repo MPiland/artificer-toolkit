@@ -16,6 +16,7 @@ import {
   watchAuthenticatedSession
 } from './campaignCollaboration'
 import { captureLegacyRequests } from './sceneLive'
+import { openPendingDecision, setPendingDecisionAside } from './pendingDecision'
 import { captureEncounterCommands, waitForCommand } from './encounterCommandCapture'
 import { pointOnMap, verifyGmTokenCard, verifyPlayerTokenPictures } from './tokenPictures'
 
@@ -114,11 +115,6 @@ export async function verifyEncounterPlayerBrowser(
     await onlooker.context.close()
 
     const decisionDrawer = page.getByRole('dialog', { name: 'Pending decision' })
-    async function openDecision() {
-      if (await decisionDrawer.isVisible()) return
-      await page.getByRole('button', { name: 'Open pending decision', exact: true }).click()
-      await expect(decisionDrawer).toBeVisible()
-    }
     async function submitAction(click: () => Promise<void>) {
       const count = commands.size
       await click()
@@ -181,12 +177,14 @@ export async function verifyEncounterPlayerBrowser(
         await expect(
           page.getByText('Action paused for a required decision.', { exact: true })
         ).toBeVisible()
+        // The attack roll opened over the actions drawer.
+        await setPendingDecisionAside(page)
         await page.getByRole('button', { name: 'Close actions', exact: true }).click()
         return step
       },
       answerEvidence: async (value) => {
         stage = 'answer the evidence ' + value
-        await openDecision()
+        await openPendingDecision(page)
         const entry = decisionDrawer.getByLabel(/^(Die 1|Result)$/)
         // A fresh row mounts empty for each new request, so a typed value is a stale one.
         await expect(entry).toHaveValue('')
@@ -293,7 +291,7 @@ export async function verifyEncounterPlayerBrowser(
       },
       assertDeathSaveOffered: async () => {
         stage = 'verify the death save is offered'
-        await openDecision()
+        await openPendingDecision(page)
         await expect(decisionDrawer.getByText('Death save', { exact: true })).toBeVisible()
         await page.screenshot({
           caret: 'initial',

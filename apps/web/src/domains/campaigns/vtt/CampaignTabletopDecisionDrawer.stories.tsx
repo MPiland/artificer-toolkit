@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from '@storybook/react-vite'
+import { useState } from 'react'
 import { expect, fn, userEvent, waitFor, within } from 'storybook/test'
 import type {
   EncounterCommandResultDto,
@@ -196,13 +197,16 @@ async function resolveDecisionCommand(
 const meta = {
   component: CampaignTabletopDecisionDrawer,
   args: {
-    canVoid: true,
     connected: true,
     encounter: tabletopGmEncounter,
     latestRoll: null,
     pending: d20Pending,
     skipped: null,
     submitting: false,
+    viewer: {
+      campaign: createTabletopCampaign('OWNER'),
+      currentUserId: tabletopCurrentUserId
+    },
     onResolve: resolveDecisionCommand
   },
   parameters: { a11y: { test: 'error' }, layout: 'padded' },
@@ -216,7 +220,7 @@ export const PhysicalD20: Story = {
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await shownDecision(page)
     await userEvent.type(drawer.getByLabelText('Die 1'), '18')
     await userEvent.type(drawer.getByLabelText('Die 2'), '7')
     await userEvent.click(drawer.getByRole('button', { name: 'Submit roll' }))
@@ -244,13 +248,39 @@ export const MovementReaction: Story = {
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await shownDecision(page)
     await userEvent.click(drawer.getByRole('button', { name: 'Use reaction' }))
     await waitFor(() => expect(resolveDecision).toHaveBeenCalledTimes(1))
     await expect(resolveDecision).toHaveBeenCalledWith(
       expect.objectContaining({
         resolution: { kind: 'OPTION', optionId: 'a'.repeat(64) }
       })
+    )
+  }
+}
+
+// A reaction that runs out (D207): Esc leaves the time running on the badge, Enter takes the offer.
+export const TimedReaction: Story = {
+  render: function TimedOffer(args) {
+    const [answerBy] = useState(() => new Date(Date.now() + 60_000).toISOString())
+    return <CampaignTabletopDecisionDrawer {...args} pending={{ ...reactionPending, answerBy }} />
+  },
+  play: async ({ canvasElement }) => {
+    resolveDecision.mockClear()
+    const page = within(canvasElement.ownerDocument.body)
+    await expect(await (await shownDecision(page)).findByRole('timer')).toBeVisible()
+    await userEvent.keyboard('{Escape}')
+    await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
+    await expect(page.getByRole('button', { name: 'Open pending decision' })).toHaveTextContent(
+      /^Reaction available · \d+ s$/
+    )
+    await expect(resolveDecision).not.toHaveBeenCalled()
+    await userEvent.keyboard('{Enter}')
+    await shownDecision(page)
+    await userEvent.keyboard('{Enter}')
+    await waitFor(() => expect(resolveDecision).toHaveBeenCalledTimes(1))
+    await expect(resolveDecision).toHaveBeenCalledWith(
+      expect.objectContaining({ resolution: { kind: 'OPTION', optionId: 'a'.repeat(64) } })
     )
   }
 }
@@ -272,7 +302,6 @@ const failedSavePending = validated(pendingEncounterRuleOccurrenceSummaryDtoSche
 // A failed save the player may turn into a success: a modal that opens itself and can be set aside.
 export const FailedSave: Story = {
   args: {
-    canVoid: false,
     pending: failedSavePending,
     viewer: {
       campaign: createTabletopCampaign('PLAYER'),
@@ -303,10 +332,6 @@ export const FailedSave: Story = {
 
 export const GmFailedSave: Story = {
   args: {
-    viewer: {
-      campaign: createTabletopCampaign('OWNER'),
-      currentUserId: tabletopCurrentUserId
-    },
     pending: {
       ...failedSavePending,
       targetActorId: tabletopGmEncounter.actors[1]!.id,
@@ -343,7 +368,7 @@ export const ReactionOffer: Story = {
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await shownDecision(page)
     await expect(drawer.getByText('Reaction available')).toBeVisible()
     await expect(drawer.queryByRole('timer')).toBeNull()
     await userEvent.click(drawer.getByRole('button', { name: 'Use Giant Killer (Dagger)' }))
@@ -361,7 +386,7 @@ export const PassageChoice: Story = {
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await shownDecision(page)
     await userEvent.click(
       drawer.getByRole('button', { name: 'Overrun · Strength (Athletics) · Action' })
     )
@@ -379,7 +404,7 @@ export const InitiativeAppRoll: Story = {
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await shownDecision(page)
     await userEvent.click(drawer.getByRole('button', { name: 'Roll dice' }))
     await waitFor(() => expect(resolveDecision).toHaveBeenCalledTimes(1))
     await expect(resolveDecision).toHaveBeenCalledWith(
@@ -405,7 +430,7 @@ export const AreaSaves: Story = {
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await openPanel(page)
     await expect(drawer.getByText('Caught in the area: Ember, Vault Warden')).toBeVisible()
     const row = within(drawer.getByRole('group', { name: 'Vault Warden' }))
     await userEvent.type(row.getByLabelText('Die 1'), '9')
@@ -429,7 +454,7 @@ export const ActionOutcome: Story = {
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await shownDecision(page)
     await userEvent.type(drawer.getByLabelText('Result'), '7')
     await userEvent.click(drawer.getByRole('button', { name: 'Submit roll' }))
     await waitFor(() => expect(resolveDecision).toHaveBeenCalledTimes(1))
@@ -446,7 +471,7 @@ export const InitiativeDeclaration: Story = {
   play: async ({ canvasElement }) => {
     resolveDecision.mockClear()
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await shownDecision(page)
     await userEvent.click(drawer.getByRole('combobox', { name: 'Primary action' }))
     await userEvent.keyboard('{ArrowDown}{Enter}')
     await userEvent.click(drawer.getByRole('combobox', { name: 'Bonus action' }))
@@ -470,7 +495,7 @@ export const Reconnecting: Story = {
   args: { connected: false },
   play: async ({ canvasElement }) => {
     const page = within(canvasElement.ownerDocument.body)
-    const drawer = await openDecision(page)
+    const drawer = await shownDecision(page)
     await expect(drawer.getByText(/controls will return when live play reconnects/i)).toBeVisible()
     await expect(drawer.getByRole('button', { name: 'Roll dice' })).toBeDisabled()
   }
@@ -518,22 +543,27 @@ export const KeyboardOnlyEvidenceRoll: Story = {
   }
 }
 
+/** A modal opens by itself; Esc puts the focus on its badge, where Enter brings it back. */
 async function openDecisionByKeyboard(page: ReturnType<typeof within>) {
-  const trigger = await page.findByRole('button', { name: 'Open pending decision' })
-  await reachByKeyboard(trigger, () => userEvent.tab())
+  await shownDecision(page)
+  await userEvent.keyboard('{Escape}')
+  await waitFor(() => expect(page.queryByRole('dialog')).not.toBeInTheDocument())
+  await expect(page.getByRole('button', { name: 'Open pending decision' })).toHaveFocus()
   await userEvent.keyboard('{Enter}')
-  const dialog = await page.findByRole('dialog', { name: 'Pending decision' })
-  await waitFor(() => expect(dialog).toBeVisible())
-  await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe('1'))
-  await waitFor(() => expect(dialog.getAnimations()).toHaveLength(0))
-  return within(dialog)
+  return shownDecision(page)
 }
 
-async function openDecision(page: ReturnType<typeof within>) {
+/** The panel waits for its badge. */
+async function openPanel(page: ReturnType<typeof within>) {
   await userEvent.click(await page.findByRole('button', { name: 'Open pending decision' }))
+  return shownDecision(page)
+}
+
+async function shownDecision(page: ReturnType<typeof within>) {
   const dialog = await page.findByRole('dialog', { name: 'Pending decision' })
   await waitFor(() => expect(dialog).toBeVisible())
   await waitFor(() => expect(getComputedStyle(dialog).opacity).toBe('1'))
   await waitFor(() => expect(dialog.getAnimations()).toHaveLength(0))
+  await waitFor(() => expect(dialog).toContainElement(document.activeElement as HTMLElement))
   return within(dialog)
 }

@@ -19,8 +19,10 @@ import {
   type LegendaryAreaAim
 } from './CampaignTabletopDecisionDrawer.model'
 import { CampaignTabletopDecisionModal } from './CampaignTabletopDecisionModal'
+import { decisionFirstFocus } from './decisionFirstFocus'
 import { answersForEncounterActor } from './encounterActorControl'
 import { useDecisionModal } from './useDecisionModal'
+import { useSecondsLeft } from './useSecondsLeft'
 
 type ContentProps = ComponentProps<typeof CampaignTabletopDecisionContent>
 
@@ -33,7 +35,6 @@ export function CampaignTabletopDecisionDrawer({
   pending,
   skipped,
   viewer,
-  canVoid = viewer?.campaign.role === 'OWNER',
   onResolve,
   ...content
 }: Pick<ContentProps, 'connected' | 'encounter' | 'latestRoll' | 'submitting' | 'onResolve'> & {
@@ -42,36 +43,31 @@ export function CampaignTabletopDecisionDrawer({
   pending: PendingEncounterRuleOccurrenceSummaryDto | null
   /** Set once the GM skipped this decision after it was shown (D39); closing it dismisses it. */
   skipped: { onDismiss: () => void } | null
-  /** Whether the viewer is the GM; told by `viewer` where there is one. */
-  canVoid?: boolean
   /** Who is looking: a modal opens by itself only for the one who answers. */
-  viewer?: { campaign: CampaignDetailDto; currentUserId: string }
+  viewer: { campaign: CampaignDetailDto; currentUserId: string }
 }) {
+  const canVoid = viewer.campaign.role === 'OWNER'
   const decisionKey = pending && `${pending.occurrenceId}:${pending.occurrenceVersion}`
-  // The other choices that need no map move to the modal with the quick choices' own slice.
-  const inModal = pending?.kind === 'FAILED_SAVE_CHOICE' && !decisionNeedsMap(pending)
+  const inModal = pending !== null && !decisionNeedsMap(pending)
   const { actors } = content.encounter
   const answererId = pending && decisionAnswererId(pending)
   const answerer = actors.find(({ id }) => id === answererId)
   const modal = useDecisionModal({
     decisionKey: inModal ? decisionKey : null,
-    opensItself:
-      viewer !== undefined &&
-      answerer !== undefined &&
-      answersForEncounterActor(viewer.campaign, viewer.currentUserId, answerer, actors)
+    opensItself: answererId
+      ? answerer !== undefined &&
+        answersForEncounterActor(viewer.campaign, viewer.currentUserId, answerer, actors)
+      : canVoid
   })
   const badge = useRef<HTMLButtonElement>(null)
   const badgeTextId = useId()
   const [useGone, setUseGone] = useState<{ heading: DecisionHeading; label: string } | null>(null)
 
-  // A timed reaction opens its panel: it declines when its time runs out (D207).
-  const timed = pending !== null && timedReactionOffer(pending) !== null
-  const [panelOpened, panel] = useDisclosure(timed)
+  const [panelOpened, panel] = useDisclosure(false)
   const [trackedKey, setTrackedKey] = useState(decisionKey)
   if (trackedKey !== decisionKey) {
     setTrackedKey(decisionKey)
-    if (timed) panel.open()
-    else if (!pending || inModal) panel.close()
+    if (!pending || inModal) panel.close()
   }
 
   async function resolve(
@@ -97,9 +93,11 @@ export function CampaignTabletopDecisionDrawer({
     // The badge is how the decision comes back, so the focus waits there.
     if (!modal.typing) badge.current?.focus()
     modal.setAside()
+    skipped?.onDismiss()
   }
 
   const heading = pending && decisionHeading(pending, canVoid)
+  const answerBy = pending && timedReactionOffer(pending)?.answerBy
   return (
     <>
       {pending && heading ? (
@@ -112,7 +110,10 @@ export function CampaignTabletopDecisionDrawer({
             size='sm'
             onClick={modal.open}
           >
-            <span id={badgeTextId}>{heading.title}</span>
+            <span id={badgeTextId}>
+              {heading.title}
+              {answerBy ? <BadgeCountdown answerBy={answerBy} /> : null}
+            </span>
           </Button>
         ) : (
           <Tooltip label='Pending decision'>
@@ -139,7 +140,6 @@ export function CampaignTabletopDecisionDrawer({
             {...content}
             canVoid={canVoid}
             aim={aim}
-            opened={modal.opened}
             pending={pending}
             skipped={skipped !== null}
             onResolve={resolve}
@@ -152,7 +152,7 @@ export function CampaignTabletopDecisionDrawer({
           closeButtonProps={{ 'aria-label': 'Close pending decision' }}
           // Aiming hides the drawer to free the map without unmounting it, so the chosen option and
           // aim return with it.
-          closeOnEscape={!aim.aiming && !timed}
+          closeOnEscape={!aim.aiming}
           lockScroll={!aim.aiming}
           opened={panelOpened}
           position='right'
@@ -170,7 +170,6 @@ export function CampaignTabletopDecisionDrawer({
             {...content}
             canVoid={canVoid}
             aim={aim}
-            opened={panelOpened}
             pending={pending}
             skipped={skipped !== null}
             onResolve={resolve}
@@ -179,7 +178,7 @@ export function CampaignTabletopDecisionDrawer({
       ) : null}
       <CampaignTabletopDecisionModal opened={useGone !== null} onClose={() => setUseGone(null)}>
         {useGone ? (
-          <Stack gap='sm'>
+          <Stack gap='sm' {...decisionFirstFocus()}>
             <div>
               <DecisionTitle actors={actors} heading={useGone.heading} />
             </div>
@@ -199,4 +198,10 @@ export function CampaignTabletopDecisionDrawer({
       </CampaignTabletopDecisionModal>
     </>
   )
+}
+
+/** The time a set-aside reaction still has, after its name on the badge. */
+function BadgeCountdown({ answerBy }: { answerBy: number }) {
+  const secondsLeft = useSecondsLeft(answerBy)
+  return secondsLeft === null ? null : ` · ${secondsLeft} s`
 }

@@ -1,4 +1,4 @@
-import { Button, createTheme, CSSVariablesResolver } from '@mantine/core'
+import { Button, createTheme, CSSVariablesResolver, darken } from '@mantine/core'
 import { brandColorScale, foundationVars } from './foundations.css.ts'
 
 export const theme = createTheme({
@@ -54,7 +54,7 @@ export const theme = createTheme({
   }
 })
 
-export const resolver: CSSVariablesResolver = () => ({
+export const resolver: CSSVariablesResolver = (mantineTheme) => ({
   variables: {},
   light: {
     '--border-color': foundationVars.color.border.strong,
@@ -64,7 +64,8 @@ export const resolver: CSSVariablesResolver = () => ({
     '--mantine-color-default-border': foundationVars.color.border.strong,
     '--mantine-color-brand-filled': foundationVars.color.accent.solid,
     '--mantine-color-brand-filled-hover': foundationVars.color.accent.hover,
-    '--mantine-color-brand-light-color': foundationVars.color.text.accent
+    '--mantine-color-brand-light-color': foundationVars.color.text.accent,
+    '--mantine-color-red-light-color': darken(mantineTheme.colors.red[9], 0.2)
   },
   dark: {
     '--border-color': foundationVars.color.border.strong,
@@ -74,6 +75,9 @@ export const resolver: CSSVariablesResolver = () => ({
     '--mantine-color-default-border': foundationVars.color.border.strong,
     '--mantine-color-brand-filled': foundationVars.color.accent.solid,
     '--mantine-color-brand-filled-hover': foundationVars.color.accent.hover,
-    '--mantine-color-brand-light-color': foundationVars.color.text.accent
+    '--mantine-color-brand-light-color': foundationVars.color.text.accent,
+    '--mantine-color-red-light-color': 'var(--mantine-color-red-4)',
+    // Mantine's own hover fill is too bright for red text.
+    '--mantine-color-red-light-hover': darken(mantineTheme.colors.red[9], 0.42)
   }
 })
