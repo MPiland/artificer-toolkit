@@ -341,19 +341,6 @@ const compiledActionActiveEffectPlanObjectSchema = lazySchema(() =>
       ),
       null
     ),
-    actorLinkContribution: z._default(
-      z.nullable(
-        z.strictObject({
-          linkOutcomeId: serverUuidIdentityDtoSchema,
-          linkKind: z.enum(['TELEPATHIC']),
-          excludesAbilityAtOrBelow: z.strictObject({
-            ability: systemCoreCodeSchema,
-            score: z.number().check(z.int()).check(z.gte(0))
-          })
-        })
-      ),
-      null
-    ),
     playAbsenceContribution: z.optional(z.strictObject({ keepsTurn: z.boolean() })),
     /**
      * The fixed-DC check its holder, or a creature within reach when `escapeOutcome.actorKinds`

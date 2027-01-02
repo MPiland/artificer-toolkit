@@ -1,4 +1,8 @@
-import type { TargetRequirementAuthored, TargetingAuthored } from '#authored'
+import type {
+  TargetAbilityFloorAuthored,
+  TargetRequirementAuthored,
+  TargetingAuthored
+} from '#authored'
 import {
   TARGET_DISPOSITION_KIND_OPTIONS,
   TARGET_SELECTION_KIND_OPTIONS,
@@ -75,6 +79,31 @@ const SIZE_LIMIT_NODE_MAP = sizeLimit.define('sizeLimit', ({ map, nodes }) => {
     })
   )
 })
+
+const targetAbilityFloor = buildNodeMap<TargetAbilityFloorAuthored>()
+
+const TARGET_ABILITY_FLOOR_NODE_MAP = targetAbilityFloor.define(
+  'targetAbilityFloor',
+  ({ map, nodes, data }) => {
+    map
+      .set(
+        'ability',
+        nodes.selectSingle(
+          ['ability'],
+          'Ability',
+          {
+            kind: 'DATA',
+            relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
+          },
+          { requiredIf: true }
+        )
+      )
+      .set(
+        'score',
+        nodes.number(['score'], 'At or Below', { constraints: { minimum: 0 }, requiredIf: true })
+      )
+  }
+)
 
 const targetRequirement = buildNodeMap<TargetRequirementAuthored>()
 
@@ -196,6 +225,7 @@ export const TARGETING_NODE_MAP: NodeMap<TargetingAuthored> = targeting.define(
       'hitPointPoolIgnoredConditionIds',
       'allowedCreatureTypeIds',
       'excludedCreatureTypeIds',
+      'excludesAbilityAtOrBelow',
       'allowRepeatedTargets'
     ])
     const { selectSingle, selectMulti, number, groupObject, groupArray } = nodes
@@ -366,6 +396,24 @@ export const TARGETING_NODE_MAP: NodeMap<TargetingAuthored> = targeting.define(
           {
             order: 9,
             showIf: not(local.field(['selectionKind']).eq('SELF'))
+          }
+        )
+      )
+      .set(
+        'excludesAbilityAtOrBelow',
+        groupObject(
+          ['excludesAbilityAtOrBelow'],
+          'Excludes Ability Score',
+          () => TARGET_ABILITY_FLOOR_NODE_MAP,
+          {
+            description:
+              'Creatures with this score or less are not affected. Choosing one gives a warning.',
+            presentation: 'inline',
+            order: 9,
+            showIf: logic.or([
+              local.field(['selectionKind']).eq('SINGLE_TARGET'),
+              local.field(['selectionKind']).eq('CHOSEN_CREATURES')
+            ])
           }
         )
       )

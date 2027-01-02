@@ -1717,3 +1717,113 @@ describe('modifiers and conditions nothing read (RULES-10)', () => {
     )
   })
 })
+
+describe('links that became GM rulings (RULES-10.T6)', () => {
+  const srdSpell = (label: string) =>
+    srdBaselineContent.subjects.spells.find((spell) => spell.label === label)!
+  /** An SRD spell as it was stored before its one outcome became a ruling. */
+  const stored = (
+    label: string,
+    outcome: { [key: string]: JsonValue },
+    targeting?: { [key: string]: JsonValue }
+  ) => {
+    const spell = JSON.parse(JSON.stringify(srdSpell(label)))
+    const [effect] = spell.effects
+    const [block] = effect.paths[0].results
+    block.outcomes = [{ id: block.outcomes[0].id, ...outcome }]
+    delete effect.invocation.targeting
+    if (targeting) effect.invocation.targeting = targeting
+    return jsonValueSchema.parse(spell)
+  }
+  const link = {
+    effectKind: 'TELEPATHIC_LINK',
+    maximumCreatures: 8,
+    excludesAbilityAtOrBelow: { ability: 'INTELLIGENCE', score: 2 },
+    anyDistance: true,
+    crossesPlanes: false,
+    requiresSharedLanguage: false
+  }
+  const portal = {
+    effectKind: 'PLANT_PORTAL',
+    minimumPlantSize: 'LARGE',
+    requiresInanimatePlant: true,
+    samePlaneOnly: true,
+    destinationMustBeSeenOrTouched: true,
+    movementCost: { amount: 5, unit: 'FEET' }
+  }
+  const chosen = { selectionKind: 'CHOSEN_CREATURES', dispositionKind: 'WILLING', maxTargets: 8 }
+  const effectOf = (value: JsonValue) => spellAuthoredDtoSchema.parse(value).effects![0]!
+
+  it('moves the ability score a telepathic link left out to its action’s targeting', () => {
+    const converted = convertPathResults(stored('Telepathic Bond', link, chosen))
+    const effect = effectOf(converted)
+    expect(effect.invocation.targeting).toEqual(
+      srdSpell('Telepathic Bond').effects![0]!.invocation.targeting
+    )
+    expect(effect.paths![0]).toMatchObject({
+      results: [
+        {
+          outcomes: [
+            {
+              effectKind: 'MANUAL_ADJUDICATION',
+              label: 'Telepathic Link',
+              instructions:
+                "Each creature is psychically linked to all the others. Until this ends, they can communicate telepathically whether or not they have a common language. The communication is possible over any distance. It can't extend to other planes of existence."
+            }
+          ]
+        }
+      ]
+    })
+    expect(convertPathResults(converted)).toEqual(converted)
+  })
+
+  it('says what a plant portal stated', () => {
+    const converted = convertPathResults(stored('Transport via Plants', portal))
+    expect(effectOf(converted).paths![0]).toMatchObject({
+      results: [
+        {
+          outcomes: [
+            {
+              effectKind: 'MANUAL_ADJUDICATION',
+              label: 'Link Two Plants',
+              instructions:
+                'This creates a magical link between a plant of large size or larger within range and another plant on the same plane of existence, at any distance. The plant must be inanimate. You must have seen or touched the destination plant at least once before. Until this ends, any creature can step into the target plant and exit from the destination plant by using 5 feet of movement.'
+            }
+          ]
+        }
+      ]
+    })
+  })
+
+  it('refuses, by name, a link that leaves out creatures its action never chooses', () => {
+    expect(() =>
+      convertPathResults(
+        stored('Telepathic Bond', link, { selectionKind: 'AREA_CONTENTS', dispositionKind: 'ANY' })
+      )
+    ).toThrow('"Telepathic Bond": its telepathic link leaves out creatures by ability score')
+  })
+
+  it('keeps a bond a Character holds as a ruling', () => {
+    expect(
+      convertStoredPathResults({
+        stateContributions: [
+          {
+            kind: 'ACTOR_LINK',
+            linkOutcomeId: 'o',
+            linkKind: 'TELEPATHIC',
+            memberActorIds: ['a', 'b']
+          }
+        ]
+      })
+    ).toEqual({
+      stateContributions: [
+        {
+          kind: 'GM_RULING',
+          rulingOutcomeId: 'o',
+          label: 'Telepathic Link',
+          instructions: expect.stringContaining('communicate telepathically')
+        }
+      ]
+    })
+  })
+})

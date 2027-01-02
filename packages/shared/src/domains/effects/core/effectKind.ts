@@ -21,8 +21,6 @@ export const EFFECT_KIND = {
   REVIVE: 'REVIVE',
   RESTORE_RESOURCE: 'RESTORE_RESOURCE',
   SPELL_SLOT_EXCHANGE: 'SPELL_SLOT_EXCHANGE',
-  TELEPATHIC_LINK: 'TELEPATHIC_LINK',
-  PLANT_PORTAL: 'PLANT_PORTAL',
   ACTOR_RELATIONSHIP: 'ACTOR_RELATIONSHIP',
   CONCEAL_FROM_OBSERVERS: 'CONCEAL_FROM_OBSERVERS',
   REMOVE_FROM_PLAY: 'REMOVE_FROM_PLAY',
@@ -140,16 +138,6 @@ export const EFFECT_KIND_REGISTRY: Record<EffectKind, EffectKindOption> = {
     label: 'Spell Slot Exchange',
     description:
       'Recovers expended spell slots, or converts between spell slots and a feature charge pool.'
-  },
-  [EFFECT_KIND.TELEPATHIC_LINK]: {
-    code: EFFECT_KIND.TELEPATHIC_LINK,
-    label: 'Telepathic Link',
-    description: 'Links selected creatures for telepathic communication.'
-  },
-  [EFFECT_KIND.PLANT_PORTAL]: {
-    code: EFFECT_KIND.PLANT_PORTAL,
-    label: 'Plant Portal',
-    description: 'Links two plants as a movement-powered portal.'
   },
   [EFFECT_KIND.ACTOR_RELATIONSHIP]: {
     code: EFFECT_KIND.ACTOR_RELATIONSHIP,

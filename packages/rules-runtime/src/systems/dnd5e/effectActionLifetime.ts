@@ -104,18 +104,12 @@ export function durationPublishedGraph(input: {
     | 'frozenGraphNodeId'
     | 'conditionContributions'
     | 'modifierGrantContribution'
-    | 'actorLinkContribution'
     | 'creatureFormContribution'
     | 'marginRiders'
     | 'repeatCarrier'
   >
 }): ServerPublishedRuleDefinitionDto {
-  const {
-    conditionContributions,
-    modifierGrantContribution,
-    actorLinkContribution,
-    creatureFormContribution
-  } = input.plan
+  const { conditionContributions, modifierGrantContribution, creatureFormContribution } = input.plan
   const definition: RuleGraphDefinition = {
     schemaVersion: 1,
     id: input.effectId,
@@ -150,12 +144,10 @@ export function durationPublishedGraph(input: {
               value: modifierGrantContribution.applyGrantOutcomeId
             }
           }
-        : actorLinkContribution
-          ? { linkOutcomeId: { kind: 'LITERAL', value: actorLinkContribution.linkOutcomeId } }
-          : creatureFormContribution
-            ? { formOutcomeId: { kind: 'LITERAL', value: creatureFormContribution.formOutcomeId } }
-            : // A lasting entry with no contribution, such as a zone lending a bonus (D155), names itself.
-              { compiledEntryId: { kind: 'LITERAL', value: input.plan.compiledEntryId } },
+        : creatureFormContribution
+          ? { formOutcomeId: { kind: 'LITERAL', value: creatureFormContribution.formOutcomeId } }
+          : // A lasting entry with no contribution, such as a zone lending a bonus (D155), names itself.
+            { compiledEntryId: { kind: 'LITERAL', value: input.plan.compiledEntryId } },
     sourceEntryBindings: [
       { sourceEntryId: input.plan.compiledEntryId, nodeId: input.plan.frozenGraphNodeId },
       ...input.plan.marginRiders.map(({ compiledEntryId, frozenGraphNodeId }) => ({

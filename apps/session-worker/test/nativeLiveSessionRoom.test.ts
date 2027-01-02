@@ -35,6 +35,7 @@ import {
   liveRoomInputsInputSchema,
   type LiveRoomInputsResponse
 } from '@artificer-toolkit/schema/api/liveRoomInputs'
+import { liveSessionRoomSceneCaptureSchema } from '@artificer-toolkit/schema/api/liveSessionTransient'
 import { ROOM_INPUTS_PATH } from './roomInputsFixture.js'
 import {
   accessJwks,
@@ -47,6 +48,7 @@ import {
   JWKS_PATH,
   memberSocket,
   movementScene,
+  ROOM_REPLY_WAIT,
   routeEncounterRequests,
   secret,
   signTicket,
@@ -2370,6 +2372,116 @@ it('binds an Encounter to the presented Scene in SQLite before acknowledgement, 
       new RoomEncounterStore(context.storage).documents('encounterSceneBindings')
     ).toHaveLength(1)
   })
+})
+
+it('binds after eviction of another member discarded the Scene cache', async () => {
+  const { base, player, state } = await localEncounterFixture([], { unboundEncounterScene: true })
+  const evicted = await control({
+    campaignId: base.capture.campaignId,
+    operation: {
+      membershipEpoch: base.capture.origin.membershipEpoch,
+      type: 'EVICT_USER',
+      userId: base.playerId
+    }
+  })
+  expect(await evicted.json()).toEqual({ closed: 1 })
+  player.socket.close()
+  base.messages.length = 0
+  const commandId = crypto.randomUUID()
+  base.socket.send(JSON.stringify(bindCommand(state.id, commandId)))
+  await vi.waitFor(
+    () => expect(base.messages).toContainEqual(expect.objectContaining({ commandId })),
+    ROOM_REPLY_WAIT
+  )
+  expect(base.messages).toContainEqual(
+    expect.objectContaining({ commandId, type: 'COMMAND_COMMITTED' })
+  )
+})
+
+it('accepts a synced member command after another admission loses its Scene capture to a Campaign change', async () => {
+  const { doorId, scene } = doorScene(crypto.randomUUID())
+  const base = await fixture(scene)
+  await synchronizeScene(base, scene)
+  const player = await connectPlayer(base)
+  let releaseCapture: (() => void) | undefined
+  const heldCapture = new Promise<void>((resolve) => {
+    releaseCapture = resolve
+  })
+  let sceneCaptures = 0
+  await runInDurableObject(base.stub, () => {
+    const originalFetch = vi.mocked(globalThis.fetch).getMockImplementation()
+    if (!originalFetch) throw new Error('Missing native request fixture.')
+    vi.mocked(globalThis.fetch).mockImplementation(async (input, init) => {
+      const request = new Request(input, init)
+      const pathname = new URL(request.url).pathname
+      if (pathname === '/live-sessions/present') {
+        const body = liveSessionPresentationCommitInputSchema.parse(await request.json())
+        base.capture.presentation = {
+          sceneId: scene.id,
+          campaignId: base.capture.campaignId,
+          version: 2
+        }
+        return Response.json({
+          commandId: body.input.commandId,
+          replayed: false,
+          sceneId: scene.id,
+          campaignId: base.capture.campaignId,
+          version: 2
+        })
+      }
+      // The player's second capture is read after the GM saved Campaign settings.
+      if (pathname === '/live-sessions/room-scene-capture' && ++sceneCaptures === 2) {
+        const capture = liveSessionRoomSceneCaptureSchema.parse(
+          await (await originalFetch(input, init)).json()
+        )
+        await heldCapture
+        return Response.json({
+          ...capture,
+          visionFreshness: { campaign: crypto.randomUUID(), play: null, system: null }
+        })
+      }
+      return originalFetch(input, init)
+    })
+  })
+  const presented = await control({
+    campaignId: scene.campaignId,
+    operation: {
+      actorUserId: base.userId,
+      epoch: base.authorityEpoch,
+      input: {
+        commandId: crypto.randomUUID(),
+        expectedPresentationVersion: 1,
+        sceneId: scene.id,
+        campaignId: base.capture.campaignId,
+        type: 'SET_CAMPAIGN_LIVE_SCENE_PRESENTATION'
+      },
+      type: 'SET_SCENE_PRESENTATION'
+    }
+  })
+  expect(presented.status).toBe(200)
+  player.messages.length = 0
+  player.socket.send(JSON.stringify({ type: 'AUTHENTICATE', accessToken: base.playerAccessToken }))
+  await vi.waitFor(() => expect(sceneCaptures).toBe(2), ROOM_REPLY_WAIT)
+  base.messages.length = 0
+  await synchronizeScene(base, scene)
+  releaseCapture?.()
+  await vi.waitFor(
+    () =>
+      expect(player.messages).toContainEqual(
+        expect.objectContaining({ type: 'AUTHENTICATION_REQUIRED' })
+      ),
+    ROOM_REPLY_WAIT
+  )
+  base.messages.length = 0
+  const commandId = crypto.randomUUID()
+  base.socket.send(JSON.stringify(doorCommand(scene, doorId, commandId)))
+  await vi.waitFor(
+    () => expect(base.messages).toContainEqual(expect.objectContaining({ commandId })),
+    ROOM_REPLY_WAIT
+  )
+  expect(base.messages).toContainEqual(
+    expect.objectContaining({ commandId, type: 'COMMAND_COMMITTED' })
+  )
 })
 
 it('refuses a binding whose admission expires before commit with a retry and writes nothing (D47)', async () => {

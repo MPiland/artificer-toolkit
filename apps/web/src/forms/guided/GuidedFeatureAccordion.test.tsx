@@ -7,6 +7,7 @@ import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRu
 import { featureDtoSchema, type FeatureDto } from '@artificer-toolkit/schema/features/feature'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
 import { authoredRouteStorySystem } from '#domains/authoredRouteStory.fixtures'
+import { playedVehicleFeature } from '#test/playedVehicleFeature'
 import { createCharge } from './guidedCharge'
 import { GuidedFeatureAccordion } from './GuidedFeatureAccordion'
 import type { GuidedFeatureHolder } from './guidedFeature'
@@ -385,10 +386,23 @@ describe('GuidedFeatureAccordion', () => {
     expect(savedFeature().grants?.spells).toHaveLength(1)
   })
 
-  it('offers a vehicle no benefits', () => {
-    renderStep({}, { holder: 'vehicle' })
+  it('asks nothing of a vehicle feature, and keeps what one already does in play (D250)', async () => {
+    const { id, order, ...played } = playedVehicleFeature
+    const user = renderStep(played, { holder: 'vehicle' })
 
-    expect(screen.getByRole('button', { name: /It is used in play/ })).toBeInTheDocument()
+    expect(screen.getByDisplayValue(playedVehicleFeature.label)).toBeInTheDocument()
+    expect(screen.queryByText('Should the stat block handle any of it?')).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /It is used in play/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /It gives/ })).not.toBeInTheDocument()
+    expect(screen.queryByText(/Used in play|Advanced/)).not.toBeInTheDocument()
+
+    await user.type(screen.getByDisplayValue(playedVehicleFeature.label), ' of Oak')
+    expect(savedFeature()).toEqual({
+      ...playedVehicleFeature,
+      id: description.id,
+      order: description.order,
+      section: description.section,
+      label: 'Healing Prow of Oak'
+    })
   })
 })

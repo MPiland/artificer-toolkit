@@ -48,7 +48,7 @@ export function GuidedFeatureFields({
   const rows = readBenefitRows(feature.grants, copy.benefitKinds)
   const [open, setOpen] = useState<Record<CardId, boolean>>(() => ({
     gives: rows.length > 0,
-    play: hasGuidedPlay(feature)
+    play: copy.play !== undefined && hasGuidedPlay(feature)
   }))
   const [confirming, setConfirming] = useState<CardId | null>(null)
   const [focusTarget, setFocusTarget] = useState<CardId | null>(null)
@@ -154,18 +154,24 @@ export function GuidedFeatureFields({
         />
       ) : null}
 
-      <div>
-        <Text id={questionId} fw={600}>
-          {copy.question}
-        </Text>
-        <Text size='sm' c='dimmed'>
-          Skip this if the description says it all.
-        </Text>
-      </div>
-      <div className={styles.choiceGrid} role='group' aria-labelledby={questionId}>
-        {copy.gives ? renderCard('gives', Gift, copy.gives.title, copy.gives.description) : null}
-        {renderCard('play', Zap, copy.play.title, copy.play.description)}
-      </div>
+      {copy.gives || copy.play ? (
+        <>
+          <div>
+            <Text id={questionId} fw={600}>
+              {copy.question}
+            </Text>
+            <Text size='sm' c='dimmed'>
+              Skip this if the description says it all.
+            </Text>
+          </div>
+          <div className={styles.choiceGrid} role='group' aria-labelledby={questionId}>
+            {copy.gives
+              ? renderCard('gives', Gift, copy.gives.title, copy.gives.description)
+              : null}
+            {copy.play ? renderCard('play', Zap, copy.play.title, copy.play.description) : null}
+          </div>
+        </>
+      ) : null}
 
       {confirming ? (
         <Alert

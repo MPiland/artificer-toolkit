@@ -343,7 +343,7 @@ describe('chosen-creature heal compilation from the SRD (D118)', () => {
     })
   })
 
-  it('plans Telepathic Bond as a one-hour bond that Intelligence 2 or less cannot join (SPELLS-28)', () => {
+  it('plans Telepathic Bond as a one-hour ruling each chosen creature holds (SPELLS-28)', () => {
     const { action } = compile({}, spellEffect('Telepathic Bond'), 5)
     expect(targetOf(spellEffect('Telepathic Bond'), 5)).toEqual({
       kind: 'ACTORS',
@@ -359,9 +359,9 @@ describe('chosen-creature heal compilation from the SRD (D118)', () => {
     expect(plan).toMatchObject({
       recurrenceStage: 'END_OF_TURN',
       initialRemaining: 600,
-      actorLinkContribution: {
-        linkKind: 'TELEPATHIC',
-        excludesAbilityAtOrBelow: { ability: 'INTELLIGENCE', score: 2 }
+      rulingContribution: {
+        label: 'Telepathic Link',
+        instructions: expect.stringContaining('whether or not they have a common language')
       }
     })
     expect(plan?.conditionContributions ?? []).toEqual([])

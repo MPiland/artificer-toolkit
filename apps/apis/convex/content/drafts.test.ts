@@ -624,6 +624,58 @@ describe('Convex authored detail reads', () => {
     }
   }, 30000)
 
+  it('copies what a Vehicle feature does in play, which no form offers (D250)', async () => {
+    const { t, first } = await fixture()
+    const [vehicle] = srdBaselineContent.subjects.vehicles
+    const healingTouch = srdBaselineContent.subjects.creatures
+      .flatMap(({ features = [] }) => features)
+      .find(({ label }) => label.startsWith('Healing Touch'))
+    if (!healingTouch?.effects || !healingTouch.charges) throw new Error('Expected a limited heal.')
+    const document = jsonValueSchema.parse(
+      JSON.parse(
+        JSON.stringify({
+          ...vehicle,
+          features: [
+            {
+              ...healingTouch,
+              optionChoices: [{ level: 1, count: 1 }],
+              options: [{ ...healingTouch, id: crypto.randomUUID() }]
+            }
+          ]
+        })
+      )
+    )
+    await importSeededSubjects(t, {
+      contentSourceId: SRD_CONTENT_SOURCE.id,
+      subjects: [
+        {
+          subjectKind: 'VEHICLE',
+          id: vehicle.id,
+          systemId: vehicle.systemId,
+          label: vehicle.label,
+          checksum: checksumRuleDocument(document),
+          document
+        }
+      ]
+    })
+
+    const copy = await first.caller.mutation(api.content.drafts.duplicate, {
+      subjectKind: 'VEHICLE',
+      subjectId: vehicle.id
+    })
+
+    expect(copy.payload).toMatchObject({
+      features: [
+        {
+          charges: { amount: 3 },
+          effects: [{ invocation: { resourceUse: { cost: 1 } } }],
+          optionChoices: [{ level: 1, count: 1 }],
+          options: [{ charges: { amount: 3 }, effects: [{ order: 1 }] }]
+        }
+      ]
+    })
+  })
+
   it('keeps draft-only content owner-private, supports both route forms, and preserves invalid values for repair', async () => {
     const { t, first, second } = await fixture()
     const copy = await first.caller.mutation(api.content.drafts.duplicate, {
