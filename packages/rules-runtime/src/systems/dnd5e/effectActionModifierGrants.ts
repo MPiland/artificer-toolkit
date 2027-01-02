@@ -1,3 +1,4 @@
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import { compileModifierGrant, type CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import type {
   CharacterRuleActionActiveEffectPlan,
@@ -50,16 +51,17 @@ function amountAtCastLevel<M extends { payload?: unknown }>(modifier: M, castLev
     typeof payload === 'object' &&
     payload !== null &&
     'countPerCastLevelAbove' in payload &&
-    'count' in payload
+    'diceConfig' in payload
   ) {
     const { countPerCastLevelAbove, ...die } = payload as {
-      count: number
+      diceConfig: string
       countPerCastLevelAbove?: { level: number; count: number }
     }
     if (!countPerCastLevelAbove) return { ...modifier, payload: die }
     const extra =
       countPerCastLevelAbove.count * Math.max(0, castLevel - countPerCastLevelAbove.level)
-    return { ...modifier, payload: { ...die, count: die.count + extra } }
+    const { count, faces } = rolledDiceOf(die.diceConfig)
+    return { ...modifier, payload: { ...die, diceConfig: `${count + extra}d${faces}` } }
   }
   if (!isSlotLevelAmount(payload)) return modifier
   return {

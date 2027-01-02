@@ -23,11 +23,7 @@ export const marilith: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 189,
   details: [],
-  hitDice: {
-    count: 18,
-    die: 10,
-    modifier: 90
-  },
+  hitDice: '18d10 + 90',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(3284, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

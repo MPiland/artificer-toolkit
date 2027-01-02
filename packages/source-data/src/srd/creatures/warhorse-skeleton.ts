@@ -21,11 +21,7 @@ export const warhorseSkeleton: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 6
-  },
+  hitDice: '3d10 + 6',
   speeds: [...S.walk(60)],
   senses: [S.darkvision(60)],
   passivePerception: 9,

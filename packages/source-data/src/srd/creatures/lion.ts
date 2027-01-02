@@ -21,11 +21,7 @@ export const lion: CreatureAuthored = {
   hitPoints: 26,
   details: [],
   senses: [],
-  hitDice: {
-    count: 4,
-    die: 10,
-    modifier: 4
-  },
+  hitDice: '4d10 + 4',
   speeds: [...S.walk(50)],
   proficiencies: [
     S.grantedSkillExpertise(184, 2, 'STEALTH'),

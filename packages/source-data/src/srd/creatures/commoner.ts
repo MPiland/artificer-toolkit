@@ -22,11 +22,7 @@ export const commoner: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '1d8',
   speeds: [...S.walk(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,

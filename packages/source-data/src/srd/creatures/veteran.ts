@@ -21,11 +21,7 @@ export const veteran: CreatureAuthored = {
   hitPoints: 58,
   details: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '9d8 + 18',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(279, 1, 'ATHLETICS', 'PERCEPTION')],
   passivePerception: 12,

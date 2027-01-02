@@ -22,11 +22,7 @@ export const youngCopperDragon: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 119,
   details: [],
-  hitDice: {
-    count: 14,
-    die: 10,
-    modifier: 42
-  },
+  hitDice: '14d10 + 42',
   speeds: [...S.walk(40), ...S.climb(40), ...S.fly(80)],
   proficiencies: [
     S.grantedLanguageProficiency(4834, 4, 'COMMON', 'DRACONIC'),

@@ -22,11 +22,7 @@ export const giantOctopus: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 52,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 8
-  },
+  hitDice: '8d10 + 8',
   speeds: [...S.walk(10), ...S.swim(60)],
   proficiencies: [S.grantedSkillExpertise(128, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(60)],

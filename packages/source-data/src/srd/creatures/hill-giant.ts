@@ -21,11 +21,7 @@ export const hillGiant: CreatureAuthored = {
   hitPoints: 105,
   details: [],
   senses: [],
-  hitDice: {
-    count: 10,
-    die: 12,
-    modifier: 40
-  },
+  hitDice: '10d12 + 40',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillProficiency(163, 1, 'PERCEPTION'),

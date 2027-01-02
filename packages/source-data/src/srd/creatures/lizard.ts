@@ -21,11 +21,7 @@ export const lizard: CreatureAuthored = {
   hitPoints: 2,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '1d4',
   speeds: [...S.walk(20), ...S.climb(20)],
   senses: [S.darkvision(30)],
   passivePerception: 9,

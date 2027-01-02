@@ -21,11 +21,7 @@ export const oni: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 110,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 10,
-    modifier: 39
-  },
+  hitDice: '13d10 + 39',
   speeds: [...S.walk(30), ...S.fly(30)],
   proficiencies: [
     S.grantedSkillExpertise(3186, 4, 'DECEPTION'),

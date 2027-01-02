@@ -22,11 +22,7 @@ export const treant: CreatureAuthored = {
   hitPoints: 138,
   details: [],
   senses: [],
-  hitDice: {
-    count: 12,
-    die: 12,
-    modifier: 60
-  },
+  hitDice: '12d12 + 60',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(271, 1, 'COMMON', 'DRUIDIC', 'ELVISH', 'SYLVAN')],
   passivePerception: 13,

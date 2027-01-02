@@ -1,3 +1,4 @@
+import { attackRollBonus } from '@artificer-toolkit/shared/rolls'
 import { featureDtoSchema, type FeatureDto } from '@artificer-toolkit/schema/features/feature'
 import type { EncounterFeatureAttackDto } from '@artificer-toolkit/schema/api/encounterData'
 import type { AttackKind } from '@artificer-toolkit/schema/shared/enums'
@@ -191,11 +192,8 @@ function featureAttackMechanic(
     )
   }
   requireCanonicalUuid(definition.id, 'Encounter feature attack roll identity')
-  if (
-    definition.expression.count !== 1 ||
-    definition.expression.die !== 20 ||
-    !Number.isSafeInteger(definition.expression.modifier)
-  ) {
+  const authoredBonus = attackRollBonus(definition.diceConfig)
+  if (authoredBonus === null) {
     throw new Error('Encounter feature attack roll must be one d20 plus a fixed modifier.')
   }
   const weaponBonuses = equipmentBinding
@@ -206,7 +204,7 @@ function featureAttackMechanic(
     : { attack: 0, damage: 0 }
   return {
     rollDefinitionId: definition.id,
-    attackBonus: definition.expression.modifier + weaponBonuses.attack,
+    attackBonus: authoredBonus + weaponBonuses.attack,
     damageBonus: weaponBonuses.damage,
     rollMode: definition.rollMode,
     definitionChecksum: checksumRuleDocument(definition)

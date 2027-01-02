@@ -21,11 +21,7 @@ export const iceDevil: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 180,
   details: [],
-  hitDice: {
-    count: 19,
-    die: 10,
-    modifier: 76
-  },
+  hitDice: '19d10 + 76',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(8846, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

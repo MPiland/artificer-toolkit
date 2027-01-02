@@ -24,11 +24,7 @@ export const aboleth: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 135,
   details: [],
-  hitDice: {
-    count: 18,
-    die: 10,
-    modifier: 36
-  },
+  hitDice: '18d10 + 36',
   speeds: [...S.walk(10), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillExpertise(1, 4, 'HISTORY', 'PERCEPTION'),

@@ -23,11 +23,7 @@ export const mimic: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 58,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '9d8 + 18',
   speeds: [...S.walk(15)],
   proficiencies: [S.grantedSkillExpertise(10197, 1, 'STEALTH')],
   senses: [S.darkvision(60)],

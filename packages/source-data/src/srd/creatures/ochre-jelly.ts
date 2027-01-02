@@ -22,11 +22,7 @@ export const ochreJelly: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '6d10 + 12',
   speeds: [...S.walk(10), ...S.climb(10)],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,

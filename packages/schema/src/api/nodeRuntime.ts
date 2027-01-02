@@ -316,6 +316,13 @@ const nodeRuntimeNodeBaseShape = lazySchemaParts(() => ({
 const nodeRuntimeInputConstraintsDtoSchema = lazySchema(() =>
   z.strictObject({
     format: z.optional(z.literal('DICE')),
+    dice: z.optional(
+      z.strictObject({
+        maximumCount: z.optional(z.number()),
+        maximumFaces: z.optional(z.number()),
+        modifier: z.optional(z.literal(false))
+      })
+    ),
     maximum: z.optional(z.number()),
     maximumLength: z.optional(z.number().check(z.int()).check(z.positive())),
     minimum: z.optional(z.number())

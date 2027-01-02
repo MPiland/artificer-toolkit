@@ -602,7 +602,9 @@ function findIngressErrors(
         if (node.constraints?.format !== 'DICE') return []
         // A blank value is the publish schema's business.
         const message =
-          typeof value === 'string' && value.trim() ? diceConfigurationError(value) : undefined
+          typeof value === 'string' && value.trim()
+            ? diceConfigurationError(value, node.constraints.dice)
+            : undefined
         return message ? [{ path: node.path, message }] : []
       })
     )

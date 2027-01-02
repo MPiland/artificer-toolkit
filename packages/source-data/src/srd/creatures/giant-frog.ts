@@ -22,11 +22,7 @@ export const giantFrog: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 18,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '4d8',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillProficiency(124, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(30)],

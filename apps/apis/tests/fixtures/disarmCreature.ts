@@ -46,7 +46,7 @@ export function createDisarmCreature(weapon: typeof club, id = wolf.id, withShie
                 id: crypto.randomUUID(),
                 label: 'Disarm weapon attack',
                 kind: 'ATTACK' as const,
-                expression: { count: 1, die: 20, modifier: 4 },
+                diceConfig: '1d20 + 4',
                 rollMode: 'NORMAL' as const,
                 chargeCost: null,
                 order: 1

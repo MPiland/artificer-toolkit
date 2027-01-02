@@ -22,11 +22,7 @@ export const direWolf: CreatureAuthored = {
   hitPoints: 37,
   details: [],
   senses: [],
-  hitDice: {
-    count: 5,
-    die: 10,
-    modifier: 10
-  },
+  hitDice: '5d10 + 10',
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedSkillProficiency(81, 1, 'PERCEPTION', 'STEALTH')],
   passivePerception: 13,

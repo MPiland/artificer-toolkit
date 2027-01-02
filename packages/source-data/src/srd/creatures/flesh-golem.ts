@@ -23,11 +23,7 @@ export const fleshGolem: CreatureAuthored = {
   hitPoints: 93,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 11,
-    die: 8,
-    modifier: 44
-  },
+  hitDice: '11d8 + 44',
   speeds: [...S.walk(30)],
   senses: [S.darkvision(60)],
   passivePerception: 10,

@@ -24,11 +24,7 @@ export const noble: CreatureAuthored = {
   hitPoints: 9,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '2d8',
   speeds: walk(30),
   proficiencies: [S.grantedSkillProficiency(206, 1, 'DECEPTION', 'INSIGHT', 'PERSUASION')],
   passivePerception: 12,

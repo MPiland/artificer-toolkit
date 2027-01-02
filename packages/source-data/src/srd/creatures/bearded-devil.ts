@@ -22,11 +22,7 @@ export const beardedDevil: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 52,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 16
-  },
+  hitDice: '8d8 + 16',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(3602, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM'),

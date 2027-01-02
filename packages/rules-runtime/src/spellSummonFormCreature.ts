@@ -1,3 +1,4 @@
+import { diceText } from '@artificer-toolkit/shared/rolls'
 import {
   ACTIVATION_CODE,
   CREATURE_CATEGORY_CODE,
@@ -39,7 +40,7 @@ function summonAttackFeature(attack: SummonAttack): CreatureFeature {
         id: summonPartId(attack.id, 1),
         label: `${attack.label} attack`,
         kind: 'ATTACK',
-        expression: { count: 1, die: 20, modifier: attack.attackBonus },
+        diceConfig: diceText({ count: 1, die: 20, modifier: attack.attackBonus }),
         rollMode: 'NORMAL',
         chargeCost: null,
         order: 1

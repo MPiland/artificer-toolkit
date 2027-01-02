@@ -183,10 +183,12 @@ describe('node map inventory', () => {
     })
     expect(JSON.stringify(attackConditions?.predicateRollMode)).toContain('roll_modes')
     expect(attackConditions?.predicateNegated).toMatchObject({ type: 'TOGGLE' })
-    expect(attackConditions?.predicateFeet).toMatchObject({
-      type: 'NUMBER',
-      hiddenBehavior: 'CLEAR'
-    })
+    for (const nodeId of ['predicateEnemyDistance', 'predicateClosedDistance'])
+      expect(attackConditions?.[nodeId]).toMatchObject({
+        kind: 'GROUP',
+        groupKind: 'OBJECT',
+        hiddenBehavior: 'CLEAR'
+      })
     for (const mapId of ['effectPath', 'manifestBehaviorPath']) {
       const pathMap = registry.get(mapId)
       for (const nodeId of ['useRestrictions', 'attackRestrictions', 'saveRestrictions'])

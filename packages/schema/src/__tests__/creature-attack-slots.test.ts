@@ -27,7 +27,7 @@ function attackAction(id: string, label: string, base: number) {
         id: uuid(base + 1),
         label: `${label} attack`,
         kind: 'ATTACK',
-        expression: { count: 1, die: 20, modifier: 4 },
+        diceConfig: '1d20 + 4',
         rollMode: 'NORMAL',
         chargeCost: null,
         order: 1

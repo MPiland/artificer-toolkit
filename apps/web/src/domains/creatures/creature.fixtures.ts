@@ -30,7 +30,7 @@ export const ownedMonsterFixture: CreatureAuthoredDto = {
   },
   naturalArmorBonus: 2,
   hitPoints: 68,
-  hitDice: { count: 7, die: 10, modifier: 21 },
+  hitDice: '7d10 + 21',
   speeds: [{ speedId: 'walk', amount: 40, unit: 'FEET' }],
   senses: [
     {

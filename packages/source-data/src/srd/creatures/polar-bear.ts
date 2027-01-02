@@ -22,11 +22,7 @@ export const polarBear: CreatureAuthored = {
   hitPoints: 42,
   details: [],
   senses: [],
-  hitDice: {
-    count: 5,
-    die: 10,
-    modifier: 15
-  },
+  hitDice: '5d10 + 15',
   speeds: [...S.walk(40), ...S.swim(30)],
   proficiencies: [S.grantedSkillProficiency(223, 1, 'PERCEPTION')],
   passivePerception: 13,

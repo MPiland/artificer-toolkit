@@ -5,10 +5,8 @@ import {
   LENGTH_UNIT_OPTIONS,
   MODIFIER_KIND_OPTIONS,
   MODIFIER_SCOPE_OPTIONS,
-  MAX_ROLLED_DIE_COUNT,
   MODIFIER_VALUE_SOURCE_OPTIONS,
   RANGE_OPTIONS,
-  ROLLED_DIE_FACES,
   ROLLED_DIE_SIGN_OPTIONS,
   ROLLED_DIE_TIMING_OPTIONS,
   ROUNDING_OPTIONS,
@@ -18,6 +16,7 @@ import {
 import { OUTCOME_BONUS_NODE_MAPS } from '../../shared/maps/outcomeBonus.js'
 import { EFFECT_ID_NODE_MAP, EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
 import { FACET_PLACE_NODE_MAPS } from '../../shared/maps/facet.js'
+import { ROLLED_DICE_LIMITS, WEAPON_DIE_LIMITS } from '../../rolls/rolledDice.js'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/savingThrow.js'
 import {
   AUTHORED_LENGTH_AMOUNT_MAX,
@@ -34,7 +33,7 @@ import {
   INCOMING_GATE_SUCCESS_IMMUNITY_NODE_MAP,
   MODIFIER_ATTACK_DECOY_ARMOR_CLASS_NODE_MAP,
   MODIFIER_ATTACK_DECOY_THRESHOLD_NODE_MAP,
-  ROLLED_DIE_FACES_SCALING_NODE_MAP,
+  ROLLED_DICE_SCALING_NODE_MAP,
   type ModifierGrantUnion,
   type ModifierPayload
 } from './modifierPayloadParts.js'
@@ -54,11 +53,10 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
       'subtractLevels',
       'levelsPerStep',
       'maximum',
-      'count',
-      'faces',
+      'diceConfig',
       'sign',
       'timing',
-      'facesScaling',
+      'diceScaling',
       'recipient',
       'countPerCastLevelAbove',
       'conditionTypeId',
@@ -114,7 +112,7 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
       parent.field(['valueDomainCode']).eq('INCOMING_DAMAGE'),
       local.field(['incomingDamageKind']).eq('REDUCE')
     ])
-    const hasDie = or([isRolledDie, isIncomingReduction])
+    const isWeaponDie = parent.field(['valueDomainCode']).eq('WEAPON_DAMAGE_DIE')
     // A speed or sense range is a typed length, never a value source (D111); a fraction is not.
     const isLength = and([
       or([
@@ -264,18 +262,18 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         })
       )
       .set(
-        'count',
-        number(['count'], 'Dice', {
-          constraints: { minimum: 1, maximum: MAX_ROLLED_DIE_COUNT },
-          showIf: hasDie,
-          requiredIf: true
+        'diceConfig',
+        text(['diceConfig'], 'Dice', {
+          constraints: { format: 'DICE', dice: ROLLED_DICE_LIMITS },
+          showIf: or([isRolledDie, isIncomingReduction]),
+          requiredIf: isRolledDie
         })
       )
       .set(
-        'faces',
-        number(['faces'], 'Die Faces', {
-          constraints: { minimum: ROLLED_DIE_FACES[0], maximum: Math.max(...ROLLED_DIE_FACES) },
-          showIf: hasDie,
+        'weaponDie',
+        text(['diceConfig'], 'Die', {
+          constraints: { format: 'DICE', dice: WEAPON_DIE_LIMITS },
+          showIf: isWeaponDie,
           requiredIf: true
         })
       )
@@ -298,11 +296,11 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
         )
       )
       .set(
-        'facesScaling',
+        'diceScaling',
         groupObject(
-          ['facesScaling'],
-          'Die Grows With Granter Level',
-          () => ROLLED_DIE_FACES_SCALING_NODE_MAP,
+          ['diceScaling'],
+          'Dice Grow With Granter Level',
+          () => ROLLED_DICE_SCALING_NODE_MAP,
           { presentation: 'inline', showIf: and([isRolledDie, not(isDamageDie)]) }
         )
       )
@@ -665,7 +663,8 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
               parent.field(['modifierKind']).eq('MINIMUM_VALUE'),
               and([isPenalty, local.field(['valueKind']).eq('FIXED')])
             ]),
-            not(isLength)
+            not(isLength),
+            not(isWeaponDie)
           ]),
           requiredIf: true
         })

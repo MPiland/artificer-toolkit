@@ -21,11 +21,7 @@ export const jackal: CreatureAuthored = {
   hitPoints: 3,
   details: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '1d6',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(176, 1, 'PERCEPTION')],
   passivePerception: 13,

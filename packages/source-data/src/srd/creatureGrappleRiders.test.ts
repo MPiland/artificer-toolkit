@@ -1,3 +1,4 @@
+import { attackRollBonus } from '@artificer-toolkit/shared/rolls'
 import { readFileSync } from 'node:fs'
 import { ATTACK_TRIGGER_CODES } from '@artificer-toolkit/schema/effects/effect'
 import { describe, expect, it } from 'vitest'
@@ -134,9 +135,10 @@ const keyedAttacks = srdBaselineContent.subjects.creatures.flatMap((creature) =>
           candidate.invocation.kind === 'ACTION' &&
           ATTACK_TRIGGER_CODES.has(candidate.invocation.triggerCode ?? '')
       )
-      const bonus = (source.rollDefinitions ?? []).find(
+      const attackRoll = (source.rollDefinitions ?? []).find(
         (definition) => definition.kind === 'ATTACK'
-      )?.expression.modifier
+      )
+      const bonus = attackRoll ? attackRollBonus(attackRoll.diceConfig) : null
       if (
         !effect ||
         effect.invocation.kind !== 'ACTION' ||

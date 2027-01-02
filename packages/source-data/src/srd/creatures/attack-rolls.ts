@@ -1,3 +1,4 @@
+import { diceText } from '@artificer-toolkit/shared/rolls'
 import type { CreatureAuthored, FeatureBaseAuthored } from '@artificer-toolkit/shared'
 import { v5 as uuidv5 } from 'uuid'
 import { SRD_CREATURE_ATTACK_BONUSES } from './attack-bonuses.js'
@@ -19,7 +20,7 @@ function withAttackRoll<TSource extends FeatureBaseAuthored>(source: TSource): T
         id: creatureAttackRollId(source.id),
         label: `${source.label} attack`,
         kind: 'ATTACK',
-        expression: { count: 1, die: 20, modifier: attackBonus },
+        diceConfig: diceText({ count: 1, die: 20, modifier: attackBonus }),
         rollMode: 'NORMAL',
         chargeCost: null,
         order: (source.rollDefinitions?.length ?? 0) + 1

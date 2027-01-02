@@ -21,11 +21,7 @@ export const basilisk: CreatureAuthored = {
   hitPoints: 52,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 16
-  },
+  hitDice: '8d8 + 16',
   speeds: [...S.walk(20)],
   senses: [S.darkvision(60)],
   passivePerception: 9,

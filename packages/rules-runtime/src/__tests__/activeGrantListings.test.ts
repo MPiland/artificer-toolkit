@@ -396,7 +396,7 @@ describe('grant polarity (VTT_UI-1.2)', () => {
     const rolledDie = (sign: string) => ({
       domain: 'ATTACK_ROLL',
       kind: 'ADD_BONUS_DIE',
-      payload: { count: 1, faces: 4, sign }
+      payload: { diceConfig: '1d4', sign }
     })
     expect(polarityOf([rolledDie('ADD')])).toBe('BENEFICIAL')
     expect(polarityOf([rolledDie('SUBTRACT')])).toBe('HARMFUL')

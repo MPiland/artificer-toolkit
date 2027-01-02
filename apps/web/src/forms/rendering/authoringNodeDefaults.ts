@@ -15,7 +15,6 @@ import type {
 } from '@artificer-toolkit/schema/shared/startingEquipment'
 import type { ChargeDto } from '@artificer-toolkit/schema/shared/charge'
 import type { DetailDto } from '@artificer-toolkit/schema/shared/detail'
-import type { DiceExpressionDto } from '@artificer-toolkit/schema/shared/dice'
 import type {
   CapacityDto,
   ClassHitpointDto,
@@ -307,8 +306,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         attuned: false,
         actionFeatureIds: []
       } satisfies Unfinished<CreatureEquipmentLoadoutEntryDto>
-    case 'creatureHitDice':
-      return {} satisfies Unfinished<DiceExpressionDto>
     case 'creatureSense':
       return { senseDefinitionId: '' } satisfies Unfinished<Partial<CreatureSenseDto>>
     case 'creatureMountProfile':
@@ -352,8 +349,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return { id: crypto.randomUUID(), order, value: {} } satisfies Unfinished<
         BreakpointOf<AreaContentsTargeting['hitPointPoolScaling']>
       >
-    case 'diceExpression':
-      return {} satisfies Unfinished<DiceExpressionDto>
     case 'facet':
       return {
         id: crypto.randomUUID(),
@@ -407,7 +402,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {
         id: crypto.randomUUID(),
         label: '',
-        expression: {},
         chargeCost: null,
         order
       } satisfies Unfinished<FeatureRollDefinitionDto>
@@ -813,13 +807,13 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<
         NonNullable<ModifierDamageDieAuthored['countPerCastLevelAbove']>
       >
-    case 'rolledDieFacesScaling':
+    case 'rolledDiceScaling':
       return { classId: '', levels: [] } satisfies Unfinished<
-        NonNullable<ModifierRolledDieAuthored['facesScaling']>
+        NonNullable<ModifierRolledDieAuthored['diceScaling']>
       >
-    case 'rolledDieFacesScalingLevel':
+    case 'rolledDiceScalingLevel':
       return {} satisfies Unfinished<
-        NonNullable<ModifierRolledDieAuthored['facesScaling']>['levels'][number]
+        NonNullable<ModifierRolledDieAuthored['diceScaling']>['levels'][number]
       >
     case 'damageLevelScalingEntry':
       return { id: crypto.randomUUID(), order }

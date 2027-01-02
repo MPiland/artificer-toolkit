@@ -1,3 +1,5 @@
+import type { DiceLimits } from '../domains/rolls/boundedDice.js'
+
 export const AUTHORED_LIMITS = {
   shortTextCharacters: 120,
   plainTextCharacters: 2_000,
@@ -18,6 +20,8 @@ export const AUTHORED_LENGTH_AMOUNT_MAX = 1_000_000
 export type AuthoringInputConstraints = {
   /** The text must read as dice (see `diceConfigurationError`). */
   format?: 'DICE'
+  /** What the dice may hold, where that is less or more than `readBoundedDice` allows by default. */
+  dice?: DiceLimits
   maximum?: number
   maximumLength?: number
   minimum?: number

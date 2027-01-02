@@ -22,11 +22,7 @@ export const hippogriff: CreatureAuthored = {
   hitPoints: 19,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 3
-  },
+  hitDice: '3d10 + 3',
   speeds: [...S.walk(40), ...S.fly(60)],
   proficiencies: [S.grantedSkillExpertise(10164, 1, 'PERCEPTION')],
   passivePerception: 15,

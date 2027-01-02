@@ -23,11 +23,7 @@ export const berserker: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 27
-  },
+  hitDice: '9d8 + 27',
   speeds: [...S.walk(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,

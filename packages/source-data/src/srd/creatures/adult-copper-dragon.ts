@@ -21,11 +21,7 @@ export const adultCopperDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 184,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 12,
-    modifier: 80
-  },
+  hitDice: '16d12 + 80',
   speeds: [...S.walk(40), ...S.climb(40), ...S.fly(80)],
   proficiencies: [
     S.grantedSkillExpertise(7, 4, 'PERCEPTION'),

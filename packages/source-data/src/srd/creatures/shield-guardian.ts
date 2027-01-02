@@ -22,11 +22,7 @@ export const shieldGuardian: CreatureAuthored = {
   hitPoints: 142,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 15,
-    die: 10,
-    modifier: 60
-  },
+  hitDice: '15d10 + 60',
   speeds: [...S.walk(30)],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 10,

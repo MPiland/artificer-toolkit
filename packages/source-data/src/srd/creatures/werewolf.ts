@@ -24,11 +24,7 @@ export const werewolf: CreatureAuthored = {
   hitPoints: 58,
   details: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '9d8 + 18',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(291, 3, 'PERCEPTION'),

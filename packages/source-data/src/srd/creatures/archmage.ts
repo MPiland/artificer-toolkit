@@ -22,11 +22,7 @@ export const archmage: CreatureAuthored = {
   details: [],
   senses: [],
   // Its resistance to "damage from spells" has no model (D56).
-  hitDice: {
-    count: 18,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '18d8 + 18',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(28, 3, 'ARCANA', 'HISTORY'),

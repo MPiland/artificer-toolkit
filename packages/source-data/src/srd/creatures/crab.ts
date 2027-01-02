@@ -20,11 +20,7 @@ export const crab: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 2,
   details: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '1d4',
   speeds: [...S.walk(20), ...S.swim(20)],
   proficiencies: [S.grantedSkillProficiency(72, 1, 'STEALTH')],
   senses: [S.blindsight(30)],

@@ -21,11 +21,7 @@ export const shamblingMound: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 136,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 10,
-    modifier: 48
-  },
+  hitDice: '16d10 + 48',
   speeds: [...S.walk(20), ...S.swim(20)],
   proficiencies: [S.grantedSkillProficiency(251, 1, 'STEALTH')],
   senses: [S.blindsight(60, '(blind beyond this radius)')],

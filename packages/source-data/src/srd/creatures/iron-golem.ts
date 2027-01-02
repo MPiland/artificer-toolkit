@@ -24,11 +24,7 @@ export const ironGolem: CreatureAuthored = {
   hitPoints: 210,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 20,
-    die: 10,
-    modifier: 100
-  },
+  hitDice: '20d10 + 100',
   speeds: [...S.walk(30)],
   senses: [S.darkvision(120)],
   passivePerception: 10,

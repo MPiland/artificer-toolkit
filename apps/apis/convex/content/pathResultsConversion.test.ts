@@ -2010,3 +2010,100 @@ describe('distances as an amount in a unit (RULES-10.T4)', () => {
     expect(convertPathResults(policy)).toEqual(policy)
   })
 })
+
+describe('dice as text (RULES-10.T4)', () => {
+  const found = new Set<string>()
+  const numbersOf = (text: JsonValue | undefined) => {
+    const [, count, die, sign, bonus] = /^(\d+)d(\d+)(?: ([+-]) (\d+))?$/.exec(String(text))!
+    return {
+      count: Number(count),
+      die: Number(die),
+      modifier: Number(`${sign ?? ''}${bonus ?? 0}`)
+    }
+  }
+  const storedDice = ({ diceConfig, diceScaling, ...rest }: { [key: string]: JsonValue }) => {
+    const { count, die } = numbersOf(diceConfig)
+    return {
+      ...rest,
+      count,
+      faces: die,
+      ...(isRecord(diceScaling) && {
+        facesScaling: {
+          ...diceScaling,
+          levels: (diceScaling.levels as { [key: string]: JsonValue }[]).map(
+            ({ diceConfig: row, ...level }) => ({ ...level, faces: numbersOf(row).die })
+          )
+        }
+      })
+    }
+  }
+  /** `value` with each of these dice as the numbers it was stored as. */
+  const storedAsNumbers = (value: JsonValue): JsonValue => {
+    if (Array.isArray(value)) return value.map(storedAsNumbers)
+    if (!isRecord(value)) return value
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]): [string, JsonValue] => {
+        const place = (name: string, former: [string, JsonValue]) => {
+          found.add(name)
+          return former
+        }
+        if (key === 'hitDice') return place('hit dice', [key, numbersOf(child)])
+        if (key === 'diceConfig' && 'chargeCost' in value)
+          return place('roll', ['expression', numbersOf(child)])
+        if (key === 'dieConfig' && 'hitPointsAt1stLevel' in value) return [key, child]
+        if (isRecord(child) && 'diceConfig' in child) {
+          if (key === 'die') return place('reaction die', [key, storedDice(child)])
+          if (key === 'payload' && value.valueDomainCode === 'WEAPON_DAMAGE_DIE')
+            return place('weapon die', [key, { amount: numbersOf(child.diceConfig).die }])
+          if (key === 'payload' && 'modifierKind' in value)
+            return place(child.incomingDamageKind === 'REDUCE' ? 'reduction' : 'modifier dice', [
+              key,
+              storedAsNumbers(storedDice(child))
+            ])
+        }
+        return [key, storedAsNumbers(child)]
+      })
+    )
+  }
+
+  it('restores every SRD record that stored its dice as numbers', () => {
+    const current = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
+    expect(convertPathResults(storedAsNumbers(current))).toEqual(convertPathResults(current))
+    expect([...found].sort()).toEqual(
+      ['hit dice', 'modifier dice', 'reaction die', 'reduction', 'roll', 'weapon die'].sort()
+    )
+  })
+
+  it('states a penalty, a lone die and what an unfinished draft holds', () => {
+    expect(convertPathResults({ hitDice: { count: 1, die: 4, modifier: -1 } })).toEqual({
+      hitDice: '1d4 - 1'
+    })
+    expect(convertPathResults({ hitpoint: { dieConfig: 'd8' } })).toEqual({
+      hitpoint: { dieConfig: '1d8' }
+    })
+    expect(convertPathResults({ chargeCost: null, expression: {} })).toEqual({ chargeCost: null })
+    expect(convertPathResults({ chargeCost: null, expression: { die: 20 } })).toEqual({
+      chargeCost: null,
+      diceConfig: 'd20'
+    })
+  })
+
+  it('leaves the dice a roll recorded and the hit dice a Character spent', () => {
+    const recorded: JsonValue = {
+      addedDice: [{ label: 'Bless', count: 1, faces: 4, sign: 'ADD', rolledFaces: [3] }],
+      reactionChildren: [
+        {
+          rolledDie: {
+            label: 'Cutting Words',
+            count: 1,
+            faces: 6,
+            sign: 'SUBTRACT',
+            rolledFaces: [2]
+          }
+        }
+      ],
+      hitDice: [{ die: 8, total: 2, used: 1 }]
+    }
+    expect(convertStoredPathResults(recorded)).toEqual(recorded)
+  })
+})

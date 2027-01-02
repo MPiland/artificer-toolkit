@@ -20,11 +20,7 @@ export const reefShark: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 4
-  },
+  hitDice: '4d8 + 4',
   speeds: [...S.walk(0), ...S.swim(40)],
   proficiencies: [S.grantedSkillProficiency(234, 1, 'PERCEPTION')],
   senses: [S.blindsight(30)],

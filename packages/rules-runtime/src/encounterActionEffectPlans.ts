@@ -21,7 +21,7 @@ import {
 import { attackSlotConditionHolds, type AttackSlotAttack } from './encounterAttackSlots.js'
 import { resolveCreatureFormDuration } from './encounterFormChoice.js'
 import { encounterSourceRelationships } from './encounterRelationshipActionFacts.js'
-import { scaledRolledDieFaces } from './scalingRowSelection.js'
+import { scaledRolledDice } from './scalingRowSelection.js'
 import { sizeInRange } from './systemSizes.js'
 import {
   installedGameSystemRuleOperations,
@@ -410,17 +410,17 @@ function bindTriggerDamageTypes(
  * reaches, frozen into the stored grant; the grant never keeps the scaling, so a later level-up of the
  * granter cannot change a die already given.
  */
-function bindFacesScaling(
+function bindDiceScaling(
   modifier: CharacterGrantFoldModifier,
   sourceClassLevels: Readonly<Record<string, number>>
 ): CharacterGrantFoldModifier {
   const { payload } = modifier
-  if (payload === undefined || !('facesScaling' in payload) || payload.facesScaling === undefined)
+  if (payload === undefined || !('diceScaling' in payload) || payload.diceScaling === undefined)
     return modifier
-  const { facesScaling: _facesScaling, ...die } = payload
+  const { diceScaling: _diceScaling, ...die } = payload
   return {
     ...modifier,
-    payload: { ...die, faces: scaledRolledDieFaces(payload, sourceClassLevels) }
+    payload: { ...die, diceConfig: scaledRolledDice(payload, sourceClassLevels) }
   }
 }
 
@@ -754,7 +754,7 @@ export function prepareRecurringActiveEffect(
               applyGrantOutcomeId: grantContribution.applyGrantOutcomeId,
               modifiers: grantContribution.modifiers.map((modifier) =>
                 bindTriggerDamageTypes(
-                  bindFacesScaling(modifier, input.sourceClassLevels ?? {}),
+                  bindDiceScaling(modifier, input.sourceClassLevels ?? {}),
                   input.trigger?.damageTypeIds ?? []
                 )
               ),

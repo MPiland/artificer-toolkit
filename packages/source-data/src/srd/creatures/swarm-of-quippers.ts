@@ -22,11 +22,7 @@ export const swarmOfQuippers: CreatureAuthored = {
   hitPoints: 28,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: -8
-  },
+  hitDice: '8d8 - 8',
   speeds: [...S.walk(0), ...S.swim(40)],
   senses: [S.darkvision(60)],
   passivePerception: 8,

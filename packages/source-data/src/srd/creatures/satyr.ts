@@ -21,11 +21,7 @@ export const satyr: CreatureAuthored = {
   hitPoints: 31,
   details: [],
   senses: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '7d8',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(245, 3, 'PERFORMANCE'),

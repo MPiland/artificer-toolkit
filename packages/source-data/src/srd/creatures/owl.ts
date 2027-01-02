@@ -20,11 +20,7 @@ export const owl: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 1,
   details: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: -1
-  },
+  hitDice: '1d4 - 1',
   speeds: [...S.walk(5), ...S.fly(60)],
   proficiencies: [S.grantedSkillProficiency(214, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(120)],

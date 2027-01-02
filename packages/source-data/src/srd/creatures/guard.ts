@@ -21,11 +21,7 @@ export const guard: CreatureAuthored = {
   hitPoints: 11,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(155, 1, 'PERCEPTION')],
   passivePerception: 12,

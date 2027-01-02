@@ -12,6 +12,7 @@ import {
   type BreakpointScalingAuthored,
   type ManifestKind,
   type LengthUnitCode,
+  type MeasurementAuthored,
   type NumericExpr,
   type ShapeMeasurementValueAuthored,
   type Trigger

@@ -35,11 +35,7 @@ export const darkmantle: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 6,
-    modifier: 5
-  },
+  hitDice: '5d6 + 5',
   speeds: [...S.walk(10), ...S.fly(30)],
   proficiencies: [S.grantedSkillProficiency(6527, 1, 'STEALTH')],
   senses: [S.blindsight(60)],

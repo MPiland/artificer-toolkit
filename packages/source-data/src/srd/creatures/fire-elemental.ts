@@ -21,11 +21,7 @@ export const fireElemental: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 102,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 36
-  },
+  hitDice: '12d10 + 36',
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedLanguageProficiency(101, 1, 'IGNAN')],
   senses: [S.darkvision(60)],

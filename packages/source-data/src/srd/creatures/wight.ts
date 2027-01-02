@@ -22,11 +22,7 @@ export const wight: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 45,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '6d8 + 18',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(9377, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(60)],

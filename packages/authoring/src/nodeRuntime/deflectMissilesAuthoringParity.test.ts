@@ -55,8 +55,7 @@ function ironHide(): FeatureAuthored {
           trigger: { kind: 'ATTACKED_SELF', attackRange: 'MELEE' },
           payload: {
             incomingDamageKind: 'REDUCE',
-            count: 2,
-            faces: 6,
+            diceConfig: '2d6',
             bonuses: [
               { id: idFor(0x62, 1), bonusKind: 'PROFICIENCY_BONUS', multiplier: 2, order: 1 }
             ]

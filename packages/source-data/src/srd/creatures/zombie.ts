@@ -21,11 +21,7 @@ export const zombie: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 9
-  },
+  hitDice: '3d8 + 9',
   speeds: [...S.walk(20)],
   proficiencies: [S.grantedSaveProficiency(311, 1, 'WISDOM')],
   senses: [S.darkvision(60)],

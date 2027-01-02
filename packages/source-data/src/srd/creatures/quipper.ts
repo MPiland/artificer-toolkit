@@ -21,11 +21,7 @@ export const quipper: CreatureAuthored = {
   hitPoints: 1,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: -1
-  },
+  hitDice: '1d4 - 1',
   speeds: [...S.walk(0), ...S.swim(40)],
   senses: [S.darkvision(60)],
   passivePerception: 8,

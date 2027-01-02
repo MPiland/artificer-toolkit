@@ -21,11 +21,7 @@ export const spiritNaga: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 75,
   details: [],
-  hitDice: {
-    count: 10,
-    die: 10,
-    modifier: 20
-  },
+  hitDice: '10d10 + 20',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(259, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

@@ -21,11 +21,7 @@ export const giantBat: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 4,
-    die: 10,
-    modifier: 0
-  },
+  hitDice: '4d10',
   speeds: [...S.walk(10), ...S.fly(60)],
   senses: [S.blindsight(60)],
   passivePerception: 11,

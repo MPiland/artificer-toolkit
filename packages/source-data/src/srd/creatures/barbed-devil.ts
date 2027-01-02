@@ -21,11 +21,7 @@ export const barbedDevil: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 110,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 8,
-    modifier: 52
-  },
+  hitDice: '13d8 + 52',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(7311, 4, 'PERCEPTION'),

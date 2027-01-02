@@ -21,11 +21,7 @@ export const scout: CreatureAuthored = {
   hitPoints: 16,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 3
-  },
+  hitDice: '3d8 + 3',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillExpertise(247, 3, 'NATURE', 'PERCEPTION', 'STEALTH', 'SURVIVAL')],
   passivePerception: 15,

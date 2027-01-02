@@ -1,3 +1,4 @@
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import { v5 as uuidv5 } from 'uuid'
 import { innateConditionIds } from './encounterInnateConditions.js'
 import type {
@@ -371,10 +372,9 @@ export function incomingDamageProfile(
         if (value === null) return sum
         return sum + outcomeBonusAmount(value, bonus)
       }, 0)
-      const { count, faces } = payload
       return [
         {
-          die: count === undefined || faces === undefined ? null : { count, faces },
+          die: payload.diceConfig === undefined ? null : rolledDiceOf(payload.diceConfig),
           flat: Math.max(0, Math.floor(flat))
         }
       ]

@@ -1,3 +1,4 @@
+import { HIT_DICE_LIMITS } from '../../rolls/boundedDice.js'
 import {
   CREATURE_CATEGORY_CODE,
   CREATURE_MOUNT_TYPE_CODE,
@@ -5,8 +6,7 @@ import {
   CREATURE_INITIATIVE_MODE_CODE,
   EQUIPMENT_SLOT_CODES,
   EQUIPMENT_SLOT_LABELS,
-  MEASUREMENT_UNIT_OPTIONS,
-  type DiceExpression
+  MEASUREMENT_UNIT_OPTIONS
 } from '#core'
 import {
   CREATURE_FEATURE_NODE_MAP,
@@ -289,18 +289,6 @@ const ABILITY_SCORES_NODE_MAP = abilityScoresNode.defineKeyed('abilityScores', {
   entry: { kind: 'INPUT', type: 'NUMBER' }
 })
 
-const diceExpressionNode = buildNodeMap<DiceExpression>()
-
-export const CREATURE_HIT_DICE_NODE_MAP = diceExpressionNode.define(
-  'creatureHitDice',
-  ({ map, nodes }) => {
-    map
-      .set('count', nodes.number(['count'], 'Count', { requiredIf: true }))
-      .set('die', nodes.number(['die'], 'Die', { requiredIf: true }))
-      .set('modifier', nodes.number(['modifier'], 'Modifier', { requiredIf: true }))
-  }
-)
-
 export const CREATURE_NODE_MAP = creatureNode.define(
   'creature',
   ({ map, nodes, cond, data, logic }) => {
@@ -468,8 +456,8 @@ export const CREATURE_NODE_MAP = creatureNode.define(
       )
       .set(
         'hitDice',
-        groupObject(['hitDice'], 'Hit Dice', () => CREATURE_HIT_DICE_NODE_MAP, {
-          presentation: 'inline',
+        text(['hitDice'], 'Hit Dice', {
+          constraints: { format: 'DICE', dice: HIT_DICE_LIMITS },
           section: CREATURE_SECTIONS.stats,
           order: 50
         })

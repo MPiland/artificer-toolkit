@@ -21,11 +21,7 @@ export const halfRedDragonVeteran: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 65,
   details: [],
-  hitDice: {
-    count: 10,
-    die: 8,
-    modifier: 20
-  },
+  hitDice: '10d8 + 20',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(158, 1, 'ATHLETICS', 'PERCEPTION'),

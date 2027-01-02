@@ -121,8 +121,7 @@ export const enlargeReduce: SpellAuthored = {
                             domain: { attackDomain },
                             modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                             payload: {
-                              count: 1,
-                              faces: 4 as const,
+                              diceConfig: '1d4',
                               sign: change.sign,
                               recipient: DAMAGE_DIE_RECIPIENT.HOLDER_DEALS,
                               damageTypeSource: 'ATTACK' as const

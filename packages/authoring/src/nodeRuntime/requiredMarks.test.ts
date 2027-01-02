@@ -63,7 +63,7 @@ const STARTS_AS_EMPTY_TEXT = new Set([
   'raceAncestryOption.label',
   'raceDetail.description',
   'raceDetail.label',
-  'rolledDieFacesScaling.classId',
+  'rolledDiceScaling.classId',
   'spell.description',
   'spell.magicSchoolId'
 ])

@@ -20,11 +20,7 @@ export const griffon: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 59,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 10,
-    modifier: 21
-  },
+  hitDice: '7d10 + 21',
   speeds: [...S.walk(30), ...S.fly(80)],
   proficiencies: [S.grantedSkillExpertise(10153, 1, 'PERCEPTION')],
   senses: [S.darkvision(60)],

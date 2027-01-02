@@ -24,11 +24,7 @@ export const seaHag: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 52,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 21
-  },
+  hitDice: '7d8 + 21',
   speeds: [...S.walk(30), ...S.swim(40)],
   proficiencies: [S.grantedLanguageProficiency(248, 1, 'AQUAN', 'COMMON', 'GIANT')],
   senses: [S.darkvision(60)],

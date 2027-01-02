@@ -22,11 +22,7 @@ export const hellHound: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 45,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 14
-  },
+  hitDice: '7d8 + 14',
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedSkillExpertise(161, 3, 'PERCEPTION')],
   senses: [S.darkvision(60)],

@@ -20,11 +20,7 @@ export const tiger: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 37,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 10,
-    modifier: 10
-  },
+  hitDice: '5d10 + 10',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(270, 2, 'STEALTH'),

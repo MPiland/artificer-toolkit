@@ -24,11 +24,7 @@ export const succubusIncubus: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 66,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 8,
-    modifier: 12
-  },
+  hitDice: '12d8 + 12',
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [
     S.grantedLanguageProficiency(267, 2, 'ABYSSAL', 'COMMON', 'INFERNAL'),

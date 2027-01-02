@@ -20,11 +20,7 @@ export const manticore: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 68,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 24
-  },
+  hitDice: '8d10 + 24',
   speeds: [...S.walk(30), ...S.fly(50)],
   proficiencies: [S.grantedLanguageProficiency(191, 1, 'COMMON')],
   senses: [S.darkvision(60)],

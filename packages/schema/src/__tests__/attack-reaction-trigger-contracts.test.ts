@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { imposeRollModeOnTriggeringRollDtoSchema } from '../effects/imposeRollModeOnTriggeringRoll.js'
+import { subtractFromTriggeringRollDtoSchema } from '../effects/subtractFromTriggeringRoll.js'
 import { reactionTriggerBindingDtoSchema } from '../shared/reaction.js'
 import { sizeRangeDtoSchema } from '../shared/sizeRange.js'
 
@@ -79,6 +80,29 @@ describe('the impose-roll-mode outcome contract (D217)', () => {
         effectKind: 'IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL'
       }).success
     ).toBe(false)
+  })
+})
+
+describe('the die a reaction subtracts (RULES-10.T4)', () => {
+  const parse = (die: Record<string, unknown>) =>
+    subtractFromTriggeringRollDtoSchema.safeParse({
+      id: 'outcome-1',
+      effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+      die: { sign: 'SUBTRACT', ...die }
+    }).success
+  const scaled = (diceConfig: string) => ({
+    diceConfig: '1d6',
+    diceScaling: { classId: 'class-1', levels: [{ level: 5, diceConfig }] }
+  })
+
+  it('is dice text, and grows in size only', () => {
+    expect(parse({ diceConfig: '1d6' })).toBe(true)
+    expect(parse(scaled('1d8'))).toBe(true)
+    expect(parse(scaled('2d8'))).toBe(false)
+  })
+
+  it.each(['abc', '1d6 + 1', '1d20', '11d6'])('refuses "%s"', (diceConfig) => {
+    expect(parse({ diceConfig })).toBe(false)
   })
 })
 

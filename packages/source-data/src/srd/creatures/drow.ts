@@ -22,11 +22,7 @@ export const drow: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 13,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '3d8',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(88, 1, 'PERCEPTION', 'STEALTH'),

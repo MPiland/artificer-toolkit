@@ -74,7 +74,7 @@ describe('Bardic Inspiration die (D168)', () => {
   it('gives the base die to a granter with no Bard level, and keeps no scaling in the stored grant', () => {
     const effects = grantedTo(bardicInspiration, {})
     expect(diceOf(effects).check).toMatchObject([{ faces: 6 }])
-    expect(JSON.stringify(effects[0]!.definition)).not.toContain('facesScaling')
+    expect(JSON.stringify(effects[0]!.definition)).not.toContain('diceScaling')
   })
 
   it('freezes the die: it ignores a later change to the granter level', () => {
@@ -124,15 +124,14 @@ describe('homebrew scaled die through the same path', () => {
             )
             for (const modifier of outcome.grants.modifiers)
               modifier.payload = {
-                count: 2,
-                faces: 4,
+                diceConfig: '2d4',
                 sign: 'ADD',
                 timing: 'AFTER_ROLL',
-                facesScaling: {
+                diceScaling: {
                   classId: CLASS_IDS.CLERIC,
                   levels: [
-                    { level: 3, faces: 6 },
-                    { level: 9, faces: 12 }
+                    { level: 3, diceConfig: '2d6' },
+                    { level: 9, diceConfig: '2d12' }
                   ]
                 }
               }
@@ -153,10 +152,10 @@ describe('an unsettled scaled die', () => {
     for (const contribution of unsettled.definition.stateContributions)
       if (contribution.kind === 'MODIFIER_GRANT')
         for (const modifier of contribution.modifiers)
-          if (modifier.payload && 'faces' in modifier.payload)
+          if (modifier.payload && 'diceConfig' in modifier.payload)
             modifier.payload = {
               ...modifier.payload,
-              facesScaling: { classId: CLASS_IDS.BARD, levels: [{ level: 5, faces: 8 }] }
+              diceScaling: { classId: CLASS_IDS.BARD, levels: [{ level: 5, diceConfig: '1d8' }] }
             }
     expect(() => activeAfterRollAbilityCheckDice([unsettled], 'STRENGTH')).toThrow(
       'die size settled when applied'

@@ -21,11 +21,7 @@ export const ghast: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 36,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '8d8',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(110, 1, 'COMMON')],
   senses: [S.darkvision(60)],

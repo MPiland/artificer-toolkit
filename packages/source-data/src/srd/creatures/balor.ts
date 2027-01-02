@@ -30,11 +30,7 @@ export const balor: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 262,
   details: [],
-  hitDice: {
-    count: 21,
-    die: 12,
-    modifier: 126
-  },
+  hitDice: '21d12 + 126',
   speeds: [...S.walk(40), ...S.fly(80)],
   proficiencies: [
     S.grantedSaveProficiency(2128, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

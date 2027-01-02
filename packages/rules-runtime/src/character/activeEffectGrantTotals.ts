@@ -1,3 +1,4 @@
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import type {
   CharacterGrantFoldModifier,
   CharacterGrantFoldOutput,
@@ -29,6 +30,12 @@ import {
 
 // Grant reads the Sheet and the Encounter share. This module must stay free of `encounter*` imports:
 // the browser bundles it through the Sheet projection (ADR 0036 S6, rulesRuntimeBoundary.test.ts).
+
+/** How strong a modifier's dice are beside other dice: twice their average. */
+function dicePotency(diceConfig: string): number {
+  const { count, faces } = rolledDiceOf(diceConfig)
+  return count * (faces + 1)
+}
 
 /** A grant a holder carries from an Active Effect, in the Character grant fold's modifier shape. */
 type ActiveEffectGrant = {
@@ -95,10 +102,10 @@ function modifierPotency(modifier: CharacterGrantFoldModifier, bound: boolean) {
   )
     return null
   const { payload, ...identity } = modifier
-  const { amount, numerator, denominator, count, faces, ...rest } = record(payload) ?? {}
+  const { amount, numerator, denominator, diceConfig, ...rest } = record(payload) ?? {}
   const strength =
-    typeof count === 'number' && typeof faces === 'number'
-      ? count * (faces + 1)
+    typeof diceConfig === 'string'
+      ? dicePotency(diceConfig)
       : typeof numerator === 'number' && typeof denominator === 'number'
         ? Math.max(numerator, denominator) / Math.min(numerator, denominator)
         : typeof amount !== 'number'
@@ -233,9 +240,9 @@ function activeRolledDieGrants(
     for (const modifier of modifiers) {
       const { payload } = modifier
       if (!reads(modifier)) continue
-      if (payload === undefined || !('count' in payload) || 'incomingDamageKind' in payload)
+      if (payload === undefined || !('diceConfig' in payload && 'sign' in payload))
         throw new Error('An active rolled-die grant must carry its dice.')
-      if ('facesScaling' in payload)
+      if ('diceScaling' in payload)
         throw new Error('An active rolled-die grant must have its die size settled when applied.')
       dice.push({
         effectId: effect.id,
@@ -259,7 +266,7 @@ function activeRolledDice(
   applies: DomainFilter
 ): D20AddedDieDto[] {
   return activeRolledDieGrants(effects, valueDomainCode, applies).map(
-    ({ label, payload: { count, faces, sign } }) => ({ label, count, faces, sign })
+    ({ label, payload: { diceConfig, sign } }) => ({ label, ...rolledDiceOf(diceConfig), sign })
   )
 }
 
@@ -305,8 +312,7 @@ export function activeDamageDiceTo(
       ? [
           {
             label,
-            count: payload.count,
-            faces: payload.faces,
+            ...rolledDiceOf(payload.diceConfig),
             sign: payload.sign,
             damageTypeId: 'damageTypeId' in payload ? payload.damageTypeId : null
           }
@@ -381,12 +387,11 @@ export function activeAfterRollAttackRollDice(
       domain.attackDomain === attackDomain &&
       (domain.ability === undefined || domain.ability === attackAbility),
     'AFTER_ROLL'
-  ).map(({ effectId, grantId, label, payload: { count, faces, sign } }) => ({
+  ).map(({ effectId, grantId, label, payload: { diceConfig, sign } }) => ({
     effectId,
     grantId,
     label,
-    count,
-    faces,
+    ...rolledDiceOf(diceConfig),
     sign
   }))
 }
@@ -405,12 +410,11 @@ export function activeAfterRollAbilityCheckDice(
     'ABILITY_CHECK',
     (domain) => domain.ability === undefined || domain.ability === abilityCode,
     'AFTER_ROLL'
-  ).map(({ effectId, grantId, label, payload: { count, faces, sign } }) => ({
+  ).map(({ effectId, grantId, label, payload: { diceConfig, sign } }) => ({
     effectId,
     grantId,
     label,
-    count,
-    faces,
+    ...rolledDiceOf(diceConfig),
     sign
   }))
 }
@@ -428,12 +432,11 @@ export function activeAfterRollSavingThrowDice(
     'SAVING_THROW_MODIFIER',
     (domain) => domain.ability === undefined || domain.ability === abilityCode,
     'AFTER_ROLL'
-  ).map(({ effectId, grantId, label, payload: { count, faces, sign } }) => ({
+  ).map(({ effectId, grantId, label, payload: { diceConfig, sign } }) => ({
     effectId,
     grantId,
     label,
-    count,
-    faces,
+    ...rolledDiceOf(diceConfig),
     sign
   }))
 }

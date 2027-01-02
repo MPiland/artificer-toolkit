@@ -22,11 +22,7 @@ export const stormGiant: CreatureAuthored = {
   hitPoints: 230,
   details: [],
   senses: [],
-  hitDice: {
-    count: 20,
-    die: 12,
-    modifier: 100
-  },
+  hitDice: '20d12 + 100',
   speeds: [...S.walk(50), ...S.swim(50)],
   proficiencies: [
     S.grantedSaveProficiency(266, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

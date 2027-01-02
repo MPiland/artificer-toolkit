@@ -22,11 +22,7 @@ export const axeBeak: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 3
-  },
+  hitDice: '3d10 + 3',
   speeds: [...S.walk(50)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,

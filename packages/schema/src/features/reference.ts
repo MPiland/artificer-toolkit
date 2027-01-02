@@ -5,7 +5,7 @@ import {
   authoredRichTextSchema,
   authoredShortTextSchema
 } from '../shared/authoredLimits.js'
-import { diceExpressionDtoSchema } from '../shared/dice.js'
+import { diceTextSchema } from '../shared/dice.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 
 export const featureRollDefinitionDtoSchema = lazySchema(() =>
@@ -13,7 +13,7 @@ export const featureRollDefinitionDtoSchema = lazySchema(() =>
     id: authoredIdentifierSchema,
     label: authoredShortTextSchema,
     kind: z.enum(['ATTACK', 'DAMAGE', 'HEALING', 'ABILITY_CHECK', 'SAVING_THROW']),
-    expression: diceExpressionDtoSchema,
+    diceConfig: diceTextSchema(),
     rollMode: z._default(systemCoreCodeSchema, 'NORMAL'),
     chargeCost: z._default(z.nullable(z.number().check(z.int()).check(z.positive())), null),
     order: z.number().check(z.int()).check(z.nonnegative())

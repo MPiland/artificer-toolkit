@@ -22,11 +22,7 @@ export const waterElemental: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 114,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 48
-  },
+  hitDice: '12d10 + 48',
   speeds: [...S.walk(30), ...S.swim(90)],
   proficiencies: [S.grantedLanguageProficiency(285, 1, 'AQUAN')],
   senses: [S.darkvision(60)],

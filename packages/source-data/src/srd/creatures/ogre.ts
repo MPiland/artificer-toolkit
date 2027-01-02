@@ -20,11 +20,7 @@ export const ogre: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 59,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 10,
-    modifier: 21
-  },
+  hitDice: '7d10 + 21',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedLanguageProficiency(209, 1, 'COMMON', 'GIANT')],
   senses: [S.darkvision(60)],

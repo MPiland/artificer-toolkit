@@ -293,7 +293,7 @@ describe('grant and facet schema parsing', () => {
         domain,
         payload
       }).success
-    const d4 = { count: 1, faces: 4, sign: 'ADD' }
+    const d4 = { diceConfig: '1d4', sign: 'ADD' }
     expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, d4)).toBe(true)
     expect(
       rolledDie('SAVING_THROW_MODIFIER', { ability: 'WISDOM' }, { ...d4, sign: 'SUBTRACT' })
@@ -301,9 +301,13 @@ describe('grant and facet schema parsing', () => {
     // A rolled die naming no ability covers every saving throw, death saves included (D156).
     expect(rolledDie('SAVING_THROW_MODIFIER', {}, d4)).toBe(true)
     expect(rolledDie('DAMAGE', { attackDomain: 'MELEE' }, d4)).toBe(false)
-    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { ...d4, faces: 20 })).toBe(false)
-    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { ...d4, count: 0 })).toBe(false)
-    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { dice: '1d4' })).toBe(false)
+    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { ...d4, diceConfig: '1d20' })).toBe(
+      false
+    )
+    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { ...d4, diceConfig: '11d4' })).toBe(
+      false
+    )
+    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { diceConfig: '1d4' })).toBe(false)
     // A d20 floor is an ability-check modifier with a face in 2..20; it parses nowhere else.
     const floor = (valueDomainCode: string, domain: object, amount: number) =>
       modifierGrantDtoSchema.safeParse({

@@ -22,11 +22,7 @@ export const dragonTurtle: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 341,
   details: [],
-  hitDice: {
-    count: 22,
-    die: 20,
-    modifier: 110
-  },
+  hitDice: '22d20 + 110',
   speeds: [...S.walk(20), ...S.swim(40)],
   proficiencies: [
     S.grantedSaveProficiency(85, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM'),

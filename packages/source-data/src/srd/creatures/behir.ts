@@ -23,11 +23,7 @@ export const behir: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 168,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 12,
-    modifier: 64
-  },
+  hitDice: '16d12 + 64',
   speeds: [...S.walk(50), ...S.climb(40)],
   proficiencies: [
     S.grantedSkillProficiency(43, 1, 'PERCEPTION', 'STEALTH'),

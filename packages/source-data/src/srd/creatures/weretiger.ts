@@ -25,11 +25,7 @@ export const weretiger: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 120,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 8,
-    modifier: 48
-  },
+  hitDice: '16d8 + 48',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(290, 3, 'PERCEPTION'),

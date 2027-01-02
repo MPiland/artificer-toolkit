@@ -23,11 +23,7 @@ export const seaHorse: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: -1
-  },
+  hitDice: '1d4 - 1',
   speeds: [...S.walk(0), ...S.swim(20)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,

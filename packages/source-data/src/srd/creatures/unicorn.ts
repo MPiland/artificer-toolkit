@@ -21,11 +21,7 @@ export const unicorn: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 67,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 18
-  },
+  hitDice: '9d10 + 18',
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedLanguageProficiency(276, 1, 'CELESTIAL', 'ELVISH', 'SYLVAN')],
   senses: [S.darkvision(60)],

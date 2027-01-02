@@ -20,11 +20,7 @@ export const planetar: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 200,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 10,
-    modifier: 112
-  },
+  hitDice: '16d10 + 112',
   speeds: [...S.walk(40), ...S.fly(120)],
   proficiencies: [
     S.grantedSaveProficiency(220, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

@@ -21,11 +21,7 @@ export const bloodHawk: CreatureAuthored = {
   hitPoints: 7,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '2d6',
   speeds: [...S.walk(10), ...S.fly(60)],
   proficiencies: [S.grantedSkillProficiency(49, 1, 'PERCEPTION')],
   passivePerception: 14,

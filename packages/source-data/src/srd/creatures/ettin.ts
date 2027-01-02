@@ -20,11 +20,7 @@ export const ettin: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 85,
   details: [],
-  hitDice: {
-    count: 10,
-    die: 10,
-    modifier: 30
-  },
+  hitDice: '10d10 + 30',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(100, 3, 'PERCEPTION'),

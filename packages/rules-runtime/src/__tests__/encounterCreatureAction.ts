@@ -120,7 +120,7 @@ export function quillVolley(input: {
               id: '00000000-0000-4000-8000-00000000c008',
               label: 'Quill Volley attack',
               kind: 'ATTACK' as const,
-              expression: { count: 1, die: 20, modifier: 5 },
+              diceConfig: '1d20 + 5',
               rollMode: 'NORMAL' as const,
               chargeCost: null,
               order: 1

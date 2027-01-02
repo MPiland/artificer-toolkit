@@ -22,11 +22,7 @@ export const dustMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 17,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '5d6',
   speeds: [...S.walk(30), ...S.fly(30)],
   proficiencies: [
     S.grantedSkillProficiency(92, 1, 'PERCEPTION', 'STEALTH'),

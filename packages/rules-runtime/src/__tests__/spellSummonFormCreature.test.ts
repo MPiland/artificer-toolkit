@@ -44,7 +44,7 @@ describe('summonFormCreature (QUALITY-15.T3x2)', () => {
     const [feature] = build(forms[0]!).features
     expect(feature).toMatchObject({
       label: 'Slam',
-      rollDefinitions: [{ kind: 'ATTACK', expression: { die: 20, modifier: 8 } }],
+      rollDefinitions: [{ kind: 'ATTACK', diceConfig: '1d20 + 8' }],
       effects: [{ invocation: { range: { amount: 5 } } }]
     })
   })

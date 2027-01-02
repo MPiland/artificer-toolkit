@@ -23,11 +23,7 @@ export const winterWolf: CreatureAuthored = {
   hitPoints: 75,
   details: [],
   senses: [],
-  hitDice: {
-    count: 10,
-    die: 10,
-    modifier: 20
-  },
+  hitDice: '10d10 + 20',
   speeds: [...S.walk(50)],
   proficiencies: [
     S.grantedSkillExpertise(295, 3, 'PERCEPTION'),

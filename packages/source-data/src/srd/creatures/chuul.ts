@@ -22,11 +22,7 @@ export const chuul: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 93,
   details: [],
-  hitDice: {
-    count: 11,
-    die: 10,
-    modifier: 33
-  },
+  hitDice: '11d10 + 33',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillExpertise(63, 3, 'PERCEPTION')],
   senses: [S.darkvision(60)],

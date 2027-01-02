@@ -33,11 +33,7 @@ export const kraken: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 472,
   details: [],
-  hitDice: {
-    count: 27,
-    die: 20,
-    modifier: 189
-  },
+  hitDice: '27d20 + 189',
   speeds: [...S.walk(20), ...S.swim(60)],
   proficiencies: [
     S.grantedSaveProficiency(

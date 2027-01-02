@@ -21,11 +21,7 @@ export const cultist: CreatureAuthored = {
   hitPoints: 9,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '2d8',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(75, 1, 'DECEPTION', 'RELIGION')],
   passivePerception: 10,

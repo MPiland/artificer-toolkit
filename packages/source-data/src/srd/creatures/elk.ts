@@ -23,11 +23,7 @@ export const elk: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 10,
-    modifier: 2
-  },
+  hitDice: '2d10 + 2',
   speeds: [...S.walk(50)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,

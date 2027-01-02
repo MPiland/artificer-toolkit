@@ -22,11 +22,7 @@ export const giantEagle: CreatureAuthored = {
   hitPoints: 26,
   details: [],
   senses: [],
-  hitDice: {
-    count: 4,
-    die: 10,
-    modifier: 4
-  },
+  hitDice: '4d10 + 4',
   speeds: [...S.walk(10), ...S.fly(80)],
   proficiencies: [
     S.grantedSkillProficiency(121, 1, 'PERCEPTION'),

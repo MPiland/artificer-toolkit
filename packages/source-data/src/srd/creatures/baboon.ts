@@ -22,11 +22,7 @@ export const baboon: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '1d6',
   speeds: [...S.walk(30), ...S.climb(30)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_0,

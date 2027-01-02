@@ -22,11 +22,7 @@ export const giantCrocodile: CreatureAuthored = {
   hitPoints: 85,
   details: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 12,
-    modifier: 27
-  },
+  hitDice: '9d12 + 27',
   speeds: [...S.walk(30), ...S.swim(50)],
   proficiencies: [S.grantedSkillExpertise(10120, 1, 'STEALTH')],
   passivePerception: 10,

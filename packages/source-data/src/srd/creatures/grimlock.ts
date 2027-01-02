@@ -21,11 +21,7 @@ export const grimlock: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 11,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(154, 3, 'PERCEPTION'),

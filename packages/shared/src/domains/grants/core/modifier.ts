@@ -533,22 +533,21 @@ export const ROLLED_DIE_TIMING_OPTIONS: readonly CoreMeta<RolledDieTiming>[] = [
  * through the roll's window; it is never rolled with the d20.
  */
 export type ModifierRolledDieAuthored = {
-  count: number
-  /** The die's size; for a `facesScaling` die, the size below every row. */
-  faces: (typeof ROLLED_DIE_FACES)[number]
+  /** The dice, such as `1d4`; for scaled dice, those below every row. */
+  diceConfig: string
   sign: RolledDieSign
   timing?: RolledDieTiming
-  facesScaling?: ModifierRolledDieFacesScaling
+  diceScaling?: ModifierRolledDiceScaling
 }
 
 /**
  * A die whose size rises with the granting creature's level in a class (D168, Bardic Inspiration's
  * d6 to d12). Applying the grant picks the row the granter's level reaches and freezes it into
- * `faces`, so the stored grant never carries this field.
+ * `diceConfig`, so the stored grant never carries this field. A row changes the size, never the count.
  */
-export type ModifierRolledDieFacesScaling = {
+export type ModifierRolledDiceScaling = {
   classId: string
-  levels: { level: number; faces: (typeof ROLLED_DIE_FACES)[number] }[]
+  levels: { level: number; diceConfig: string }[]
 }
 
 /** Who deals the damage a rolled damage die joins: the holder, or the effect's source to the holder. */
@@ -695,7 +694,7 @@ export type ModifierIncomingAttackGateAuthored = {
  * While held, `HALVE` halves every damage application the holder takes, before its resistances
  * (Uncanny Dodge). `SAVE_FOR_HALF` replaces the bands of damage from an effect that allows one of
  * `saveAbilities` saves for half damage (Evasion: a DEX success takes none, a failure takes half).
- * `REDUCE` takes `count` dice of `faces` plus the holder's `bonuses` from the damage of each attack
+ * `REDUCE` takes the `diceConfig` dice plus the holder's `bonuses` from the damage of each attack
  * that hits it, before halving and resistances (Deflect Missiles).
  */
 export type ModifierIncomingDamageAuthored =
@@ -708,8 +707,7 @@ export type ModifierIncomingDamageAuthored =
     }
   | {
       incomingDamageKind: 'REDUCE'
-      count?: number
-      faces?: (typeof ROLLED_DIE_FACES)[number]
+      diceConfig?: string
       bonuses: OutcomeBonusAuthored<'DAMAGE_REDUCTION'>[]
     }
 
@@ -742,7 +740,9 @@ export type ModifierPayloadFor<V extends ValueDomainCode, K extends ModifierKind
             ? V extends 'ARMOR_CLASS'
               ? // An armor class formula: the amount plus each listed ability modifier.
                 { amount: number; abilities: string[] }
-              : { amount: number }
+              : V extends 'WEAPON_DAMAGE_DIE'
+                ? { diceConfig: string }
+                : { amount: number }
             : ModifierScalarValueAuthored
         : K extends 'ABILITY_MODIFIER_BONUS'
           ? { ability: string; multiplier?: number; min?: number; max?: number }

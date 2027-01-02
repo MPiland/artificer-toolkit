@@ -22,11 +22,7 @@ export const gnoll: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '5d8',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(144, 1, 'GNOLL')],
   senses: [S.darkvision(60)],

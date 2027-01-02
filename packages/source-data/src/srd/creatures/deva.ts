@@ -21,11 +21,7 @@ export const deva: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 136,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 8,
-    modifier: 64
-  },
+  hitDice: '16d8 + 64',
   speeds: [...S.walk(30), ...S.fly(90)],
   proficiencies: [
     S.grantedSaveProficiency(2916, 1, 'WISDOM', 'CHARISMA'),

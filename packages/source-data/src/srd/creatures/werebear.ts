@@ -24,11 +24,7 @@ export const werebear: CreatureAuthored = {
   hitPoints: 135,
   details: [],
   senses: [],
-  hitDice: {
-    count: 18,
-    die: 8,
-    modifier: 54
-  },
+  hitDice: '18d8 + 54',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedLanguageProficiency(287, 2, 'COMMON'),

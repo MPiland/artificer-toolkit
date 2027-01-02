@@ -21,11 +21,7 @@ export const bugbear: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 27,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 5
-  },
+  hitDice: '5d8 + 5',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(56, 3, 'STEALTH'),

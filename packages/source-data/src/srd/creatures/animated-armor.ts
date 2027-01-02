@@ -21,11 +21,7 @@ export const animatedArmor: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '6d8 + 6',
   speeds: [...S.walk(25)],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 6,

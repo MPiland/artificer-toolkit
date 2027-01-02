@@ -22,11 +22,7 @@ export const boar: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(40)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_4,

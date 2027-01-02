@@ -23,11 +23,7 @@ export const specter: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '5d8',
   speeds: [...S.fly(50)],
   senses: [S.darkvision(60)],
   passivePerception: 10,

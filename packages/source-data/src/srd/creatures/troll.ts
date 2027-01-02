@@ -20,11 +20,7 @@ export const troll: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 84,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 40
-  },
+  hitDice: '8d10 + 40',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(274, 1, 'PERCEPTION'),

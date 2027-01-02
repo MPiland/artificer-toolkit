@@ -23,11 +23,7 @@ export const clayGolem: CreatureAuthored = {
   hitPoints: 133,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 14,
-    die: 10,
-    modifier: 56
-  },
+  hitDice: '14d10 + 56',
   speeds: [...S.walk(20)],
   senses: [S.darkvision(60)],
   passivePerception: 9,

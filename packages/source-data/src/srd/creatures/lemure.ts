@@ -22,11 +22,7 @@ export const lemure: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '3d8',
   speeds: [...S.walk(15)],
   senses: [S.darkvision(120)],
   passivePerception: 10,

@@ -22,11 +22,7 @@ export const shadow: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 16,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 3
-  },
+  hitDice: '3d8 + 3',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(7360, 1, 'STEALTH')],
   senses: [S.darkvision(60)],

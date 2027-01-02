@@ -15,6 +15,12 @@ import { savingThrowDtoSchema } from '../shared/savingThrow.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 import { rolledDieShape } from '../shared/d20AddedDice.js'
+import { diceTextSchema } from '../shared/dice.js'
+import {
+  readBoundedDice,
+  ROLLED_DICE_LIMITS,
+  WEAPON_DIE_LIMITS
+} from '@artificer-toolkit/shared/rolls'
 import {
   MAX_ROLLED_DIE_COUNT,
   ROLLED_DIE_FACES,
@@ -224,10 +230,10 @@ const minimumRollPayloadDtoSchema = lazySchema(() =>
   z.strictObject({ amount: z.number().check(z.int()).check(z.gte(2)).check(z.lte(20)) })
 )
 
-/** A weapon damage die by its faces: a d4 through a d12. */
+/** The one die a weapon rolls: a d4 through a d12. */
 const weaponDamageDiePayloadDtoSchema = lazySchema(() =>
   z.strictObject({
-    amount: z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(10), z.literal(12)])
+    diceConfig: diceTextSchema(WEAPON_DIE_LIMITS)
   })
 )
 
@@ -339,19 +345,11 @@ export const incomingDamagePayloadDtoSchema = lazySchema(() =>
   z.union([
     z.strictObject({ incomingDamageKind: z.literal('HALVE') }),
     incomingSaveForHalfPayloadDtoSchema,
-    z
-      .strictObject({
-        incomingDamageKind: z.literal('REDUCE'),
-        count: z.optional(incomingDamageDieShape().count),
-        faces: z.optional(incomingDamageDieShape().faces),
-        bonuses: authoredNestedCollectionSchema(outcomeBonusDtoSchemas.DAMAGE_REDUCTION)
-      })
-      .check(
-        z.refine(
-          ({ count, faces }) => (count === undefined) === (faces === undefined),
-          'A reduction die names both its count and its faces.'
-        )
-      )
+    z.strictObject({
+      incomingDamageKind: z.literal('REDUCE'),
+      diceConfig: z.optional(diceTextSchema(ROLLED_DICE_LIMITS)),
+      bonuses: authoredNestedCollectionSchema(outcomeBonusDtoSchemas.DAMAGE_REDUCTION)
+    })
   ])
 )
 export type IncomingDamagePayloadDto = z.infer<typeof incomingDamagePayloadDtoSchema>
@@ -402,29 +400,52 @@ export const rollInfluencePayloadDtoSchema = lazySchema(() =>
   z.strictObject({ influence: systemCoreCodeSchema })
 )
 
+/** The dice a modifier rolls and whether they add or subtract; a request states them as count and faces. */
+const modifierDiceShape = () => ({
+  diceConfig: diceTextSchema(ROLLED_DICE_LIMITS),
+  sign: rolledDieShape().sign
+})
+
 /**
  * Dice rolled with a d20 test and added to or subtracted from its total (Bless, Bane). An
  * `AFTER_ROLL` die is offered in the roll's window once the d20 is seen, never rolled with it.
  */
 export const rolledDiePayloadDtoSchema = lazySchema(() =>
-  z.strictObject({
-    ...rolledDieShape(),
-    timing: z.optional(z.literal('AFTER_ROLL')),
-    facesScaling: z.optional(
-      z.strictObject({
-        classId: authoredIdentifierSchema,
-        levels: z
-          .array(
-            z.strictObject({
-              level: z.number().check(z.int()).check(z.gte(1)).check(z.lte(20)),
-              faces: z.literal(ROLLED_DIE_FACES)
+  z
+    .strictObject({
+      ...modifierDiceShape(),
+      timing: z.optional(z.literal('AFTER_ROLL')),
+      diceScaling: z.optional(
+        z.strictObject({
+          classId: authoredIdentifierSchema,
+          levels: z
+            .array(
+              z.strictObject({
+                level: z.number().check(z.int()).check(z.gte(1)).check(z.lte(20)),
+                diceConfig: diceTextSchema(ROLLED_DICE_LIMITS)
+              })
+            )
+            .check(z.minLength(1))
+            .check(z.maxLength(20))
+        })
+      )
+    })
+    .check(
+      z.superRefine(({ diceConfig, diceScaling }, context) => {
+        const countOf = (dice: string) => {
+          const read = readBoundedDice(dice)
+          return read.ok ? read.dice.term.count : null
+        }
+        diceScaling?.levels.forEach((row, index) => {
+          if (countOf(row.diceConfig) !== countOf(diceConfig))
+            context.addIssue({
+              code: 'custom',
+              path: ['diceScaling', 'levels', index, 'diceConfig'],
+              message: 'A larger die keeps the number of dice.'
             })
-          )
-          .check(z.minLength(1))
-          .check(z.maxLength(20))
+        })
       })
     )
-  })
 )
 
 const saveSuccessDamagePayloadDtoSchema = lazySchema(() =>
@@ -432,7 +453,7 @@ const saveSuccessDamagePayloadDtoSchema = lazySchema(() =>
 )
 
 const damageDieShape = () => ({
-  ...rolledDieShape(),
+  ...modifierDiceShape(),
   recipient: z.enum(['HOLDER_DEALS', 'SOURCE_DEALS_TO_HOLDER']),
   countPerCastLevelAbove: z.optional(
     z.strictObject({
@@ -574,6 +595,7 @@ export const modifierPayloadDtoSchema = lazySchema(() =>
     speedEqualsPayloadSchema,
     authoredFractionSchema,
     amountPayloadDtoSchema,
+    weaponDamageDiePayloadDtoSchema,
     armorClassFormulaPayloadDtoSchema,
     attackDecoysPayloadDtoSchema,
     damageInterceptionPayloadDtoSchema,

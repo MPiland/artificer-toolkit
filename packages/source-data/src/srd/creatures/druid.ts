@@ -24,11 +24,7 @@ export const druid: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   senses: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 5
-  },
+  hitDice: '5d8 + 5',
   speeds: walk(30),
   proficiencies: [
     S.grantedSkillProficiency(89, 1, 'MEDICINE', 'NATURE', 'PERCEPTION'),

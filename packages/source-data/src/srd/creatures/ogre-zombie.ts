@@ -21,11 +21,7 @@ export const ogreZombie: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 85,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 36
-  },
+  hitDice: '9d10 + 36',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSaveProficiency(210, 1, 'WISDOM')],
   senses: [S.darkvision(60)],

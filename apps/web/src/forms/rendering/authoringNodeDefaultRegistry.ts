@@ -45,14 +45,12 @@ type AuthoringDefaultKind =
   | 'cost'
   | 'creatureCompanionProfile'
   | 'creatureEquipmentLoadout'
-  | 'creatureHitDice'
   | 'creatureMountProfile'
   | 'creatureNpcProfile'
   | 'creatureSense'
   | 'duration'
   | 'durationScalingBreakpoint'
   | 'durationValue'
-  | 'diceExpression'
   | 'effect'
   | 'effectPath'
   | 'equipmentEffect'
@@ -189,8 +187,8 @@ type AuthoringDefaultKind =
   | 'hitPointPoolScalingBreakpoint'
   | 'targeting'
   | 'damageDieCastLevelScaling'
-  | 'rolledDieFacesScaling'
-  | 'rolledDieFacesScalingLevel'
+  | 'rolledDiceScaling'
+  | 'rolledDiceScalingLevel'
   | 'damageLevelScalingEntry'
   | 'endEffectsSelector'
   | 'weight'
@@ -237,7 +235,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   cost: ['cost', 'creatureCost'],
   creatureCompanionProfile: ['creatureCompanionProfile'],
   creatureEquipmentLoadout: ['creatureEquipmentLoadout'],
-  creatureHitDice: ['creatureHitDice'],
   creatureMountProfile: ['creatureMountProfile'],
   creatureNpcProfile: ['creatureNpcProfile'],
   attackSlot: ['attackSlot'],
@@ -251,7 +248,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   hitPointPool: ['hitPointPool'],
   hitPointPoolScalingBreakpoint: ['hitPointPoolScalingBreakpoint'],
   durationValue: ['durationValue'],
-  diceExpression: ['featureRollExpression'],
   effect: ['effect', 'featureEffect', 'spellEffect', 'vehicleEffect'],
   effectPath: ['effectPath', 'creatureEffectPath', 'vehicleEffectPath', 'manifestBehaviorPath'],
   equipmentEffect: ['equipmentEffect'],
@@ -400,8 +396,8 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   targetRequirement: ['targetRequirement'],
   targeting: ['targeting'],
   damageDieCastLevelScaling: ['damageDieCastLevelScaling'],
-  rolledDieFacesScaling: ['rolledDieFacesScaling'],
-  rolledDieFacesScalingLevel: ['rolledDieFacesScalingLevel'],
+  rolledDiceScaling: ['rolledDiceScaling'],
+  rolledDiceScalingLevel: ['rolledDiceScalingLevel'],
   damageLevelScalingEntry: ['damageLevelScalingEntry'],
   endEffectsSelector: ['endEffectsSelector'],
   weight: ['weight']

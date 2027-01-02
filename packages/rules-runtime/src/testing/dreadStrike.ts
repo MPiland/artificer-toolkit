@@ -183,7 +183,7 @@ export function dreadWolf(blocks: readonly DreadStrikeBlock[]): CreatureAuthored
                 id: testUuid(0xd512),
                 label: 'Bite attack',
                 kind: 'ATTACK',
-                expression: { count: 1, die: 20, modifier: 4 },
+                diceConfig: '1d20 + 4',
                 rollMode: 'NORMAL',
                 chargeCost: null,
                 order: 1

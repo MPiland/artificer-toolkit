@@ -1,3 +1,4 @@
+import { attackRollBonus } from '@artificer-toolkit/shared/rolls'
 import type { FeatureBaseAuthored } from '@artificer-toolkit/shared'
 import { ATTACK_TRIGGER_CODES } from '@artificer-toolkit/schema/effects/effect'
 import { describe, expect, it } from 'vitest'
@@ -22,7 +23,7 @@ function attackBonuses(label: string) {
   if (!entry) throw new Error(`SRD attack "${label}" is missing.`)
   return (entry.source.rollDefinitions ?? [])
     .filter((definition) => definition.kind === 'ATTACK')
-    .map((definition) => definition.expression.modifier)
+    .map((definition) => attackRollBonus(definition.diceConfig))
 }
 
 describe('SRD Creature attack rolls', () => {
@@ -32,10 +33,7 @@ describe('SRD Creature attack rolls', () => {
         (definition) => definition.kind === 'ATTACK'
       )
       const [attack] = attacks
-      return attacks.length === 1 &&
-        attack?.expression.count === 1 &&
-        attack.expression.die === 20 &&
-        Number.isSafeInteger(attack.expression.modifier)
+      return attacks.length === 1 && attackRollBonus(attack?.diceConfig ?? '') !== null
         ? []
         : [label]
     })

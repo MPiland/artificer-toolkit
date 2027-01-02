@@ -164,7 +164,7 @@ describe('a reaction authored with the ATTACK_ROLL_BY_OTHER trigger compiles thr
     homebrew.invocation.range.amount = 30
     homebrew.invocation.targeting.targetRequirements.splice(1)
     const outcome = homebrew.paths[0]!.results[0]!.outcomes[0]!
-    outcome.die = { ...outcome.die, faces: 8, facesScaling: undefined }
+    outcome.die = { ...outcome.die, diceConfig: '1d8', diceScaling: undefined }
     expect(operationKeys(compile(homebrew as unknown as EffectAuthored))).toContain(
       SUBTRACT_FROM_TRIGGERING_ROLL_OPERATION_KEY
     )
