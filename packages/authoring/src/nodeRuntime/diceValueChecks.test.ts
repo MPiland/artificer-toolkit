@@ -106,9 +106,7 @@ describe('dice text at ingress', () => {
       if (refusal) seen.add(refusal)
       else accepted.push(`${name}: ${outcome}`)
     }
-    // No form has a field for the die a reaction subtracts; its schema is what refuses the text.
-    expect(accepted.filter((name) => !name.includes('SUBTRACT_FROM_TRIGGERING_ROLL'))).toEqual([])
-    expect(accepted).toHaveLength(2)
+    expect(accepted).toEqual([])
     expect([...seen].sort()).toEqual([...REFUSALS].sort())
   }, 300_000)
 

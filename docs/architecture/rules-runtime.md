@@ -4208,7 +4208,7 @@ rule (`choosesUnaffected`, no cap). Whether the spared creatures are ones the ca
 conditions) that gates whether its result is owed. The compiler copies it onto each entry. Two stages settle it:
 `buildCharacterActionRuleFacts` resolves the weapon checks (`EQUIPMENT` contexts: `EQUIPMENT_PROPERTY`, item
 identity, through the same `dnd5eActionRequirementsMet` the Rage restrictions use) against the attacking item and
-leaves only circumstance checks, `ATTACK_ROLL_MODE`, `ENEMY_NEAR_TARGET`, `MOVED_TOWARD_TARGET`, `BOUND_BY_EFFECT` and (against a `CREATURE` context) `CREATURE_TYPE`, `CREATURE_SIZE` and `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`reduceEffectRestrictions`, `systems/dnd5e/attackRestrictions`); an entry
+leaves only circumstance checks, `ATTACK_ROLL_MODE`, `ENEMY_NEAR_TARGET`, `MOVED_TOWARD_TARGET`, `BOUND_BY_EFFECT` and (against a `CREATURE` context) `CREATURE_TYPE`, `CREATURE_SIZE`, `CREATURE_CONDITION` and `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`reduceEffectRestrictions`, `systems/dnd5e/attackRestrictions`); an entry
 that can never be owed is dropped, one whose group has nothing left to decide is unrestricted. The attack's roll
 mode is known only after the d20, so `specializeDnd5eEffectActionOutcomeBody` filters the remaining
 restricted groups then (`attackRestrictionsMet`). It reads the mode the TEST d20 was settled in (D124): the
@@ -4222,7 +4222,10 @@ the same way, over the selected `sizes`, included or excluded. The size is `targ
 `buildMovementTarget` sets through `encounterActorEffectiveSize` (a Creature's snapshot size, a Character's
 effective size from its facts); a target with no size matches no selected size. A `TARGET_BELOW_MAXIMUM_HIT_POINTS` check (also a `CREATURE` context) reads
 `dnd5e.target-below-maximum-hit-points`, which the attack TEST binds when the target's current hit points are
-below its maximum (Colossus Slayer). The sealed OUTCOME template checksum hashes the authored groups, restricted or not,
+below its maximum (Colossus Slayer). A `CREATURE_CONDITION` check (D247, a `CREATURE` context over `conditionIds`,
+System condition ids) reads `dnd5e.target-conditions`: the conditions the target holds when the TEST binds,
+applied or innate (`heldConditionIds`). A condition the same attack or save applies does not count for it, and it
+gates only what the attack or save does to its target, never the attack roll's Advantage. The sealed OUTCOME template checksum hashes the authored groups, restricted or not,
 so it is the same whichever the roll owes; the published graph is what differs. Only `EQUIPMENT`- and `CREATURE`-context
 checks are evaluated; any other subject fails its group. A path whose every group is restricted away
 produces no OUTCOME graph, which the phase resolver rejects for a template that exists (see Deferred
@@ -4230,7 +4233,7 @@ edge cases in `docs/roadmap/future-enhancements.md`).
 
 **Restrictions on a saving throw's result paths (current, RULES-7).** An `ON_SAVE_FAIL` or `ON_SAVE_SUCCESS` path may
 carry `restrictions` that check only the creature making the save: a `CREATURE` context with `CREATURE_TYPE`,
-`CREATURE_SIZE` or `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`checkPathRestrictions` in `packages/schema/src/effects/effect.ts`
+`CREATURE_SIZE`, `CREATURE_CONDITION` or `TARGET_BELOW_MAXIMUM_HIT_POINTS` (`checkPathRestrictions` in `packages/schema/src/effects/effect.ts`
 refuses any other subject or check there, since a save has no roll mode, weapon or approach to read). "An undead that
 fails is also frightened" is a second failed-save path with the restriction, beside the unrestricted one. The save TEST
 binds the same target facts as an attack TEST (`dnd5eTestTargetFacts`), once for each creature that saves, and the one

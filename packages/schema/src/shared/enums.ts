@@ -153,7 +153,8 @@ export const predicateCodeSchema = lazySchema(() =>
     'CREATURE_TYPE',
     'SOURCE_CREATURE_TYPE',
     'SOURCE_TRAIT',
-    'CREATURE_SIZE'
+    'CREATURE_SIZE',
+    'CREATURE_CONDITION'
   ])
 )
 

@@ -154,6 +154,42 @@ describe('a Creature’s bonus rows (RULES-10.T4)', () => {
   )
 })
 
+describe('the ability of a Creature’s bonus row (RULES-11.T1)', () => {
+  const inCreature = [{}, { abilityScores: {} }]
+  const abilitiesOffered = async (
+    place: OutcomeBonusPlace,
+    ability: string,
+    ancestors?: Record<string, unknown>[]
+  ) => {
+    const shown = (
+      await nodesOf(outcomeBonusMapId(place), { bonusKind: 'ABILITY_BONUS', ability }, ancestors)
+    ).filter(({ path, visible }) => path.join('.') === 'ability' && visible)
+    expect(shown).toHaveLength(1)
+    const [field] = shown
+    return field && 'options' in field ? field.options?.map(({ value }) => value) : []
+  }
+
+  it.each(['DAMAGE', 'HEALING'] as const)(
+    'offers the spellcasting ability for %s only outside a Creature',
+    async (place) => {
+      const abilities = srdSystemRecord.abilities!.map(({ code }) => code)
+      expect(await abilitiesOffered(place, 'WISDOM')).toEqual([...abilities, 'SPELLCASTING'])
+      expect(await abilitiesOffered(place, 'WISDOM', inCreature)).toEqual(abilities)
+    }
+  )
+
+  it.each(OUTCOME_BONUS_PLACE_CODES)('keeps a %s ability a Creature chose', async (place) => {
+    const { values, clearedPaths } = await normalizeNodeRuntimeValues(reader, {
+      mapId: outcomeBonusMapId(place),
+      systemId,
+      values: { id: 'bonus', bonusKind: 'ABILITY_BONUS', ability: 'WISDOM', order: 1 },
+      ancestors: inCreature
+    })
+    expect(values).toMatchObject({ ability: 'WISDOM' })
+    expect(clearedPaths).toEqual([])
+  })
+})
+
 describe('the one bonus row (RULES-10.T2)', () => {
   it.each(OUTCOME_BONUS_PLACE_CODES)(
     'offers and accepts for %s exactly the kinds read there',
