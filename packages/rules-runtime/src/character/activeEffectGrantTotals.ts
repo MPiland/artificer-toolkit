@@ -211,7 +211,10 @@ type RolledDieGrant = {
   effectId: string
   grantId: string
   label: string
-  payload: Extract<NonNullable<CharacterGrantFoldModifier['payload']>, { count: number }>
+  payload: Extract<
+    NonNullable<CharacterGrantFoldModifier['payload']>,
+    { diceConfig: string; sign: unknown }
+  >
 }
 
 /**
