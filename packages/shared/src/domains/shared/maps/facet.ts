@@ -1,8 +1,9 @@
+import type { AllUnionFields } from 'type-fest'
 import { buildNodeMap, type NodeMap } from '#utils'
 import {
-  FacetBodyAuthored,
-  FacetBodyGroupAuthored,
   PredicateConditionAuthored,
+  SubjectSelectionAuthored,
+  type FacetContextAuthored,
   type FacetConditionAuthored,
   type FacetAuthored,
   type FacetGroupAuthored
@@ -28,67 +29,20 @@ import {
 import { EFFECT_ID_NODE_MAP } from './effectId.js'
 import { LEVELLED_PROFICIENCY_CODES, NUMERIC_PREDICATE_CODES } from './facetAmounts.js'
 import { createFacetConditionNodeMap } from './facetCondition.js'
-import { createFacetExistsNodeMap, type FacetExistMin } from './facetExists.js'
 import { createFacetContextNodeMap } from './facetContext.js'
 import { MEASUREMENT_NODE_MAP } from './measurement.js'
-import {
-  LOGIC_CONDITION_AUTHORING,
-  LOGIC_CONTEXT_AUTHORING,
-  LOGIC_OPTION_AUTHORING
-} from './facetLogicAuthoring.js'
+import { LOGIC_CONTEXT_AUTHORING, LOGIC_OPTION_AUTHORING } from './facetLogicAuthoring.js'
 
 const CODE_COLUMNS = ['id', 'label', 'description'] as const
 
-const facetBodyGroupNode = buildNodeMap<FacetBodyGroupAuthored>()
-
-const FACET_BODY_GROUP_NODE_MAP = facetBodyGroupNode.define('facetBodyGroup', ({ map, nodes }) => {
-  const { groupArray } = nodes
-  map.set(
-    'conditions',
-    groupArray(['conditions'], 'Requirements', () => FACET_BODY_CONDITION_NODE_MAP, {
-      presentation: 'inline',
-      ...LOGIC_CONDITION_AUTHORING
-    })
-  )
-})
-
-const facetBodyNode = buildNodeMap<FacetBodyAuthored>()
-
-const FACET_BODY_NODE_MAP = facetBodyNode.define('facetBody', ({ map, nodes }) => {
-  const { selectSingle, groupArray } = nodes
-
-  map
-    .set(
-      'authoringModeKind',
-      selectSingle(
-        ['authoringModeKind'],
-        'Authoring Mode',
-        {
-          kind: 'INLINE_OPTIONS',
-          options: AUTHORING_MODE_KIND_OPTIONS
-        },
-        {
-          order: 2
-        }
-      )
-    )
-    .set(
-      'groups',
-      groupArray(['groups'], 'Groups', () => FACET_BODY_GROUP_NODE_MAP, {
-        presentation: 'inline',
-        ...LOGIC_OPTION_AUTHORING
-      })
-    )
-})
-
-const FACET_EXISTS_NODE_MAP = createFacetExistsNodeMap(FACET_BODY_NODE_MAP)
+/** The context a predicate's form reads: its subject and what it selected. */
+type FacetOwner = AllUnionFields<Pick<FacetContextAuthored, 'subject'> & SubjectSelectionAuthored>
 
 const facetPredicateNode = buildNodeMap<PredicateConditionAuthored>()
 
 /** Offers the predicates `place` reads, or every predicate of the owner's subject without a place. */
 function createFacetPredicateNodeMap(
   mapId: string,
-  ownerScope: 'PARENT' | 'BODY',
   place?: FacetPlace
 ): NodeMap<PredicateConditionAuthored> {
   return facetPredicateNode.define(mapId, ({ map, logic, cond, data, nodes }) => {
@@ -96,11 +50,7 @@ function createFacetPredicateNodeMap(
     const local = cond.local()
     const predicateCode = local.field(['predicateCode'])
     const showAmount = or(NUMERIC_PREDICATE_CODES.map((code) => predicateCode.eq(code)))
-    const owner =
-      ownerScope === 'PARENT' ? cond.parent<FacetExistMin>() : cond.ancestor<FacetExistMin>(3)
-    const selection =
-      ownerScope === 'PARENT' ? cond.parent<FacetExistMin>() : cond.ancestor<FacetExistMin>(2)
-    const p = { field: owner.field, id: selection.id, scope: selection.scope }
+    const p = cond.parent<FacetOwner>()
 
     const { selectSingle, selectMulti, number, toggle, groupArray, groupObject } = nodes
     const { mapValues, table, condition } = data
@@ -110,7 +60,7 @@ function createFacetPredicateNodeMap(
     const predicateOptions = (
       place ? facetPlaceSubjects(place) : NODE_SUBJECT_OPTIONS.map(({ code }) => code)
     ).map((subject) => ({
-      showIf: p.field([ownerScope === 'PARENT' ? 'subject' : 'relationCode']).eq(subject),
+      showIf: p.field(['subject']).eq(subject),
       options: getPredicateOptionsForSubject(subject, place)
     }))
 
@@ -924,7 +874,7 @@ function createPlaceFacetNodeMap<P extends FacetPlace>(
     facetPlaceSubjects(place),
     createFacetConditionNodeMap(
       mapIds.condition,
-      createFacetPredicateNodeMap(`${mapIds.condition}.predicate`, 'PARENT', place)
+      createFacetPredicateNodeMap(`${mapIds.condition}.predicate`, place)
     ),
     place
   )
@@ -937,6 +887,7 @@ export const FACET_PLACE_NODE_MAPS = {
   SPELL_FILTER: createPlaceFacetNodeMap('SPELL_FILTER'),
   FEATURE: createPlaceFacetNodeMap('FEATURE'),
   FEATURE_OPTION: createPlaceFacetNodeMap('FEATURE_OPTION'),
+  FEAT_PREREQUISITE: createPlaceFacetNodeMap('FEAT_PREREQUISITE'),
   ITEM: createPlaceFacetNodeMap('ITEM'),
   ITEM_EFFECT: createPlaceFacetNodeMap('ITEM_EFFECT'),
   STARTING_EQUIPMENT: createPlaceFacetNodeMap('STARTING_EQUIPMENT'),
@@ -947,24 +898,3 @@ export const FACET_PLACE_NODE_MAPS = {
   // A basic action is seeded, never authored in a form.
   readonly [P in Exclude<FacetPlace, 'BASIC_ACTION'>]: NodeMap<FacetAuthored<FacetPlaceSubject<P>>>
 }
-
-const FACET_BODY_CONDITION_NODE_MAP = createFacetConditionNodeMap(
-  'facetBodyCondition',
-  createFacetPredicateNodeMap('facetBodyPredicate', 'BODY')
-)
-
-/** Feat prerequisites: every condition of a Character, and the one related-subject branch left. */
-export const CHARACTER_FACET_NODE_MAP = createFacetNodeMap(
-  {
-    facet: 'characterFacet',
-    group: 'characterFacetGroup',
-    context: 'characterFacetContext',
-    condition: 'characterFacetCondition'
-  },
-  ['CHARACTER'],
-  createFacetConditionNodeMap(
-    'characterFacetCondition',
-    createFacetPredicateNodeMap('characterFacetPredicate', 'PARENT'),
-    FACET_EXISTS_NODE_MAP
-  )
-)

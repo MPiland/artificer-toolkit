@@ -989,7 +989,9 @@ export async function prepareActiveCharacterBuilderContext<
         .filter(({ id }) => id !== registry.system.defaults?.unarmedStrikeEquipmentId)
         .map(toCharacterBuilderEquipmentCatalogRecord)
         .sort(byLabel),
-      feats: (registry.feats ?? []).map(({ id, label }) => ({ id, label })).sort(byLabel),
+      feats: (registry.feats ?? [])
+        .map(({ id, label, prerequisites }) => ({ id, label, prerequisites }))
+        .sort(byLabel),
       spells: toSpellCatalogRecords(context)
     })
   }

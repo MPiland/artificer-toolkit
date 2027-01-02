@@ -15,7 +15,7 @@ import {
 } from '../shared/authoredLimits.js'
 import { chargeDtoSchema } from '../shared/charge.js'
 import { detailDtoSchema } from '../shared/detail.js'
-import { facetDtoSchema } from '../shared/facet.js'
+import { characterFacetDtoSchema, facetAt } from '../shared/facet.js'
 import { authoredRecordStatusSchema } from '../shared/enums.js'
 
 export const featAuthoredDtoSchema = lazySchema(() =>
@@ -26,7 +26,7 @@ export const featAuthoredDtoSchema = lazySchema(() =>
     status: z.optional(authoredRecordStatusSchema),
     detail: z.optional(z.never()),
     details: z.optional(authoredNestedCollectionSchema(detailDtoSchema)),
-    prerequisites: z.optional(facetDtoSchema),
+    prerequisites: z.optional(facetAt('FEAT_PREREQUISITE', characterFacetDtoSchema)),
     effects: z.optional(authoredNestedCollectionSchema(effectDtoSchema)),
     charges: z.optional(chargeDtoSchema),
     grants: z.optional(

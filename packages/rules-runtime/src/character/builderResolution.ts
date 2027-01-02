@@ -1,4 +1,4 @@
-import { CLASS_CATEGORY, RACE_CATEGORY_CODE } from '@artificer-toolkit/shared/core'
+import { CLASS_CATEGORY, GRANT_KIND, RACE_CATEGORY_CODE } from '@artificer-toolkit/shared/core'
 import {
   getCharacterChosenGrantSelectionIdentityKey,
   isSameCharacterProvenanceIdentity,
@@ -52,6 +52,7 @@ import {
   createReadiness,
   resolveRecommendedCharacterBuilderSection
 } from './builderPresentation.js'
+import { compileFeatPrerequisiteRuleFacts, disableUnmetFeatOptions } from './featPrerequisites.js'
 import {
   appendManualHitpointValidationIssues,
   isCharacterHitpointProgressionValid
@@ -111,12 +112,15 @@ function appendChosenGrantChoiceIssues(
     )
     const disabledReason = selectedDisabledOption?.disabledReason
     if (disabledReason) {
+      const isFeat = choice.grantKind === GRANT_KIND.FEAT_GRANT
       validations.push({
-        code: disabledReason.startsWith('Requires full proficiency')
-          ? 'EXPERTISE_REQUIRES_PROFICIENCY'
-          : 'REDUNDANT_PROFICIENCY_SELECTION',
+        code: isFeat
+          ? 'FEAT_PREREQUISITE_UNMET'
+          : disabledReason.startsWith('Requires full proficiency')
+            ? 'EXPERTISE_REQUIRES_PROFICIENCY'
+            : 'REDUNDANT_PROFICIENCY_SELECTION',
         severity: 'blocking',
-        sectionId: 'CLASSES',
+        sectionId: isFeat ? characterBuilderSectionOfSource(choice.source) : 'CLASSES',
         message: `${choice.label}: ${disabledReason}`,
         sourceLabel: choice.sourceLabel,
         source: choice.source
@@ -314,12 +318,7 @@ export async function resolveCharacterBuilder({
       startingEquipment: selectedBackground?.startingEquipment
     })
   ]
-  const featureOptionEligibility = await resolveFeatureOptions({
-    character,
-    grantedFeatures,
-    additionalEligibilityFacets: startingEquipmentEligibilityFacets
-  })
-  const chosenGrantChoices = resolveCharacterChosenGrantChoices(
+  const offeredGrantChoices = resolveCharacterChosenGrantChoices(
     character,
     getCharacterChosenGrantChoiceRegistry(context),
     getCharacterChosenGrantOwners(
@@ -329,6 +328,19 @@ export async function resolveCharacterBuilder({
       grantedFeatures,
       registry.feats ?? []
     )
+  )
+  const featureOptionEligibility = await resolveFeatureOptions({
+    character,
+    grantedFeatures,
+    additionalEligibilityFacets: [
+      ...startingEquipmentEligibilityFacets,
+      ...compileFeatPrerequisiteRuleFacts(catalog.feats, offeredGrantChoices)
+    ]
+  })
+  const chosenGrantChoices = disableUnmetFeatOptions(
+    offeredGrantChoices,
+    featureOptionEligibility.eligibilityById,
+    { catalog, registry }
   )
   const eligibleStartingEquipment = resolveEligibleStartingEquipment({
     primaryClass,

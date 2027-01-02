@@ -179,7 +179,15 @@ export const contentSnapshotSpellIndexEntrySchema = lazySchema(() =>
   })
 )
 
-/** Feats, Creatures and Vehicles are picked or looked up by identity only. */
+/** A Feat is picked by identity and held back by its prerequisite. */
+const contentSnapshotFeatIndexEntrySchema = lazySchema(() =>
+  z.strictObject({
+    ...identityShape(),
+    prerequisites: featAuthoredDtoSchema.shape.prerequisites
+  })
+)
+
+/** Creatures and Vehicles are picked or looked up by identity only. */
 const contentSnapshotIdentityIndexEntrySchema = lazySchema(() => z.strictObject(identityShape()))
 
 // List entries hold what a catalogue page shows and filters on. They are a separate part so the
@@ -267,7 +275,7 @@ export const contentSnapshotIndexObjectSchema = lazySchema(() =>
     z.strictObject(
       partShape('EQUIPMENT', 'index', z.array(contentSnapshotEquipmentIndexEntrySchema))
     ),
-    z.strictObject(partShape('FEAT', 'index', z.array(contentSnapshotIdentityIndexEntrySchema))),
+    z.strictObject(partShape('FEAT', 'index', z.array(contentSnapshotFeatIndexEntrySchema))),
     z.strictObject(partShape('RACE', 'index', z.array(contentSnapshotRaceIndexEntrySchema))),
     z.strictObject(partShape('SPELL', 'index', z.array(contentSnapshotSpellIndexEntrySchema))),
     z.strictObject(partShape('VEHICLE', 'index', z.array(contentSnapshotIdentityIndexEntrySchema)))

@@ -62,10 +62,7 @@ import type {
   DurationAuthored,
   EndEffectsSelectorAuthored,
   EquipmentEffectAuthored,
-  ExistsConditionAuthored,
   FacetAuthored,
-  FacetBodyAuthored,
-  FacetBodyGroupAuthored,
   FacetContextAuthored,
   FacetGroupAuthored,
   FailedByRowAuthored,
@@ -354,17 +351,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         id: crypto.randomUUID(),
         groups: []
       } satisfies FacetAuthored
-    case 'facetBody':
-      return {
-        authoringModeKind: 'ALL',
-        groups: []
-      } satisfies Partial<FacetBodyAuthored>
-    case 'facetBodyGroup':
-      return {
-        id: crypto.randomUUID(),
-        order,
-        conditions: []
-      } satisfies FacetBodyGroupAuthored
     case 'facetCondition':
       return createFacetCondition(order)
     case 'facetContext': {
@@ -381,15 +367,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         }
       >
     }
-    case 'facetExists':
-      return {
-        id: crypto.randomUUID(),
-        order,
-        kind: 'EXISTS',
-        authoringModeKind: 'ALL'
-      } satisfies Unfinished<
-        Partial<Extract<ExistsConditionAuthored, { relationCode: 'CREATURE' }>>
-      >
     case 'facetGroup':
       return {
         id: crypto.randomUUID(),

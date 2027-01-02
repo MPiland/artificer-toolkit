@@ -1,10 +1,10 @@
 import {
   EFFECT_NODE_MAP,
   CHARGE_NODE_MAP,
-  CHARACTER_FACET_NODE_MAP,
   FEATURE_NODE_MAP,
   FEATURE_GRANTS_NODE_MAP,
-  DETAIL_NODE_MAP
+  DETAIL_NODE_MAP,
+  FACET_PLACE_NODE_MAPS
 } from '#maps'
 import {
   AUTHORING_ACTION_PRESENTATIONS,
@@ -13,12 +13,10 @@ import {
   ARRANGED_COLLECTION_AUTHORING,
   SYSTEM_FIELD_AUTHORING
 } from '#utils'
-import type { FacetAuthored, FeatAuthored } from '#authored'
+import type { FeatAuthored } from '#authored'
 
 const featNode = buildNodeMap<FeatAuthored>()
-export const FEAT_PREREQUISITES_NODE_MAP = CHARACTER_FACET_NODE_MAP as NodeMap<
-  FacetAuthored<'CHARACTER'>
->
+export const FEAT_PREREQUISITES_NODE_MAP = FACET_PLACE_NODE_MAPS.FEAT_PREREQUISITE
 export const FEAT_GRANTS_NODE_MAP = FEATURE_GRANTS_NODE_MAP as NodeMap<
   NonNullable<FeatAuthored['grants']>
 >
