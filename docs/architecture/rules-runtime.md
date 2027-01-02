@@ -2682,9 +2682,9 @@ decline is rejected by the revision fence. The GM can still answer or void an of
 
 `SET_AFK` (a tool command) marks a member away: a player may mark only themselves, the GM anyone. It is refused while a
 decision is pending, so a deadline never moves under an open offer. The GM projection lists `afkUserIds`; the player
-projection carries `viewerAfk`. The decision drawer opens itself for a timed offer, shows a countdown and large
-buttons, and answers Enter (the first option; a d20 window's first held die) and Esc (decline). Keys typed in a text field
-are left to it. Proofs: `nativeRoomReaction.test.ts` (expiry, GM answer, stale late answer, replayed expiry, AFK and its
+projection carries `viewerAfk`. A timed offer shows a countdown and large buttons, and Enter takes its first option only
+while the question itself has the focus. Esc sets it aside like any other modal (below); the time keeps running, shown on
+the badge. Proofs: `nativeRoomReaction.test.ts` (expiry, GM answer, stale late answer, replayed expiry, AFK and its
 authorization), `nativeRoomCounterspell.test.ts`, `nativeRoomCuttingWords.test.ts`, `nativeMovementDecisionReplay.test.ts`,
 and the `player-browser` journey's Shield answered with Enter.
 
@@ -2693,10 +2693,11 @@ decision's own data (`decisionNeedsMap`): an answer that names a creature or a p
 covers several creatures, is asked in the side panel; anything else in a modal. Both render
 `CampaignTabletopDecisionContent`. The modal opens by itself for whoever must answer
 (`answersForEncounterActor`: a player for the actors they act for, the GM for those no player acts for); everyone else
-the decision is projected to has the header badge. "Look at the map", Esc or a click outside sets it aside without
-answering, until the badge is pressed or another decision comes. `useDecisionModal` keeps it from interrupting: it
+the decision is projected to has the header badge. Initiative scoring and order belong to the GM. "Look at the map",
+Esc or a click outside sets it aside without answering, until the badge is pressed or another decision comes; what was
+typed or picked is kept. `useDecisionModal` keeps it from interrupting: it
 waits for a pressed pointer to be released, leaves the focus with someone typing, and never focuses an answer.
-Transitional: only the failed-save choice uses the modal yet; the other choices that need no map still open the panel.
+Prepared Encounters' decisions follow the same rule on the Session page (`CampaignEncounterDecision`).
 
 ### 0 hit points (D63, current)
 

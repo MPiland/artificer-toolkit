@@ -148,13 +148,15 @@ Every stored column that can hold free JSON is classified in `pathResultColumns`
 1. Close live tables and end running Encounters; take a snapshot export of the deployment.
 2. Deploy Convex. The path change alters no stored validator, but the casting-time conversion that rides in the same run narrows two typed columns ([ADR 0044](0044-spell-casting-time-stated-once.md)), so this is the transitional deploy of the release runbook (`schemaValidation: false`), and the normal deploy follows step 5: since RULES-10 it also needs every stored root's source facts re-derived, because the facts of version 8 held tables the current schema no longer has. The dry run needs this code deployed.
 3. Run `content/pathResultsMigration:run` with `dryRun: true`. Clear what it refuses, or roll back.
-4. Run it with `dryRun: false`, then again: the second report converts nothing.
+4. Run it with `dryRun: false`, then again: the second report converts nothing. Then remove the canonical definitions the corpus no longer holds with `content/retiredDefinitions:run`, after the owner confirms its list: the seed refuses to run over them. It follows the conversion, which takes their ids out of user content.
 5. Run the SRD seed. Then run `content/sourceMigrations:backfillAuthoringSources`, which re-derives the source facts of every stored root (the Authoring resolver rejects facts of a superseded `AUTHORED_SOURCE_FACTS_VERSION`, and the seed refreshes only canonical ones).
 6. Run `contentSnapshots/migrations:rebuild`; deploy the Session Worker; run the SRD audit.
 
 The migration runs before the seed: after the seed, a pin on canonical content can no longer be matched to the version it was taken from and would read as outdated.
 
 Between the deploy and the end of the runner the new code does not read former-shape records: an authored item shows as invalid, a read that parses one fails, content snapshot builds wait and retry, and play cannot start. Nothing is written wrongly in that gap, but the app is not usable, so it stays inside the window.
+
+The [release runbook](../runbooks/phase-8-2-release.md#effect-shape-promotion-once-after-m952) holds the exact commands, and `releaseOrder.test.ts` runs them over a recorded store.
 
 **Rollback.** Before step 4, redeploying the previous Convex code is safe: nothing stored has changed. After step 4 it is not: the previous code cannot read the new shape, and there is no reverse conversion. Going back then means restoring the snapshot export from step 1.
 

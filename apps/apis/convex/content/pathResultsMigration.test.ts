@@ -19,6 +19,7 @@ import {
   type AuthoredPublishDraftInput
 } from '@artificer-toolkit/schema/api/authoredPublication'
 import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { spellAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/spell'
 import {
   canonicalizeRuleDocument,
@@ -36,7 +37,9 @@ import {
   formerCastingTimeShape,
   formerDefenseShape,
   formerPathShape,
+  PATH_RESULTS_START,
   pathResultsMigrationPage,
+  type PathResultsPosition,
   publishedRootAndVersion,
   repeatedPathShape,
   runPathResultsMigration
@@ -384,17 +387,16 @@ describe('the path-results migration', () => {
     )
 
     // The first store is the drafts: a run that wrote them and then stopped.
-    let cursor: string | null = null
-    do {
-      cursor = (
+    let at: PathResultsPosition | null = PATH_RESULTS_START
+    while (at)
+      at = (
         await t.mutation(pathResultsMigrationPage, {
           store: 0,
-          cursor,
+          at,
           write: true,
           defenseTypes: []
         })
-      ).cursor
-    } while (cursor !== null)
+      ).next
     const stopped = await t.run(async (ctx) => ({
       document: (await readPublishedState(ctx, homebrewId)).document,
       edit: await readDraftState(ctx, homebrewId)
@@ -935,6 +937,62 @@ describe('a field that named an internal rule record (RULES-9.T8, D245)', () => 
     const again = await t.action(runPathResultsMigration, { dryRun: false })
     expect(convertedCounts(again)).toEqual({})
     expect(again.removedRuleRecords).toEqual([])
+  })
+})
+
+describe('a System vocabulary snapshot stored before ratings held several XP amounts (RULES-10.T5)', () => {
+  /** The snapshot as it was stored: each rating held one `xp` number. `ratingId` renames the first. */
+  async function storeFormerSnapshot(ctx: MutationCtx, ratingId?: string) {
+    const row = (await ctx.db.query('systemVocabularySnapshots').first())!
+    const { _id, _creationTime, checksum: _checksum, ...snapshot } = row
+    const document = {
+      ...snapshot.document,
+      challengeRatings: snapshot.document.challengeRatings.map(
+        ({ xpChoices, id, ...rating }, index) => ({
+          ...rating,
+          id: index === 0 && ratingId ? ratingId : id,
+          xp: xpChoices[0]
+        })
+      )
+    }
+    const checksum = checksumCanonicalJson({ ...snapshot, document })
+    // The committed schema already refuses this row, so the stored value is not of its type.
+    await ctx.db.patch(_id, { document: document as unknown as typeof row.document, checksum })
+  }
+  const snapshots = (ctx: QueryCtx) => ctx.db.query('systemVocabularySnapshots').collect()
+
+  it('takes the amounts of each rating from the System, once, with the checksum', async () => {
+    const { t } = await fixture(defineSchema(schema.tables, { schemaValidation: false }))
+    const before = await t.run(snapshots)
+    await t.run((ctx) => storeFormerSnapshot(ctx))
+    const former = await t.run(snapshots)
+    expect(former[0]!.document.challengeRatings[0]).not.toHaveProperty('xpChoices')
+
+    const dryRun = await t.action(runPathResultsMigration, { dryRun: true })
+    expect(convertedCounts(dryRun)).toEqual({ systemVocabularySnapshots: 1 })
+    expect(await t.run(snapshots)).toEqual(former)
+
+    expect((await t.action(runPathResultsMigration, { dryRun: false })).written).toBe(true)
+    expect(await t.run(snapshots)).toEqual(before)
+    expect(convertedCounts(await t.action(runPathResultsMigration, { dryRun: false }))).toEqual({})
+  })
+
+  it('names a rating whose XP is not known, and writes nothing', async () => {
+    const { t } = await fixture(defineSchema(schema.tables, { schemaValidation: false }))
+    await t.run((ctx) => storeFormerSnapshot(ctx, 'CR_UNKNOWN'))
+    const former = await t.run(snapshots)
+
+    const report = await t.action(runPathResultsMigration, { dryRun: false })
+
+    expect(report.written).toBe(false)
+    expect(report.refusals).toEqual([
+      {
+        table: 'systemVocabularySnapshots',
+        id: former[0]!._id,
+        reason: 'The XP of challenge rating "0" (CR_UNKNOWN) is not known.'
+      }
+    ])
+    expect(await t.run(snapshots)).toEqual(former)
   })
 })
 

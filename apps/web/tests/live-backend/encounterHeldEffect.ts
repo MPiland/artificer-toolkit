@@ -17,6 +17,7 @@ import {
 } from './campaignCollaboration'
 import { captureLegacyRequests } from './sceneLive'
 import { captureEncounterCommands, waitForCommand } from './encounterCommandCapture'
+import { setPendingDecisionAside } from './pendingDecision'
 
 const expect = playwrightExpect.configure({ timeout: 90_000 })
 const origin = 'http://localhost:3000'
@@ -131,6 +132,8 @@ export async function verifyEncounterHeldEffectBrowser(
         const step = await submit<ResolveEncounterActionInputDto>('RESOLVE_ACTION', () =>
           page.getByRole('button', { name: 'Resolve action', exact: true }).click()
         )
+        // A cast that asks the player for a roll opens it over the drawer.
+        if (step.result.occurrence?.status === 'PENDING') await setPendingDecisionAside(page)
         await page.getByRole('button', { name: 'Close actions', exact: true }).click()
         await expect(actionsDrawer).toBeHidden()
         return step

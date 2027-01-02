@@ -1,6 +1,6 @@
 import { convexTest } from '../../tests/convexTest'
 import { describe, expect, it, vi } from 'vitest'
-import { encodeBrotliBase64 } from '../../tests/srdManifestEncoding'
+import { encodeSrdCorpus } from '../../tests/srdManifestEncoding'
 import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import { sourceImportDefinitionDtoSchema } from '@artificer-toolkit/schema/api/sourceImport'
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
@@ -55,16 +55,15 @@ function embedCorpus(
     catalogue: Omit<typeof SRD_RULES_CATALOGUE, 'description'> & { description: string }
   }> = {}
 ) {
-  const corpus = {
+  const { encoded, manifestChecksum } = encodeSrdCorpus({
     systems: [system],
     subjects,
     definitions: [],
     catalogue: SRD_RULES_CATALOGUE,
     contentSource: SRD_CONTENT_SOURCE,
     ...parts
-  }
-  const manifestChecksum = checksumRuleDocument(jsonValueSchema.parse(corpus))
-  embedded.encoded = encodeBrotliBase64(JSON.stringify({ ...corpus, manifestChecksum }))
+  })
+  embedded.encoded = encoded
   return manifestChecksum
 }
 

@@ -2,10 +2,8 @@ import { convexTest } from '../../tests/convexTest'
 import type { TestConvex } from 'convex-test'
 import { expect, it, vi } from 'vitest'
 import { prepareSrdImport } from '@artificer-toolkit/source-data/srd/import.js'
-import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import type { SourceImportSubjectDto } from '@artificer-toolkit/schema/api/sourceImport'
-import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import { encodeBrotliBase64 } from '../../tests/srdManifestEncoding'
+import { encodeSrdCorpus } from '../../tests/srdManifestEncoding'
 import { importedSubject } from '../../tests/fixtures/publication'
 import { internal } from '../_generated/api'
 import schema from '../schema'
@@ -61,8 +59,7 @@ const corpusNext = corpusN.map((subject) =>
 function embed(subjects: readonly SourceImportSubjectDto[]) {
   const { systems, catalogue, contentSource } = manifest
   const corpus = { systems, subjects, definitions: [], catalogue, contentSource }
-  const manifestChecksum = checksumRuleDocument(jsonValueSchema.parse(corpus))
-  embedded.encoded = encodeBrotliBase64(JSON.stringify({ ...corpus, manifestChecksum }))
+  embedded.encoded = encodeSrdCorpus(corpus).encoded
 }
 
 const CONTENT_TABLES = [

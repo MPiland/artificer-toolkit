@@ -1217,7 +1217,10 @@ over every store, then a writing pass only when nothing was refused (`dryRun` st
 by table, id and reason, an unfinished Run, a live table and an open import job, and deletes nothing. A user-owned
 version is rewritten in place and keeps its `versionId`, `version` and creation time; canonical content is left to
 the seed, so the migration runs before the seed. `pathResultColumns` classifies every stored column that can hold
-free JSON, and `pathResultsMigration.test.ts` fails when the schema gains one that is not listed. The module and
+free JSON, and `pathResultsMigration.test.ts` fails when the schema gains one that is not listed. An Encounter Blueprint
+is converted one creature a mutation, because a full one does not fit the 1 s limit; the row is readable between two.
+The run also gives the challenge ratings of an earlier `systemVocabularySnapshots` version their `xpChoices`, with a new
+checksum: nothing resolves an earlier version, but the validated deploy checks every stored row. The module and
 the conversion are deleted once staging has migrated; the ADR holds the deploy order and the rollback rule.
 
 The same run states a spell casting time stored in rounds as the book prints it (RULES-8, [ADR 0044](../adr/0044-spell-casting-time-stated-once.md)): the

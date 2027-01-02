@@ -24,11 +24,11 @@ S1. Note Aria's and the Wolf's hit points and Aria's position before you start. 
 1. [ ] **GM:** Set the **Roll visibility** switch in the action drawer to **Private**. Make any roll for the Wolf (for example roll its initiative or an attack roll). Note what the roll shows.
 2. [ ] **P1:** Drag Aria's token away from the Wolf so Aria leaves the Wolf's reach (a small step is enough).
 3. [ ] **P1:** Read the screen. The move must pause rather than finish.
-4. [ ] **GM:** Find the **Pending decision** drawer and read it. It offers **Use reaction** and **Decline reaction** for the Wolf. Do not answer yet.
+4. [ ] **GM:** Read the **Reaction available** window that opens by itself. It offers **Use reaction** and **Decline** for the Wolf. Do not answer yet.
 5. [ ] **P2:** Try to drag Bryn's token a short distance. Read the message.
 6. [ ] **GM:** Set the browser to Offline for about 15 seconds, then set it back to No throttling (or close the tab and reopen the live table).
-7. [ ] **GM:** Read the **Pending decision** drawer again.
-8. [ ] **P1:** Reload the page (browser refresh) while the decision is still open. Reopen the live table. Read what Aria's token and the drawer show.
+7. [ ] **GM:** Read the **Reaction available** window again.
+8. [ ] **P1:** Reload the page (browser refresh) while the decision is still open. Reopen the live table. Read what Aria's token and the screen show.
 9. [ ] **GM:** Double-click **Use reaction** quickly (two clicks in under a second).
 10. [ ] **GM:** Open the Encounter history. Count the opportunity attacks against Aria that were just added.
 11. [ ] **P1:** Reload the page again and compare Aria's hit points, the Wolf's reaction, and the history with before the reload.
@@ -41,7 +41,7 @@ S1. Note Aria's and the Wolf's hit points and Aria's position before you start. 
 
 - Step 3: Aria's move is paused on a **Pending decision**, not completed.
 - Step 5: Bryn's move is refused with "Waiting on a movement decision."
-- Step 7: the decision is still open, unchanged, after the reconnect; wording such as "Closing this panel doesn’t answer. The decision stays open until someone does." may appear. No second prompt appears and none has been lost. (A temporary preview, such as an aimed area, may have vanished; that is allowed.)
+- Step 7: the decision is still open, unchanged, after the reconnect. No second prompt appears and none has been lost. (A temporary preview, such as an aimed area, may have vanished; that is allowed.)
 - Step 8: after the reload the decision is still pending and Aria's token has not jumped.
 - Steps 9-10: exactly one opportunity attack is recorded, with no repeated roll. The Wolf's reaction is spent once. P1's window shows Aria's move arrive and the result of the opportunity attack once each, with nothing repeated.
 - Step 11: after reload the hit points, history entry count and reaction state are identical to before the reload; nothing is rolled again.
