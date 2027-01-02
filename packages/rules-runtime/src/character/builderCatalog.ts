@@ -5,11 +5,10 @@ import {
   PROFICIENCY_KIND,
   RACE_CATEGORY_CODE,
   type EquipmentCategoryCode,
-  type EquipmentPropertyCode,
-  type FacetAuthored
+  type EquipmentPropertyCode
 } from '@artificer-toolkit/shared/core'
 import type { ClassAuthored, SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
-import type { ModifierGrantAuthored } from '@artificer-toolkit/shared/authored'
+import type { FacetAuthored, ModifierGrantAuthored } from '@artificer-toolkit/shared/authored'
 import type {
   CompiledEquipment,
   ResolvedEquipment,
