@@ -53,6 +53,7 @@ const circumstances = (
   targetCreatureTypeId,
   targetSize: null,
   targetBelowMaximumHitPoints: false,
+  targetConditionIds: [],
   moveToward,
   attackItemBindingEffectIds
 })

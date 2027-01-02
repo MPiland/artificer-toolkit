@@ -62,10 +62,7 @@ import type {
   DurationAuthored,
   EndEffectsSelectorAuthored,
   EquipmentEffectAuthored,
-  ExistsConditionAuthored,
   FacetAuthored,
-  FacetBodyAuthored,
-  FacetBodyGroupAuthored,
   FacetContextAuthored,
   FacetGroupAuthored,
   FailedByRowAuthored,
@@ -354,26 +351,10 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         id: crypto.randomUUID(),
         groups: [createFacetGroup(1, childMapId)]
       } satisfies Unfinished<Omit<FacetAuthored, 'groups'>> & { groups: object[] }
-    case 'facetBody':
-      return {
-        authoringModeKind: 'ALL',
-        groups: [createFacetBodyGroup(1)]
-      } satisfies Unfinished<FacetBodyAuthored>
-    case 'facetBodyGroup':
-      return createFacetBodyGroup(order)
     case 'facetCondition':
       return createFacetCondition(order)
     case 'facetContext':
       return createFacetContext(order, childMapId)
-    case 'facetExists':
-      return {
-        id: crypto.randomUUID(),
-        order,
-        kind: 'EXISTS',
-        authoringModeKind: 'ALL'
-      } satisfies Unfinished<
-        Partial<Extract<ExistsConditionAuthored, { relationCode: 'CREATURE' }>>
-      >
     case 'facetGroup':
       return createFacetGroup(order, childMapId)
     case 'feature':
@@ -795,6 +776,9 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<
         NonNullable<ModifierRolledDieAuthored['diceScaling']>['levels'][number]
       >
+    case 'triggeringRollDie':
+      // The only sign a reaction's die can have.
+      return { sign: 'SUBTRACT' } satisfies Unfinished<ModifierRolledDieAuthored>
     case 'damageLevelScalingEntry':
       return { id: crypto.randomUUID(), order }
     case 'endEffectsSelector':
@@ -980,14 +964,6 @@ function createFacetContext(order: number, facetMapId: string) {
       conditions: object[]
     }
   >
-}
-
-function createFacetBodyGroup(order: number) {
-  return {
-    id: crypto.randomUUID(),
-    order,
-    conditions: [createFacetCondition(1)]
-  } satisfies Unfinished<FacetBodyGroupAuthored>
 }
 
 function createFacetCondition(order: number) {

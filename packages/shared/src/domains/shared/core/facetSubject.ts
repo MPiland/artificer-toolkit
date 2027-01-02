@@ -58,7 +58,7 @@ export const NODE_SUBJECT_OPTIONS = valuesOf(NODE_SUBJECT)
 
 export type SubjectSelectionPayload<S extends NodeSubjectCode> = SubjectPayloadByCode[S]
 
-/** The related subjects a feat prerequisite can name; no other facet has a related-subject condition. */
+/** The related subjects a stored facet can name; no form authors a related-subject condition. */
 export const RELATIONS = {
   CHARACTER: {
     CREATURE: { to: 'CREATURE' },
@@ -99,13 +99,3 @@ export type RelationTargetSubject<
 > = S extends SubjectWithRelations
   ? Extract<RelationSpec<S>, { relationCode: R }>['to'] & NodeSubjectCode
   : never
-export function getRelatedSubjectOptions<S extends NodeSubjectCode>(
-  subject: S
-): readonly NodeSubjectOption<RelatedSubjectCodes<S>>[] {
-  const rel: Readonly<Record<string, { readonly to: NodeSubjectCode }>> | undefined =
-    RELATIONS[subject as SubjectWithRelations]
-  if (!rel) return []
-
-  const codes = Array.from(new Set(valuesOf(rel).map((x) => x.to))) as RelatedSubjectCodes<S>[]
-  return codes.map((c) => NODE_SUBJECT[c]) as readonly NodeSubjectOption<RelatedSubjectCodes<S>>[]
-}

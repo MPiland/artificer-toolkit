@@ -99,10 +99,7 @@ function mapIdsDeclaredIn(domain: string): string[] {
     domain === 'shared'
       ? [
           ...OUTCOME_BONUS_PLACE_CODES.map(outcomeBonusMapId),
-          ...FACET_PLACE_CODES.flatMap((place) => Object.values(facetPlaceMapIds(place))),
-          'characterFacet',
-          'characterFacetGroup',
-          'characterFacetContext'
+          ...FACET_PLACE_CODES.flatMap((place) => Object.values(facetPlaceMapIds(place)))
         ]
       : []
   const literal = readdirSync(folder).flatMap((file) =>

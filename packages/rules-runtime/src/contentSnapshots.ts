@@ -213,6 +213,7 @@ export function toContentSnapshotIndexEntry(
       }
     }
     case 'FEAT':
+      return { id, label, prerequisites: source.document.prerequisites }
     case 'CREATURE':
     case 'VEHICLE':
       return { id, label }

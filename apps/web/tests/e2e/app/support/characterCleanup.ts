@@ -53,17 +53,7 @@ export function createE2ECharacterCleanup(): {
       if (!target) return
       const email = process.env.MVP_AUDIT_EMAIL?.trim().toLowerCase()
       assert.match(email ?? '', /^draft_[0-9a-f]{12}@example\.invalid$/)
-      const session = requireEnvironment('CONVEX_E2E_SESSION')
-      const userId = requireEnvironment('CONVEX_E2E_USER_ID')
-      const targetEnvironment = developmentTarget(process.env)
-      const token = await fetchConvexToken(targetEnvironment.siteUrl, session)
-      const client = new ConvexHttpClient(targetEnvironment.deploymentUrl.origin, {
-        fetch: proofFetch,
-        logger: false
-      })
-      client.setAuth(token)
-      const identity = await client.query(api.account.identity, {})
-      assert.equal(identity.userId, userId, 'Cleanup session must belong to the fixture account.')
+      const { client, userId } = await connectFixtureAccount()
 
       const characters = await readFixtureCharacters(client)
       const matches = [...characters.values()].filter((character) =>
@@ -96,6 +86,25 @@ export function createE2ECharacterCleanup(): {
       )
     }
   }
+}
+
+/** A native client signed in as the journey's fixture account. */
+export async function connectFixtureAccount(): Promise<{
+  client: ConvexHttpClient
+  userId: string
+}> {
+  const session = requireEnvironment('CONVEX_E2E_SESSION')
+  const userId = requireEnvironment('CONVEX_E2E_USER_ID')
+  const targetEnvironment = developmentTarget(process.env)
+  const token = await fetchConvexToken(targetEnvironment.siteUrl, session)
+  const client = new ConvexHttpClient(targetEnvironment.deploymentUrl.origin, {
+    fetch: proofFetch,
+    logger: false
+  })
+  client.setAuth(token)
+  const identity = await client.query(api.account.identity, {})
+  assert.equal(identity.userId, userId, 'Journey session must belong to the fixture account.')
+  return { client, userId }
 }
 
 async function fetchConvexToken(siteUrl: URL, session: string): Promise<string> {

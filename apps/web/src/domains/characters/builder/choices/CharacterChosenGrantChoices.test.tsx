@@ -55,6 +55,41 @@ describe('CharacterChosenGrantChoices', () => {
     expect(screen.queryByText('Barbarian')).not.toBeInTheDocument()
   })
 
+  it('blocks a feat with an unmet prerequisite and says why', async () => {
+    const user = userEvent.setup()
+    const { proficiencyKind, proficiencyLevel, ...choice } = createChoice('UNIQUE')
+    const featChoice: CharacterBuilderChosenGrantChoiceViewDto = {
+      ...choice,
+      grantKind: 'FEAT_GRANT',
+      label: 'Feat',
+      requiredCount: 1,
+      selectedTargetIds: [],
+      options: [
+        {
+          id: 'feat-grappler',
+          label: 'Grappler',
+          disabled: true,
+          disabledReason: 'Requires Strength 13 or higher'
+        },
+        { id: 'feat-alert', label: 'Alert' }
+      ]
+    }
+
+    renderChosenGrantChoices(featChoice, 'feature', [featChoice], [])
+
+    await user.click(screen.getByRole('combobox', { name: /^choose 1$/i }))
+
+    expect(
+      await screen.findByRole('option', {
+        hidden: true,
+        name: 'Grappler (Requires Strength 13 or higher)'
+      })
+    ).toHaveAttribute('data-combobox-disabled', 'true')
+    expect(screen.getByRole('option', { hidden: true, name: 'Alert' })).not.toHaveAttribute(
+      'data-combobox-disabled'
+    )
+  })
+
   it('disables a proficiency selected by another grant immediately', async () => {
     const user = userEvent.setup()
     const choice = createChoice('UNIQUE')

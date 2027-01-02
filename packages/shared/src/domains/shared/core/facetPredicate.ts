@@ -172,6 +172,8 @@ export type PredicatePayloadByCode = {
   SOURCE_CREATURE_TYPE: Selectable<{ creatureTypeIds: string[] }>
   SOURCE_TRAIT: Selectable<{ traits: DamageDefenseBypassCode[] }>
   CREATURE_SIZE: Selectable<{ sizes: string[] }>
+  /** The attacked or saving creature holds one of the System's conditions (D247). */
+  CREATURE_CONDITION: Selectable<{ conditionIds: string[] }>
 }
 
 type SelectablePredicateCode = {
@@ -197,7 +199,8 @@ export const SELECTABLE_PREDICATE_CODES = [
   'CREATURE_TYPE',
   'SOURCE_CREATURE_TYPE',
   'SOURCE_TRAIT',
-  'CREATURE_SIZE'
+  'CREATURE_SIZE',
+  'CREATURE_CONDITION'
 ] as const satisfies readonly SelectablePredicateCode[]
 
 export type PredicateCode = keyof PredicatePayloadByCode
@@ -215,7 +218,8 @@ const BUILT_CHARACTER = [
   'FEATURE',
   'FEATURE_OPTION',
   'ITEM',
-  'STARTING_EQUIPMENT'
+  'STARTING_EQUIPMENT',
+  'FEAT_PREREQUISITE'
 ] as const satisfies PredicatePlaces
 
 /** What only the grant fold reads: the holder's size and the state of the item that grants. */
@@ -592,6 +596,13 @@ export const PREDICATE_REGISTRY = {
     code: 'CREATURE_SIZE',
     label: 'Creature Size',
     description: 'Narrows selection to creature sizes.',
+    subjects: { CREATURE: RESULT_TARGET }
+  },
+
+  CREATURE_CONDITION: {
+    code: 'CREATURE_CONDITION',
+    label: 'Condition',
+    description: 'Narrows selection to creatures with a condition.',
     subjects: { CREATURE: RESULT_TARGET }
   }
 } as const satisfies { readonly [C in PredicateCode]: PredicateOption<C> }

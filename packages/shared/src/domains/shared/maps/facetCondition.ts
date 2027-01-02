@@ -1,9 +1,5 @@
 import { buildNodeMap, type ConditionIfExpr, type NodeEntry, type NodeMap } from '#utils'
-import type {
-  ExistsConditionAuthored,
-  FacetConditionAuthored,
-  PredicateConditionAuthored
-} from '#authored'
+import type { FacetConditionAuthored, PredicateConditionAuthored } from '#authored'
 import {
   AUTHORING_CONSTRAINT,
   AUTHORING_CONSTRAINT_OPTIONS,
@@ -13,48 +9,20 @@ import { WHICH_ONES_OPTIONS } from './facetLogicAuthoring.js'
 
 const facetConditionNode = buildNodeMap<FacetConditionAuthored>()
 
-const FACET_CONDITION_KIND_OPTIONS = [
-  {
-    code: 'PREDICATE',
-    label: 'Property',
-    description: 'Test a property of the selected subject.'
-  },
-  {
-    code: 'EXISTS',
-    label: 'Related Subject',
-    description: 'Require or exclude a related subject.'
-  }
-] as const
-
-/** A predicate condition; with `existsMap`, one of a predicate or a related subject. */
 export function createFacetConditionNodeMap(
   mapId: string,
-  predicateMap: NodeMap<PredicateConditionAuthored>,
-  existsMap?: NodeMap<ExistsConditionAuthored>
+  predicateMap: NodeMap<PredicateConditionAuthored>
 ) {
   return facetConditionNode.define(
     mapId,
     ({ map, nodes, cond, logic }) => {
       const local = cond.local()
-      const isExists = local.field(['kind']).eq('EXISTS')
       const isPredicate = local.field(['kind']).eq('PREDICATE')
       const usesSelection = logic.and([
         isPredicate,
         logic.or(SELECTABLE_PREDICATE_CODES.map((code) => local.field(['predicateCode']).eq(code)))
       ])
 
-      if (existsMap)
-        map
-          .set(
-            'kind',
-            nodes.selectSingle(
-              ['kind'],
-              'Condition Type',
-              { kind: 'INLINE_OPTIONS', options: FACET_CONDITION_KIND_OPTIONS },
-              { order: 1, requiredIf: true, authoring: { quiet: true } }
-            )
-          )
-          .merge(toConditionBranchNodes(existsMap, 'exists', isExists, logic.and))
       map
         .set(
           'constraint',
@@ -82,7 +50,7 @@ export function createFacetConditionNodeMap(
               authoring: { quiet: true },
               hiddenBehavior: 'CLEAR',
               requiredIf: true,
-              showIf: existsMap ? logic.or([isExists, usesSelection]) : usesSelection
+              showIf: usesSelection
             }
           )
         )

@@ -13,8 +13,7 @@ type EmptyContext = 'READ' | 'READ_WHEN_SELECTED' | 'NEEDS_CONDITION'
  * says alone. Which of a subject's predicates the reader knows is `PREDICATE_REGISTRY`'s; a place
  * none of them names does not compile. The authoring maps offer, and publication accepts, exactly this.
  *
- * Feat prerequisites are not here: nothing reads them yet. Neither are a Creature's features and
- * options, which have no Restrictions (`unreadFeatureParts`).
+ * A Creature's features and options are not here: they have no Restrictions (`unreadFeatureParts`).
  */
 export const FACET_PLACES = {
   MODIFIER_GRANT: {
@@ -38,6 +37,10 @@ export const FACET_PLACES = {
   },
   FEATURE_OPTION: {
     label: "a feature option's Restrictions",
+    subjects: { CHARACTER: 'NEEDS_CONDITION' }
+  },
+  FEAT_PREREQUISITE: {
+    label: "a feat's Prerequisites",
     subjects: { CHARACTER: 'NEEDS_CONDITION' }
   },
   ITEM: { label: "an item's Restrictions", subjects: { CHARACTER: 'READ' } },

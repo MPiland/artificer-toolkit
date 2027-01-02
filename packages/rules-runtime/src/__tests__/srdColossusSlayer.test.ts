@@ -33,6 +33,7 @@ const circumstances = (targetBelowMaximumHitPoints: boolean): Dnd5eAttackCircums
   enemyProximity: null,
   targetCreatureTypeId: null,
   targetBelowMaximumHitPoints,
+  targetConditionIds: [],
   targetSize: null,
   moveToward: null,
   attackItemBindingEffectIds: []

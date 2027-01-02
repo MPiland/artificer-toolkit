@@ -13,7 +13,7 @@ describe('getAuthoringDefaultKind', () => {
     ['spellInvocation', 'invocation'],
     ['featureOptionActionReference', 'featureOptionActionReference'],
     ['featureRollDefinition', 'featureRollDefinition'],
-    ['characterFacetContext', 'facetContext'],
+    ['facetContext.FEAT_PREREQUISITE', 'facetContext'],
     ['nonManifestResultBlock', 'resultBlock'],
     ['shapeMeasurement', 'measurement'],
     ['vehicleString', 'string']
@@ -32,7 +32,7 @@ describe('getAuthoringDefaultKind', () => {
     expect(getSoleFacetSubject('facetContext.SAVE_PATH')).toBe('CREATURE')
     expect(getSoleFacetSubject('facetContext.FEATURE')).toBeUndefined()
     // A feat's prerequisites ask about its Character only.
-    expect(getSoleFacetSubject('characterFacetContext')).toBe('CHARACTER')
+    expect(getSoleFacetSubject('facetContext.FEAT_PREREQUISITE')).toBe('CHARACTER')
   })
 
   it('rejects unregistered maps instead of creating incomplete generic rows', () => {

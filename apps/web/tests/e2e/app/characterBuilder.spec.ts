@@ -19,6 +19,7 @@ import {
   recordConvexTraffic,
   type ConvexCall
 } from './support/convexTraffic'
+import { publishFeatChoiceBackground } from './support/featBackground'
 import { CHARACTER_BUILDER_TIMING_MEASURE } from '../../../src/domains/characters/builder/core/characterBuilder.performance'
 import { CLIENT_PERFORMANCE_MEASURE } from '../../../src/lib/clientPerformanceMeasures'
 import { recordThrottledClientLatency } from '../../throttledClientLatency'
@@ -349,6 +350,73 @@ test.describe('MVP character Builder to Sheet', () => {
     })
     await expect(featuresPanel.getByText('Improved Critical', { exact: true })).toBeVisible()
     await expect(featuresPanel.getByText('Breath Weapon', { exact: true })).toBeVisible()
+  })
+
+  test('blocks a feat until its prerequisite is met, then finalizes with it', async ({
+    authenticatedPage: page,
+    characterCleanup
+  }) => {
+    test.setTimeout(900_000)
+    const characterName = `MVP Feat Prerequisite ${Date.now()}`
+    const backgroundLabel = `Feat Scholar ${Date.now()}`
+    const featChoiceLabel = 'Feat Training'
+    characterCleanup.trackLabel(characterName)
+    await publishFeatChoiceBackground(backgroundLabel, featChoiceLabel)
+
+    const editPhase = await startNewCharacter(
+      page,
+      { name: 'Feat Prerequisite', classCount: 1 },
+      characterName,
+      characterCleanup
+    )
+
+    await goToBuilderStep(page, 'Race')
+    await selectBuilderCatalogOptionAndResolve(page, 'Choose Race', 'Choose a race', 'Human')
+    await selectBuilderGrantChoiceAndResolve(page, 'Extra Language', 'Dwarvish')
+
+    await goToBuilderStep(page, 'Classes')
+    await selectBuilderCatalogOptionAndResolve(page, 'Add Class', 'Choose a class', 'Fighter')
+    await selectBuilderProficiencyAndResolve(page, 'Athletics')
+    await selectBuilderProficiencyAndResolve(page, 'Perception')
+    await selectBuilderGrantChoiceAndResolve(page, 'Fighting Style', 'Defense')
+
+    // Before any score is assigned, Strength is below Grappler's 13.
+    await goToBuilderStep(page, 'Background')
+    await selectBuilderCatalogOptionAndResolve(
+      page,
+      'Choose Background',
+      'Choose a background',
+      backgroundLabel
+    )
+    await selectBuilderProficiencyAndResolve(page, 'Celestial')
+    await selectBuilderProficiencyAndResolve(page, 'Infernal')
+    await page
+      .getByRole('article')
+      .filter({ has: page.getByText(featChoiceLabel, { exact: true }) })
+      .getByRole('combobox')
+      .click()
+    await expect(
+      page.getByRole('option', { name: 'Grappler (Requires Strength 13 or higher)' })
+    ).toHaveAttribute('data-combobox-disabled', 'true')
+    await page.keyboard.press('Escape')
+
+    await completeStandardAbilitiesAndHitPoints(page)
+    await goToBuilderStep(page, 'Background')
+    await selectBuilderGrantChoiceAndResolve(page, featChoiceLabel, 'Grappler')
+
+    await goToBuilderStep(page, 'Equipment & Currency')
+    await completeFighterAndAcolyteEquipment(page)
+
+    await saveReloadPreviewAndFinalize(
+      page,
+      characterName,
+      characterCleanup,
+      async () => {
+        await goToBuilderStep(page, 'Background')
+        await expectBuilderGrantChoiceValues(page, featChoiceLabel, ['Grappler'])
+      },
+      editPhase
+    )
   })
 
   // PERF-6.3: evidence only. Each pass records its measures and never fails the run (D210).

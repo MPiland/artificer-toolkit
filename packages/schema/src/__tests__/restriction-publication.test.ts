@@ -253,6 +253,25 @@ describe('a Creature’s restrictions, which nothing reads (RULES-10)', () => {
       }
     ])
   })
+
+  it('refuses the spellcasting ability, which a Creature cannot supply', () => {
+    const result = parse({
+      charges: {
+        id: uuid(19),
+        limitKind: 'FIXED_AMOUNT',
+        scalingKind: 'NONE',
+        amount: 1,
+        resetKind: 'LONG_REST',
+        bonuses: [{ id: uuid(15), bonusKind: 'ABILITY_BONUS', ability: 'SPELLCASTING', order: 1 }]
+      }
+    })
+    expect(result.error?.issues).toMatchObject([
+      {
+        path: ['features', 0, 'charges', 'bonuses', 0, 'ability'],
+        message: 'A Creature has no spellcasting ability to add. Choose an ability.'
+      }
+    ])
+  })
 })
 
 describe('a Vehicle’s features, which are read as text (RULES-10)', () => {

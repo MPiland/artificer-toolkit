@@ -310,8 +310,8 @@ describe('Builder catalogue from content snapshots', () => {
       ...scopeObjects({ FEAT: [direct] })
     ])
     expect(catalogue.feats).toEqual([
-      { id: direct.id, label: 'Direct Feat' },
-      { id: shared.id, label: 'Shared Feat' }
+      { id: direct.id, label: 'Direct Feat', prerequisites: grappler.prerequisites },
+      { id: shared.id, label: 'Shared Feat', prerequisites: grappler.prerequisites }
     ])
   })
 

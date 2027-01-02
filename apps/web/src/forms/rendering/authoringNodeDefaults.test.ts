@@ -5,6 +5,7 @@ import type {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { checkDcDtoSchema, checkDtoSchema } from '@artificer-toolkit/schema/effects/check'
 import { attackSlotSetDtoSchema } from '@artificer-toolkit/schema/features/attackSlots'
+import { subtractFromTriggeringRollDtoSchema } from '@artificer-toolkit/schema/effects/subtractFromTriggeringRoll'
 import { brownBear } from '@artificer-toolkit/source-data/srd/creatures/brown-bear.js'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
@@ -30,6 +31,31 @@ describe('attack slot default factory', () => {
       attackSlotSetDtoSchema.safeParse({
         alternatives: [{ slots: [{ count: 1, fillers: [{ kind: 'ANY_ATTACK' }] }] }]
       }).success
+    ).toBe(true)
+  })
+})
+
+describe('reaction die default factory', () => {
+  it('creates a die that subtracts and publishes once the author gives its dice', async () => {
+    const die = createDefaultAuthoringObjectItem(
+      findObjectGroup(
+        await resolveFixtureNodeRuntime({
+          mapId: 'outcome',
+          values: { effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL' }
+        }),
+        'die'
+      )
+    )
+    const outcome = (authored: object) => ({
+      id: 'outcome-1',
+      effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+      die: authored
+    })
+
+    expect(die).toEqual({ sign: 'SUBTRACT' })
+    expect(subtractFromTriggeringRollDtoSchema.safeParse(outcome(die)).success).toBe(false)
+    expect(
+      subtractFromTriggeringRollDtoSchema.safeParse(outcome({ ...die, diceConfig: '1d6' })).success
     ).toBe(true)
   })
 })
