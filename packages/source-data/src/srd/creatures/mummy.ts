@@ -24,17 +24,12 @@ export const mummy: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 58,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '9d8 + 18',
   speeds: [...S.walk(20)],
   proficiencies: [S.grantedSaveProficiency(2585, 1, 'WISDOM')],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(201, 1),
@@ -112,7 +107,7 @@ export const mummy: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(201, 970),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

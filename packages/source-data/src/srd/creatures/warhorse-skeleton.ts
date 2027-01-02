@@ -21,16 +21,11 @@ export const warhorseSkeleton: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 6
-  },
+  hitDice: '3d10 + 6',
   speeds: [...S.walk(60)],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(284, 1),
@@ -83,7 +78,7 @@ export const warhorseSkeleton: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(284, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

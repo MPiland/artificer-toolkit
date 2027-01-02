@@ -16,7 +16,7 @@ const leapDamage = (id: number, damageType: 'BLUDGEONING' | 'SLASHING', multipli
   bonuses: [
     {
       id: S.actionId(9521, id + 1),
-      bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+      bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
       ability: S.ABILITY_CODE.STRENGTH,
       order: 1
     }
@@ -52,17 +52,12 @@ export const bulette: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 94,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 45
-  },
+  hitDice: '9d10 + 45',
   speeds: [...S.walk(40), ...S.burrow(40)],
   proficiencies: [S.grantedSkillExpertise(57, 1, 'PERCEPTION')],
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(57, 1),
@@ -218,7 +213,7 @@ export const bulette: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(9521, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

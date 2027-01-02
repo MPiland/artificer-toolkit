@@ -15,12 +15,10 @@ type SpellGrantCastRules = {
   classListIds?: string[]
 }
 
-export type SpellGrantAuthored<N extends NodeSubjectCode = NodeSubjectCode> = ScalingGrant<
-  { spellIds: string[] },
-  N
-> &
-  SpellGrantCastRules &
-  (
+export type SpellGrantAuthored<N extends NodeSubjectCode = NodeSubjectCode> = ScalingGrant<{
+  spellIds: string[]
+}> &
+  SpellGrantCastRules & { restrictions?: FacetAuthored<N> } & (
     | {
         grantKind: typeof GRANT_KIND.SPELL_GRANT
         castAtLevel?: number

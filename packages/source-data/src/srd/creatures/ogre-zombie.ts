@@ -21,17 +21,12 @@ export const ogreZombie: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 85,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 36
-  },
+  hitDice: '9d10 + 36',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSaveProficiency(210, 1, 'WISDOM')],
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(210, 1),
@@ -54,9 +49,6 @@ export const ogreZombie: CreatureAuthored = {
       id: S.featureId(210, 2),
       label: 'Language Limitation',
       description: "understands Common and Giant but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(210, 2, 'COMMON', 'GIANT')]
-      },
       order: 2
     },
     {
@@ -110,7 +102,7 @@ export const ogreZombie: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(210, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

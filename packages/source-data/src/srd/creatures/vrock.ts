@@ -26,11 +26,7 @@ export const vrock: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 104,
   details: [],
-  hitDice: {
-    count: 11,
-    die: 10,
-    modifier: 44
-  },
+  hitDice: '11d10 + 44',
   speeds: [...S.walk(40), ...S.fly(60)],
   proficiencies: [
     S.grantedSaveProficiency(281, 1, 'DEXTERITY', 'WISDOM', 'CHARISMA'),
@@ -39,7 +35,6 @@ export const vrock: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(281, 1),

@@ -21,11 +21,7 @@ export const roper: CreatureAuthored = {
   naturalArmorBonus: 11,
   hitPoints: 93,
   details: [],
-  hitDice: {
-    count: 11,
-    die: 10,
-    modifier: 33
-  },
+  hitDice: '11d10 + 33',
   speeds: [...S.walk(10), ...S.climb(10)],
   proficiencies: [
     S.grantedSkillExpertise(7072, 2, 'STEALTH'),
@@ -34,7 +30,6 @@ export const roper: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(239, 1),
@@ -141,7 +136,7 @@ export const roper: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7072, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

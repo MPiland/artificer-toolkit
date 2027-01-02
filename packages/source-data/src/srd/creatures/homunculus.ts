@@ -22,11 +22,7 @@ export const homunculus: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 2,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '2d4',
   speeds: [...S.walk(20), ...S.fly(40)],
   senses: [S.darkvision(60)],
   passivePerception: 10,

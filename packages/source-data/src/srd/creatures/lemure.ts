@@ -22,11 +22,7 @@ export const lemure: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '3d8',
   speeds: [...S.walk(15)],
   senses: [S.darkvision(120)],
   passivePerception: 10,
@@ -65,9 +61,6 @@ export const lemure: CreatureAuthored = {
       id: S.featureId(182, 3),
       label: 'Language Limitation',
       description: "understands Infernal but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(182, 1, 'INFERNAL')]
-      },
       order: 3
     },
     {

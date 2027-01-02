@@ -60,6 +60,8 @@ type SharedRendererProps = {
   readOnly?: boolean
   renderAllSteps?: boolean
   renderNavigationTarget?: boolean
+  /** False where the caller draws the removal of the groups it hands over. */
+  removesGroups?: boolean
   resolveModel?: boolean
   systemId?: string
   structuralChangeGuard?: StructuralChangeGuard
@@ -93,6 +95,7 @@ export function FormRenderer<TValues extends object>({
       readOnly,
       renderAllSteps = false,
       renderNavigationTarget = false,
+      removesGroups = true,
       resolveModel,
       systemId,
       structuralChangeGuard: inheritedStructuralChangeGuard,
@@ -552,6 +555,7 @@ export function FormRenderer<TValues extends object>({
                               form={form}
                               hideHeading={hideHeading}
                               node={node}
+                              removable={removesGroups}
                             />
                           )
                         }

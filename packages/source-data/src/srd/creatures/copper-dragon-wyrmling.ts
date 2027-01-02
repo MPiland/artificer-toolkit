@@ -21,11 +21,7 @@ export const copperDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 4
-  },
+  hitDice: '4d8 + 4',
   speeds: [...S.walk(30), ...S.climb(30), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(7951, 4, 'PERCEPTION'),
@@ -36,7 +32,6 @@ export const copperDragonWyrmling: CreatureAuthored = {
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(70, 1),
@@ -89,7 +84,7 @@ export const copperDragonWyrmling: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7951, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

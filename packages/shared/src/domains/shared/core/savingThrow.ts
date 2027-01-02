@@ -35,38 +35,3 @@ export const SAVING_THROW_DC_METHOD_REGISTRY: Record<
 export const SAVING_THROW_DC_METHOD_OPTIONS = valuesOf(
   SAVING_THROW_DC_METHOD_REGISTRY
 ) as SavingThrowDcMethodOption[]
-
-export const SAVING_THROW_DC_BONUS_KIND = {
-  ABILITY_MODIFIER: 'ABILITY_MODIFIER',
-  PROFICIENCY_BONUS: 'PROFICIENCY_BONUS',
-  STATIC_BONUS: 'STATIC_BONUS'
-} as const
-
-export type SavingThrowDcBonusKind = keyof typeof SAVING_THROW_DC_BONUS_KIND
-
-export type SavingThrowDcBonusOption = CoreMeta<SavingThrowDcBonusKind>
-
-export const SAVING_THROW_DC_BONUS_REGISTRY: Record<
-  (typeof SAVING_THROW_DC_BONUS_KIND)[keyof typeof SAVING_THROW_DC_BONUS_KIND],
-  SavingThrowDcBonusOption
-> = {
-  [SAVING_THROW_DC_BONUS_KIND.ABILITY_MODIFIER]: {
-    code: SAVING_THROW_DC_BONUS_KIND.ABILITY_MODIFIER,
-    label: 'Ability Modifier',
-    description: 'Ability modifier.'
-  },
-  [SAVING_THROW_DC_BONUS_KIND.PROFICIENCY_BONUS]: {
-    code: SAVING_THROW_DC_BONUS_KIND.PROFICIENCY_BONUS,
-    label: 'Proficiency Bonus',
-    description: 'Proficiency bonus.'
-  },
-  [SAVING_THROW_DC_BONUS_KIND.STATIC_BONUS]: {
-    code: SAVING_THROW_DC_BONUS_KIND.STATIC_BONUS,
-    label: 'Static Bonus',
-    description: 'Static bonus.'
-  }
-}
-
-export const SAVING_THROW_DC_BONUS_OPTIONS = valuesOf(
-  SAVING_THROW_DC_BONUS_REGISTRY
-) as SavingThrowDcBonusOption[]

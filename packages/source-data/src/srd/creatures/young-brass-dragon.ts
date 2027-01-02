@@ -22,11 +22,7 @@ export const youngBrassDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 110,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 10,
-    modifier: 39
-  },
+  hitDice: '13d10 + 39',
   speeds: [...S.walk(40), ...S.burrow(20), ...S.fly(80)],
   proficiencies: [
     S.grantedSkillExpertise(303, 4, 'PERCEPTION'),
@@ -37,7 +33,6 @@ export const youngBrassDragon: CreatureAuthored = {
   senses: [S.blindsight(30), S.darkvision(120)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(303, 1),
@@ -124,7 +119,7 @@ export const youngBrassDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(303, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

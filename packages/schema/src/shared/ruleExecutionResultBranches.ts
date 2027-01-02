@@ -90,7 +90,7 @@ export const pausedRuleExecutionResultDtoSchema = lazySchema(() =>
               })
             ),
           z.strictObject({
-            kind: z.literal('LEGENDARY_RESISTANCE_CHOICE'),
+            kind: z.literal('FAILED_SAVE_CHOICE'),
             targetActorId: uuidSchema,
             useOptionId: authoredIdentifierSchema
           })

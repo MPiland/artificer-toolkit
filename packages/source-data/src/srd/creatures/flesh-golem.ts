@@ -23,16 +23,11 @@ export const fleshGolem: CreatureAuthored = {
   hitPoints: 93,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 11,
-    die: 8,
-    modifier: 44
-  },
+  hitDice: '11d8 + 44',
   speeds: [...S.walk(30)],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(103, 1),
@@ -192,7 +187,7 @@ export const fleshGolem: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(103, 9),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

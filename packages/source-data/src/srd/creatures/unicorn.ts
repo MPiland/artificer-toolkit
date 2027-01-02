@@ -21,17 +21,12 @@ export const unicorn: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 67,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 18
-  },
+  hitDice: '9d10 + 18',
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedLanguageProficiency(276, 1, 'CELESTIAL', 'ELVISH', 'SYLVAN')],
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(276, 1),
@@ -190,7 +185,7 @@ export const unicorn: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(276, 10),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -256,7 +251,7 @@ export const unicorn: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(276, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

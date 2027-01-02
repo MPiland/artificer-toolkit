@@ -4,10 +4,7 @@ import type {
 } from '@artificer-toolkit/schema/api/authoredPublication'
 import type * as core from 'zod/v4/core'
 import { backgroundAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/background'
-import {
-  classAuthoredDtoSchema,
-  subclassAuthoredDtoSchema
-} from '@artificer-toolkit/schema/subjects/class'
+import { classAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/class'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { featAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/feat'
 import { equipmentAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/equipment'
@@ -21,11 +18,16 @@ import { vehicleAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/veh
  * read does not parse it again. A caller that has not verified the checksum must use
  * `parsePublicationDocument`.
  */
-export function readVerifiedPublicationDocument(
-  subjectKind: AuthoredPublishDraftInput['subjectKind'],
+export function readVerifiedPublicationDocument<
+  Kind extends AuthoredPublishDraftInput['subjectKind']
+>(
+  subjectKind: Kind,
   verifiedDocument: unknown
-): AuthoredPublicationDocument {
-  return { subjectKind, document: verifiedDocument } as AuthoredPublicationDocument
+): Extract<AuthoredPublicationDocument, { subjectKind: Kind }> {
+  return { subjectKind, document: verifiedDocument } as Extract<
+    AuthoredPublicationDocument,
+    { subjectKind: Kind }
+  >
 }
 
 /** Validate current authored data at the publish and Session DO hydration boundaries. */
@@ -57,18 +59,8 @@ export function parsePublicationDocument(
   switch (subjectKind) {
     case 'BACKGROUND':
       return { subjectKind, document: backgroundAuthoredDtoSchema.parse(document, context) }
-    case 'CLASS': {
-      if (
-        typeof document === 'object' &&
-        document !== null &&
-        'category' in document &&
-        document.category === 'SUBCLASS'
-      ) {
-        const parsed = subclassAuthoredDtoSchema.safeParse(document)
-        if (parsed.success) return { subjectKind, document: parsed.data }
-      }
+    case 'CLASS':
       return { subjectKind, document: classAuthoredDtoSchema.parse(document, context) }
-    }
     case 'CREATURE':
       return { subjectKind, document: creatureAuthoredDtoSchema.parse(document, context) }
     case 'FEAT':

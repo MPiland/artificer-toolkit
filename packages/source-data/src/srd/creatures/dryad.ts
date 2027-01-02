@@ -23,11 +23,7 @@ export const dryad: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '5d8',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(90, 3, 'STEALTH'),
@@ -37,7 +33,6 @@ export const dryad: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(90, 1),
@@ -191,7 +186,7 @@ export const dryad: CreatureAuthored = {
               id: S.actionId(90, 450),
               label: 'Club attack',
               kind: 'ATTACK',
-              expression: { count: 1, die: 20, modifier: 2 },
+              diceConfig: '1d20 + 2',
               rollMode: 'NORMAL',
               chargeCost: null,
               order: 1
@@ -256,7 +251,7 @@ export const dryad: CreatureAuthored = {
               id: S.actionId(90, 451),
               label: 'Shillelagh club attack',
               kind: 'ATTACK',
-              expression: { count: 1, die: 20, modifier: 6 },
+              diceConfig: '1d20 + 6',
               rollMode: 'NORMAL',
               chargeCost: null,
               order: 1

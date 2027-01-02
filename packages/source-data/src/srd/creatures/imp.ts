@@ -24,11 +24,7 @@ export const imp: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 10,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 4,
-    modifier: 3
-  },
+  hitDice: '3d4 + 3',
   speeds: [...S.walk(20), ...S.fly(40)],
   proficiencies: [
     S.grantedSkillProficiency(173, 1, 'DECEPTION', 'INSIGHT', 'PERSUASION', 'STEALTH'),
@@ -37,7 +33,6 @@ export const imp: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(173, 1),
@@ -124,7 +119,7 @@ export const imp: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(173, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

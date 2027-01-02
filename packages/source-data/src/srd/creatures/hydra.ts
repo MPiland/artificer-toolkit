@@ -21,17 +21,12 @@ export const hydra: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 172,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 12,
-    modifier: 75
-  },
+  hitDice: '15d12 + 75',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillExpertise(10169, 1, 'PERCEPTION')],
   senses: [S.darkvision(60)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_8,
-  xp: 3900,
   features: [
     {
       id: S.featureId(169, 1),

@@ -66,7 +66,7 @@ export function chargeEffect(input: {
                       kind: 'PREDICATE' as const,
                       constraint: 'INCLUDE' as const,
                       predicateCode: 'MOVED_TOWARD_TARGET' as const,
-                      minFeet: input.minFeet
+                      distance: { amount: input.minFeet, unit: 'FEET' as const }
                     }
                   ]
                 }

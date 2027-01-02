@@ -1,35 +1,19 @@
 import type { ModifierGrantAuthored } from '#authored'
-import { MAX_ROLLED_DIE_COUNT, ROLLED_DIE_FACES } from '#core'
+import { MAX_ROLLED_DIE_COUNT } from '#core'
+import { ROLLED_DICE_LIMITS } from '../../rolls/rolledDice.js'
 import { DURATION_NODE_MAP } from '../../shared/maps/duration.js'
 import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import type { AllUnionFields } from 'type-fest'
 
 export type ModifierGrantUnion = AllUnionFields<ModifierGrantAuthored>
 export type ModifierPayload = NonNullable<ModifierGrantUnion['payload']>
-type ChargeLimitLevel = NonNullable<
-  Extract<ModifierPayload, { levels: unknown[] }>['levels']
->[number]
-type RolledDieFacesScaling = NonNullable<AllUnionFields<ModifierPayload>['facesScaling']>
+type RolledDiceScaling = NonNullable<AllUnionFields<ModifierPayload>['diceScaling']>
 type AttackDecoys = Extract<ModifierPayload, { thresholds: unknown[] }>
 type AttackDecoyArmorClass = NonNullable<AttackDecoys['armorClass']>
 type AttackDecoyThreshold = NonNullable<AttackDecoys['thresholds']>[number]
 type DamageDieCastLevelScaling = NonNullable<
   AllUnionFields<ModifierPayload>['countPerCastLevelAbove']
 >
-
-const chargeLimitLevel = buildNodeMap<ChargeLimitLevel>()
-
-export const MODIFIER_CHARGE_LIMIT_LEVEL_NODE_MAP = chargeLimitLevel.define(
-  'modifierChargeLimitLevel',
-  ({ map, nodes }) => {
-    const { text, number } = nodes
-
-    map
-      .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
-      .set('level', number(['level'], 'Level'))
-      .set('amount', number(['amount'], 'Amount'))
-  }
-)
 
 const attackDecoyArmorClass = buildNodeMap<AttackDecoyArmorClass>()
 
@@ -74,12 +58,12 @@ export const MODIFIER_ATTACK_DECOY_THRESHOLD_NODE_MAP = attackDecoyThreshold.def
   }
 )
 
-const rolledDieFacesScalingLevel = buildNodeMap<RolledDieFacesScaling['levels'][number]>()
+const rolledDiceScalingLevel = buildNodeMap<RolledDiceScaling['levels'][number]>()
 
-const ROLLED_DIE_FACES_SCALING_LEVEL_NODE_MAP = rolledDieFacesScalingLevel.define(
-  'rolledDieFacesScalingLevel',
+const ROLLED_DICE_SCALING_LEVEL_NODE_MAP = rolledDiceScalingLevel.define(
+  'rolledDiceScalingLevel',
   ({ map, nodes }) => {
-    const { number } = nodes
+    const { number, text } = nodes
 
     map
       .set(
@@ -90,19 +74,19 @@ const ROLLED_DIE_FACES_SCALING_LEVEL_NODE_MAP = rolledDieFacesScalingLevel.defin
         })
       )
       .set(
-        'faces',
-        number(['faces'], 'Die Faces', {
-          constraints: { minimum: ROLLED_DIE_FACES[0], maximum: Math.max(...ROLLED_DIE_FACES) },
+        'diceConfig',
+        text(['diceConfig'], 'Dice', {
+          constraints: { format: 'DICE', dice: ROLLED_DICE_LIMITS },
           requiredIf: true
         })
       )
   }
 )
 
-const rolledDieFacesScaling = buildNodeMap<RolledDieFacesScaling>()
+const rolledDiceScaling = buildNodeMap<RolledDiceScaling>()
 
-export const ROLLED_DIE_FACES_SCALING_NODE_MAP = rolledDieFacesScaling.define(
-  'rolledDieFacesScaling',
+export const ROLLED_DICE_SCALING_NODE_MAP = rolledDiceScaling.define(
+  'rolledDiceScaling',
   ({ map, nodes, data }) => {
     const { selectSingle, groupArray } = nodes
 
@@ -116,7 +100,7 @@ export const ROLLED_DIE_FACES_SCALING_NODE_MAP = rolledDieFacesScaling.define(
       )
       .set(
         'levels',
-        groupArray(['levels'], 'Larger Die From', () => ROLLED_DIE_FACES_SCALING_LEVEL_NODE_MAP, {
+        groupArray(['levels'], 'Larger Die From', () => ROLLED_DICE_SCALING_LEVEL_NODE_MAP, {
           presentation: 'table',
           requiredIf: true
         })

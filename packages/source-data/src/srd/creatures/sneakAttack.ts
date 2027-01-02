@@ -41,7 +41,7 @@ export function sneakAttackEffects(
           kind: 'PREDICATE' as const,
           constraint: 'INCLUDE' as const,
           predicateCode: 'ENEMY_NEAR_TARGET' as const,
-          feet: 5
+          distance: { amount: 5, unit: 'FEET' as const }
         },
         roll('DISADVANTAGE', true)
       ]

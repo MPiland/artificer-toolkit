@@ -23,11 +23,7 @@ export const giantElk: CreatureAuthored = {
   hitPoints: 42,
   details: [],
   senses: [],
-  hitDice: {
-    count: 5,
-    die: 12,
-    modifier: 10
-  },
+  hitDice: '5d12 + 10',
   speeds: [...S.walk(60)],
   proficiencies: [
     S.grantedSkillProficiency(122, 1, 'PERCEPTION'),
@@ -35,7 +31,6 @@ export const giantElk: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(122, 1),
@@ -59,9 +54,6 @@ export const giantElk: CreatureAuthored = {
       id: S.featureId(122, 2),
       label: 'Language Limitation',
       description: "understands Common, Elvish, and Sylvan but can't speak them",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(122, 3, 'COMMON', 'ELVISH', 'SYLVAN')]
-      },
       order: 2
     },
     {

@@ -22,11 +22,7 @@ export const stormGiant: CreatureAuthored = {
   hitPoints: 230,
   details: [],
   senses: [],
-  hitDice: {
-    count: 20,
-    die: 12,
-    modifier: 100
-  },
+  hitDice: '20d12 + 100',
   speeds: [...S.walk(50), ...S.swim(50)],
   proficiencies: [
     S.grantedSaveProficiency(266, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
@@ -35,7 +31,6 @@ export const stormGiant: CreatureAuthored = {
   ],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_13,
-  xp: 10000,
   features: [
     {
       id: S.featureId(266, 1),
@@ -152,7 +147,7 @@ export const stormGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(266, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -219,7 +214,7 @@ export const stormGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(266, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -1,26 +1,12 @@
 import type { FeatureRollDefinitionAuthored } from '#authored'
-import type { DiceExpression } from '#core'
 import { buildNodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
-
-const diceExpression = buildNodeMap<DiceExpression>()
-
-const DICE_EXPRESSION_NODE_MAP = diceExpression.define(
-  'featureRollExpression',
-  ({ map, nodes }) => {
-    const { number } = nodes
-    map
-      .set('count', number(['count'], 'Dice'))
-      .set('die', number(['die'], 'Die'))
-      .set('modifier', number(['modifier'], 'Modifier'))
-  }
-)
 
 const rollDefinition = buildNodeMap<FeatureRollDefinitionAuthored>()
 
 export const FEATURE_ROLL_DEFINITION_NODE_MAP = rollDefinition.define(
   'featureRollDefinition',
   ({ map, nodes, data }) => {
-    const { text, number, selectSingle, groupObject } = nodes
+    const { text, number, selectSingle } = nodes
     const { table } = data
     map
       .set('label', text(['label'], 'Label'))
@@ -38,14 +24,12 @@ export const FEATURE_ROLL_DEFINITION_NODE_MAP = rollDefinition.define(
         })
       )
       .set(
-        'expression',
-        groupObject(['expression'], 'Dice', () => DICE_EXPRESSION_NODE_MAP, {
-          presentation: 'inline'
-        })
+        'diceConfig',
+        text(['diceConfig'], 'Dice', { constraints: { format: 'DICE' }, requiredIf: true })
       )
       .set(
         'rollMode',
-        selectSingle(['rollMode'], 'Roll Mode', {
+        selectSingle(['rollMode'], 'Advantage or Disadvantage', {
           kind: 'DATA',
           relationship: table('roll_modes', { selectColumns: ['id', 'label', 'description'] })
         })

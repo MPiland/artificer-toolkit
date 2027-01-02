@@ -1,3 +1,4 @@
+import { attackRollBonus } from '@artificer-toolkit/shared/rolls'
 import { featureDtoSchema, type FeatureDto } from '@artificer-toolkit/schema/features/feature'
 import type { EncounterFeatureAttackDto } from '@artificer-toolkit/schema/api/encounterData'
 import type { AttackKind } from '@artificer-toolkit/schema/shared/enums'
@@ -18,9 +19,15 @@ import { standingEffectReturnsOn } from './standingEffects.js'
 import type { EncounterRaiseActionHook } from './events/encounterEventTable.js'
 import {
   attackRestrictionCapabilityRegistry,
-  eventVocabularyCapabilityRegistry
+  eventVocabularyCapabilityRegistry,
+  savingThrowCapabilityRegistry
 } from './platformPolicyModules.js'
-import { snapshotAbilityScores, snapshotFeatureDefinitions } from './encounterActorState.js'
+import type { SavingThrowDcFacts } from './savingThrowCapability.js'
+import {
+  snapshotAbilityScores,
+  snapshotCreatureRuleFacts,
+  snapshotFeatureDefinitions
+} from './encounterActorState.js'
 import {
   attackProfileCapabilityRegistry,
   encounterFeatureActionCapabilityRegistry
@@ -185,11 +192,8 @@ function featureAttackMechanic(
     )
   }
   requireCanonicalUuid(definition.id, 'Encounter feature attack roll identity')
-  if (
-    definition.expression.count !== 1 ||
-    definition.expression.die !== 20 ||
-    !Number.isSafeInteger(definition.expression.modifier)
-  ) {
+  const authoredBonus = attackRollBonus(definition.diceConfig)
+  if (authoredBonus === null) {
     throw new Error('Encounter feature attack roll must be one d20 plus a fixed modifier.')
   }
   const weaponBonuses = equipmentBinding
@@ -200,7 +204,7 @@ function featureAttackMechanic(
     : { attack: 0, damage: 0 }
   return {
     rollDefinitionId: definition.id,
-    attackBonus: definition.expression.modifier + weaponBonuses.attack,
+    attackBonus: authoredBonus + weaponBonuses.attack,
     damageBonus: weaponBonuses.damage,
     rollMode: definition.rollMode,
     definitionChecksum: checksumRuleDocument(definition)
@@ -842,7 +846,10 @@ function featureHitDamage(
   compiledEffect: CompiledEffectGroup,
   weaponDamageBonus: number
 ): EncounterFeatureAttackDto['damage'] {
-  const sourceDerivedFacts = { statBlock: { abilityScores: snapshotAbilityScores(actor) } }
+  const sourceDerivedFacts = {
+    statBlock: { abilityScores: snapshotAbilityScores(actor) },
+    proficiencyBonus: snapshotCreatureRuleFacts(actor)?.proficiencyBonus
+  }
   const parts = normalizeCharacterActionMechanicFacts(compiledEffect).outcomes.flatMap((outcome) =>
     outcome.kind === 'DAMAGE' && outcome.pathCode === 'ON_HIT' ? [outcome] : []
   )
@@ -1197,19 +1204,22 @@ export function featureActionMechanic(
     spellSaveDc?: number | null
     /** The dice a damage outcome resolves to, by outcome id, when a cast froze it (D166). */
     damageExpressions?: Readonly<Record<string, string>>
-  }
+  },
+  /** What a derived DC reads of the action's owner as it stands now; without it no such DC resolves. */
+  owner?: Omit<SavingThrowDcFacts, 'spellSaveDc'>
 ): Readonly<Record<string, unknown>> {
   const invocation = capability.mechanicFacts.invocation
   const savingThrow = invocation.savingThrow
   const attackKind = attackProfileCapabilityRegistry
     .require(capability.gameSystemId)
     .attackKind(invocation.triggerCode)
-  const dc =
-    savingThrow?.dcMethod === 'FIXED_DC'
-      ? savingThrow.baseDc
-      : savingThrow?.dcMethod === 'SOURCE_SAVE_DC'
-        ? capability.spellSaveDc
-        : null
+  const dc = savingThrow
+    ? savingThrowCapabilityRegistry.require(capability.gameSystemId).resolveDc(savingThrow, {
+        spellSaveDc: capability.spellSaveDc ?? null,
+        proficiencyBonus: owner?.proficiencyBonus ?? null,
+        abilityModifier: owner?.abilityModifier ?? (() => null)
+      })
+    : null
   const save =
     Number.isSafeInteger(dc) && capability.savingThrowAbilityDefinitionId
       ? { abilityDefinitionId: capability.savingThrowAbilityDefinitionId, dc }
@@ -1235,11 +1245,6 @@ export function featureActionMechanic(
           ? capability.damageExpressions?.[outcome.outcomeId]
           : undefined
       if (diceExpression !== undefined) return { ...outcome, diceExpression }
-      // A Creature's unscaled dice heal resolves to its authored dice, as a Character's heal row does.
-      if (outcome.kind === 'HEAL' && outcome.scalingKind === 'NONE') {
-        const dice = outcome.values[0]?.dice
-        if (typeof dice === 'string') return { ...outcome, expression: dice }
-      }
       // The bound weapon's damage bonus joins the attack's first damage, as a Character's does.
       return outcome === firstDamageOutcome && weaponDamageBonus !== 0
         ? { ...outcome, damageBonus: weaponDamageBonus }

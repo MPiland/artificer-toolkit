@@ -1,10 +1,10 @@
+import { attackRollBonus } from '@artificer-toolkit/shared/rolls'
 import type {
   EncounterFeatureAttackDto,
   EncounterGmActorDto,
   EncounterPlayerProjectionDto
 } from '@artificer-toolkit/schema/api/encounters'
 import type { PlayerActorHealthDto } from '@artificer-toolkit/schema/api/healthDisplay'
-import type { DiceExpressionDto } from '@artificer-toolkit/schema/shared/dice'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import { formatSpeedList } from '../components/encounterStatBlock.utils'
 import type { VttTokenPresentation } from './vttSceneRenderer.model'
@@ -84,7 +84,7 @@ function attackLines(
     const damageRolls = rolls.filter((roll) => roll.kind === 'DAMAGE')
     // A damage roll the GM makes by hand: a homebrew attack can author its damage only there.
     // With several, the card cannot tell which one a hit deals.
-    const rolledDamage = damageRolls.length === 1 ? diceText(damageRolls[0]!.expression) : undefined
+    const rolledDamage = damageRolls.length === 1 ? damageRolls[0]!.diceConfig : undefined
     const attacks = feature.attacks
     if (attacks)
       return attacks.map((attack, index) => ({
@@ -101,7 +101,7 @@ function attackLines(
           {
             key: feature.id,
             name: feature.label,
-            text: attackText(attackRoll.expression.modifier, rolledDamage)
+            text: attackText(attackRollBonus(attackRoll.diceConfig) ?? 0, rolledDamage)
           }
         ]
       : []
@@ -135,10 +135,6 @@ function damageText(
 /** "1d6+2" reads as "1d6 + 2". */
 function spaced(expression: string): string {
   return expression.replace(/(?<=\w)([+-])(?=\w)/g, ' $1 ')
-}
-
-function diceText({ count, die, modifier }: DiceExpressionDto): string {
-  return spaced(`${count}d${die}${modifier ? `${modifier > 0 ? '+' : ''}${modifier}` : ''}`)
 }
 
 interface Rect {

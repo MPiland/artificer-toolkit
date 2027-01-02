@@ -1,9 +1,11 @@
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import type {
   CharacterGrantFoldModifier,
   CharacterGrantFoldOutput,
   CharacterGrantFoldSense,
   EquipmentInstanceMechanicSource
 } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
+import type { CharacterProficiencyLevelDto } from '@artificer-toolkit/schema/api/characterSheet'
 import type { CharacterAssemblyRegistry } from '@artificer-toolkit/shared/core'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import {
@@ -18,6 +20,7 @@ import type { D20MinimumRollDto } from '@artificer-toolkit/schema/shared/d20Mini
 import type { HitPointMaximumFractionDto } from '@artificer-toolkit/schema/shared/hitPointMaximumFraction'
 import { canonicalizeJson } from '@artificer-toolkit/shared/canonicalJson'
 
+import { checkProficiencyHolds } from '../systems/dnd5e/checkProficiency.js'
 import { applyHitPointMaximumFraction } from '../hitPointMaximumFraction.js'
 import { modifierLengthFeet } from '../modifierLength.js'
 import {
@@ -27,6 +30,12 @@ import {
 
 // Grant reads the Sheet and the Encounter share. This module must stay free of `encounter*` imports:
 // the browser bundles it through the Sheet projection (ADR 0036 S6, rulesRuntimeBoundary.test.ts).
+
+/** How strong a modifier's dice are beside other dice: twice their average. */
+function dicePotency(diceConfig: string): number {
+  const { count, faces } = rolledDiceOf(diceConfig)
+  return count * (faces + 1)
+}
 
 /** A grant a holder carries from an Active Effect, in the Character grant fold's modifier shape. */
 type ActiveEffectGrant = {
@@ -93,10 +102,10 @@ function modifierPotency(modifier: CharacterGrantFoldModifier, bound: boolean) {
   )
     return null
   const { payload, ...identity } = modifier
-  const { amount, numerator, denominator, count, faces, ...rest } = record(payload) ?? {}
+  const { amount, numerator, denominator, diceConfig, ...rest } = record(payload) ?? {}
   const strength =
-    typeof count === 'number' && typeof faces === 'number'
-      ? count * (faces + 1)
+    typeof diceConfig === 'string'
+      ? dicePotency(diceConfig)
       : typeof numerator === 'number' && typeof denominator === 'number'
         ? Math.max(numerator, denominator) / Math.min(numerator, denominator)
         : typeof amount !== 'number'
@@ -202,7 +211,10 @@ type RolledDieGrant = {
   effectId: string
   grantId: string
   label: string
-  payload: Extract<NonNullable<CharacterGrantFoldModifier['payload']>, { count: number }>
+  payload: Extract<
+    NonNullable<CharacterGrantFoldModifier['payload']>,
+    { diceConfig: string; sign: unknown }
+  >
 }
 
 /**
@@ -231,9 +243,9 @@ function activeRolledDieGrants(
     for (const modifier of modifiers) {
       const { payload } = modifier
       if (!reads(modifier)) continue
-      if (payload === undefined || !('count' in payload) || 'incomingDamageKind' in payload)
+      if (payload === undefined || !('diceConfig' in payload && 'sign' in payload))
         throw new Error('An active rolled-die grant must carry its dice.')
-      if ('facesScaling' in payload)
+      if ('diceScaling' in payload)
         throw new Error('An active rolled-die grant must have its die size settled when applied.')
       dice.push({
         effectId: effect.id,
@@ -257,7 +269,7 @@ function activeRolledDice(
   applies: DomainFilter
 ): D20AddedDieDto[] {
   return activeRolledDieGrants(effects, valueDomainCode, applies).map(
-    ({ label, payload: { count, faces, sign } }) => ({ label, count, faces, sign })
+    ({ label, payload: { diceConfig, sign } }) => ({ label, ...rolledDiceOf(diceConfig), sign })
   )
 }
 
@@ -303,8 +315,7 @@ export function activeDamageDiceTo(
       ? [
           {
             label,
-            count: payload.count,
-            faces: payload.faces,
+            ...rolledDiceOf(payload.diceConfig),
             sign: payload.sign,
             damageTypeId: 'damageTypeId' in payload ? payload.damageTypeId : null
           }
@@ -379,12 +390,11 @@ export function activeAfterRollAttackRollDice(
       domain.attackDomain === attackDomain &&
       (domain.ability === undefined || domain.ability === attackAbility),
     'AFTER_ROLL'
-  ).map(({ effectId, grantId, label, payload: { count, faces, sign } }) => ({
+  ).map(({ effectId, grantId, label, payload: { diceConfig, sign } }) => ({
     effectId,
     grantId,
     label,
-    count,
-    faces,
+    ...rolledDiceOf(diceConfig),
     sign
   }))
 }
@@ -403,12 +413,11 @@ export function activeAfterRollAbilityCheckDice(
     'ABILITY_CHECK',
     (domain) => domain.ability === undefined || domain.ability === abilityCode,
     'AFTER_ROLL'
-  ).map(({ effectId, grantId, label, payload: { count, faces, sign } }) => ({
+  ).map(({ effectId, grantId, label, payload: { diceConfig, sign } }) => ({
     effectId,
     grantId,
     label,
-    count,
-    faces,
+    ...rolledDiceOf(diceConfig),
     sign
   }))
 }
@@ -426,12 +435,11 @@ export function activeAfterRollSavingThrowDice(
     'SAVING_THROW_MODIFIER',
     (domain) => domain.ability === undefined || domain.ability === abilityCode,
     'AFTER_ROLL'
-  ).map(({ effectId, grantId, label, payload: { count, faces, sign } }) => ({
+  ).map(({ effectId, grantId, label, payload: { diceConfig, sign } }) => ({
     effectId,
     grantId,
     label,
-    count,
-    faces,
+    ...rolledDiceOf(diceConfig),
     sign
   }))
 }
@@ -464,8 +472,7 @@ function characterGrantSourceLabel(
  * The floor a holder's grants put on the d20 of one ability check: its active effects' and, for a
  * Character, its own unconditional feature grants' (Reliable Talent). The check is made with
  * `abilityCode`, or is ability-less when it is null; a grant naming no ability covers every check.
- * A `proficientOnly` grant holds only when the check adds the holder's full proficiency bonus or
- * more (`proficient`); half proficiency does not count. Floors reduce to the highest, the lowest
+ * A grant may hold only for checks that add full proficiency or none (`proficiencyLevel`). Floors reduce to the highest, the lowest
  * source id breaking a tie, so every roll site and replay reads one source; null when none holds.
  */
 export function abilityCheckMinimumRoll(input: {
@@ -476,9 +483,10 @@ export function abilityCheckMinimumRoll(input: {
     registry: Parameters<typeof characterGrantSourceLabel>[0]
   } | null
   abilityCode: string | null
-  proficient: boolean
+  /** The proficiency the check adds; absent for none. */
+  proficiencyLevel?: CharacterProficiencyLevelDto
 }): D20MinimumRollDto | null {
-  const { character, abilityCode, proficient } = input
+  const { character, abilityCode, proficiencyLevel = 'NONE' } = input
   const candidates = [
     ...listActiveEffectGrants(input.effects).flatMap(
       ({ effectId, modifiers, sourceLabel, sourceHidden }) =>
@@ -511,7 +519,7 @@ export function abilityCheckMinimumRoll(input: {
       modifierKind !== 'MINIMUM_ROLL' ||
       scope !== 'GLOBAL' ||
       (domain.ability !== undefined && domain.ability !== abilityCode) ||
-      (domain.proficientOnly === true && !proficient)
+      !checkProficiencyHolds(domain.proficiency, proficiencyLevel)
     )
       continue
     if (payload === undefined || !('amount' in payload))

@@ -22,16 +22,11 @@ export const cockatrice: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 6,
-    modifier: 6
-  },
+  hitDice: '6d6 + 6',
   speeds: [...S.walk(20), ...S.fly(40)],
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(67, 1),

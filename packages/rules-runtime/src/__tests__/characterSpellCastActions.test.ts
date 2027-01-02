@@ -3071,7 +3071,7 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
           {
             valueDomainCode: 'WEAPON_DAMAGE_DIE',
             modifierKind: 'SET_VALUE',
-            payload: { amount: 8 }
+            payload: { diceConfig: '1d8' }
           },
           { valueDomainCode: 'ATTACK_TRAIT', modifierKind: 'ENABLE', domain: { trait: 'MAGICAL' } }
         ]
@@ -3204,7 +3204,7 @@ describe('a grant bound to the item its cast is used on (SPELLS-4.T2e, D156)', (
       ...boundModifier('DAMAGE', { attackDomain: 'MELEE' }, 'OPTIONAL_ABILITY_MODIFIER_BONUS'),
       payload: { abilities: ['SPELLCASTING'] }
     },
-    { ...boundModifier('WEAPON_DAMAGE_DIE', {}, 'SET_VALUE'), payload: { amount: 8 } },
+    { ...boundModifier('WEAPON_DAMAGE_DIE', {}, 'SET_VALUE'), payload: { diceConfig: '1d8' } },
     boundModifier('ATTACK_TRAIT', { trait: 'MAGICAL' }, 'ENABLE')
   ]
 

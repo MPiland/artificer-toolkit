@@ -21,11 +21,7 @@ export const mage: CreatureAuthored = {
   hitPoints: 40,
   details: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '9d8',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(187, 1, 'INTELLIGENCE', 'WISDOM'),
@@ -33,7 +29,6 @@ export const mage: CreatureAuthored = {
   ],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(187, 1),
@@ -134,7 +129,7 @@ export const mage: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(187, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -192,7 +187,7 @@ export const mage: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(187, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

@@ -27,11 +27,7 @@ export const lamia: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 97,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 10,
-    modifier: 26
-  },
+  hitDice: '13d10 + 26',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(181, 3, 'DECEPTION'),
@@ -41,7 +37,6 @@ export const lamia: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(181, 1),
@@ -180,7 +175,7 @@ export const lamia: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(181, 970),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -243,7 +238,7 @@ export const lamia: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(181, 980),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

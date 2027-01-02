@@ -22,15 +22,10 @@ export const giantGoat: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 3
-  },
+  hitDice: '3d10 + 3',
   speeds: [...S.walk(40)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(125, 1),

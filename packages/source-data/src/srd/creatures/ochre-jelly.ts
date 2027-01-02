@@ -22,16 +22,11 @@ export const ochreJelly: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '6d10 + 12',
   speeds: [...S.walk(10), ...S.climb(10)],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(207, 1),
@@ -113,7 +108,7 @@ export const ochreJelly: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(1864, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -1,3 +1,4 @@
+import { unspentHitDice } from './creatureHitDice.js'
 import type { CharacterSheetCurrencyOptionDto } from '@artificer-toolkit/schema/api/characterSheetData'
 import {
   createCharacterCurrencyIdentityKey,
@@ -667,13 +668,9 @@ function toExtraActions(
 
 function toCreatureHitDice(
   state: NonNullable<CharacterAuthored['state']['creatures']>[number]['hitDice'] | undefined,
-  authored: { hitDice?: { count: number; die: number } }
+  authored: { hitDice?: string }
 ) {
-  const hitDice =
-    state ??
-    (authored.hitDice
-      ? [{ die: authored.hitDice.die, total: authored.hitDice.count, used: 0 }]
-      : [])
+  const hitDice = state ?? unspentHitDice(authored.hitDice)
   return hitDice.map((die) => ({
     ...die,
     used: Math.min(die.used, die.total),

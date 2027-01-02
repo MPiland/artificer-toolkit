@@ -2,22 +2,22 @@ import {
   EncounterDomainRejection,
   rejectDomain
 } from '@artificer-toolkit/encounter-persistence/domainRejections'
+import { readRunActors, readRunState } from '@artificer-toolkit/encounter-persistence/documents'
+import { listActorRuleEffects } from '@artificer-toolkit/encounter-persistence/effectStore'
 import { readPendingSnapshot } from '@artificer-toolkit/encounter-persistence/pendingSnapshots'
 import { buildMovementTarget } from '@artificer-toolkit/rules-runtime/encounterMovementTargets'
 import {
+  encounterOfferedCharacters,
   encounterSealedCharacters,
   sealedCharacterChanged
 } from '@artificer-toolkit/rules-runtime/encounterSealedCharacters'
 import { liveSessionCharacterRulesScope } from '@artificer-toolkit/schema/api/liveSessionEncounterCaptureBundle'
-import {
-  liveSessionEncounterRulesInputSchema,
-  type LiveSessionEncounterRulesInput,
-  type LiveSessionEncounterRulesRequest
-} from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
+import type { LiveSessionEncounterRulesInput } from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
 import type { ServerRuleExecutionPendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
+import { checksumRuleDocument } from '@artificer-toolkit/shared/rules/checksum'
 
 import { LiveSessionDomainRejectionError } from './liveSessionRoutes.js'
-import { readNativeLiveActorsAndEffects } from './nativeEncounterTargets.js'
+import { characterAsOffered } from './nativeCharacterPools.js'
 import { RetryableCommandError } from './nativeRulesRevisions.js'
 import { roomLiveCaptureReads } from './roomLiveCaptureReads.js'
 
@@ -61,27 +61,31 @@ export async function readStaleDecision(input: DecisionReads): Promise<string | 
   const snapshot = await readPendingSnapshot(input.ctx, occurrence)
   const sealed = snapshot ? encounterSealedCharacters(snapshot) : []
   if (!snapshot || !sealed.length) return null
+  const run = await input.ctx.db
+    .query('encounterRuns')
+    .withIndex('by_publicId', (q) => q.eq('id', occurrence.encounterId))
+    .unique()
+  if (!run) throw new Error('Encounter Run was not found.')
+  const state = readRunState(run)
+  const actors = await readRunActors(input.ctx, state)
   const captures = roomLiveCaptureReads(input)
-  const capture = (request: LiveSessionEncounterRulesRequest) =>
-    captures.encounterRules(liveSessionEncounterRulesInputSchema.parse({ ...input.scope, request }))
-  const inputs = await capture({ kind: 'INPUTS' })
-  if (inputs.kind !== 'INPUTS') throw new Error('Encounter inputs are unavailable.')
-  const { state } = inputs
-  const { actors, activeEffectsByActorId } = await readNativeLiveActorsAndEffects({
-    state,
-    capture
-  })
+  const offered = encounterOfferedCharacters(snapshot)
   for (const character of sealed) {
     const actor = actors.find(({ id }) => id === character.actorId)
-    if (actor?.kind !== 'CHARACTER') continue
+    // A Character who left the Campaign has no Sheet here to compare (D81).
+    if (actor?.kind !== 'CHARACTER' || actor.frozenState) continue
+    const facts = await captures.prepareCharacter(
+      liveSessionCharacterRulesScope(input.scope, actor)
+    )
+    const offer = offered.get(actor.id)
+    if (offer && offer.stateChecksum !== checksumRuleDocument(facts.character.state))
+      return staleDecisionMessage(snapshot.applicationContext)
     const live = buildMovementTarget({
       actor,
-      activeEffects: activeEffectsByActorId.get(actor.id)!,
+      activeEffects: await listActorRuleEffects(input.ctx, actor, state.id),
       gameSystemId: state.gameSystemId,
       campaignId: state.campaignId,
-      characterFacts: await captures.prepareCharacter(
-        liveSessionCharacterRulesScope(input.scope, actor)
-      )
+      characterFacts: offer ? await characterAsOffered(facts, offer) : facts
     })
     if (sealedCharacterChanged(character, live))
       return staleDecisionMessage(snapshot.applicationContext)

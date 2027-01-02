@@ -22,11 +22,7 @@ export const boneDevil: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 142,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 10,
-    modifier: 60
-  },
+  hitDice: '15d10 + 60',
   speeds: [...S.walk(40), ...S.fly(40)],
   proficiencies: [
     S.grantedSaveProficiency(52, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),
@@ -36,7 +32,6 @@ export const boneDevil: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_9,
-  xp: 5000,
   features: [
     {
       id: S.featureId(52, 1),
@@ -126,7 +121,7 @@ export const boneDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(52, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -197,7 +192,7 @@ export const boneDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(52, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

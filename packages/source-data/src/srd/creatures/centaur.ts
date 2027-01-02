@@ -21,11 +21,7 @@ export const centaur: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   senses: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '6d10 + 12',
   speeds: [...S.walk(50)],
   proficiencies: [
     S.grantedSkillProficiency(60, 1, 'ATHLETICS', 'PERCEPTION', 'SURVIVAL'),
@@ -33,7 +29,6 @@ export const centaur: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(60, 1),
@@ -111,7 +106,7 @@ export const centaur: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(60, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -177,7 +172,7 @@ export const centaur: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(60, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -244,7 +239,7 @@ export const centaur: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(60, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

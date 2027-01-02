@@ -287,13 +287,7 @@ describe('the effect outcome registry (RULES-2.T6c1)', () => {
     }
   })
 
-  it.each([
-    'MODIFIER_GRANT',
-    'ACTOR_LINK',
-    'CREATURE_FORM',
-    'CONCEAL',
-    'DETECT_CONCEALED'
-  ] as const)(
+  it.each(['MODIFIER_GRANT', 'CREATURE_FORM', 'CONCEAL', 'DETECT_CONCEALED'] as const)(
     'has no path-gated %s, which its active-effect plan carries behind a result gate',
     (kind) => {
       expect(dnd5eOutcomeDefinition(kind).pathGatedOperationKey).toBeNull()
@@ -536,10 +530,6 @@ describe('outcomes under a test (RULES-2.T6c2)', () => {
       'D&D impose-roll-mode-on-triggering-roll outcome belongs to an attack-on-other reaction.'
     ],
     [
-      { effectKind: 'TELEPATHIC_LINK' },
-      "D&D ACTOR_LINK under a test must be one bounded effect its active-effect plan carries on the test's result path."
-    ],
-    [
       { effectKind: EFFECT_KIND.CONCEAL_FROM_OBSERVERS, observers: 'NON_ALLIES' },
       "D&D CONCEAL is settled from its holder's own check total, which an attack or a saving throw never produces."
     ],
@@ -645,7 +635,7 @@ describe('outcomes under a test (RULES-2.T6c2)', () => {
     const committed = (test: Execution, use: boolean) => ({
       ...test,
       phaseReceipts: [{ phase: 'TEST', execution: test }],
-      applicationOutputs: { kind: 'ENCOUNTER_ACTOR_MECHANICS_BATCH', legendaryResistance: { use } }
+      applicationOutputs: { kind: 'ENCOUNTER_ACTOR_MECHANICS_BATCH', failedSaveChoice: { use } }
     })
     expect(executionStopsTriggeringMovement(committed(onFail, true))).toBe(false)
     expect(executionStopsTriggeringMovement(committed(onSuccess, true))).toBe(true)

@@ -21,11 +21,7 @@ export const lich: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 135,
   details: [],
-  hitDice: {
-    count: 18,
-    die: 8,
-    modifier: 54
-  },
+  hitDice: '18d8 + 54',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(2794, 1, 'CONSTITUTION', 'INTELLIGENCE', 'WISDOM'),
@@ -35,7 +31,6 @@ export const lich: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_21,
-  xp: 33000,
   features: [
     {
       id: S.featureId(183, 1),

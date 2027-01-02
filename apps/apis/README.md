@@ -662,7 +662,10 @@ so at most 3 records; `importBatches.ts`), every Class gets a batch alone, and a
 individual document remains whole. Ten Class records were about 1.27 MB and exceeded the hosted
 mutation CPU limit, and a count-and-size bound still let a loaded host push `importSubjects` past
 1 s (PLATFORM-5.T1: measurements),
-so batches are budgeted by measured cost without reducing domain validation or checksum checks. Exact repeats reuse content and may backfill
+so batches are budgeted by measured cost without reducing domain validation or checksum checks. Each imported
+document is parsed once, and its catalogue facts and a Subclass's parent check read documents already parsed or
+verified by checksum. `importCost.test.ts` fails when parsing one canonical document takes more than its budget of
+property reads, which grows with the schema and not with the host. Exact repeats reuse content and may backfill
 missing server-derived Equipment option facts after verifying the unchanged root and version. A
 replayed subject is compared with the stored root, version and document, and is never canonicalized
 for storage (PLATFORM-5.T2: dropping the stored-document comparison did not lower reseed
@@ -693,6 +696,11 @@ appends the next `systemVocabularySnapshots` version (earlier versions stay). Ch
 identity (code, kind, System, family key, content source) is "Canonical content conflict.". A System
 replace that drops a vocabulary entry id stored data may name is refused with the ids; a Definition
 removed from the corpus fails the seed before any subject or definition write, naming its ids.
+`content/retiredDefinitions:run` removes those definitions first. It is a step of its own, because a person
+confirms each one, and it precedes the seed, because the seed's audit requires exactly the corpus. Without
+arguments it lists each with every stored row that names it, found as text in every table; with
+`confirmedIds` it removes them together, and refuses while anything but a canonical record the seed will
+write again names one. It reads and deletes ownerless definitions only.
 `liveBackendValidation.mjs` proves replacement on an ephemeral backend (`replace`/`reseed` steps) and
 times each mutation.
 

@@ -22,15 +22,10 @@ export const giantWasp: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '3d8',
   speeds: [...S.walk(10), ...S.fly(50)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(138, 1),

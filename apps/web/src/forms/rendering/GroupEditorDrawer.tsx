@@ -4,6 +4,7 @@ import type { AuthoringNavigationTarget } from '../layout/authoringNavigation'
 import { useBreakpoints } from '#ui'
 import { AuthoringValidationAlert } from './AuthoringValidationAlert'
 import { useAuthoringRendererScope, type GroupEditorTransaction } from './FormRenderer.context'
+import { singularLabel } from './singularLabel'
 import * as styles from './FormRenderer.css'
 
 type GroupEditorDrawerProps = {
@@ -27,7 +28,7 @@ export function GroupEditorDrawer({
   const { childAncestors, readOnly, renderChild, values } = useAuthoringRendererScope()
 
   const itemLabel = editor.label.replace(/^(Add|Edit)\s+/i, '')
-  const editorTitle = `${editor.mode === 'add' ? 'Add' : 'Edit'} ${toSingularLabel(node.label).toLowerCase()}`
+  const editorTitle = `${editor.mode === 'add' ? 'Add' : 'Edit'} ${singularLabel(node.label).toLowerCase()}`
 
   return (
     <Drawer
@@ -78,10 +79,4 @@ export function GroupEditorDrawer({
       </div>
     </Drawer>
   )
-}
-
-function toSingularLabel(label: string) {
-  if (label.endsWith('ies')) return `${label.slice(0, -3)}y`
-  if (label.endsWith('ses')) return label.slice(0, -2)
-  return label.endsWith('s') ? label.slice(0, -1) : label
 }

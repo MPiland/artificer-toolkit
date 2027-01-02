@@ -22,11 +22,7 @@ export const adultBronzeDragon: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 212,
   details: [],
-  hitDice: {
-    count: 17,
-    die: 12,
-    modifier: 102
-  },
+  hitDice: '17d12 + 102',
   speeds: [...S.walk(40), ...S.fly(80), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillExpertise(6, 4, 'PERCEPTION'),
@@ -37,7 +33,6 @@ export const adultBronzeDragon: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_15,
-  xp: 13000,
   features: [
     {
       id: S.featureId(6, 1),
@@ -135,7 +130,7 @@ export const adultBronzeDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(6, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -201,7 +196,7 @@ export const adultBronzeDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(6, 20),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -267,7 +262,7 @@ export const adultBronzeDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(6, 24),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

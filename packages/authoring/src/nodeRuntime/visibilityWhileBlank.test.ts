@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { FACET_NODE_MAP, type RuntimeNodeMap } from '@artificer-toolkit/shared/maps'
-import { evaluateConditionIf } from '@artificer-toolkit/shared/utils'
+import { facetPlaceMapIds } from '@artificer-toolkit/shared/core'
 import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
 
@@ -29,16 +28,6 @@ async function shown(mapId: string, values: Record<string, unknown>, fields: rea
     )
   )
   return fields.filter((field) => visible.has(field))
-}
-
-function facetConditionNode(nodeId: string) {
-  let map: RuntimeNodeMap = FACET_NODE_MAP
-  for (const group of ['groups', 'contexts', 'conditions']) {
-    const node = map.nodes[group]!
-    if (node.kind !== 'GROUP') throw new Error(`${group} is not a group.`)
-    map = typeof node.nodes === 'function' ? node.nodes() : node.nodes
-  }
-  return map.nodes[nodeId]!
 }
 
 const equipmentBaseFields = [
@@ -86,27 +75,12 @@ describe('dependents of a blank control', () => {
     expect(await shown('duration', { amount: 1 }, fields)).toEqual(['amount'])
   })
 
-  // Read from the node map itself: the resolver cannot yet load the duration kind options.
-  it('waits for a facet duration kind before showing its amounts', () => {
-    const selected = { kind: 'PREDICATE', predicateCode: 'DURATION', authoringModeKind: 'SELECTED' }
-    const amounts = (values: Record<string, unknown>) =>
-      ['predicateMin', 'predicateMax'].filter((nodeId) =>
-        evaluateConditionIf(facetConditionNode(nodeId).showIf, { values })
-      )
-
-    expect(amounts(selected)).toEqual([])
-    expect(amounts({ ...selected, durationKind: ['HOUR'] })).toEqual([
-      'predicateMin',
-      'predicateMax'
-    ])
-    expect(amounts({ ...selected, min: 1 })).toEqual(['predicateMin'])
-  })
-
   it('waits for a facet context before asking for its authoring mode', async () => {
+    const modifierContext = facetPlaceMapIds('MODIFIER_GRANT').context
     const fields = ['authoringModeKind']
-    expect(await shown('facetContext', {}, fields)).toEqual([])
-    expect(await shown('facetContext', { subject: 'CLASS' }, fields)).toEqual(fields)
-    expect(await shown('facetContext', { subject: 'CHARACTER' }, fields)).toEqual([])
-    expect(await shown('facetContext', { authoringModeKind: 'ALL' }, fields)).toEqual(fields)
+    expect(await shown(modifierContext, {}, fields)).toEqual([])
+    expect(await shown(modifierContext, { subject: 'EQUIPMENT' }, fields)).toEqual(fields)
+    expect(await shown(modifierContext, { subject: 'CHARACTER' }, fields)).toEqual([])
+    expect(await shown(modifierContext, { authoringModeKind: 'ALL' }, fields)).toEqual(fields)
   })
 })

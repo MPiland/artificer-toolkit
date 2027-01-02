@@ -22,11 +22,7 @@ export const beardedDevil: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 52,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 16
-  },
+  hitDice: '8d8 + 16',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(3602, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM'),
@@ -35,7 +31,6 @@ export const beardedDevil: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(42, 7),
@@ -136,7 +131,7 @@ export const beardedDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(3602, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -211,7 +206,7 @@ export const beardedDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(3602, 10),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -645,17 +645,9 @@ function formatDraftCastingTime(value: unknown): string | undefined {
 
 function formatHitPoints(values: RuntimeRecord): string | undefined {
   const hitPoints = readNumber(values.hitPoints)
-  const hitDice = readRecord(values.hitDice)
+  const hitDice = readString(values.hitDice)
   if (hitPoints === undefined) return undefined
-  if (!hitDice) return formatNumber(hitPoints)
-
-  const count = readNumber(hitDice.count)
-  const die = readNumber(hitDice.die)
-  const modifier = readNumber(hitDice.modifier) ?? 0
-  if (count === undefined || die === undefined) return formatNumber(hitPoints)
-
-  const modifierLabel = modifier === 0 ? '' : modifier > 0 ? `+${modifier}` : `${modifier}`
-  return `${formatNumber(hitPoints)} (${count}d${die}${modifierLabel})`
+  return hitDice ? `${formatNumber(hitPoints)} (${hitDice})` : formatNumber(hitPoints)
 }
 
 function formatCrew(values: RuntimeRecord): string | undefined {

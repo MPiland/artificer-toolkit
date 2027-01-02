@@ -165,8 +165,11 @@ export const ShortswordPlusOneDamageModifierDrawer: Story = {
       await drawerCanvas.findByRole('button', { name: /remove restriction/i })
     ).toBeInTheDocument()
     await expect(
-      await drawerCanvas.findByRole('button', { name: /remove condition/i })
+      await drawerCanvas.findByRole('button', { name: /remove context/i })
     ).toBeInTheDocument()
+    await waitFor(() =>
+      expect(drawerCanvas.getByRole('button', { name: /remove requirement/i })).toBeVisible()
+    )
     await expect(drawerCanvas.getByRole('button', { name: /^cancel$/i })).toBeInTheDocument()
     await expect(drawerCanvas.getByRole('button', { name: /^save$/i })).toBeInTheDocument()
     await expect(drawerCanvas.queryByText('DAMAGE')).not.toBeInTheDocument()
@@ -309,29 +312,29 @@ export const ShortswordPlusOneDenseDesktop: Story = {
     await expectMinimumTargetSize(save)
     await expectNoHorizontalOverflow(canvasElement.ownerDocument)
 
-    const [addCondition] = await inEditor.findAllByRole('button', { name: 'Add condition' })
-    const addOption = inEditor.getByRole('button', { name: 'Add restriction' })
-    const [removeCondition] = inEditor.getAllByRole('button', { name: 'Remove condition' })
-    const [removeOption] = inEditor.getAllByRole('button', { name: 'Remove restriction' })
-    const optionLabel = inEditor.getByText('Restriction 1', { exact: true })
-    await expect(addCondition).toBeVisible()
+    const [addContext] = await inEditor.findAllByRole('button', { name: 'Add context' })
+    const addOption = inEditor.getByRole('button', { name: 'Add option' })
+    const [removeContext] = inEditor.getAllByRole('button', { name: 'Remove context' })
+    const [removeOption] = inEditor.getAllByRole('button', { name: 'Remove option' })
+    const optionLabel = inEditor.getByText('Option 1', { exact: true })
+    await expect(addContext).toBeVisible()
     await expect(addOption).toBeVisible()
-    await expect(removeCondition).toBeVisible()
+    await expect(removeContext).toBeVisible()
     await expect(removeOption).toBeVisible()
     await expect(optionLabel).toBeVisible()
     await expectMinimumTargetSize(removeOption)
-    await expectSameRow(addCondition, removeCondition)
-    await expectNotOverlapping(addCondition, addOption)
-    await expectTransparentBackground(addCondition)
+    await expectSameRow(addContext, removeContext)
+    await expectNotOverlapping(addContext, addOption)
+    await expectTransparentBackground(addContext)
     await expectTransparentBackground(addOption)
-    await expectTransparentBackground(removeCondition)
+    await expectTransparentBackground(removeContext)
     await expect(grandparent(optionLabel)).toHaveStyle({
       borderBottomStyle: 'solid',
       borderBottomWidth: '1px'
     })
 
-    await userEvent.click(addCondition)
-    await expect(await inEditor.findByRole('separator', { name: 'AND condition' })).toBeVisible()
+    await userEvent.click(addContext)
+    await expect(await inEditor.findByRole('separator', { name: 'AND context' })).toBeVisible()
     await userEvent.click(addOption)
     await expect(await inEditor.findByRole('separator', { name: 'OR restriction' })).toBeVisible()
     await expect(inEditor.getAllByRole('button', { name: 'Remove restriction' })).toHaveLength(2)
@@ -423,9 +426,9 @@ export const ShortswordPlusOneMobile: Story = {
     const inEditor = within(editor)
     const cancel = inEditor.getByRole('button', { name: /^cancel$/i })
     const save = inEditor.getByRole('button', { name: /^save$/i })
-    const [addCondition] = inEditor.getAllByRole('button', { name: 'Add condition' })
-    await expect(addCondition).toHaveAttribute('data-variant', 'default')
-    await expect(inEditor.getByRole('button', { name: 'Add restriction' })).toHaveAttribute(
+    const [addContext] = inEditor.getAllByRole('button', { name: 'Add context' })
+    await expect(addContext).toHaveAttribute('data-variant', 'default')
+    await expect(inEditor.getByRole('button', { name: 'Add option' })).toHaveAttribute(
       'data-variant',
       'default'
     )

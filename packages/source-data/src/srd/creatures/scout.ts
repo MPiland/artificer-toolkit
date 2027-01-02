@@ -21,16 +21,11 @@ export const scout: CreatureAuthored = {
   hitPoints: 16,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 3
-  },
+  hitDice: '3d8 + 3',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillExpertise(247, 3, 'NATURE', 'PERCEPTION', 'STEALTH', 'SURVIVAL')],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(247, 1),
@@ -43,9 +38,6 @@ export const scout: CreatureAuthored = {
       id: S.featureId(247, 2),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(247, 2, 'COMMON')]
-      },
       order: 2
     },
     {
@@ -108,7 +100,7 @@ export const scout: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(247, 9),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -172,7 +164,7 @@ export const scout: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(247, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

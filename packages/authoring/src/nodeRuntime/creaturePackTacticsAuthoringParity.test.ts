@@ -53,7 +53,7 @@ describe('a creature’s Pack Tactics through the creature node map (SPELLS-33 T
       const condition = grant.restrictions?.groups?.[0]?.contexts?.[0]?.conditions?.[0]
       if (condition?.kind !== 'PREDICATE' || condition.predicateCode !== 'ENEMY_NEAR_TARGET')
         throw new Error('Pack Tactics must author an enemy-near-target condition.')
-      condition.feet = 10
+      condition.distance = { amount: 10, unit: 'FEET' }
     }
     const result = await normalize(authored)
     expect(result.clearedPaths).toEqual([])

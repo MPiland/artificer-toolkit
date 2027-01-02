@@ -90,6 +90,7 @@ export const PROOF_SPECS = {
   'delegated-attack-browser': liveBackend('encounterDelegatedAttack'),
   'disarm-browser': liveBackend('encounterDisarm'),
   'effects-browser': liveBackend('encounterEffects'),
+  'failed-save-browser': liveBackend('encounterFailedSave'),
   'giant-killer-browser': liveBackend('encounterGiantKiller'),
   'heat-metal-browser': liveBackend('encounterHeatMetal'),
   'held-effect-browser': liveBackend('encounterHeldEffect'),

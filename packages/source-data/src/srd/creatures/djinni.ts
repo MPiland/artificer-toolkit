@@ -23,11 +23,7 @@ export const djinni: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 161,
   details: [],
-  hitDice: {
-    count: 14,
-    die: 10,
-    modifier: 84
-  },
+  hitDice: '14d10 + 84',
   speeds: [...S.walk(30), ...S.fly(90)],
   proficiencies: [
     S.grantedSaveProficiency(2690, 1, 'DEXTERITY', 'WISDOM', 'CHARISMA'),
@@ -36,7 +32,6 @@ export const djinni: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(82, 1),
@@ -183,7 +178,7 @@ export const djinni: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(2690, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

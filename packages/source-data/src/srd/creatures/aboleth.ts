@@ -24,11 +24,7 @@ export const aboleth: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 135,
   details: [],
-  hitDice: {
-    count: 18,
-    die: 10,
-    modifier: 36
-  },
+  hitDice: '18d10 + 36',
   speeds: [...S.walk(10), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillExpertise(1, 4, 'HISTORY', 'PERCEPTION'),
@@ -38,7 +34,6 @@ export const aboleth: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 20,
   challengeRatingId: S.CR.CR_10,
-  xp: 5900,
   features: [
     {
       id: S.featureId(1, 1),

@@ -22,15 +22,10 @@ export const camel: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 10,
-    modifier: 4
-  },
+  hitDice: '2d10 + 4',
   speeds: [...S.walk(50)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(58, 1),

@@ -22,16 +22,11 @@ export const giantVulture: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 6
-  },
+  hitDice: '3d10 + 6',
   speeds: [...S.walk(10), ...S.fly(60)],
   proficiencies: [S.grantedSkillProficiency(137, 1, 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(137, 1),
@@ -52,9 +47,6 @@ export const giantVulture: CreatureAuthored = {
       id: S.featureId(137, 3),
       label: 'Language Limitation',
       description: "understands Common but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(137, 2, 'COMMON')]
-      },
       order: 3
     },
     {

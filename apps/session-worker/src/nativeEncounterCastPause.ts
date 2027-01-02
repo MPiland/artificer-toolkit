@@ -505,7 +505,7 @@ export function createNativeCastPause(input: {
   /**
    * Before a Character's spell does anything, another Character in range may counter it. A cast that
    * already offered itself replays past this point once answered: a decline moves to the next creature,
-   * and an answer to a later decision (dice, a Legendary Resistance) was made after every offer.
+   * and an answer to a later decision (dice, a failed-save choice) was made after every offer.
    */
   const advance = async (cast: {
     actionEconomy: Parameters<typeof planNativeCounteredCast>[0]['actionEconomy']

@@ -61,35 +61,35 @@ describe('Authoring canvas over the SRD restrictions', () => {
     const eligibility = 'startingEquipment.sets[0].groups[0].options[1].eligibility'
     // Any one restriction is enough, and each is called by where it stands.
     expect(await rowsOf('Cleric', eligibility)).toEqual([
-      'Restriction 1 | Equipment Proficiency: Warhammer, Full',
-      'or | Restriction 2 | Equipment Property Proficiency: Weapon, Martial',
-      '+ restriction'
+      'Option 1 | Equipment Proficiency: Warhammer, Full',
+      'or | Option 2 | Equipment Property Proficiency: Weapon, Martial',
+      '+ option'
     ])
     // Only a character can be asked here, and it is, so the box takes no other subject.
     expect(await rowsOf('Cleric', `${eligibility}.groups[0]`)).toEqual([
-      'Character | Equipment Proficiency: Warhammer, Full'
+      'Character context | Equipment Proficiency: Warhammer, Full'
     ])
     expect(await rowsOf('Cleric', `${eligibility}.groups[0].contexts[0]`)).toEqual([
       'Equipment Proficiency | Warhammer, Full',
-      '+ condition'
+      '+ requirement'
     ])
 
     const restrictions =
       'features[0].effects[0].paths[0].results[0].outcomes[0].grants.modifiers[0].restrictions'
     expect(await rowsOf('Barbarian', restrictions)).toEqual([
-      'Restriction 1 | Barbarian level 1 to 8 and Equipment Equipped: not Armor, Heavy and Attack Ability: Strength',
-      '+ restriction'
+      'Option 1 | Barbarian level 1 to 8 and Equipment Equipped: not Armor, Heavy and Attack Ability: Strength',
+      '+ option'
     ])
     // Every subject of a restriction has to hold, and one that must not match says so.
     expect(await rowsOf('Barbarian', `${restrictions}.groups[0]`)).toEqual([
-      'Character | Barbarian level 1 to 8 and Equipment Equipped: not Armor, Heavy',
-      'and | Equipment | Attack Ability: Strength',
-      '+ subject'
+      'Character context | Barbarian level 1 to 8 and Equipment Equipped: not Armor, Heavy',
+      'and | Equipment context | Attack Ability: Strength',
+      '+ context'
     ])
     expect(await rowsOf('Barbarian', `${restrictions}.groups[0].contexts[0]`)).toEqual([
       'Class Level | Barbarian level 1 to 8',
       'and | Equipment Equipped | not Armor, Heavy',
-      '+ condition'
+      '+ requirement'
     ])
   }, 60_000)
 
@@ -168,9 +168,11 @@ describe('Authoring canvas over the SRD restrictions', () => {
       'Turn Movement up to 0.5 of speed'
     ])
     // No line names both of these, so none is used and neither value is hidden.
-    expect(await read({ ...turnMovement, maxSpeedFraction: 0.5, maxFeet: 10 })).toEqual([
-      'Turn Movement | Max feet moved: 10, Max fraction of speed: 0.5',
-      'Turn Movement: Max feet moved: 10, Max fraction of speed: 0.5'
+    expect(
+      await read({ ...turnMovement, maxSpeedFraction: 0.5, distance: { amount: 10, unit: 'FEET' } })
+    ).toEqual([
+      'Turn Movement | 10 ft, Maximum fraction of speed: 0.5',
+      'Turn Movement: 10 ft, Maximum fraction of speed: 0.5'
     ])
   }, 60_000)
 
@@ -185,9 +187,9 @@ describe('Authoring canvas over the SRD restrictions', () => {
     expect(evocation).toContain('Spell Level | 0')
     const rogue = await said('Rogue')
     expect(rogue).toContain(
-      'Restrictions | Attack Roll Mode: Advantage or Enemy Near Target within 5 ft and Attack Roll Mode: Disadvantage'
+      'Restrictions | Attack Roll Mode: Advantage or Enemy Near Target: 5 ft and Attack Roll Mode: Disadvantage'
     )
-    expect(rogue).toContain('Enemy Near Target | within 5 ft')
+    expect(rogue).toContain('Enemy Near Target | 5 ft')
   })
 
   it('asks for a condition type only where there is more than one to choose', async () => {
@@ -203,17 +205,23 @@ describe('Authoring canvas over the SRD restrictions', () => {
     )
     expect(creature).not.toContain('Condition Type')
     expect(creature).toContain('Match')
-    // A character can also be asked for something related to it.
+    // A feat's prerequisites can also ask for something related to the character.
+    const grappler = structuredClone(
+      srdBaselineContent.subjects.feats.find((record) => record.label === 'Grappler')
+    ) as unknown as Values
+    const prerequisite = buildAuthoringCanvasGraph({
+      model: await resolveFixtureNodeRuntime({ mapId: 'feat', values: grappler }),
+      values: grappler,
+      rootKindLabel: 'Feat',
+      openAll: true
+    }).find((node) => node.id === 'prerequisites.groups[0].contexts[0].conditions[0]')!
     expect(
-      await asked(
-        'Barbarian',
-        'features[0].effects[0].paths[0].results[0].outcomes[0].grants.modifiers[0].restrictions.groups[0].contexts[0].conditions[0]'
-      )
+      prerequisite.blocks.flatMap((block) => block.fields.map((field) => field.node.label))
     ).toContain('Condition Type')
   })
 
   it('asks for a property before its own fields, and the lower bound before the upper', async () => {
-    const order = ['Match', 'Which ones', 'Property', 'Min Amount', 'Max Amount']
+    const order = ['Match', 'Which ones', 'Property', 'Minimum', 'Maximum']
     const asked = async (label: string, id: string) =>
       (await graphOf(label))
         .find((node) => node.id === id)!
@@ -226,7 +234,7 @@ describe('Authoring canvas over the SRD restrictions', () => {
         'Barbarian',
         'features[0].effects[0].paths[0].results[0].outcomes[0].grants.modifiers[0].restrictions.groups[0].contexts[0].conditions[0]'
       )
-    ).toEqual(['Match', 'Property', 'Min Amount', 'Max Amount'])
+    ).toEqual(['Match', 'Property', 'Minimum', 'Maximum'])
     // Whatever a condition asks for, it asks in that order; some also ask which ones count.
     const everyCondition = (
       await Promise.all(

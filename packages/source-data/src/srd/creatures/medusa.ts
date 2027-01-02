@@ -22,11 +22,7 @@ export const medusa: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 127,
   details: [],
-  hitDice: {
-    count: 17,
-    die: 8,
-    modifier: 51
-  },
+  hitDice: '17d8 + 51',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(194, 1, 'DECEPTION', 'INSIGHT', 'PERCEPTION', 'STEALTH'),
@@ -35,7 +31,6 @@ export const medusa: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(194, 1),
@@ -211,7 +206,7 @@ export const medusa: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(194, 980),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -282,7 +277,7 @@ export const medusa: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(194, 990),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -349,7 +344,7 @@ export const medusa: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(194, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

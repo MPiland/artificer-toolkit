@@ -21,17 +21,12 @@ export const giantSpider: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 26,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 10,
-    modifier: 4
-  },
+  hitDice: '4d10 + 4',
   speeds: [...S.walk(30), ...S.climb(30)],
   proficiencies: [S.grantedSkillExpertise(10135, 1, 'STEALTH')],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(135, 1),

@@ -1,4 +1,5 @@
 import {
+  deathSaveShortfall,
   deathSavesAfterRoll,
   isCharacterDying
 } from '@artificer-toolkit/schema/shared/characterDeathSaves'
@@ -7,6 +8,7 @@ import {
   type ServerKernelRuleExecutionPendingSnapshotDto,
   type ServerRuleExecutionPendingSnapshotDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
+import type { EffectFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { ServerRuleExecutionContinuationDto } from '@artificer-toolkit/schema/shared/ruleExecutionProtocol'
 import type { TurnCoordinatorRootDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnPending'
 import type { TurnDeathSaveExecutionDto } from '@artificer-toolkit/schema/shared/ruleExecutionTurnResources'
@@ -20,7 +22,6 @@ import {
 } from '@artificer-toolkit/schema/shared/d20AddedDice'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { activeSavingThrowDice } from './character/activeEffectGrantTotals.js'
-import { applyEncounterConditionMechanics } from './encounterConditionMechanics.js'
 import { deriveEncounterCharacterMechanicsEventCommandId } from './encounterCharacterMechanicsBatch.js'
 import { rollModeCapabilityRegistry } from './platformPolicyModules.js'
 import { settleEncounterD20Answer, settleEncounterD20Test } from './encounterD20Settlement.js'
@@ -32,9 +33,21 @@ import {
   projectEncounterActionTarget,
   type ProjectableCharacterFacts
 } from './encounterActionProjection.js'
-import { planEncounterMechanicsBatch } from './encounterMechanicsBatchPlan.js'
-import { buildMovementTarget, type MovementTarget } from './encounterMovementTargets.js'
+import {
+  characterFailedSaveSpends,
+  planEncounterMechanicsBatch
+} from './encounterMechanicsBatchPlan.js'
+import {
+  decideOfferedSave,
+  failedSaveSpendsOf,
+  failedSavesOf,
+  turnRootFailedSaves,
+  type EffectFailedSaveDiscovery
+} from './encounterEffectFailedSave.js'
+import { encounterFailedSaveChoicePin } from './encounterFailedSaveChoice.js'
+import type { MovementTarget } from './encounterMovementTargets.js'
 import { requireDeathSavePending } from './encounterTurnPending.js'
+import { rebuildEncounterTurnTarget } from './encounterTurnTarget.js'
 import { d20TestDefinitionCapabilityRegistry } from './platformEncounterPolicy.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 
@@ -81,6 +94,16 @@ function deathSaveCandidate<TCharacterFacts extends ProjectableCharacterFacts>(
   }
 }
 
+/** What a settled death save adds to its Character's batch: the roll, and the use it turned a failure with. */
+export const deathSaveBatch = (plan: TurnDeathSaveExecutionDto) => ({
+  deathSave: {
+    rawDie: plan.rawDie,
+    addedTotal: d20AddedDiceTotal(plan.addedDice),
+    turnedIntoSuccess: plan.failedSaveChoice?.decision?.selection === 'USE'
+  },
+  ...characterFailedSaveSpends(failedSaveSpendsOf(failedSavesOf([plan]), plan.candidate.actorId))
+})
+
 /** The target as the save leaves it, within this turn's preparation only; the commit applies it. */
 function projectDeathSaveTarget<TCharacterFacts extends ProjectableCharacterFacts>(input: {
   state: EncounterRunState
@@ -115,10 +138,7 @@ function projectDeathSaveTarget<TCharacterFacts extends ProjectableCharacterFact
       effectiveMaximumHitPoints: candidate.effectiveMaximumHitPoints,
       effectiveScalarValues: target.effectiveScalarValues,
       forceVersionAdvance: true,
-      deathSave: {
-        rawDie: input.plan.rawDie,
-        addedTotal: d20AddedDiceTotal(input.plan.addedDice)
-      }
+      ...deathSaveBatch(input.plan)
     },
     actor: target.actor,
     userId: input.userId,
@@ -134,26 +154,20 @@ function projectDeathSaveTarget<TCharacterFacts extends ProjectableCharacterFact
   })
   // A death save has no ability: it spends the dice (D156) every saving throw does.
   const spent = new Set(savingThrowSpentEffects(target.activeEffects, null).map(({ id }) => id))
-  return applyEncounterConditionMechanics({
-    target: {
-      ...buildMovementTarget({
-        actor: projected.actor,
-        activeEffects: projected.activeEffects.filter(({ id }) => !spent.has(id)),
-        characterFacts: projected.characterFacts,
-        campaignId: input.state.campaignId,
-        gameSystemId: input.state.gameSystemId,
-        includeReactionSources: target.characterReactionSource !== undefined
-      }),
-      conditionDefinitions: target.conditionDefinitions
-    },
-    gameSystemId: input.state.gameSystemId
+  return rebuildEncounterTurnTarget({
+    source: target,
+    actor: projected.actor,
+    characterFacts: projected.characterFacts,
+    activeEffects: projected.activeEffects.filter(({ id }) => !spent.has(id)),
+    state: input.state
   })
 }
 
 /**
  * Plans the entering Character's turn-start death save (D96) without mutating the Run: a d20 with
- * no modifier plus the Character's added dice (D156), rolled by its controller or auto-rolled. A Manual Run, and any
- * Character that is not dying, makes none.
+ * no modifier plus the Character's added dice (D156), rolled by its controller or auto-rolled. A failure
+ * its Character may turn into a success waits for that choice. A Manual Run, and any Character that is
+ * not dying, makes none.
  */
 export async function prepareEncounterTurnDeathSave<
   TCharacterFacts extends ProjectableCharacterFacts
@@ -172,6 +186,7 @@ export async function prepareEncounterTurnDeathSave<
   /** The roller's auto-roll preference; the Character's controllers roll their own save. */
   autoRoll: boolean
   createRuntime(): Promise<RulesRuntimeService>
+  discoverFailedSave: EffectFailedSaveDiscovery
   random(maxExclusive: number): number
 }): Promise<
   | { kind: 'PENDING'; snapshot: ServerKernelRuleExecutionPendingSnapshotDto }
@@ -243,7 +258,8 @@ export async function prepareEncounterTurnDeathSave<
   }
   const settle = async (
     continuation: ServerRuleExecutionContinuationDto,
-    { rawDie, addedDice }: DeathSaveRoll
+    { rawDie, addedDice }: DeathSaveRoll,
+    failedSaveChoice?: EffectFailedSaveChoiceDto
   ): Promise<TurnDeathSaveExecutionDto> => {
     requireD20Request(continuation)
     if (!Number.isInteger(rawDie) || rawDie < 1 || rawDie > 20)
@@ -262,14 +278,20 @@ export async function prepareEncounterTurnDeathSave<
       refusal: () =>
         new EncounterValidationError('The death save graph requested more than its dice.')
     })
-    const after = deathSavesAfterRoll(candidate.deathSaves, rawDie, d20AddedDiceTotal(addedDice))
+    const after = deathSavesAfterRoll(
+      candidate.deathSaves,
+      rawDie,
+      d20AddedDiceTotal(addedDice),
+      failedSaveChoice?.decision?.selection === 'USE'
+    )
     return {
       candidate,
       execution,
       rawDie,
       addedDice,
       afterDeathSaves: after.deathSaves,
-      regainsHitPoint: after.regainsHitPoint
+      regainsHitPoint: after.regainsHitPoint,
+      ...(failedSaveChoice ? { failedSaveChoice } : {})
     }
   }
   const complete = (plan: TurnDeathSaveExecutionDto) => ({
@@ -286,10 +308,46 @@ export async function prepareEncounterTurnDeathSave<
     })
   })
 
+  const hold = (
+    continuation: ServerRuleExecutionContinuationDto,
+    held?: DeathSaveRoll & Pick<EffectFailedSaveChoiceDto, 'pin'>
+  ) => ({
+    kind: 'PENDING' as const,
+    snapshot: serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
+      ...continuation,
+      snapshotKind: 'KERNEL_EVIDENCE',
+      applicationContext: {
+        kind: 'ENCOUNTER_TURN_DEATH_SAVE',
+        schemaVersion: 1,
+        phase: 'START_OF_TURN',
+        root,
+        candidate,
+        ...(held ? { held } : {})
+      }
+    })
+  })
+  const discoverFailedSave = (answering: boolean) =>
+    input.discoverFailedSave({
+      target,
+      definition: null,
+      spent: failedSaveSpendsOf(turnRootFailedSaves(root), candidate.actorId),
+      answering
+    })
+  const settleRolled = async (
+    continuation: ServerRuleExecutionContinuationDto,
+    rolled: DeathSaveRoll
+  ) => {
+    const failed = deathSaveShortfall(rolled.rawDie, d20AddedDiceTotal(rolled.addedDice)) !== null
+    const offered = failed ? await discoverFailedSave(false) : null
+    return offered
+      ? hold(continuation, { ...rolled, pin: encounterFailedSaveChoicePin(offered, null) })
+      : complete(await settle(continuation, rolled))
+  }
+
   if (completedPlan) {
     // A retained save replays its recorded die against the live candidate; it never re-rolls.
     if (!same(completedPlan.candidate, candidate)) throw new Error('Retained death save is stale.')
-    const replayed = await settle(await start(), completedPlan)
+    const replayed = await settle(await start(), completedPlan, completedPlan.failedSaveChoice)
     if (!same(replayed, completedPlan)) throw new Error('Retained death save is stale.')
     return complete(completedPlan)
   }
@@ -303,32 +361,31 @@ export async function prepareEncounterTurnDeathSave<
       throw new Error('Death save evidence is stale.')
     if (input.resolution === undefined)
       throw new EncounterValidationError('Assisted death save evidence is required.')
-    return complete(await settle(kernelContinuation(snapshot), roll(input.resolution)))
+    const continuation = kernelContinuation(snapshot)
+    const { resolution } = input
+    if (!context.held) return settleRolled(continuation, roll(resolution))
+    const offered = await discoverFailedSave(true)
+    if (!offered || (resolution.kind !== 'DECLINE' && resolution.kind !== 'OPTION'))
+      throw new EncounterConflictError('A failed-save choice is required.')
+    const { pin, ...rolled } = context.held
+    const decision = await decideOfferedSave({
+      runtime,
+      occurrenceId,
+      pin,
+      candidate: offered,
+      selection: resolution
+    })
+    return complete(await settle(continuation, rolled, { pin, decision }))
   }
 
   const continuation = await start()
   const mode = encounterEvidenceMode(state.automationMode, input.autoRoll)
   if (mode === 'AUTO_ROLL')
-    return complete(
-      await settle(
-        continuation,
-        roll({ kind: 'AUTO_ROLL', requestId: continuation.request.requestId })
-      )
+    return settleRolled(
+      continuation,
+      roll({ kind: 'AUTO_ROLL', requestId: continuation.request.requestId })
     )
-  return {
-    kind: 'PENDING',
-    snapshot: serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
-      ...continuation,
-      snapshotKind: 'KERNEL_EVIDENCE',
-      applicationContext: {
-        kind: 'ENCOUNTER_TURN_DEATH_SAVE',
-        schemaVersion: 1,
-        phase: 'START_OF_TURN',
-        root,
-        candidate
-      }
-    })
-  }
+  return hold(continuation)
 }
 
 function requireD20Request(continuation: ServerRuleExecutionContinuationDto) {

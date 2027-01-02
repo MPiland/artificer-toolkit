@@ -309,21 +309,21 @@ export function resolveObjectAuthoringMeta(
   authoring: NodeObjectAuthoringMeta | undefined,
   mapAuthoring?: NodeMapAuthoringMeta
 ): ResolvedObjectAuthoringMeta {
-  const actions =
-    authoring?.actions ??
-    ([
-      {
-        type: 'collection.add',
-        label: `Add ${label}`,
-        presentation: AUTHORING_ACTION_PRESENTATIONS.button
-      },
-      {
-        type: 'collection.remove',
-        label: `Remove ${label}`,
-        presentation: AUTHORING_ACTION_PRESENTATIONS.icon
-      }
-    ] as const)
-  assertUniqueActionTypes(actions, `${label} object group`)
+  const authored = authoring?.actions ?? []
+  assertUniqueActionTypes(authored, `${label} object group`)
+  // A map states only the action it words differently: a group that can be added can be removed.
+  const actions = [
+    authored.find(({ type }) => type === 'collection.add') ?? {
+      type: 'collection.add' as const,
+      label: `Add ${label}`,
+      presentation: AUTHORING_ACTION_PRESENTATIONS.button
+    },
+    authored.find(({ type }) => type === 'collection.remove') ?? {
+      type: 'collection.remove' as const,
+      label: `Remove ${label}`,
+      presentation: AUTHORING_ACTION_PRESENTATIONS.icon
+    }
+  ]
 
   return {
     exposure: authoring?.exposure ?? AUTHORING_EXPOSURE.AUTHOR,

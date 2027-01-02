@@ -40,11 +40,7 @@ export const chainDevil: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 85,
   details: [],
-  hitDice: {
-    count: 10,
-    die: 8,
-    modifier: 40
-  },
+  hitDice: '10d8 + 40',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(61, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
@@ -53,7 +49,6 @@ export const chainDevil: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_8,
-  xp: 3900,
   features: [
     {
       id: S.featureId(61, 1),
@@ -134,7 +129,7 @@ export const chainDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(61, 109),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

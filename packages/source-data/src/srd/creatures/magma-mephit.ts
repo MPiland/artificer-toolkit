@@ -21,11 +21,7 @@ export const magmaMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 6,
-    modifier: 5
-  },
+  hitDice: '5d6 + 5',
   speeds: [...S.walk(30), ...S.fly(30)],
   proficiencies: [
     S.grantedSkillProficiency(188, 1, 'STEALTH'),
@@ -34,7 +30,6 @@ export const magmaMephit: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(188, 1),

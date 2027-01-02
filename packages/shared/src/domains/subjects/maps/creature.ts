@@ -1,3 +1,4 @@
+import { HIT_DICE_LIMITS } from '../../rolls/boundedDice.js'
 import {
   CREATURE_CATEGORY_CODE,
   CREATURE_MOUNT_TYPE_CODE,
@@ -5,8 +6,7 @@ import {
   CREATURE_INITIATIVE_MODE_CODE,
   EQUIPMENT_SLOT_CODES,
   EQUIPMENT_SLOT_LABELS,
-  MEASUREMENT_UNIT_OPTIONS,
-  type DiceExpression
+  MEASUREMENT_UNIT_OPTIONS
 } from '#core'
 import {
   CREATURE_FEATURE_NODE_MAP,
@@ -293,23 +293,10 @@ const ABILITY_SCORES_NODE_MAP = abilityScoresNode.defineKeyed('abilityScores', {
   entry: { kind: 'INPUT', type: 'NUMBER' }
 })
 
-const diceExpressionNode = buildNodeMap<DiceExpression>()
-
-export const CREATURE_HIT_DICE_NODE_MAP = diceExpressionNode.define(
-  'creatureHitDice',
-  ({ map, nodes }) => {
-    map
-      .set('count', nodes.number(['count'], 'Count', { requiredIf: true }))
-      .set('die', nodes.number(['die'], 'Die', { requiredIf: true }))
-      .set('modifier', nodes.number(['modifier'], 'Modifier', { requiredIf: true }))
-  },
-  { summaryPattern: '{count}d{die} + {modifier}' }
-)
-
 export const CREATURE_NODE_MAP = creatureNode.define(
   'creature',
   ({ map, nodes, cond, data, logic }) => {
-    const { text, richText, number, selectSingle, groupArray, groupObject } = nodes
+    const { text, richText, number, selectNumber, selectSingle, groupArray, groupObject } = nodes
     const { table } = data
     const local = cond.local()
     const { or } = logic
@@ -476,8 +463,8 @@ export const CREATURE_NODE_MAP = creatureNode.define(
       )
       .set(
         'hitDice',
-        groupObject(['hitDice'], 'Hit Dice', () => CREATURE_HIT_DICE_NODE_MAP, {
-          presentation: 'inline',
+        text(['hitDice'], 'Hit Dice', {
+          constraints: { format: 'DICE', dice: HIT_DICE_LIMITS },
           section: CREATURE_SECTIONS.stats,
           order: 50
         })
@@ -525,7 +512,29 @@ export const CREATURE_NODE_MAP = creatureNode.define(
           { section: CREATURE_SECTIONS.stats, order: 100 }
         )
       )
-      .set('xp', number(['xp'], 'XP', { section: CREATURE_SECTIONS.stats, order: 110 }))
+      .set(
+        'xp',
+        selectNumber(
+          ['xp'],
+          'XP',
+          {
+            kind: 'DATA',
+            relationship: table('challenge_rating_xp', {
+              selectColumns: ['id', 'label', 'description'],
+              where: (col) => col('challenge_rating_id').in(local.id(['challengeRatingId']))
+            })
+          },
+          {
+            description:
+              'The challenge rating fills this in when it gives one amount. Type a different amount to use your own.',
+            constraints: { minimum: 0 },
+            section: CREATURE_SECTIONS.stats,
+            order: 110,
+            requiredIf: true,
+            overridableDefault: true
+          }
+        )
+      )
 
       // Travel and cost
       .set(

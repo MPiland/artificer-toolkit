@@ -1,10 +1,11 @@
+import { diceText } from '@artificer-toolkit/shared/rolls'
 import {
   ACTIVATION_CODE,
   CREATURE_CATEGORY_CODE,
   DAMAGE_VALUE_KIND,
   EFFECT_KIND,
   evaluateNumericExpr,
-  MEASUREMENT_UNIT_CODE,
+  MEASUREMENT_UNIT_REGISTRY,
   PATH_CODE,
   PATH_GROUP_TYPE,
   RANGE_KIND,
@@ -32,14 +33,14 @@ function summonAttackFeature(attack: SummonAttack): CreatureFeature {
   return {
     id: attack.id,
     label: attack.label,
-    description: `Melee Weapon Attack: +${attack.attackBonus} to hit, reach ${attack.reachFeet} ft., one target. Hit: ${attack.diceConfig} damage.`,
+    description: `Melee Weapon Attack: +${attack.attackBonus} to hit, reach ${attack.reach.amount} ${MEASUREMENT_UNIT_REGISTRY[attack.reach.unit].short}., one target. Hit: ${attack.diceConfig} damage.`,
     order: attack.order,
     rollDefinitions: [
       {
         id: summonPartId(attack.id, 1),
         label: `${attack.label} attack`,
         kind: 'ATTACK',
-        expression: { count: 1, die: 20, modifier: attack.attackBonus },
+        diceConfig: diceText({ count: 1, die: 20, modifier: attack.attackBonus }),
         rollMode: 'NORMAL',
         chargeCost: null,
         order: 1
@@ -56,8 +57,8 @@ function summonAttackFeature(attack: SummonAttack): CreatureFeature {
           range: {
             id: summonPartId(attack.id, 3),
             rangeKind: RANGE_KIND.DISTANCE,
-            amount: attack.reachFeet,
-            unit: MEASUREMENT_UNIT_CODE.FEET
+            amount: attack.reach.amount,
+            unit: attack.reach.unit
           },
           targeting: {
             selectionKind: TARGET_SELECTION_KIND.SINGLE_TARGET,

@@ -24,16 +24,11 @@ export const ironGolem: CreatureAuthored = {
   hitPoints: 210,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 20,
-    die: 10,
-    modifier: 100
-  },
+  hitDice: '20d10 + 100',
   speeds: [...S.walk(30)],
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_16,
-  xp: 15000,
   features: [
     {
       id: S.featureId(175, 1),
@@ -159,7 +154,7 @@ export const ironGolem: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(175, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -225,7 +220,7 @@ export const ironGolem: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(175, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

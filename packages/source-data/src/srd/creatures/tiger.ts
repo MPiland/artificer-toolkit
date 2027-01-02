@@ -20,11 +20,7 @@ export const tiger: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 37,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 10,
-    modifier: 10
-  },
+  hitDice: '5d10 + 10',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(270, 2, 'STEALTH'),
@@ -33,7 +29,6 @@ export const tiger: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(270, 1),
@@ -100,7 +95,7 @@ export const tiger: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(270, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -166,7 +161,7 @@ export const tiger: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(270, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

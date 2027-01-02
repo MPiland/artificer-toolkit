@@ -5,6 +5,7 @@ import {
   MultiSelectField,
   NumberField,
   NumberSelectField,
+  OverridableNumberField,
   RichTextField,
   SelectField,
   TextField,
@@ -110,6 +111,8 @@ export function ResolvedInputControl({
           />
         )
       case 'SELECT_NUMBER':
+        if (node.overridableDefault)
+          return <OverridableNumberField {...commonProps} data={node.options} />
         return (
           <NumberSelectField
             {...commonProps}

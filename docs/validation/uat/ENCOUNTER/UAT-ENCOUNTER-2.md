@@ -26,7 +26,7 @@ S1. **P1, P2, P3:** Auto-roll ON for the first half of the scenario, OFF for the
 
 1. [ ] **GM:** Open the Campaign's table settings. Note the current **Initiative policy** (Speed Factor in The Campaign) and **Initiative tie resolver**. Under **Optional combat rules**, select every rule that is offered (up to 14; use only those actually listed). Save.
 2. [ ] **GM:** Start a new Encounter with the three Characters and the Wolf and Goblin. Confirm the Encounter drawer shows the chosen rules as active (for example "Facing rule is active").
-3. [ ] **P1, P2, P3:** Each use **Declare actions** (the declaration button in the decision drawer) for your Character and pick different actions; at least one player picks a light action and one a heavy action. Do not pick the same Speed Factor as another player so order changes.
+3. [ ] **P1, P2, P3:** Each use **Declare actions** (the button in the **Initiative declaration required** window) for your Character and pick different actions; at least one player picks a light action and one a heavy action. Do not pick the same Speed Factor as another player so order changes.
 4. [ ] **GM:** Declare Speed Factor for the Wolf and Goblin too, then read the turn order. It must follow the Speed Factor numbers plus modifiers (light actions earlier than heavy ones).
 5. [ ] **GM:** Make two actors tie (declare the same Speed Factor for two creatures). Read how the tie is settled and compare to the **Initiative tie resolver** you saw in step 1.
 6. [ ] **P1:** On Aria's turn, try to do something different from what Aria declared (for example attack when the declaration was a spell). Read the response.

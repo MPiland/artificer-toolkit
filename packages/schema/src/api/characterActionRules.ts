@@ -1,4 +1,4 @@
-import { z, lazySchema } from '../zod.js'
+import { z, lazySchema, lazySchemaParts } from '../zod.js'
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 
 import {
@@ -142,30 +142,45 @@ const actionMechanicsOwnerSchema = lazySchema(() =>
   })
 )
 
+const actionBonusShape = lazySchemaParts(() => ({
+  order: integerSchema,
+  min: z.nullable(finiteNumberSchema),
+  max: z.nullable(finiteNumberSchema),
+  multiplier: z.nullable(finiteNumberSchema)
+}))
+
+/** The bonus rows an action's save DC reads; damage and healing each read one kind more. */
+const actionBonusSchemas = lazySchemaParts(
+  () =>
+    [
+      z.strictObject({
+        ...actionBonusShape(),
+        bonusKind: z.literal('ABILITY_BONUS'),
+        ability: identitySchema
+      }),
+      z.strictObject({ ...actionBonusShape(), bonusKind: z.literal('PROFICIENCY_BONUS') })
+    ] as const
+)
+const actionSavingThrowBonusSchema = lazySchema(() =>
+  z.discriminatedUnion('bonusKind', actionBonusSchemas())
+)
 const actionDamageBonusSchema = lazySchema(() =>
   z.discriminatedUnion('bonusKind', [
+    ...actionBonusSchemas(),
     z.strictObject({
-      bonusKind: z.literal('ABILITY_BONUS'),
-      ability: identitySchema,
-      order: integerSchema,
-      min: z.nullable(finiteNumberSchema),
-      max: z.nullable(finiteNumberSchema),
-      multiplier: z.nullable(finiteNumberSchema)
-    }),
-    z.strictObject({
+      ...actionBonusShape(),
       bonusKind: z.literal('SKILL_BONUS'),
-      skillId: identitySchema,
-      order: integerSchema,
-      min: z.nullable(finiteNumberSchema),
-      max: z.nullable(finiteNumberSchema),
-      multiplier: z.nullable(finiteNumberSchema)
-    }),
+      skillId: identitySchema
+    })
+  ])
+)
+const actionHealBonusSchema = lazySchema(() =>
+  z.discriminatedUnion('bonusKind', [
+    ...actionBonusSchemas(),
     z.strictObject({
-      bonusKind: z.literal('PROFICIENCY_BONUS'),
-      order: integerSchema,
-      min: z.nullable(finiteNumberSchema),
-      max: z.nullable(finiteNumberSchema),
-      multiplier: z.nullable(finiteNumberSchema)
+      ...actionBonusShape(),
+      bonusKind: z.literal('CLASS_LEVEL'),
+      classId: identitySchema
     })
   ])
 )
@@ -209,34 +224,6 @@ const actionDamageFactSchema = lazySchema(() =>
       .check(z.maxLength(100)),
     bonuses: z.array(actionDamageBonusSchema).check(z.maxLength(100))
   })
-)
-
-const actionHealBonusSchema = lazySchema(() =>
-  z.discriminatedUnion('bonusKind', [
-    z.strictObject({
-      bonusKind: z.literal('ABILITY_BONUS'),
-      ability: identitySchema,
-      order: integerSchema,
-      min: z.nullable(finiteNumberSchema),
-      max: z.nullable(finiteNumberSchema),
-      multiplier: z.nullable(finiteNumberSchema)
-    }),
-    z.strictObject({
-      bonusKind: z.literal('PROFICIENCY_BONUS'),
-      order: integerSchema,
-      min: z.nullable(finiteNumberSchema),
-      max: z.nullable(finiteNumberSchema),
-      multiplier: z.nullable(finiteNumberSchema)
-    }),
-    z.strictObject({
-      bonusKind: z.literal('CLASS_LEVEL'),
-      classId: identitySchema,
-      order: integerSchema,
-      min: z.nullable(finiteNumberSchema),
-      max: z.nullable(finiteNumberSchema),
-      multiplier: z.nullable(finiteNumberSchema)
-    })
-  ])
 )
 
 const spellSlotLevelSchema = lazySchema(() => integerSchema.check(z.gte(1)).check(z.lte(9)))
@@ -384,20 +371,6 @@ const actionHealFactSchema = lazySchema(() =>
       .check(z.maxLength(100)),
     bonuses: z.array(actionHealBonusSchema).check(z.maxLength(100))
   })
-)
-
-const actionSavingThrowBonusSchema = lazySchema(() =>
-  z.discriminatedUnion('bonusKind', [
-    z.strictObject({
-      bonusKind: z.literal('ABILITY_MODIFIER'),
-      abilityDefinitionId: postgresUuidSchema
-    }),
-    z.strictObject({ bonusKind: z.literal('PROFICIENCY_BONUS') }),
-    z.strictObject({
-      bonusKind: z.literal('STATIC_BONUS'),
-      amount: integerSchema
-    })
-  ])
 )
 
 const actionInvocationFactSchema = lazySchema(() =>

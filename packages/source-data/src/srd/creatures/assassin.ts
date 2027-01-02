@@ -24,11 +24,7 @@ export const assassin: CreatureAuthored = {
   hitPoints: 78,
   details: [],
   senses: [],
-  hitDice: {
-    count: 12,
-    die: 8,
-    modifier: 24
-  },
+  hitDice: '12d8 + 24',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(29, 4, 'STEALTH'),
@@ -37,7 +33,6 @@ export const assassin: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_8,
-  xp: 3900,
   features: [
     {
       id: S.featureId(29, 1),
@@ -67,9 +62,6 @@ export const assassin: CreatureAuthored = {
       id: S.featureId(29, 4),
       label: 'Language Knowledge',
       description: "Thieves' cant plus any two languages",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(29, 3, 'THIEVES_CANT')]
-      },
       order: 4
     },
     {
@@ -131,7 +123,7 @@ export const assassin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(29, 9),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -203,7 +195,7 @@ export const assassin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(29, 14),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

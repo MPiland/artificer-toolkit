@@ -23,16 +23,11 @@ export const thug: CreatureAuthored = {
   hitPoints: 32,
   details: [],
   senses: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 10
-  },
+  hitDice: '5d8 + 10',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(269, 1, 'INTIMIDATION')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(269, 1),
@@ -46,9 +41,6 @@ export const thug: CreatureAuthored = {
       id: S.featureId(269, 2),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(269, 2, 'COMMON')]
-      },
       order: 2
     },
     {

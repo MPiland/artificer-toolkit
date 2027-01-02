@@ -41,7 +41,6 @@ export const DND5E_REVIVE_PROPOSAL_OPERATION_KEY = 'dnd5e.revive-proposal'
 export const DND5E_DEPART_PROPOSAL_OPERATION_KEY = 'dnd5e.depart-proposal'
 export const DND5E_HIT_POINTS_TO_ZERO_PROPOSAL_OPERATION_KEY = 'dnd5e.hit-points-to-zero-proposal'
 export const DND5E_MODIFIER_GRANT_PROPOSAL_OPERATION_KEY = 'dnd5e.modifier-grant-proposal'
-export const DND5E_ACTOR_LINK_PROPOSAL_OPERATION_KEY = 'dnd5e.actor-link-proposal'
 export const DND5E_CREATURE_FORM_PROPOSAL_OPERATION_KEY = 'dnd5e.creature-form-proposal'
 export const DND5E_OBJECT_MANIFESTATION_PROPOSAL_OPERATION_KEY =
   'dnd5e.object-manifestation-proposal'
@@ -266,7 +265,6 @@ export type Outcome =
   | { kind: 'REVIVE'; hitPoints: ReviveHitPoints }
   | { kind: 'DEPART' }
   | { kind: 'MODIFIER_GRANT' }
-  | { kind: 'ACTOR_LINK' }
   | { kind: 'CREATURE_FORM' }
   | { kind: 'OBJECT_MANIFESTATION' }
   | { kind: 'MANUAL_ADJUDICATION' }

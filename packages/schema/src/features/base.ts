@@ -7,7 +7,6 @@ import {
 import { featureReferenceDtoSchema } from './reference.js'
 import { chargeUseDtoSchema } from '../shared/charge.js'
 import { detailDtoSchema } from '../shared/detail.js'
-import { facetDtoSchema } from '../shared/facet.js'
 import { featureAttributeSchema } from '../shared/enums.js'
 import { featureEffectDtoSchema } from '../effects/effect.js'
 import { featGrantDtoSchema } from '../grants/feat.js'
@@ -45,7 +44,6 @@ const featureBaseDtoSchemaBase = lazySchema(() =>
     rollDefinitions: featureReferenceDtoSchema.shape.rollDefinitions,
     charges: z.optional(chargeUseDtoSchema),
     grants: z.optional(featureGrantsDtoSchema),
-    restrictions: z.optional(facetDtoSchema),
     order: z.number().check(z.int())
   })
 )

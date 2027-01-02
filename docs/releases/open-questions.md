@@ -2,7 +2,7 @@
 
 > Questions waiting for the user's answer only; keep this file short. Answer inline under **Answer** (or in chat). Answered items move to [Resolved](v0.1.0-decisions.md#resolved) with the decision; decisions made on the user's behalf, approved implementation decisions and resolved questions live in [v0.1.0-decisions.md](v0.1.0-decisions.md).
 >
-> Updated: 2026-11-13 (Q30 answered and resolved).
+> Updated: 2027-01-01 (Q31 answered, D250).
 
 ## Open
 

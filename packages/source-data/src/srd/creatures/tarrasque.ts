@@ -24,17 +24,12 @@ export const tarrasque: CreatureAuthored = {
   naturalArmorBonus: 15,
   hitPoints: 676,
   details: [],
-  hitDice: {
-    count: 33,
-    die: 20,
-    modifier: 330
-  },
+  hitDice: '33d20 + 330',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSaveProficiency(268, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA')],
   senses: [S.blindsight(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_30,
-  xp: 155000,
   features: [
     {
       id: S.featureId(268, 1),

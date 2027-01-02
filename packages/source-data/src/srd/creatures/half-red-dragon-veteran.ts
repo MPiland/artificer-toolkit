@@ -21,11 +21,7 @@ export const halfRedDragonVeteran: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 65,
   details: [],
-  hitDice: {
-    count: 10,
-    die: 8,
-    modifier: 20
-  },
+  hitDice: '10d8 + 20',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(158, 1, 'ATHLETICS', 'PERCEPTION'),
@@ -34,7 +30,6 @@ export const halfRedDragonVeteran: CreatureAuthored = {
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(158, 1),
@@ -126,7 +121,7 @@ export const halfRedDragonVeteran: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(158, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -193,7 +188,7 @@ export const halfRedDragonVeteran: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(158, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

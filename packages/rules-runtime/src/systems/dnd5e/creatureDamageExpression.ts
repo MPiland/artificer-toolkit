@@ -1,7 +1,7 @@
-import { abilityModifier } from './abilityModifier.js'
+import { creatureBonusTotal, type CreatureBonusFacts } from './creatureBonuses.js'
 
 /**
- * Resolves the bounded Creature-only `XdY + ability modifier` source form
+ * Resolves the bounded Creature-only `XdY + bonuses` source form
  * from immutable stat-block facts.  This happens while facts are bound under
  * the Encounter lock; the authored outcome still owns every die, bonus, and
  * bound, plus the `damageBonus` its bound loadout weapon adds (ATTACK-6.3).
@@ -27,33 +27,41 @@ export function resolveCreatureDamageExpression(input: {
     if (2 * input.sourceHitPoints.current <= input.sourceHitPoints.maximum) dice = halfHitPointsDice
   }
   const weaponDamageBonus = input.outcome.damageBonus ?? 0
-  const bonuses = input.outcome.bonuses ?? []
-  if (typeof weaponDamageBonus !== 'number' || !Array.isArray(bonuses)) return null
-  const abilityScores = (input.sourceDerivedFacts.statBlock as { abilityScores?: unknown } | null)
-    ?.abilityScores
-  const scoresRead =
-    abilityScores && typeof abilityScores === 'object' && !Array.isArray(abilityScores)
-  if (bonuses.length > 0 && !scoresRead) return null
-  let modifier = weaponDamageBonus
-  for (const bonus of bonuses) {
-    if (!bonus || typeof bonus !== 'object' || Array.isArray(bonus)) return null
-    const row = bonus as Record<string, unknown>
-    if (row.bonusKind !== 'ABILITY_BONUS' || typeof row.ability !== 'string') return null
-    const score = (abilityScores as Record<string, unknown>)[row.ability]
-    if (typeof score !== 'number' || !Number.isSafeInteger(score)) return null
-    const multiplier = row.multiplier === null || row.multiplier === undefined ? 1 : row.multiplier
-    if (typeof multiplier !== 'number' || !Number.isSafeInteger(multiplier)) return null
-    let resolved = abilityModifier(score) * multiplier
-    if (row.min !== null && row.min !== undefined) {
-      if (typeof row.min !== 'number' || !Number.isSafeInteger(row.min)) return null
-      resolved = Math.max(resolved, row.min)
-    }
-    if (row.max !== null && row.max !== undefined) {
-      if (typeof row.max !== 'number' || !Number.isSafeInteger(row.max)) return null
-      resolved = Math.min(resolved, row.max)
-    }
-    modifier += resolved
-  }
+  const bonuses = creatureBonusTotal(
+    input.outcome.bonuses ?? [],
+    creatureBonusFacts(input.sourceDerivedFacts)
+  )
+  if (typeof weaponDamageBonus !== 'number' || bonuses === null) return null
+  const modifier = weaponDamageBonus + bonuses
   if (!Number.isSafeInteger(modifier)) return null
   return modifier === 0 ? dice : `${dice}${modifier > 0 ? '+' : ''}${modifier}`
 }
+
+/**
+ * A Creature's unscaled heal as its stat block resolves it: its dice plus its bonus rows, or the fixed
+ * amount its bonus rows add to. Null for any other heal, which needs no resolved expression.
+ */
+export function resolveCreatureHealExpression(
+  outcome: Record<string, unknown>,
+  sourceDerivedFacts: Record<string, unknown>
+): string | null {
+  const value: unknown = Array.isArray(outcome.values) ? outcome.values[0] : undefined
+  const rows = outcome.bonuses ?? []
+  const bonuses = creatureBonusTotal(rows, creatureBonusFacts(sourceDerivedFacts))
+  if (outcome.scalingKind !== 'NONE' || !value || typeof value !== 'object' || bonuses === null)
+    return null
+  const { dice, amount } = value as Record<string, unknown>
+  if (typeof dice === 'string')
+    return bonuses === 0 ? dice : `${dice}${bonuses > 0 ? '+' : ''}${bonuses}`
+  return typeof amount === 'number' && Array.isArray(rows) && rows.length > 0
+    ? String(Math.max(0, amount + bonuses))
+    : null
+}
+
+const creatureBonusFacts = ({
+  statBlock,
+  proficiencyBonus
+}: Record<string, unknown>): CreatureBonusFacts => ({
+  abilityScores: (statBlock as { abilityScores?: unknown } | null | undefined)?.abilityScores,
+  proficiencyBonus
+})

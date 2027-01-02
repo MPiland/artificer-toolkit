@@ -17,7 +17,12 @@ import { attackKindSchema } from '@artificer-toolkit/schema/shared/enums'
 import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
 import { type CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import { resolveCreatureDamageExpression } from './creatureDamageExpression.js'
-import { bindsFact, healFacts, recurringHealAmountFacts } from './effectActionHealAmountFacts.js'
+import {
+  bindsFact,
+  healFacts,
+  recurringHealAmountFacts,
+  resolvedHealRows
+} from './effectActionHealAmountFacts.js'
 import type { ActorRelationshipAuthored } from '@artificer-toolkit/shared/authored'
 import {
   checksumRuleDocument,
@@ -380,9 +385,6 @@ function isActiveEffectPlanOutcome(
     (entry.outcome.effectKind === 'FOLLOW_UP_SAVE' &&
       entry.pathCode === 'ON_SAVE_FAIL' &&
       repeatingDirectFollowUpSavePlan(action) !== null) ||
-    (entry.outcome.effectKind === 'TELEPATHIC_LINK' &&
-      entry.pathCode !== 'ON_USE' &&
-      actorLinkPlan(action) !== null) ||
     (entry.outcome.effectKind === 'MANIFEST' &&
       entry.outcome.manifestKind === 'CREATURE' &&
       entry.pathCode !== 'ON_USE' &&
@@ -996,47 +998,6 @@ function saveGrantPlan(
 }
 
 /**
- * A timed TELEPATHIC_LINK (Telepathic Bond): each creature the cast reached holds an Encounter
- * active effect naming the whole bond. It counts the holder's turns and ends with the duration;
- * the bond carries provenance and a badge, no further rule. Any lifecycle stays manual.
- */
-function actorLinkPlan(
-  action: Dnd5eCompiledEffectActionSource
-): Omit<CharacterRuleActionActiveEffectPlan, 'frozenGraph'> | null {
-  const { entries } = action.compiledEffect
-  const entry = entries[0]
-  if (entries.length !== 1 || !entry || !('outcome' in entry)) return null
-  if (entry.outcome.effectKind !== 'TELEPATHIC_LINK' || !entry.duration) return null
-  const initialRemaining = conditionDurationTurns(entry.duration)
-  const resultGate = entryResultGate(action, entry.pathCode)
-  if (
-    initialRemaining === null ||
-    resultGate === undefined ||
-    Object.values(entry.lifecycle ?? {}).some((value) => value !== undefined) ||
-    !UUID.test(entry.entryId)
-  )
-    return null
-  return {
-    authoredEffectId: action.effectId,
-    compiledEntryId: entry.entryId,
-    frozenGraphNodeId: 'actor-link',
-    capabilityContractVersion: DND5E_EFFECT_ACTION_CAPABILITY_CONTRACT_VERSION,
-    recurrenceStage: 'END_OF_TURN',
-    initialRemaining,
-    actorLinkContribution: {
-      linkOutcomeId: entry.outcome.id,
-      linkKind: 'TELEPATHIC',
-      excludesAbilityAtOrBelow: entry.outcome.excludesAbilityAtOrBelow
-    },
-    ...(resultGate && { resultGate }),
-    adapterFacts: {},
-    perceptionContributions: [],
-    maintenance: maintenancePlan(action, entry),
-    marginRiders: []
-  }
-}
-
-/**
  * The direct-save form applies its condition, or its timed modifier grants, only in the originating
  * SAVE outcome; its delayed FOLLOW_UP_SAVE is planned by `repeatSaveEffectPlan`. An ACTIVATED action
  * (Power Word Stun) has no first save of its own.
@@ -1314,7 +1275,6 @@ type DirectOutcomeInput = Readonly<{
   selfTeleport: { maxFeet: number; destinationKind: 'VISIBLE' | 'SPECIFIED_POINT' } | null
   plans: Readonly<{
     grant: boolean
-    link: boolean
     form: boolean
     object: boolean
     absence: boolean
@@ -1367,8 +1327,6 @@ const DND5E_DIRECT_OUTCOMES: {
   END_EFFECTS: (_outcome, input) => offList({ kind: 'END_EFFECTS' }, input),
   APPLY_GRANT: (_outcome, { plans }) =>
     plans.grant ? { kind: 'MODIFIER_GRANT' } : refuseDirectOutcome('No plan holds its grant.'),
-  TELEPATHIC_LINK: (_outcome, { plans }) =>
-    plans.link ? { kind: 'ACTOR_LINK' } : refuseDirectOutcome('No plan holds its link.'),
   MANIFEST: (_outcome, { plans }) =>
     plans.form
       ? { kind: 'CREATURE_FORM' }
@@ -1434,7 +1392,6 @@ function supported(
   const contestAction = test.kind === 'CHECK' && test.dc === 'CONTEST'
   const grantPlan = modifierGrantPlan(action)
   const conditionPlan = timedConditionPlan(action)
-  const linkPlan = actorLinkPlan(action)
   const formPlan = creatureFormPlan(action)
   const objectPlan = objectManifestationPlan(action)
   const firstEntry = effect.entries[0]
@@ -1454,7 +1411,7 @@ function supported(
     unsupported('D&D Self action range of distance bounds only its user teleporting.')
   // A willing target only warns when unwilling, and the table can override it. One creature may be
   // asked to accept a grant (Help), a timed condition (Invisibility) or a check (First Aid); a list
-  // a grant, a bond (Telepathic Bond) or a form. A timed GM ruling (Water Walk) is held the same way
+  // a grant or a form. A timed GM ruling (Water Walk, Telepathic Bond) is held the same way
   // for either. Both refuse with one reason, so a list is refused for the reason its single-target
   // cast is.
   if (
@@ -1462,9 +1419,7 @@ function supported(
     targeting.willing &&
     grantPlan === null &&
     timedRulingPlan(action) === null &&
-    (targeting.kind === 'SINGLE'
-      ? conditionPlan === null && !checkAction
-      : linkPlan === null && formPlan === null)
+    (targeting.kind === 'SINGLE' ? conditionPlan === null && !checkAction : formPlan === null)
   )
     unsupported('D&D willing target needs an outcome a creature accepts.')
   // The condition and the save it repeats (Power Word Stun) are one cast: the lead entry applies now.
@@ -1532,7 +1487,6 @@ function supported(
     selfTeleport,
     plans: {
       grant: grantPlan !== null,
-      link: linkPlan !== null,
       form: formPlan !== null,
       object: objectPlan !== null,
       absence: conditionPlan?.playAbsenceContribution != null || conditionPlan?.turnEndGate != null
@@ -2015,7 +1969,6 @@ function timedActiveEffectPlan(action: Dnd5eCompiledEffectActionSource) {
     timedImmediateConditionPlan(action) ??
     timedConditionPlan(action) ??
     modifierGrantPlan(action) ??
-    actorLinkPlan(action) ??
     creatureFormPlan(action) ??
     objectManifestationPlan(action) ??
     timedRulingPlan(action)
@@ -2416,7 +2369,7 @@ function testOutcomeTemplateIdentities(action: Dnd5eCompiledEffectActionSource) 
       }
     })
   }
-  // A TEST whose every outcome its active-effect plan carries (a creature form, a bond, or a timed
+  // A TEST whose every outcome its active-effect plan carries (a creature form or a timed
   // grant after a save or on an attack's result) selects no OUTCOME graph: the plan runs from the
   // TEST's result path. An equipment degradation is likewise the resolver's, off the result path, and
   // so is a zone's appear save whose one outcome is the zone a failed save leaves on its target.
@@ -2424,7 +2377,6 @@ function testOutcomeTemplateIdentities(action: Dnd5eCompiledEffectActionSource) 
     outcomes.length === 0 &&
     !action.zoneAppearSave &&
     creatureFormPlan(action) === null &&
-    actorLinkPlan(action) === null &&
     testResultBlocks(action).every(({ block }) => modifierGrantPlan(block) === null) &&
     attachedObjectDamagePlan(action) === null &&
     !action.compiledEffect.entries.some(
@@ -2656,16 +2608,7 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
       }
     }
     const requiresHealModifier = bindsFact(published, DND5E_RESOLVED_HEAL_MODIFIER_FACT_KEY)
-    const resolvedHealOutcomes = Array.isArray(actionOutcomes)
-      ? actionOutcomes.filter(
-          (outcome): outcome is Record<string, unknown> & { expression: string } =>
-            !!outcome &&
-            typeof outcome === 'object' &&
-            !Array.isArray(outcome) &&
-            (outcome as Record<string, unknown>).kind === 'HEAL' &&
-            typeof (outcome as Record<string, unknown>).expression === 'string'
-        )
-      : []
+    const resolvedHealOutcomes = resolvedHealRows(actionOutcomes, sourceFacts)
     // A composed recurring heal's amount is settled at cast from its resolved row (D156).
     const recurringHealOutcome = published.definition.outputs.recurringHealOutcomeId
     const recurringHealOutcomeId =
@@ -3311,13 +3254,12 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
           }
         : { applications: [], terminal: false, emptyApplicationAllowed: true }
     }
-    // A link, a creature form, a source immunity, a ruling or a held object holds state for its
+    // A creature form, a source immunity, a ruling or a held object holds state for its
     // duration: each counted turn applies nothing, and the turn pass expires the effect after the
     // last one.
     if (
       definition.stateContributions.some(
         ({ kind }) =>
-          kind === 'ACTOR_LINK' ||
           kind === 'CREATURE_FORM' ||
           kind === 'PLAY_ABSENCE' ||
           kind === 'SOURCE_IMMUNITY' ||

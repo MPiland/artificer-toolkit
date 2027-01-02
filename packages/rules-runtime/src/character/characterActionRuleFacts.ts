@@ -183,19 +183,10 @@ function normalizeInvocation(
         baseDc: 'baseDc' in authoredSave ? authoredSave.baseDc : null,
         bonuses:
           'bonuses' in authoredSave
-            ? (authoredSave.bonuses ?? []).map((bonus) => {
-                switch (bonus.bonusKind) {
-                  case 'ABILITY_MODIFIER':
-                    return {
-                      bonusKind: bonus.bonusKind,
-                      abilityDefinitionId: bonus.abilityDefinitionId
-                    }
-                  case 'PROFICIENCY_BONUS':
-                    return { bonusKind: bonus.bonusKind }
-                  case 'STATIC_BONUS':
-                    return { bonusKind: bonus.bonusKind, amount: bonus.amount }
-                }
-              })
+            ? authoredSave.bonuses.map(({ id: _id, ...bonus }) => ({
+                ...bonus,
+                ...actionBonusBounds(bonus)
+              }))
             : []
       }
     : null
@@ -220,6 +211,12 @@ function normalizeInvocation(
       : {})
   }
 }
+
+const actionBonusBounds = (bonus: { min?: number; max?: number; multiplier?: number }) => ({
+  min: bonus.min ?? null,
+  max: bonus.max ?? null,
+  multiplier: bonus.multiplier ?? null
+})
 
 function normalizeHealOutcome(
   outcome: Extract<CompiledEffectEntry['outcome'], { effectKind: 'HEAL' }>,
@@ -289,22 +286,7 @@ function normalizeHealOutcome(
     values,
     bonuses: [...(outcome.bonuses ?? [])]
       .sort((left, right) => left.order - right.order)
-      .map((bonus) => {
-        const bounds = {
-          order: bonus.order,
-          min: bonus.min ?? null,
-          max: bonus.max ?? null,
-          multiplier: bonus.multiplier ?? null
-        }
-        switch (bonus.bonusKind) {
-          case 'ABILITY_BONUS':
-            return { ...bounds, bonusKind: bonus.bonusKind, ability: bonus.ability }
-          case 'PROFICIENCY_BONUS':
-            return { ...bounds, bonusKind: bonus.bonusKind }
-          case 'CLASS_LEVEL':
-            return { ...bounds, bonusKind: bonus.bonusKind, classId: bonus.classId }
-        }
-      })
+      .map(({ id: _id, ...bonus }) => ({ ...bonus, ...actionBonusBounds(bonus) }))
   }
 }
 
@@ -371,12 +353,7 @@ export function normalizeCharacterActionMechanicFacts(
         values,
         bonuses: [...(outcome.bonuses ?? [])]
           .sort((left, right) => left.order - right.order)
-          .map((bonus) => ({
-            ...bonus,
-            min: bonus.min ?? null,
-            max: bonus.max ?? null,
-            multiplier: bonus.multiplier ?? null
-          }))
+          .map((bonus) => ({ ...bonus, ...actionBonusBounds(bonus) }))
       })
       continue
     }

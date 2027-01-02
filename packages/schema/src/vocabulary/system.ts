@@ -29,12 +29,13 @@ const systemVocabularyFields = lazySchemaParts(() => ({
 }))
 
 /**
- * A System challenge rating: its XP, the proficiency bonus it grants, its place in the ascending
- * order, and its numeric value (1/8 is 0.125), which a level is compared against.
+ * A System challenge rating: the XP it is worth, the proficiency bonus it grants, its place in the
+ * ascending order, and its numeric value (1/8 is 0.125), which a level is compared against. One
+ * `xpChoices` amount is the XP of every creature of the rating; with several, its author chooses.
  */
 const systemChallengeRatingDtoSchema = lazySchema(() =>
   z.extend(vocabularyDtoSchema, {
-    xp: z.number().check(z.int()).check(z.gte(0)),
+    xpChoices: z.array(z.number().check(z.int()).check(z.gte(0))).check(z.minLength(1)),
     proficiencyBonus: z.number().check(z.int()).check(z.gte(0)),
     rank: z.number().check(z.int()).check(z.gte(0)),
     value: z.number().check(z.gte(0))

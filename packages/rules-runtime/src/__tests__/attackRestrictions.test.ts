@@ -29,8 +29,14 @@ const NOT_DISADVANTAGE = {
   rollMode: 'DISADVANTAGE',
   negated: true
 } as const
-const ENEMY_WITHIN_5 = { predicateCode: 'ENEMY_NEAR_TARGET', feet: 5 } as const
-const MOVED_20 = { predicateCode: 'MOVED_TOWARD_TARGET', minFeet: 20 } as const
+const ENEMY_WITHIN_5 = {
+  predicateCode: 'ENEMY_NEAR_TARGET',
+  distance: { amount: 5, unit: 'FEET' }
+} as const
+const MOVED_20 = {
+  predicateCode: 'MOVED_TOWARD_TARGET',
+  distance: { amount: 20, unit: 'FEET' }
+} as const
 const FINESSE = { predicateCode: 'EQUIPMENT_PROPERTY', properties: ['FINESSE'] } as const
 
 type FacetContext = FacetAuthored['groups'][number]['contexts'][number]
@@ -435,7 +441,6 @@ describe('target creature-type checks of reduced restrictions', () => {
             id: testUuid(0xf12),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: 'ALL',
             conditions: [
               {
                 id: testUuid(0xf13),
@@ -505,7 +510,6 @@ describe('target size checks of reduced restrictions (RULES-7)', () => {
             id: testUuid(0xf22),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: 'ALL',
             conditions: [
               authoringModeKind === 'ALL'
                 ? {

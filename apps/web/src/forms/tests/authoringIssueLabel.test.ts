@@ -27,10 +27,10 @@ describe('the field an issue is about', () => {
     const restrictions = ['modifiers', 1, 'restrictions', 'groups', 0, 'contexts', 0]
 
     expect(describeIssuePath(model, restrictions)).toBe(
-      'Modifier 2, Restrictions, Restriction 1, Subject 1'
+      'Modifier 2, Restrictions, Option 1, Context 1'
     )
     expect(describeIssuePath(model, [...restrictions, 'conditions', 0, 'constraint'])).toBe(
-      'Modifier 2, Restrictions, Restriction 1, Subject 1, Condition 1, Match'
+      'Modifier 2, Restrictions, Option 1, Context 1, Requirement 1, Match'
     )
   })
   it('reads an unowned path as words, without a raw path or an id', () => {

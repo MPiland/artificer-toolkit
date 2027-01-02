@@ -623,24 +623,38 @@ describe('encounter action rule warning gate', () => {
       })
     })
 
-    it('warns once for each bonded creature whose floored ability score is at or under the floor (SPELLS-28)', () => {
+    it('warns once for the creatures whose score is at or under the one the action excludes (SPELLS-28)', () => {
       const nextDoor = { grid, sourceToken: square(0), targetToken: square(1) }
       const bond = (scores: (number | null)[]) =>
         evaluateEncounterActorsRuleWarnings({
           preparedWarnings: [],
-          targets: scores.map((targetLinkAbilityScore, index) => ({
-            ...entry(`00000000-0000-4000-8000-0000000b01${index}0`, nextDoor, null),
-            targetLinkAbilityScore
-          })),
+          targets: scores.map((score, index) => {
+            const chosen = entry(`00000000-0000-4000-8000-0000000b01${index}0`, nextDoor, null)
+            return {
+              ...chosen,
+              target: {
+                ...chosen.target,
+                targetPolicy: {
+                  ...chosen.target.targetPolicy,
+                  targeting: {
+                    selectionKind: 'CHOSEN_CREATURES' as const,
+                    dispositionKind: 'ANY' as const,
+                    excludesAbilityAtOrBelow: { ability: 'INTELLIGENCE', score: 2 }
+                  }
+                }
+              },
+              // A high score in another ability does not count, and a Character's are not readable.
+              targetAbilityScores: score === null ? null : { INTELLIGENCE: score, WISDOM: 18 }
+            }
+          }),
           areaWarnings: [],
           actionEconomy: null,
           activationCode: 'ACTION',
-          linkAbilityFloor: 2,
           acknowledged: []
         })
       const dullWarning: EncounterRuleWarningDto = {
         code: 'TARGET_ABILITY_EXCLUDED',
-        message: 'This creature’s ability score is too low to join the bond.'
+        message: 'This creature’s ability score is too low for this action to affect it.'
       }
       expect(bond([2, 1, 3, null])).toEqual({ kind: 'UNACKNOWLEDGED', warnings: [dullWarning] })
       expect(bond([3, null])).toEqual({ kind: 'ACCEPTED', overrides: [] })

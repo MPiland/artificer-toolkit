@@ -23,16 +23,11 @@ export const harpy: CreatureAuthored = {
   hitPoints: 38,
   details: [],
   senses: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 7
-  },
+  hitDice: '7d8 + 7',
   speeds: [...S.walk(20), ...S.fly(40)],
   proficiencies: [S.grantedLanguageProficiency(159, 1, 'COMMON')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(159, 1),

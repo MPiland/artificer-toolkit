@@ -1,3 +1,4 @@
+import { ONE_DIE_LIMITS } from '../../rolls/boundedDice.js'
 import {
   CLASS_ATTRIBUTE_OPTIONS,
   CLASS_CATEGORY,
@@ -205,7 +206,7 @@ export const CLASS_SPELLCASTING_NODE_MAP = classSpellcastingNode.define(
           relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
         })
       )
-      .set('maxSpellLevel', number(['maxSpellLevel'], 'Max Spell Level', { requiredIf: true }))
+      .set('maxSpellLevel', number(['maxSpellLevel'], 'Maximum Spell Level', { requiredIf: true }))
       .set(
         'attributes',
         selectMulti(['attributes'], 'Attributes', {
@@ -259,7 +260,13 @@ export const CLASS_RESOURCE_NODE_MAP = classResourceNode.define(
 const classHitpointNode = buildNodeMap<ClassHitpointAuthored>()
 
 const CLASS_HITPOINT_NODE_MAP = classHitpointNode.define('classHitpoint', ({ map, nodes }) => {
-  map.set('dieConfig', nodes.text(['dieConfig'], 'Die Config', { requiredIf: true }))
+  map.set(
+    'dieConfig',
+    nodes.text(['dieConfig'], 'Hit Die', {
+      constraints: { format: 'DICE', dice: ONE_DIE_LIMITS },
+      requiredIf: true
+    })
+  )
 })
 
 const classStartingGoldNode = buildNodeMap<ClassStartingGoldAuthored>()
@@ -281,7 +288,13 @@ const CLASS_STARTING_GOLD_NODE_MAP = classStartingGoldNode.define(
           })
         })
       )
-      .set('dieConfig', text(['dieConfig'], 'Die Config', { requiredIf: true }))
+      .set(
+        'dieConfig',
+        text(['dieConfig'], 'Dice', {
+          constraints: { format: 'DICE' },
+          requiredIf: true
+        })
+      )
   }
 )
 
@@ -440,7 +453,7 @@ export const CLASS_NODE_MAP = classNode.define('class', ({ map, nodes, cond, dat
     )
     .set(
       'resources',
-      groupObject(['resources'], 'Resource', () => CLASS_RESOURCE_NODE_MAP, {
+      groupObject(['resources'], 'Charges', () => CLASS_RESOURCE_NODE_MAP, {
         presentation: 'inline',
         section: CLASS_SECTIONS.advancement,
         order: 20

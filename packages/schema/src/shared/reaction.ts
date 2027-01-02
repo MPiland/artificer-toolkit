@@ -17,7 +17,7 @@ import { spatialPointDtoSchema } from './spatialFacts.js'
 import {
   AUTHORED_LIMITS,
   MAX_ENCOUNTER_ACTORS,
-  authoredPositiveLengthAmountSchema,
+  authoredDistanceDtoSchema,
   authoredReferenceCollectionSchema
 } from './authoredLimits.js'
 
@@ -116,7 +116,7 @@ export const pathLifecycleEndTriggersDtoSchema = lazySchema(() =>
       z.strictObject({
         event: z.literal('SEPARATED'),
         from: pathLifecycleEndTriggerOfSchema,
-        beyondFeet: authoredPositiveLengthAmountSchema
+        beyond: authoredDistanceDtoSchema
       })
     ])
   )
@@ -168,8 +168,8 @@ export const reactionTriggerBindingDtoSchema = lazySchema(() =>
       kind: z.literal('ATTACK_ON_OTHER'),
       /** Answers only an attacker the reactor sees. */
       requiresSight: z.optional(z.boolean()),
-      /** The attack's target (not the reactor) stands within this many feet of the reactor. */
-      targetWithinFeet: authoredPositiveLengthAmountSchema,
+      /** The attack's target (not the reactor) stands within this distance of the reactor. */
+      targetWithin: authoredDistanceDtoSchema,
       /** The reactor has an item of this equipment category equipped (a shield). */
       holderEquippedCategory: z.optional(systemCoreCodeSchema),
       /** Answers only an attacker whose size falls in this range. */
@@ -183,8 +183,8 @@ export const reactionTriggerBindingDtoSchema = lazySchema(() =>
       attackRange: z.optional(z.enum(['MELEE', 'RANGED'])),
       /** Answers only an attacker the reactor sees. */
       requiresSight: z.optional(z.boolean()),
-      /** Answers only an attacker within this many feet of the reactor. */
-      attackerWithinFeet: z.optional(authoredPositiveLengthAmountSchema),
+      /** Answers only an attacker within this distance of the reactor. */
+      attackerWithin: z.optional(authoredDistanceDtoSchema),
       /** Answers only an attacker whose size falls in this range. */
       attackerSize: z.optional(sizeRangeDtoSchema)
     }),
@@ -192,8 +192,8 @@ export const reactionTriggerBindingDtoSchema = lazySchema(() =>
       kind: z.literal('DAMAGED_BY_CREATURE'),
       /** Answers only a damaging creature the reactor sees. */
       requiresSight: z.optional(z.boolean()),
-      /** Answers only a damaging creature within this many feet of the reactor. */
-      damagerWithinFeet: z.optional(authoredPositiveLengthAmountSchema)
+      /** Answers only a damaging creature within this distance of the reactor. */
+      damagerWithin: z.optional(authoredDistanceDtoSchema)
     })
   ])
 )

@@ -23,16 +23,11 @@ export const tyrannosaurusRex: CreatureAuthored = {
   hitPoints: 136,
   details: [],
   senses: [],
-  hitDice: {
-    count: 13,
-    die: 12,
-    modifier: 52
-  },
+  hitDice: '13d12 + 52',
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedSkillProficiency(275, 1, 'PERCEPTION')],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_8,
-  xp: 3900,
   features: [
     {
       id: S.featureId(275, 1),

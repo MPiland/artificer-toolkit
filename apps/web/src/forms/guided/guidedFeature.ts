@@ -1,4 +1,5 @@
 import type { FeatureDto } from '@artificer-toolkit/schema/features/feature'
+import { FEATURE_HOLDERS } from '@artificer-toolkit/shared/core'
 import { hasAdvancedGrants, readBenefitRows, type BenefitKind } from './guidedBenefits'
 import { isSimpleCharge } from './guidedCharge'
 import { rehydrateGuidedSpell } from './guidedSimpleEffect.rehydrate'
@@ -17,7 +18,8 @@ export const GUIDED_FEATURE_HOLDERS: Record<
     gives?: CardCopy
     getLabel: string
     benefitKinds: readonly BenefitKind[]
-    play: CardCopy
+    /** Absent while no form offers what this holder's features do in play. */
+    play: CardCopy | undefined
   }
 > = {
   character: {
@@ -47,10 +49,12 @@ export const GUIDED_FEATURE_HOLDERS: Record<
     question: 'Should the stat block handle any of it?',
     getLabel: 'What does it get?',
     benefitKinds: [],
-    play: {
-      title: 'It is used in play',
-      description: 'It heals, deals damage, moves or affects a creature.'
-    }
+    play: FEATURE_HOLDERS.VEHICLE.offersActions
+      ? {
+          title: 'It is used in play',
+          description: 'It heals, deals damage, moves or affects a creature.'
+        }
+      : undefined
   }
 }
 
@@ -96,24 +100,25 @@ export function withoutGuidedPlay(feature: FeatureDto): Partial<FeatureDto> {
 }
 
 export function hasAdvancedMechanics(feature: FeatureDto, holder: GuidedFeatureHolder): boolean {
+  const { benefitKinds, play } = GUIDED_FEATURE_HOLDERS[holder]
   return Boolean(
-    hasAdvancedEffects(feature) ||
-    hasAdvancedGrants(feature.grants, GUIDED_FEATURE_HOLDERS[holder].benefitKinds) ||
-    (feature.charges && !isSimpleCharge(feature.charges)) ||
+    (play &&
+      (hasAdvancedEffects(feature) ||
+        (feature.charges && !isSimpleCharge(feature.charges)) ||
+        feature.options?.length ||
+        feature.optionChoices?.length)) ||
+    hasAdvancedGrants(feature.grants, benefitKinds) ||
     (feature.section && !guidedUsage(feature.section)) ||
     feature.restrictions ||
-    feature.options?.length ||
-    feature.optionChoices?.length ||
     feature.details?.length
   )
 }
 
 export function guidedFeatureSummary(feature: FeatureDto, holder: GuidedFeatureHolder): string {
+  const { benefitKinds, play } = GUIDED_FEATURE_HOLDERS[holder]
   const parts = [
-    readBenefitRows(feature.grants, GUIDED_FEATURE_HOLDERS[holder].benefitKinds).length
-      ? 'Gives something'
-      : null,
-    hasGuidedPlay(feature) ? 'Used in play' : null,
+    readBenefitRows(feature.grants, benefitKinds).length ? 'Gives something' : null,
+    play && hasGuidedPlay(feature) ? 'Used in play' : null,
     hasAdvancedMechanics(feature, holder) ? 'Has Advanced details' : null
   ].filter(Boolean)
   return [

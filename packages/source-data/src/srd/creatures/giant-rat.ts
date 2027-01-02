@@ -22,16 +22,11 @@ export const giantRat: CreatureAuthored = {
   hitPoints: 7,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 2,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '2d6',
   speeds: [...S.walk(30)],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(131, 1),

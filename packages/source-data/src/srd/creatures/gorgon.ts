@@ -22,17 +22,12 @@ export const gorgon: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 114,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 48
-  },
+  hitDice: '12d10 + 48',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(148, 1, 'PERCEPTION')],
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(148, 1),

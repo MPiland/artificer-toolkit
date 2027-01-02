@@ -8,10 +8,16 @@ import { freezeD20Context } from './encounterD20Settlement.js'
 import { EncounterValidationError } from './encounterErrors.js'
 import { discoverEncounterEventHooks } from './events/encounterEventHooks.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
+import type { SavingThrowDcFacts } from './savingThrowCapability.js'
 import {
   abilityScoreCapabilityRegistry,
   savingThrowCapabilityRegistry
 } from './platformPolicyModules.js'
+
+type SavingThrowOwner = Pick<
+  MovementTarget,
+  'effectiveRulePolicyOutput' | 'effectiveScalarValues' | 'targetDerivedFacts'
+>
 
 type IncomingGatePayload = ReturnType<typeof incomingAttackGatePayloadDtoSchema.parse>
 
@@ -90,18 +96,33 @@ export function heldIncomingGate(input: {
 export function incomingGateSaveDc(
   gameSystemId: string,
   savingThrow: IncomingGatePayload['savingThrow'],
-  owner: Pick<MovementTarget, 'effectiveRulePolicyOutput' | 'effectiveScalarValues'>
+  owner: SavingThrowOwner
 ): number | null {
-  const derived = owner.effectiveRulePolicyOutput?.derivedStats
-  const { abilityModifier } = abilityScoreCapabilityRegistry.require(gameSystemId)
   return savingThrowCapabilityRegistry.require(gameSystemId).resolveDc(savingThrow, {
-    spellSaveDc: derived?.spellcasting?.saveDc.effective ?? null,
-    proficiencyBonus: derived?.proficiencyBonus.effective ?? null,
-    abilityModifier: (abilityDefinitionId) => {
-      const score = owner.effectiveScalarValues[abilityDefinitionId]
+    spellSaveDc:
+      owner.effectiveRulePolicyOutput?.derivedStats.spellcasting?.saveDc.effective ?? null,
+    ...savingThrowOwnerFacts(gameSystemId, owner)
+  })
+}
+
+/** What a derived DC reads of its owner as it stands now: its ability modifiers and proficiency bonus. */
+export function savingThrowOwnerFacts(
+  gameSystemId: string,
+  owner: SavingThrowOwner
+): Omit<SavingThrowDcFacts, 'spellSaveDc'> {
+  const { abilityModifier } = abilityScoreCapabilityRegistry.require(gameSystemId)
+  const savingThrows = savingThrowCapabilityRegistry.require(gameSystemId)
+  // A Character's is derived from its levels, a Creature's pinned from its challenge rating.
+  const proficiencyBonus =
+    owner.effectiveRulePolicyOutput?.derivedStats.proficiencyBonus.effective ??
+    owner.targetDerivedFacts.proficiencyBonus
+  return {
+    proficiencyBonus: typeof proficiencyBonus === 'number' ? proficiencyBonus : null,
+    abilityModifier: (ability) => {
+      const score = owner.effectiveScalarValues[savingThrows.abilityDefinitionId(ability) ?? '']
       return score === undefined ? null : abilityModifier(score)
     }
-  })
+  }
 }
 
 /**
@@ -113,7 +134,7 @@ export function incomingGateOffer(input: {
   gameSystemId: string
   held: HeldIncomingGate
   holderActorId: string
-  owner: Pick<MovementTarget, 'effectiveRulePolicyOutput' | 'effectiveScalarValues'>
+  owner: SavingThrowOwner
   attacker: Pick<MovementTarget, 'effectiveRulePolicyOutput' | 'targetDerivedFacts'>
 }): EncounterIncomingGateOfferDto {
   const { savingThrow } = input.held.payload

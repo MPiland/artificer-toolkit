@@ -21,16 +21,11 @@ export const poisonousSnake: CreatureAuthored = {
   hitPoints: 2,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '1d4',
   speeds: [...S.walk(30), ...S.swim(30)],
   senses: [S.blindsight(10)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(222, 1),

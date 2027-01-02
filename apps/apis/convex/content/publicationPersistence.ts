@@ -15,6 +15,7 @@ import {
 import { ConvexError } from 'convex/values'
 import {
   authoredSourceFacts,
+  BlankChoiceError,
   normalizeIngressValues,
   writeBlankMeanings
 } from '@artificer-toolkit/authoring/nodeRuntime'
@@ -207,6 +208,10 @@ export async function normalizePublicationDocument(
     mapId: input.subjectKind.toLowerCase(),
     systemId: draft.systemId,
     values: authored.document
+  }).catch((error: unknown) => {
+    if (error instanceof BlankChoiceError)
+      refusePublication([{ code: 'custom', message: error.message, path: [...error.path] }])
+    throw error
   })
   const subject = refuseInvalidFields((context) =>
     parsePublicationDocument(input.subjectKind, normalized.values, context)

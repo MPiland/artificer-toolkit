@@ -21,11 +21,7 @@ export const adultBlueDragon: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 225,
   details: [],
-  hitDice: {
-    count: 18,
-    die: 12,
-    modifier: 108
-  },
+  hitDice: '18d12 + 108',
   speeds: [...S.walk(40), ...S.burrow(30), ...S.fly(80)],
   proficiencies: [
     S.grantedSkillExpertise(4, 4, 'PERCEPTION'),
@@ -36,7 +32,6 @@ export const adultBlueDragon: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_16,
-  xp: 15000,
   features: [
     {
       id: S.featureId(4, 1),
@@ -125,7 +120,7 @@ export const adultBlueDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(4, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -203,7 +198,7 @@ export const adultBlueDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(4, 18),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -266,7 +261,7 @@ export const adultBlueDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(4, 22),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

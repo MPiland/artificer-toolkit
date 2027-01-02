@@ -22,16 +22,11 @@ export const minotaurSkeleton: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 18
-  },
+  hitDice: '9d10 + 18',
   speeds: [...S.walk(40)],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(199, 1),
@@ -56,9 +51,6 @@ export const minotaurSkeleton: CreatureAuthored = {
       id: S.featureId(199, 2),
       label: 'Language Limitation',
       description: "understands Abyssal but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(199, 1, 'ABYSSAL')]
-      },
       order: 2
     },
     {
@@ -112,7 +104,7 @@ export const minotaurSkeleton: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(199, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -178,7 +170,7 @@ export const minotaurSkeleton: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(199, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

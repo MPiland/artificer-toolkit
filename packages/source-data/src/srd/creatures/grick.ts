@@ -21,16 +21,11 @@ export const grick: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '6d8',
   speeds: [...S.walk(30), ...S.climb(30)],
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(152, 1),

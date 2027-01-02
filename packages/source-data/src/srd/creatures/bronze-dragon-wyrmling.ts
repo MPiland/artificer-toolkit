@@ -21,11 +21,7 @@ export const bronzeDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 32,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 10
-  },
+  hitDice: '5d8 + 10',
   speeds: [...S.walk(30), ...S.fly(60), ...S.swim(30)],
   proficiencies: [
     S.grantedSkillExpertise(6062, 4, 'PERCEPTION'),
@@ -36,7 +32,6 @@ export const bronzeDragonWyrmling: CreatureAuthored = {
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(54, 1),
@@ -95,7 +90,7 @@ export const bronzeDragonWyrmling: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(6062, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

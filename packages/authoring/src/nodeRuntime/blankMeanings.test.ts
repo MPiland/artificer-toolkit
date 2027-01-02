@@ -83,13 +83,11 @@ describe('blank growth on damage', () => {
 
 /** Scaling is optional wherever it is asked: blank is None, without a None to pick. */
 describe('blank scaling outside damage', () => {
-  const chargeLimit = { modifierKind: 'MODIFY_CHARGE_LIMIT' }
   const places: [string, Json, Json?][] = [
     ['charges', { limitKind: 'FIXED_AMOUNT' }],
     ['spellGrant', {}],
     ['senseGrant', {}],
-    ['featGrant', {}],
-    ['modifierGrantPayload', {}, chargeLimit]
+    ['featGrant', {}]
   ]
   const shown = async (mapId: string, values: Json, parentValues?: Json) => {
     const resolved = await resolveNodeRuntime(reader, {
@@ -192,5 +190,31 @@ describe('blank scaling outside damage', () => {
     })
     expect(edited.clearedPaths).toEqual([])
     expect(edited.values).toEqual(values)
+  })
+})
+
+describe('a blank Proficiency, which covers every check (RULES-10)', () => {
+  const modifier = (domain: Json): Json => ({
+    valueDomainCode: 'ABILITY_CHECK',
+    modifierKind: 'MINIMUM_ROLL',
+    domain
+  })
+
+  it('offers the two proficiencies, can be cleared, and stores nothing when blank', async () => {
+    const resolved = await resolveNodeRuntime(reader, {
+      mapId: 'modifierGrant',
+      systemId: srdSystemRecord.id,
+      values: modifier({})
+    })
+    const choice = resolved.scopes
+      .flatMap(({ steps }) => steps.flatMap(({ sections }) => sections))
+      .flatMap(({ nodes }) => nodes)
+      .find(({ path }) => path.at(-1) === 'proficiency')
+    expect(choice).toMatchObject({ visible: true, required: false, blankMeans: '' })
+    expect(choice && 'options' in choice && choice.options.map(({ value }) => value)).toEqual([
+      'PROFICIENT',
+      'NOT_PROFICIENT'
+    ])
+    expect(writeBlankMeanings('modifierGrant', modifier({}))).toEqual(modifier({}))
   })
 })

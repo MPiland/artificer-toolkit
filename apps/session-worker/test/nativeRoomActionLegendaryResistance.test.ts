@@ -52,7 +52,7 @@ async function failedSave(room: Room) {
 /** The Legendary Resistance choice the room asks of the failed save. */
 async function offeredChoice(room: Room) {
   const decision = await room.pendingDecision()
-  if (decision.pending.kind !== 'LEGENDARY_RESISTANCE_CHOICE')
+  if (decision.pending.kind !== 'FAILED_SAVE_CHOICE')
     throw new Error(`Expected the Legendary Resistance choice, got ${decision.pending.kind}.`)
   return { decision, pending: decision.pending }
 }
@@ -100,7 +100,7 @@ describe('room Legendary Resistance on a single-target save', () => {
     expect(batch.targetFeatureResourceConsumption).toEqual(
       expect.objectContaining({ beforeUsed: 0, afterUsed: 1 })
     )
-    expect(batch.legendaryResistance).toMatchObject({ use: true, selectedIndex: 1 })
+    expect(batch.failedSaveChoice).toMatchObject({ use: true, selectedIndex: 1 })
     const { before: hp, after } = batch.targetTransition
     expect(hp.currentHitPoints - after.currentHitPoints).toBe(0)
 
@@ -129,7 +129,7 @@ describe('room Legendary Resistance on a single-target save', () => {
     expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
     const batch = targetBatch(await readRoomHistory(room.room.base.stub))
     expect(batch.targetFeatureResourceConsumption).toBeNull()
-    expect(batch.legendaryResistance).toMatchObject({ use: false, selectedIndex: 0 })
+    expect(batch.failedSaveChoice).toMatchObject({ use: false, selectedIndex: 0 })
     const { before: hp, after } = batch.targetTransition
     expect(hp.currentHitPoints - after.currentHitPoints).toBe(1)
   })
@@ -197,8 +197,8 @@ describe('room Legendary Resistance on a single-target save', () => {
       optionId: pending.options[0].optionId
     })
     expect(used.type, JSON.stringify(used)).toBe('COMMAND_COMMITTED')
-    expect(
-      targetBatch(await readRoomHistory(room.room.base.stub)).legendaryResistance
-    ).toMatchObject({ use: true })
+    expect(targetBatch(await readRoomHistory(room.room.base.stub)).failedSaveChoice).toMatchObject({
+      use: true
+    })
   })
 })

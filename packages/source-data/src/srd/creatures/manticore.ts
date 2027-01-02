@@ -20,17 +20,12 @@ export const manticore: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 68,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 24
-  },
+  hitDice: '8d10 + 24',
   speeds: [...S.walk(30), ...S.fly(50)],
   proficiencies: [S.grantedLanguageProficiency(191, 1, 'COMMON')],
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(191, 1),
@@ -108,7 +103,7 @@ export const manticore: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(191, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -174,7 +169,7 @@ export const manticore: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(191, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -241,7 +236,7 @@ export const manticore: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(191, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

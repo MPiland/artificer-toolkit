@@ -22,15 +22,10 @@ export const boar: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(40)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(51, 1),
@@ -105,7 +100,7 @@ export const boar: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(51, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

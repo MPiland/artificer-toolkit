@@ -20,17 +20,12 @@ export const wyvern: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 110,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 10,
-    modifier: 39
-  },
+  hitDice: '13d10 + 39',
   speeds: [...S.walk(20), ...S.fly(80)],
   proficiencies: [S.grantedSkillProficiency(299, 1, 'PERCEPTION')],
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(299, 1),
@@ -130,7 +125,7 @@ export const wyvern: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(299, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -196,7 +191,7 @@ export const wyvern: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(299, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

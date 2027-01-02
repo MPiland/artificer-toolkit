@@ -21,11 +21,7 @@ export const eagle: CreatureAuthored = {
   hitPoints: 3,
   details: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '1d6',
   speeds: [...S.walk(10), ...S.fly(60)],
   proficiencies: [S.grantedSkillProficiency(93, 1, 'PERCEPTION')],
   passivePerception: 14,
@@ -90,7 +86,7 @@ export const eagle: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(93, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

@@ -56,7 +56,7 @@ function bonusFactValues(
   return [
     ...input.chargeCalculations.flatMap((charge) =>
       charge.bonuses
-        .filter((bonus) => bonus.kind === 'ABILITY_MODIFIER')
+        .filter((bonus) => bonus.kind === 'ABILITY_BONUS')
         .map((bonus) => ({
           calculationId: charge.calculationId,
           sourceId: bonus.sourceId,
@@ -137,7 +137,7 @@ function calculateChargeMaximums(
           )
         : Math.floor(baseRaw)
     const bonusContributions = bonuses.map(({ bonus, factValue }) => {
-      const raw = bonus.kind === 'ABILITY_MODIFIER' ? abilityModifier(factValue!) : factValue!
+      const raw = bonus.kind === 'ABILITY_BONUS' ? abilityModifier(factValue!) : factValue!
       return {
         sourceId: bonus.sourceId,
         value: clampedInteger(raw * (bonus.multiplier ?? 1), bonus.minimum, bonus.maximum)

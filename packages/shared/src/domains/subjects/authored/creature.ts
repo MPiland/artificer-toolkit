@@ -1,9 +1,4 @@
-import type {
-  AuthoredRecordStatus,
-  CreatureCategoryCode,
-  DiceExpression,
-  EquipmentSlotCode
-} from '#core'
+import type { AuthoredRecordStatus, CreatureCategoryCode, EquipmentSlotCode } from '#core'
 import type {
   CapacityAuthored,
   CostAuthored,
@@ -87,11 +82,13 @@ export interface CreatureAuthored extends CreatureBaseAuthored {
   /** Armor class added to the loadout's armor formula; the Creature's armor class is computed. */
   naturalArmorBonus: number
   hitPoints: number
-  hitDice?: DiceExpression
+  /** The dice its hit points are the average of, such as `7d10 + 21`. */
+  hitDice?: string
 
   senses: CreatureSenseAuthored[]
   passivePerception?: number
   challengeRatingId?: string
+  /** The amount the author chose; set only when the challenge rating is worth more than one. */
   xp?: number
   npcProfile?: CreatureNpcProfile
 }

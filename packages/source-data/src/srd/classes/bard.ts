@@ -97,16 +97,15 @@ export function bardicInspirationDie<TSign extends ModifierRolledDieAuthored['si
   sign: TSign
 ): ModifierRolledDieAuthored & { sign: TSign } {
   return {
-    count: 1,
-    faces: 6,
+    diceConfig: '1d6',
     sign,
     timing: 'AFTER_ROLL',
-    facesScaling: {
+    diceScaling: {
       classId: CLASS_IDS.BARD,
       levels: [
-        { level: 5, faces: 8 },
-        { level: 10, faces: 10 },
-        { level: 15, faces: 12 }
+        { level: 5, diceConfig: '1d8' },
+        { level: 10, diceConfig: '1d10' },
+        { level: 15, diceConfig: '1d12' }
       ]
     }
   }
@@ -512,7 +511,7 @@ export const bard: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd8'
+    dieConfig: '1d8'
   },
 
   startingGold: {
@@ -903,7 +902,7 @@ export const bard: ClassAuthored = {
             id: classRowId(BD, 0x8c, 1),
             grantKind: GRANT_KIND.MODIFIER_GRANT,
             valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
-            domain: { unproficientOnly: true },
+            domain: { proficiency: 'NOT_PROFICIENT' },
             modifierKind: MODIFIER_KIND.BONUS,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
@@ -1035,7 +1034,6 @@ export const bard: ClassAuthored = {
                       id: classRowId(BD, 4, 3),
                       order: 0,
                       subject: 'RESOURCE',
-                      authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
                       resourceIds: [classRowId(BD, 5, 1)]
                     }
                   ]

@@ -1,3 +1,12 @@
+import {
+  FACET_PLACE_CODES,
+  facetPlaceSubjects,
+  facetPlaceMapIds,
+  OUTCOME_BONUS_PLACE_CODES,
+  outcomeBonusMapId,
+  type NodeSubjectCode
+} from '@artificer-toolkit/shared/core'
+
 type AuthoringDefaultKind =
   | 'abilityScores'
   | 'activation'
@@ -7,7 +16,6 @@ type AuthoringDefaultKind =
   | 'actorRelationshipRecurrence'
   | 'actorRelationshipRecurrenceOutcome'
   | 'capacity'
-  | 'chargeBonus'
   | 'check'
   | 'checkChoice'
   | 'checkDc'
@@ -37,14 +45,12 @@ type AuthoringDefaultKind =
   | 'cost'
   | 'creatureCompanionProfile'
   | 'creatureEquipmentLoadout'
-  | 'creatureHitDice'
   | 'creatureMountProfile'
   | 'creatureNpcProfile'
   | 'creatureSense'
   | 'duration'
   | 'durationScalingBreakpoint'
   | 'durationValue'
-  | 'diceExpression'
   | 'effect'
   | 'effectPath'
   | 'equipmentEffect'
@@ -103,10 +109,9 @@ type AuthoringDefaultKind =
   | 'damageInterceptionSave'
   | 'damageInterceptionSaveDc'
   | 'incomingGateSuccessImmunity'
-  | 'telepathicLinkAbilityFloor'
+  | 'targetAbilityFloor'
   | 'modifierAttackDecoyArmorClass'
   | 'modifierAttackDecoyThreshold'
-  | 'modifierChargeLimitLevel'
   | 'modifierGrant'
   | 'modifierGrantDomain'
   | 'modifierGrantPayload'
@@ -151,7 +156,6 @@ type AuthoringDefaultKind =
   | 'rollTableRerollValue'
   | 'savingThrow'
   | 'sparesCreatures'
-  | 'savingThrowDcBonus'
   | 'scalarReductionAmount'
   | 'senseGrant'
   | 'senseGrantLevel'
@@ -183,11 +187,13 @@ type AuthoringDefaultKind =
   | 'hitPointPoolScalingBreakpoint'
   | 'targeting'
   | 'damageDieCastLevelScaling'
-  | 'rolledDieFacesScaling'
-  | 'rolledDieFacesScalingLevel'
+  | 'rolledDiceScaling'
+  | 'rolledDiceScalingLevel'
   | 'damageLevelScalingEntry'
   | 'endEffectsSelector'
   | 'weight'
+
+const facetMapIds = FACET_PLACE_CODES.map(facetPlaceMapIds)
 
 const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly string[]>> = {
   abilityScores: ['abilityScores', 'summonAbilityScores'],
@@ -198,7 +204,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   actorRelationshipRecurrence: ['actorRelationshipRecurrence'],
   actorRelationshipRecurrenceOutcome: ['actorRelationshipRecurrenceOutcome'],
   capacity: ['capacity', 'creatureCapacity'],
-  chargeBonus: ['chargeBonus'],
   check: ['check'],
   checkChoice: ['checkChoice'],
   checkDc: ['checkDc', 'escapeDc'],
@@ -230,7 +235,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   cost: ['cost', 'creatureCost'],
   creatureCompanionProfile: ['creatureCompanionProfile'],
   creatureEquipmentLoadout: ['creatureEquipmentLoadout'],
-  creatureHitDice: ['creatureHitDice'],
   creatureMountProfile: ['creatureMountProfile'],
   creatureNpcProfile: ['creatureNpcProfile'],
   attackSlot: ['attackSlot'],
@@ -244,21 +248,24 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   hitPointPool: ['hitPointPool'],
   hitPointPoolScalingBreakpoint: ['hitPointPoolScalingBreakpoint'],
   durationValue: ['durationValue'],
-  diceExpression: ['featureRollExpression'],
-  effect: ['effect', 'featureEffect', 'spellEffect'],
-  effectPath: ['effectPath', 'manifestBehaviorPath'],
+  effect: ['effect', 'featureEffect', 'spellEffect', 'vehicleEffect'],
+  effectPath: ['effectPath', 'creatureEffectPath', 'vehicleEffectPath', 'manifestBehaviorPath'],
   equipmentEffect: ['equipmentEffect'],
-  facet: ['facet', 'characterFacet', 'pathFacet'],
+  facet: ['characterFacet', ...facetMapIds.map(({ facet }) => facet)],
   facetBody: ['facetBody'],
   facetBodyGroup: ['facetBodyGroup'],
-  facetCondition: ['facetCondition', 'facetBodyCondition', 'pathFacetCondition'],
-  facetContext: ['facetContext', 'characterFacetContext', 'pathFacetContext'],
+  facetCondition: [
+    'characterFacetCondition',
+    'facetBodyCondition',
+    ...facetMapIds.map(({ condition }) => condition)
+  ],
+  facetContext: ['characterFacetContext', ...facetMapIds.map(({ context }) => context)],
   facetExists: ['facetExists'],
-  facetGroup: ['facetGroup', 'characterFacetGroup', 'pathFacetGroup'],
-  feature: ['feature', 'featureBasics', 'creatureFeature'],
+  facetGroup: ['characterFacetGroup', ...facetMapIds.map(({ group }) => group)],
+  feature: ['feature', 'featureBasics', 'creatureFeature', 'vehicleFeature'],
   featureRollDefinition: ['featureRollDefinition'],
-  option: ['option', 'creatureOption'],
-  featureGrants: ['featureGrants'],
+  option: ['option', 'creatureOption', 'vehicleOption'],
+  featureGrants: ['featureGrants', 'creatureFeatureGrants'],
   featureOptionChoice: ['featureOptionChoice'],
   featureOptionActionReference: ['featureOptionActionReference'],
   featGrant: ['featGrant'],
@@ -305,10 +312,9 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   damageInterceptionSave: ['damageInterceptionSave'],
   damageInterceptionSaveDc: ['damageInterceptionSaveDc'],
   incomingGateSuccessImmunity: ['incomingGateSuccessImmunity'],
-  telepathicLinkAbilityFloor: ['telepathicLinkAbilityFloor'],
+  targetAbilityFloor: ['targetAbilityFloor'],
   modifierAttackDecoyArmorClass: ['modifierAttackDecoyArmorClass'],
   modifierAttackDecoyThreshold: ['modifierAttackDecoyThreshold'],
-  modifierChargeLimitLevel: ['modifierChargeLimitLevel'],
   modifierGrant: ['modifierGrant'],
   modifierGrantDomain: ['modifierGrantDomain'],
   modifierGrantPayload: ['modifierGrantPayload'],
@@ -317,7 +323,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   outcome: ['failedSaveOutcome', 'nonManifestOutcome', 'outcome'],
   outcomeBreakpoint: ['outcomeBreakpoint'],
   outcomeBreakpointValue: ['outcomeBreakpointValue'],
-  outcomeBonus: ['outcomeBonus'],
+  outcomeBonus: OUTCOME_BONUS_PLACE_CODES.map(outcomeBonusMapId),
   pathChoiceOption: ['choiceOption', 'nonManifestChoiceOption'],
   pathChoiceOptionRequiredRule: ['choiceOptionRequiredRule'],
   pathChosenItem: ['pathChosenItem'],
@@ -361,7 +367,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   rollTableRerollValue: ['rollTableRerollValue'],
   savingThrow: ['savingThrow'],
   sparesCreatures: ['sparesCreatures'],
-  savingThrowDcBonus: ['savingThrowDcBonus'],
   scalarReductionAmount: ['scalarReductionAmount'],
   senseGrant: ['senseGrant'],
   senseGrantLevel: ['senseGrantLevel'],
@@ -391,8 +396,8 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   targetRequirement: ['targetRequirement'],
   targeting: ['targeting'],
   damageDieCastLevelScaling: ['damageDieCastLevelScaling'],
-  rolledDieFacesScaling: ['rolledDieFacesScaling'],
-  rolledDieFacesScalingLevel: ['rolledDieFacesScalingLevel'],
+  rolledDiceScaling: ['rolledDiceScaling'],
+  rolledDiceScalingLevel: ['rolledDiceScalingLevel'],
   damageLevelScalingEntry: ['damageLevelScalingEntry'],
   endEffectsSelector: ['endEffectsSelector'],
   weight: ['weight']
@@ -414,4 +419,23 @@ export function getAuthoringDefaultKind(mapId: string): AuthoringDefaultKind {
     throw new Error(`No authoring default factory is registered for child map: ${mapId}`)
   }
   return kind
+}
+
+const soleSubjectByFacetMapId = new Map<string, NodeSubjectCode>([
+  ['characterFacet', 'CHARACTER'],
+  ['characterFacetGroup', 'CHARACTER'],
+  ['characterFacetContext', 'CHARACTER'],
+  ...FACET_PLACE_CODES.flatMap((place): [string, NodeSubjectCode][] => {
+    const [subject, ...others] = facetPlaceSubjects(place)
+    const { facet, group, context } = facetPlaceMapIds(place)
+    return others.length === 0 ? [facet, group, context].map((mapId) => [mapId, subject]) : []
+  })
+])
+
+/**
+ * The subject a new facet context starts with: the only one its place offers, or none. The place is
+ * named by the context's map or by the facet or group map that holds it.
+ */
+export function getSoleFacetSubject(facetMapId: string): NodeSubjectCode | undefined {
+  return soleSubjectByFacetMapId.get(facetMapId)
 }

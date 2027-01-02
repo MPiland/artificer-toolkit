@@ -1,6 +1,5 @@
-import type { DamageAuthored, DamageBonusAuthored, DamageTypeAuthored } from '#authored'
+import type { DamageAuthored, DamageTypeAuthored } from '#authored'
 import {
-  DAMAGE_BONUS_KIND,
   DAMAGE_VALUE_KIND,
   EFFECT_KIND,
   SCALABLE_SCALING_KIND,
@@ -10,6 +9,10 @@ import {
   type ScalingPayload
 } from '#core'
 import { assertNever } from '#utils'
+import {
+  compileOutcomeBonus,
+  type CompiledOutcomeBonus
+} from '../../shared/compilers/outcomeBonus.js'
 
 export type CompiledLevelScaledValue<TPayload, TSource extends ScalingSource> = {
   scalingKind: typeof SCALING.PER_LEVEL
@@ -33,31 +36,6 @@ export type CompiledDamagePoolScaled<TSource extends ScalingSource> = {
   min?: number
   max?: number
 } & ScalingPayload<TSource>
-
-export type CompiledDamageBonus =
-  | {
-      bonusKind: typeof DAMAGE_BONUS_KIND.PROFICIENCY_BONUS
-      order: number
-      min?: number
-      max?: number
-      multiplier?: number
-    }
-  | {
-      bonusKind: typeof DAMAGE_BONUS_KIND.ABILITY_BONUS
-      ability: string
-      order: number
-      min?: number
-      max?: number
-      multiplier?: number
-    }
-  | {
-      bonusKind: typeof DAMAGE_BONUS_KIND.SKILL_BONUS
-      skillId: string
-      order: number
-      min?: number
-      max?: number
-      multiplier?: number
-    }
 
 export type CompiledDamagePayloadByValue<S extends ScalingSource = ScalingSource> = {
   [DAMAGE_VALUE_KIND.FIXED]:
@@ -108,51 +86,16 @@ export type CompiledDamageValue<S extends ScalingSource> =
 export type CompiledDamageEffect<S extends ScalingSource = ScalingSource> = {
   id: string
   effectKind: typeof EFFECT_KIND.DAMAGE
-  bonuses?: CompiledDamageBonus[]
+  bonuses?: CompiledOutcomeBonus[]
   amountKind?: DamageAuthored['amountKind']
   multiplier?: number
 } & DamageTypeAuthored &
   CompiledDamageValue<S>
 
-export function compileDamageBonuses(authored: DamageBonusAuthored): CompiledDamageBonus {
-  const optionalBounds = {
-    ...(authored.min === undefined ? {} : { min: authored.min }),
-    ...(authored.max === undefined ? {} : { max: authored.max }),
-    ...(authored.multiplier === undefined ? {} : { multiplier: authored.multiplier })
-  }
-  switch (authored.bonusKind) {
-    case DAMAGE_BONUS_KIND.PROFICIENCY_BONUS:
-      return {
-        bonusKind: DAMAGE_BONUS_KIND.PROFICIENCY_BONUS,
-        order: authored.order,
-        ...optionalBounds
-      }
-
-    case DAMAGE_BONUS_KIND.ABILITY_BONUS:
-      return {
-        bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
-        ability: authored.ability,
-        order: authored.order,
-        ...optionalBounds
-      }
-
-    case DAMAGE_BONUS_KIND.SKILL_BONUS:
-      return {
-        bonusKind: DAMAGE_BONUS_KIND.SKILL_BONUS,
-        skillId: authored.skillId,
-        order: authored.order,
-        ...optionalBounds
-      }
-
-    default:
-      return assertNever(authored)
-  }
-}
-
 export function compileDamageEffect(authored: DamageAuthored): CompiledDamageEffect[] {
   const bonusFields =
     authored.bonuses && authored.bonuses.length
-      ? { bonuses: authored.bonuses.map(compileDamageBonuses) }
+      ? { bonuses: authored.bonuses.map(compileOutcomeBonus) }
       : {}
   const presentationFields = {
     ...(authored.amountKind === undefined ? {} : { amountKind: authored.amountKind }),

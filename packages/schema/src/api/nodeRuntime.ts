@@ -368,6 +368,13 @@ const nodeRuntimeNodeBaseShape = lazySchemaParts(() => ({
 const nodeRuntimeInputConstraintsDtoSchema = lazySchema(() =>
   z.strictObject({
     format: z.optional(z.literal('DICE')),
+    dice: z.optional(
+      z.strictObject({
+        maximumCount: z.optional(z.number()),
+        maximumFaces: z.optional(z.number()),
+        modifier: z.optional(z.literal(false))
+      })
+    ),
     maximum: z.optional(z.number()),
     maximumLength: z.optional(z.number().check(z.int()).check(z.positive())),
     minimum: z.optional(z.number())
@@ -399,6 +406,11 @@ const selectInputSchemas = lazySchemaParts(() =>
       unknownOptions: z.optional(z.enum(['PRESERVE', 'REFUSE'])),
       /** The value a blank control means; the control does not offer it. */
       blankMeans: z.optional(z.string()),
+      /**
+       * The author may give a value that is not an option. A blank control shows a lone option, which
+       * no document stores; with several the author must give a value.
+       */
+      overridableDefault: z.optional(z.boolean()),
       constraints: z.optional(nodeRuntimeInputConstraintsDtoSchema),
       authoring: nodeRuntimeInputAuthoringDtoSchema
     })

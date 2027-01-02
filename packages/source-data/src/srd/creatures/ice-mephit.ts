@@ -21,11 +21,7 @@ export const iceMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 21,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '6d6',
   speeds: [...S.walk(30), ...S.fly(30)],
   proficiencies: [
     S.grantedSkillProficiency(172, 1, 'PERCEPTION', 'STEALTH'),
@@ -34,7 +30,6 @@ export const iceMephit: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(172, 1),

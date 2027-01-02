@@ -1,6 +1,7 @@
 import {
   ATTACK_DOMAIN_OPTIONS,
   ATTACK_OCCASION_OPTIONS,
+  CHECK_PROFICIENCY_OPTIONS,
   DAMAGE_DEFENSE_BYPASS_OPTIONS
 } from '#core'
 import { buildNodeMap } from '#utils'
@@ -22,14 +23,13 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       'requiresHolderSeesAttacker',
       'againstEffectSource',
       'againstHeldConditionTypeId',
-      'proficientOnly',
-      'unproficientOnly',
+      'proficiency',
       'requiresHolderSeesSource',
       'addsSpellLevel',
       'grantedByEffectId',
       'conditionTypeId'
     ])
-    const { selectSingle, selectMulti, number, toggle } = nodes
+    const { selectSingle, selectMulti, toggle } = nodes
     const parent = cond.parent<ModifierGrantUnion>()
     const { and, or, not } = logic
     const { table } = data
@@ -100,12 +100,6 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
             requiredIf: not(parent.field(['modifierKind']).eq('MULTIPLY'))
           }
         )
-      )
-      .set(
-        'spellLevel',
-        number(['spellLevel'], 'Spell Level', {
-          showIf: parent.field(['valueDomainCode']).eq('SPELL_SLOT_COUNT')
-        })
       )
       .set(
         'attackDomain',
@@ -213,22 +207,23 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
         )
       )
       .set(
-        'proficientOnly',
-        toggle(['proficientOnly'], 'Only Checks Adding Proficiency', {
-          showIf: and([
-            parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
-            parent.field(['modifierKind']).eq('MINIMUM_ROLL')
-          ])
-        })
-      )
-      .set(
-        'unproficientOnly',
-        toggle(['unproficientOnly'], 'Only Checks Adding No Proficiency', {
-          showIf: and([
-            parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
-            parent.field(['modifierKind']).eq('BONUS')
-          ])
-        })
+        'proficiency',
+        selectSingle(
+          ['proficiency'],
+          'Proficiency',
+          { kind: 'INLINE_OPTIONS', options: CHECK_PROFICIENCY_OPTIONS },
+          {
+            blankMeans: '',
+            description: 'Leave blank to cover every check. Half proficiency counts as neither.',
+            showIf: and([
+              parent.field(['valueDomainCode']).eq('ABILITY_CHECK'),
+              or([
+                parent.field(['modifierKind']).eq('MINIMUM_ROLL'),
+                parent.field(['modifierKind']).eq('BONUS')
+              ])
+            ])
+          }
+        )
       )
       .set(
         'requiresHolderSeesSource',
@@ -247,7 +242,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
       )
       .set(
         'usesChargeId',
-        selectSingle(['usesChargeId'], 'Limited Use', KEPT_CHARGE_SELECT_SOURCE, {
+        selectSingle(['usesChargeId'], 'Charges', KEPT_CHARGE_SELECT_SOURCE, {
           showIf: parent.field(['valueDomainCode']).eq('CONCENTRATION_CAPACITY')
         })
       )
@@ -278,7 +273,7 @@ export const MODIFIER_GRANT_DOMAIN_NODE_MAP = modifierGrantDomain.define(
         'conditionTypeId',
         selectSingle(
           ['conditionTypeId'],
-          'Condition Type',
+          'Condition',
           {
             kind: 'DATA',
             relationship: table('condition_types', {

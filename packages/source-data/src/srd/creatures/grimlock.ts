@@ -21,11 +21,7 @@ export const grimlock: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 11,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(154, 3, 'PERCEPTION'),
@@ -35,7 +31,6 @@ export const grimlock: CreatureAuthored = {
   senses: [S.blindsight(30, 'or 10 ft. while deafened (blind beyond this radius)')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(154, 1),

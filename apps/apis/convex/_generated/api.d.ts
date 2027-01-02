@@ -206,6 +206,11 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -225,6 +230,11 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -244,6 +254,11 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -263,6 +278,11 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -283,6 +303,11 @@ export declare const api: {
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -301,6 +326,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_SINGLE";
@@ -312,6 +338,11 @@ export declare const api: {
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -330,6 +361,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_NUMBER";
@@ -341,6 +373,11 @@ export declare const api: {
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -359,6 +396,7 @@ export declare const api: {
                   metadata?: Record<string, any>;
                   value: string;
                 }>;
+                overridableDefault?: boolean;
                 path: Array<string | number>;
                 required: boolean;
                 type: "SELECT_MULTI";
@@ -22891,22 +22929,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -22915,18 +22937,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -23876,6 +23901,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -23909,6 +23938,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -25101,6 +25134,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -25134,6 +25171,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -26285,6 +26326,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -26318,6 +26363,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -26530,22 +26579,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -26554,18 +26587,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -27515,6 +27551,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -27548,6 +27588,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -27803,7 +27847,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -27811,13 +27859,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -27836,22 +27892,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -27860,18 +27900,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -28821,6 +28864,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -28854,6 +28901,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -30021,6 +30072,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -30054,6 +30109,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -31201,6 +31260,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -31234,6 +31297,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -31497,7 +31564,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -31505,13 +31576,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -32465,6 +32544,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -32498,6 +32581,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -32870,22 +32957,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -32894,18 +32965,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -33842,6 +33916,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -33874,6 +33952,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -35047,6 +35129,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -35079,6 +35165,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -36215,6 +36305,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -36247,6 +36341,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -36454,22 +36552,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -36478,18 +36560,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -37426,6 +37511,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -37458,6 +37547,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -37707,7 +37800,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -37715,13 +37811,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -37737,22 +37839,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -37761,18 +37847,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -38709,6 +38798,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -38741,6 +38834,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -39887,6 +39984,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -39919,6 +40020,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -41048,6 +41153,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -41080,6 +41189,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -41337,7 +41450,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -41345,13 +41461,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -42289,6 +42411,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -42321,6 +42447,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -42781,22 +42911,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -42805,18 +42919,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -43753,6 +43870,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -43785,6 +43906,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -44958,6 +45083,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -44990,6 +45119,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -46126,6 +46259,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -46158,6 +46295,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -46365,22 +46506,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -46389,18 +46514,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -47337,6 +47465,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -47369,6 +47501,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -47618,7 +47754,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -47626,13 +47765,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -47648,22 +47793,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -47672,18 +47801,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -48620,6 +48752,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -48652,6 +48788,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -49798,6 +49938,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -49830,6 +49974,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -50959,6 +51107,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -50991,6 +51143,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -51248,7 +51404,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -51256,13 +51415,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -52200,6 +52365,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -52232,6 +52401,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -52748,22 +52921,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -52772,18 +52929,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -53733,6 +53893,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -53766,6 +53930,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -54958,6 +55126,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -54991,6 +55163,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -56142,6 +56318,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -56175,6 +56355,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -56387,22 +56571,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -56411,18 +56579,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -57372,6 +57543,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -57405,6 +57580,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -57660,7 +57839,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -57668,13 +57851,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -57693,22 +57884,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -57717,18 +57892,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -58678,6 +58856,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -58711,6 +58893,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -59878,6 +60064,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -59911,6 +60101,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -61058,6 +61252,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -61091,6 +61289,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -61354,7 +61556,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -61362,13 +61568,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -62322,6 +62536,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -62355,6 +62573,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -62727,22 +62949,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -62751,18 +62957,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -63699,6 +63908,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -63731,6 +63944,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -64904,6 +65121,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -64936,6 +65157,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -66072,6 +66297,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -66104,6 +66333,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -66311,22 +66544,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -66335,18 +66552,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -67283,6 +67503,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -67315,6 +67539,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -67564,7 +67792,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -67572,13 +67803,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -67594,22 +67831,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -67618,18 +67839,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -68566,6 +68790,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -68598,6 +68826,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -69744,6 +69976,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -69776,6 +70012,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -70905,6 +71145,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -70937,6 +71181,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -71194,7 +71442,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -71202,13 +71453,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -72146,6 +72403,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -72178,6 +72439,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -72638,22 +72903,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -72662,18 +72911,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -73610,6 +73862,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -73642,6 +73898,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -74815,6 +75075,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -74847,6 +75111,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -75983,6 +76251,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -76015,6 +76287,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -76222,22 +76498,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -76246,18 +76506,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -77194,6 +77457,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -77226,6 +77493,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -77475,7 +77746,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -77483,13 +77757,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -77505,22 +77785,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -77529,18 +77793,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -78477,6 +78744,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -78509,6 +78780,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -79655,6 +79930,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -79687,6 +79966,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -80816,6 +81099,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -80848,6 +81135,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -81105,7 +81396,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -81113,13 +81407,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -82057,6 +82357,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -82089,6 +82393,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -82614,22 +82922,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -82638,18 +82930,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -83599,6 +83894,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -83632,6 +83931,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -84824,6 +85127,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -84857,6 +85164,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -86008,6 +86319,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -86041,6 +86356,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -86253,22 +86572,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -86277,18 +86580,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -87238,6 +87544,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -87271,6 +87581,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -87526,7 +87840,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -87534,13 +87852,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -87559,22 +87885,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -87583,18 +87893,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -88544,6 +88857,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -88577,6 +88894,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -89744,6 +90065,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -89777,6 +90102,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -90924,6 +91253,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -90957,6 +91290,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -91220,7 +91557,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -91228,13 +91569,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -92188,6 +92537,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -92221,6 +92574,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -92593,22 +92950,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -92617,18 +92958,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -93565,6 +93909,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -93597,6 +93945,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -94770,6 +95122,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -94802,6 +95158,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -95938,6 +96298,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -95970,6 +96334,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -96177,22 +96545,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -96201,18 +96553,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -97149,6 +97504,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -97181,6 +97540,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -97430,7 +97793,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -97438,13 +97804,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -97460,22 +97832,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -97484,18 +97840,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -98432,6 +98791,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -98464,6 +98827,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -99610,6 +99977,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -99642,6 +100013,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -100771,6 +101146,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -100803,6 +101182,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -101060,7 +101443,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -101068,13 +101454,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -102012,6 +102404,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -102044,6 +102440,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -102504,22 +102904,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -102528,18 +102912,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -103476,6 +103863,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -103508,6 +103899,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -104681,6 +105076,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -104713,6 +105112,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -105849,6 +106252,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -105881,6 +106288,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -106088,22 +106499,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -106112,18 +106507,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -107060,6 +107458,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -107092,6 +107494,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -107341,7 +107747,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -107349,13 +107758,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -107371,22 +107786,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -107395,18 +107794,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -108343,6 +108745,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -108375,6 +108781,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -109521,6 +109931,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -109553,6 +109967,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -110682,6 +111100,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -110714,6 +111136,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -110971,7 +111397,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -110979,13 +111408,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -111923,6 +112358,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -111955,6 +112394,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -112471,22 +112914,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -112495,18 +112922,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -113456,6 +113886,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -113489,6 +113923,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -114681,6 +115119,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -114714,6 +115156,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -115865,6 +116311,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -115898,6 +116348,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -116110,22 +116564,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -116134,18 +116572,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -117095,6 +117536,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -117128,6 +117573,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -117383,7 +117832,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -117391,13 +117844,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -117416,22 +117877,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -117440,18 +117885,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -118401,6 +118849,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -118434,6 +118886,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -119601,6 +120057,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -119634,6 +120094,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -120781,6 +121245,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -120814,6 +121282,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -121077,7 +121549,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -121085,13 +121561,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -122045,6 +122529,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -122078,6 +122566,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -122450,22 +122942,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -122474,18 +122950,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -123422,6 +123901,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -123454,6 +123937,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -124627,6 +125114,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -124659,6 +125150,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -125795,6 +126290,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -125827,6 +126326,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -126034,22 +126537,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -126058,18 +126545,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -127006,6 +127496,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -127038,6 +127532,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -127287,7 +127785,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -127295,13 +127796,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -127317,22 +127824,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -127341,18 +127832,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -128289,6 +128783,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -128321,6 +128819,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -129467,6 +129969,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -129499,6 +130005,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -130628,6 +131138,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -130660,6 +131174,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -130917,7 +131435,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -130925,13 +131446,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -131869,6 +132396,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -131901,6 +132432,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -132361,22 +132896,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -132385,18 +132904,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -133333,6 +133855,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -133365,6 +133891,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -134538,6 +135068,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -134570,6 +135104,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -135706,6 +136244,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -135738,6 +136280,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -135945,22 +136491,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -135969,18 +136499,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -136917,6 +137450,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -136949,6 +137486,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -137198,7 +137739,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -137206,13 +137750,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -137228,22 +137778,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -137252,18 +137786,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -138200,6 +138737,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -138232,6 +138773,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -139378,6 +139923,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -139410,6 +139959,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -140539,6 +141092,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -140571,6 +141128,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -140828,7 +141389,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -140836,13 +141400,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -141780,6 +142350,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -141812,6 +142386,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -142363,22 +142941,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -142387,18 +142949,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -143348,6 +143913,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -143381,6 +143950,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -144573,6 +145146,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -144606,6 +145183,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -145757,6 +146338,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -145790,6 +146375,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -146002,22 +146591,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -146026,18 +146599,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -146987,6 +147563,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -147020,6 +147600,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -147275,7 +147859,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -147283,13 +147871,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -147308,22 +147904,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -147332,18 +147912,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -148293,6 +148876,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -148326,6 +148913,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -149493,6 +150084,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -149526,6 +150121,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -150673,6 +151272,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -150706,6 +151309,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -150969,7 +151576,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -150977,13 +151588,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -151937,6 +152556,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -151970,6 +152593,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -152342,22 +152969,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -152366,18 +152977,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -153314,6 +153928,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -153346,6 +153964,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -154519,6 +155141,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -154551,6 +155177,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -155687,6 +156317,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -155719,6 +156353,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -155926,22 +156564,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -155950,18 +156572,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -156898,6 +157523,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -156930,6 +157559,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -157179,7 +157812,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -157187,13 +157823,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -157209,22 +157851,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -157233,18 +157859,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -158181,6 +158810,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -158213,6 +158846,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -159359,6 +159996,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -159391,6 +160032,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -160520,6 +161165,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -160552,6 +161201,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -160809,7 +161462,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -160817,13 +161473,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -161761,6 +162423,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -161793,6 +162459,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -162253,22 +162923,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -162277,18 +162931,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -163225,6 +163882,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -163257,6 +163918,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -164430,6 +165095,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -164462,6 +165131,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -165598,6 +166271,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -165630,6 +166307,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -165837,22 +166518,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -165861,18 +166526,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -166809,6 +167477,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -166841,6 +167513,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -167090,7 +167766,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -167098,13 +167777,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -167120,22 +167805,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -167144,18 +167813,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -168092,6 +168764,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -168124,6 +168800,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -169270,6 +169950,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -169302,6 +169986,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -170431,6 +171119,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -170463,6 +171155,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -170720,7 +171416,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -170728,13 +171427,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -171672,6 +172377,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -171704,6 +172413,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -172220,22 +172933,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -172244,18 +172941,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -173205,6 +173905,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -173238,6 +173942,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -174430,6 +175138,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -174463,6 +175175,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -175614,6 +176330,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -175647,6 +176367,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -175859,22 +176583,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -175883,18 +176591,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -176844,6 +177555,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -176877,6 +177592,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -177132,7 +177851,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -177140,13 +177863,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -177165,22 +177896,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -177189,18 +177904,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -178150,6 +178868,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -178183,6 +178905,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -179350,6 +180076,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -179383,6 +180113,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -180530,6 +181264,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -180563,6 +181301,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -180826,7 +181568,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -180834,13 +181580,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -181794,6 +182548,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -181827,6 +182585,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -182199,22 +182961,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -182223,18 +182969,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -183171,6 +183920,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -183203,6 +183956,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -184376,6 +185133,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -184408,6 +185169,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -185544,6 +186309,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -185576,6 +186345,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -185783,22 +186556,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -185807,18 +186564,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -186755,6 +187515,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -186787,6 +187551,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -187036,7 +187804,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -187044,13 +187815,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -187066,22 +187843,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -187090,18 +187851,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -188038,6 +188802,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -188070,6 +188838,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -189216,6 +189988,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -189248,6 +190024,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -190377,6 +191157,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -190409,6 +191193,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -190666,7 +191454,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -190674,13 +191465,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -191618,6 +192415,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -191650,6 +192451,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -192110,22 +192915,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -192134,18 +192923,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -193082,6 +193874,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -193114,6 +193910,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -194287,6 +195087,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -194319,6 +195123,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -195455,6 +196263,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -195487,6 +196299,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -195694,22 +196510,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -195718,18 +196518,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -196666,6 +197469,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -196698,6 +197505,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -196947,7 +197758,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -196955,13 +197769,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -196977,22 +197797,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -197001,18 +197805,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -197949,6 +198756,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -197981,6 +198792,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -199127,6 +199942,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -199159,6 +199978,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -200288,6 +201111,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -200320,6 +201147,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -200577,7 +201408,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -200585,13 +201419,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -201529,6 +202369,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -201561,6 +202405,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -202078,22 +202926,6 @@ export declare const api: {
                                 | {
                                     abilityDefinitionId: string;
                                     baseDc: number;
-                                    bonuses?: Array<
-                                      | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
-                                          id: string;
-                                        }
-                                      | {
-                                          bonusKind: "PROFICIENCY_BONUS";
-                                          id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
-                                        }
-                                    >;
                                     dcMethod: "FIXED_DC";
                                     id: string;
                                   }
@@ -202102,18 +202934,21 @@ export declare const api: {
                                     baseDc: number;
                                     bonuses: Array<
                                       | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
+                                          ability: string;
+                                          bonusKind: "ABILITY_BONUS";
                                           id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                       | {
                                           bonusKind: "PROFICIENCY_BONUS";
                                           id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                     >;
                                     dcMethod: "DERIVED_DC";
@@ -203063,6 +203898,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     heldBySource?: true;
                                     selectionKind: "SINGLE_TARGET";
                                     self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -203096,6 +203935,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     maxTargets?: number;
                                     maxTargetsScaling?:
                                       | {
@@ -204284,6 +205127,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     heldBySource?: true;
                                     selectionKind: "SINGLE_TARGET";
                                     self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -204317,6 +205164,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     maxTargets?: number;
                                     maxTargetsScaling?:
                                       | {
@@ -205467,6 +206318,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     heldBySource?: true;
                                     selectionKind: "SINGLE_TARGET";
                                     self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -205500,6 +206355,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     maxTargets?: number;
                                     maxTargetsScaling?:
                                       | {
@@ -205708,22 +206567,6 @@ export declare const api: {
                                 | {
                                     abilityDefinitionId: string;
                                     baseDc: number;
-                                    bonuses?: Array<
-                                      | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
-                                          id: string;
-                                        }
-                                      | {
-                                          bonusKind: "PROFICIENCY_BONUS";
-                                          id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
-                                        }
-                                    >;
                                     dcMethod: "FIXED_DC";
                                     id: string;
                                   }
@@ -205732,18 +206575,21 @@ export declare const api: {
                                     baseDc: number;
                                     bonuses: Array<
                                       | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
+                                          ability: string;
+                                          bonusKind: "ABILITY_BONUS";
                                           id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                       | {
                                           bonusKind: "PROFICIENCY_BONUS";
                                           id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                     >;
                                     dcMethod: "DERIVED_DC";
@@ -206693,6 +207539,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     heldBySource?: true;
                                     selectionKind: "SINGLE_TARGET";
                                     self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -206726,6 +207576,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     maxTargets?: number;
                                     maxTargetsScaling?:
                                       | {
@@ -206976,7 +207830,11 @@ export declare const api: {
                                     holderEquippedCategory?: string;
                                     kind: "ATTACK_ON_OTHER";
                                     requiresSight?: boolean;
-                                    targetWithinFeet: number;
+                                    targetWithin: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                   }
                                 | {
                                     attackRange?: "MELEE" | "RANGED";
@@ -206984,13 +207842,21 @@ export declare const api: {
                                       maximumSizeCode?: string;
                                       minimumSizeCode?: string;
                                     };
-                                    attackerWithinFeet?: number;
+                                    attackerWithin?: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                     kind: "ATTACK_RESOLVED_ON_SELF";
                                     outcome: "HIT" | "MISS" | "ANY";
                                     requiresSight?: boolean;
                                   }
                                 | {
-                                    damagerWithinFeet?: number;
+                                    damagerWithin?: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                     kind: "DAMAGED_BY_CREATURE";
                                     requiresSight?: boolean;
                                   };
@@ -207006,22 +207872,6 @@ export declare const api: {
                                 | {
                                     abilityDefinitionId: string;
                                     baseDc: number;
-                                    bonuses?: Array<
-                                      | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
-                                          id: string;
-                                        }
-                                      | {
-                                          bonusKind: "PROFICIENCY_BONUS";
-                                          id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
-                                        }
-                                    >;
                                     dcMethod: "FIXED_DC";
                                     id: string;
                                   }
@@ -207030,18 +207880,21 @@ export declare const api: {
                                     baseDc: number;
                                     bonuses: Array<
                                       | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
+                                          ability: string;
+                                          bonusKind: "ABILITY_BONUS";
                                           id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                       | {
                                           bonusKind: "PROFICIENCY_BONUS";
                                           id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                     >;
                                     dcMethod: "DERIVED_DC";
@@ -207991,6 +208844,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     heldBySource?: true;
                                     selectionKind: "SINGLE_TARGET";
                                     self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -208024,6 +208881,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     maxTargets?: number;
                                     maxTargetsScaling?:
                                       | {
@@ -209187,6 +210048,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     heldBySource?: true;
                                     selectionKind: "SINGLE_TARGET";
                                     self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -209220,6 +210085,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     maxTargets?: number;
                                     maxTargetsScaling?:
                                       | {
@@ -210363,6 +211232,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     heldBySource?: true;
                                     selectionKind: "SINGLE_TARGET";
                                     self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -210396,6 +211269,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     maxTargets?: number;
                                     maxTargetsScaling?:
                                       | {
@@ -210654,7 +211531,11 @@ export declare const api: {
                                     holderEquippedCategory?: string;
                                     kind: "ATTACK_ON_OTHER";
                                     requiresSight?: boolean;
-                                    targetWithinFeet: number;
+                                    targetWithin: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                   }
                                 | {
                                     attackRange?: "MELEE" | "RANGED";
@@ -210662,13 +211543,21 @@ export declare const api: {
                                       maximumSizeCode?: string;
                                       minimumSizeCode?: string;
                                     };
-                                    attackerWithinFeet?: number;
+                                    attackerWithin?: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                     kind: "ATTACK_RESOLVED_ON_SELF";
                                     outcome: "HIT" | "MISS" | "ANY";
                                     requiresSight?: boolean;
                                   }
                                 | {
-                                    damagerWithinFeet?: number;
+                                    damagerWithin?: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                     kind: "DAMAGED_BY_CREATURE";
                                     requiresSight?: boolean;
                                   };
@@ -211619,6 +212508,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     heldBySource?: true;
                                     selectionKind: "SINGLE_TARGET";
                                     self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -211652,6 +212545,10 @@ export declare const api: {
                                     dispositionKind?:
                                       "ANY" | "WILLING" | "HOSTILE";
                                     excludedCreatureTypeIds?: Array<string>;
+                                    excludesAbilityAtOrBelow?: {
+                                      ability: string;
+                                      score: number;
+                                    };
                                     maxTargets?: number;
                                     maxTargetsScaling?:
                                       | {
@@ -212012,19 +212909,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -212033,15 +212917,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -212978,6 +213868,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -213009,6 +213903,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -214170,6 +215068,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -214201,6 +215103,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -215325,6 +216231,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -215356,6 +216266,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -215551,19 +216465,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -215572,15 +216473,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -216517,6 +217424,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -216548,6 +217459,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -216781,7 +217696,10 @@ export declare const api: {
                               holderEquippedCategory?: string;
                               kind: "ATTACK_ON_OTHER";
                               requiresSight?: boolean;
-                              targetWithinFeet: number;
+                              targetWithin: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                             }
                           | {
                               attackRange?: "MELEE" | "RANGED";
@@ -216789,13 +217707,19 @@ export declare const api: {
                                 maximumSizeCode?: string;
                                 minimumSizeCode?: string;
                               };
-                              attackerWithinFeet?: number;
+                              attackerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
                             }
                           | {
-                              damagerWithinFeet?: number;
+                              damagerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
@@ -216811,19 +217735,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -216832,15 +217743,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -217777,6 +218694,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -217808,6 +218729,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -218942,6 +219867,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -218973,6 +219902,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -220090,6 +221023,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -220121,6 +221058,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -220362,7 +221303,10 @@ export declare const api: {
                               holderEquippedCategory?: string;
                               kind: "ATTACK_ON_OTHER";
                               requiresSight?: boolean;
-                              targetWithinFeet: number;
+                              targetWithin: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                             }
                           | {
                               attackRange?: "MELEE" | "RANGED";
@@ -220370,13 +221314,19 @@ export declare const api: {
                                 maximumSizeCode?: string;
                                 minimumSizeCode?: string;
                               };
-                              attackerWithinFeet?: number;
+                              attackerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
                             }
                           | {
-                              damagerWithinFeet?: number;
+                              damagerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
@@ -221314,6 +222264,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -221345,6 +222299,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -221792,19 +222750,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -221813,15 +222758,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -222758,6 +223709,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -222789,6 +223744,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -223950,6 +224909,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -223981,6 +224944,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -225105,6 +226072,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -225136,6 +226107,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -225331,19 +226306,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -225352,15 +226314,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -226297,6 +227265,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -226328,6 +227300,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -226561,7 +227537,10 @@ export declare const api: {
                               holderEquippedCategory?: string;
                               kind: "ATTACK_ON_OTHER";
                               requiresSight?: boolean;
-                              targetWithinFeet: number;
+                              targetWithin: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                             }
                           | {
                               attackRange?: "MELEE" | "RANGED";
@@ -226569,13 +227548,19 @@ export declare const api: {
                                 maximumSizeCode?: string;
                                 minimumSizeCode?: string;
                               };
-                              attackerWithinFeet?: number;
+                              attackerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
                             }
                           | {
-                              damagerWithinFeet?: number;
+                              damagerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
@@ -226591,19 +227576,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -226612,15 +227584,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -227557,6 +228535,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -227588,6 +228570,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -228722,6 +229708,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -228753,6 +229743,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -229870,6 +230864,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -229901,6 +230899,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -230142,7 +231144,10 @@ export declare const api: {
                               holderEquippedCategory?: string;
                               kind: "ATTACK_ON_OTHER";
                               requiresSight?: boolean;
-                              targetWithinFeet: number;
+                              targetWithin: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                             }
                           | {
                               attackRange?: "MELEE" | "RANGED";
@@ -230150,13 +231155,19 @@ export declare const api: {
                                 maximumSizeCode?: string;
                                 minimumSizeCode?: string;
                               };
-                              attackerWithinFeet?: number;
+                              attackerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
                             }
                           | {
-                              damagerWithinFeet?: number;
+                              damagerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
@@ -231094,6 +232105,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               heldBySource?: true;
                               selectionKind: "SINGLE_TARGET";
                               self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -231125,6 +232140,10 @@ export declare const api: {
                               allowedCreatureTypeIds?: Array<string>;
                               dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                               excludedCreatureTypeIds?: Array<string>;
+                              excludesAbilityAtOrBelow?: {
+                                ability: string;
+                                score: number;
+                              };
                               maxTargets?: number;
                               maxTargetsScaling?:
                                 | {
@@ -231636,22 +232655,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -231660,18 +232663,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -232621,6 +233627,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -232654,6 +233664,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -233846,6 +234860,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -233879,6 +234897,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -235030,6 +236052,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -235063,6 +236089,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -235275,22 +236305,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -235299,18 +236313,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -236260,6 +237277,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -236293,6 +237314,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -236548,7 +237573,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -236556,13 +237585,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -236581,22 +237618,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -236605,18 +237626,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -237566,6 +238590,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -237599,6 +238627,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -238766,6 +239798,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -238799,6 +239835,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -239946,6 +240986,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -239979,6 +241023,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -240242,7 +241290,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -240250,13 +241302,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -241210,6 +242270,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -241243,6 +242307,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -241615,22 +242683,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -241639,18 +242691,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -242587,6 +243642,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -242619,6 +243678,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -243792,6 +244855,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -243824,6 +244891,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -244960,6 +246031,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -244992,6 +246067,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -245199,22 +246278,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -245223,18 +246286,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -246171,6 +247237,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -246203,6 +247273,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -246452,7 +247526,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -246460,13 +247537,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -246482,22 +247565,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -246506,18 +247573,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -247454,6 +248524,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -247486,6 +248560,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -248632,6 +249710,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -248664,6 +249746,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -249793,6 +250879,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -249825,6 +250915,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -250082,7 +251176,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -250090,13 +251187,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -251034,6 +252137,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -251066,6 +252173,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -251526,22 +252637,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -251550,18 +252645,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -252498,6 +253596,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -252530,6 +253632,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -253703,6 +254809,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -253735,6 +254845,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -254871,6 +255985,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -254903,6 +256021,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -255110,22 +256232,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -255134,18 +256240,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -256082,6 +257191,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -256114,6 +257227,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -256363,7 +257480,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -256371,13 +257491,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -256393,22 +257519,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -256417,18 +257527,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -257365,6 +258478,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -257397,6 +258514,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -258543,6 +259664,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -258575,6 +259700,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -259704,6 +260833,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -259736,6 +260869,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -259993,7 +261130,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -260001,13 +261141,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -260945,6 +262091,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -260977,6 +262127,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -261493,22 +262647,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -261517,18 +262655,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -262478,6 +263619,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -262511,6 +263656,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -263703,6 +264852,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -263736,6 +264889,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -264887,6 +266044,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -264920,6 +266081,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -265132,22 +266297,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -265156,18 +266305,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -266117,6 +267269,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -266150,6 +267306,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -266405,7 +267565,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -266413,13 +267577,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -266438,22 +267610,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -266462,18 +267618,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -267423,6 +268582,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -267456,6 +268619,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -268623,6 +269790,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -268656,6 +269827,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -269803,6 +270978,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -269836,6 +271015,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -270099,7 +271282,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -270107,13 +271294,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -271067,6 +272262,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       heldBySource?: true;
                                       selectionKind: "SINGLE_TARGET";
                                       self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -271100,6 +272299,10 @@ export declare const api: {
                                       dispositionKind?:
                                         "ANY" | "WILLING" | "HOSTILE";
                                       excludedCreatureTypeIds?: Array<string>;
+                                      excludesAbilityAtOrBelow?: {
+                                        ability: string;
+                                        score: number;
+                                      };
                                       maxTargets?: number;
                                       maxTargetsScaling?:
                                         | {
@@ -271472,22 +272675,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -271496,18 +272683,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -272444,6 +273634,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -272476,6 +273670,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -273649,6 +274847,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -273681,6 +274883,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -274817,6 +276023,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -274849,6 +276059,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -275056,22 +276270,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -275080,18 +276278,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -276028,6 +277229,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -276060,6 +277265,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -276309,7 +277518,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -276317,13 +277529,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -276339,22 +277557,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -276363,18 +277565,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -277311,6 +278516,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -277343,6 +278552,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -278489,6 +279702,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -278521,6 +279738,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -279650,6 +280871,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -279682,6 +280907,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -279939,7 +281168,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -279947,13 +281179,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -280891,6 +282129,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -280923,6 +282165,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -281383,22 +282629,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -281407,18 +282637,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -282355,6 +283588,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -282387,6 +283624,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -283560,6 +284801,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -283592,6 +284837,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -284728,6 +285977,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -284760,6 +286013,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -284967,22 +286224,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -284991,18 +286232,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -285939,6 +287183,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -285971,6 +287219,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -286220,7 +287472,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -286228,13 +287483,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -286250,22 +287511,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -286274,18 +287519,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -287222,6 +288470,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -287254,6 +288506,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -288400,6 +289656,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -288432,6 +289692,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -289561,6 +290825,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -289593,6 +290861,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -289850,7 +291122,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -289858,13 +291133,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -290802,6 +292083,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 heldBySource?: true;
                                 selectionKind: "SINGLE_TARGET";
                                 self?: "ALLOWED" | "WARN" | "REFUSED";
@@ -290834,6 +292119,10 @@ export declare const api: {
                                 allowedCreatureTypeIds?: Array<string>;
                                 dispositionKind?: "ANY" | "WILLING" | "HOSTILE";
                                 excludedCreatureTypeIds?: Array<string>;
+                                excludesAbilityAtOrBelow?: {
+                                  ability: string;
+                                  score: number;
+                                };
                                 maxTargets?: number;
                                 maxTargetsScaling?:
                                   | {
@@ -291452,7 +292741,7 @@ export declare const api: {
             rank: number;
             short?: string | null;
             value: number;
-            xp: number;
+            xpChoices: Array<number>;
           }>;
           conditionTypes: Array<{
             code: string;
@@ -296051,11 +297340,7 @@ export declare const api: {
                     } | null;
                     rollDefinitions?: Array<{
                       chargeCost?: number | null;
-                      expression: {
-                        count: number;
-                        die: number;
-                        modifier: number;
-                      };
+                      diceConfig: string;
                       id: string;
                       kind:
                         | "ATTACK"
@@ -296529,17 +297814,22 @@ export declare const api: {
                   | "SYSTEM_ROLL"
                   | "ROLL_WINDOW_DECLINE"
                   | "ROLL_WINDOW_USE"
-                  | "AREA_LEGENDARY_RESISTANCE"
+                  | "AREA_FAILED_SAVE_CHOICE"
                 >;
                 casterActorId: string | null;
                 caught: Array<string>;
                 caughtChecksum: string | null;
                 encounterVersion: number;
-                kind: "AREA_SAVES";
-                legendaryResistance: Array<{
+                failedSaveChoice: Array<{
                   actorId: string;
-                  optionId: string;
+                  options: Array<{
+                    label: string;
+                    optionId: string;
+                    remaining: number;
+                  }>;
+                  saveAbility: string | null;
                 }>;
+                kind: "AREA_SAVES";
                 occurrenceId: string;
                 occurrenceVersion: number;
                 saves: Array<{
@@ -296593,10 +297883,15 @@ export declare const api: {
             | {
                 allowedResponses: Array<"DECLINE" | "OPTION">;
                 encounterVersion: number;
-                kind: "LEGENDARY_RESISTANCE_CHOICE";
+                kind: "FAILED_SAVE_CHOICE";
                 occurrenceId: string;
                 occurrenceVersion: number;
-                options: Array<{ optionId: string }>;
+                options: Array<{
+                  label: string;
+                  optionId: string;
+                  remaining: number;
+                }>;
+                saveAbility: string | null;
                 targetActorId: string;
               }
             | {
@@ -297442,6 +298737,7 @@ export declare const api: {
             rollMode: string | null;
             value: number;
           } | null;
+          failedSaveUseGone?: string | null;
           occurrence?: {
             occurrenceId: string;
             occurrenceVersion: number;
@@ -297533,17 +298829,22 @@ export declare const api: {
                     | "SYSTEM_ROLL"
                     | "ROLL_WINDOW_DECLINE"
                     | "ROLL_WINDOW_USE"
-                    | "AREA_LEGENDARY_RESISTANCE"
+                    | "AREA_FAILED_SAVE_CHOICE"
                   >;
                   casterActorId: string | null;
                   caught: Array<string>;
                   caughtChecksum: string | null;
                   encounterVersion: number;
-                  kind: "AREA_SAVES";
-                  legendaryResistance: Array<{
+                  failedSaveChoice: Array<{
                     actorId: string;
-                    optionId: string;
+                    options: Array<{
+                      label: string;
+                      optionId: string;
+                      remaining: number;
+                    }>;
+                    saveAbility: string | null;
                   }>;
+                  kind: "AREA_SAVES";
                   occurrenceId: string;
                   occurrenceVersion: number;
                   saves: Array<{
@@ -297600,10 +298901,15 @@ export declare const api: {
               | {
                   allowedResponses: Array<"DECLINE" | "OPTION">;
                   encounterVersion: number;
-                  kind: "LEGENDARY_RESISTANCE_CHOICE";
+                  kind: "FAILED_SAVE_CHOICE";
                   occurrenceId: string;
                   occurrenceVersion: number;
-                  options: Array<{ optionId: string }>;
+                  options: Array<{
+                    label: string;
+                    optionId: string;
+                    remaining: number;
+                  }>;
+                  saveAbility: string | null;
                   targetActorId: string;
                 }
               | {
@@ -298436,11 +299742,7 @@ export declare const api: {
                     } | null;
                     rollDefinitions?: Array<{
                       chargeCost?: number | null;
-                      expression: {
-                        count: number;
-                        die: number;
-                        modifier: number;
-                      };
+                      diceConfig: string;
                       id: string;
                       kind:
                         | "ATTACK"
@@ -299229,14 +300531,22 @@ export declare const api: {
               | "SYSTEM_ROLL"
               | "ROLL_WINDOW_DECLINE"
               | "ROLL_WINDOW_USE"
-              | "AREA_LEGENDARY_RESISTANCE"
+              | "AREA_FAILED_SAVE_CHOICE"
             >;
             casterActorId: string | null;
             caught: Array<string>;
             caughtChecksum: string | null;
             encounterVersion: number;
+            failedSaveChoice: Array<{
+              actorId: string;
+              options: Array<{
+                label: string;
+                optionId: string;
+                remaining: number;
+              }>;
+              saveAbility: string | null;
+            }>;
             kind: "AREA_SAVES";
-            legendaryResistance: Array<{ actorId: string; optionId: string }>;
             occurrenceId: string;
             occurrenceVersion: number;
             saves: Array<{
@@ -299290,10 +300600,15 @@ export declare const api: {
         | {
             allowedResponses: Array<"DECLINE" | "OPTION">;
             encounterVersion: number;
-            kind: "LEGENDARY_RESISTANCE_CHOICE";
+            kind: "FAILED_SAVE_CHOICE";
             occurrenceId: string;
             occurrenceVersion: number;
-            options: Array<{ optionId: string }>;
+            options: Array<{
+              label: string;
+              optionId: string;
+              remaining: number;
+            }>;
+            saveAbility: string | null;
             targetActorId: string;
           }
         | {
@@ -300056,7 +301371,7 @@ export declare const api: {
                 } | null;
                 rollDefinitions?: Array<{
                   chargeCost?: number | null;
-                  expression: { count: number; die: number; modifier: number };
+                  diceConfig: string;
                   id: string;
                   kind:
                     | "ATTACK"
@@ -300509,11 +301824,7 @@ export declare const api: {
                     } | null;
                     rollDefinitions?: Array<{
                       chargeCost?: number | null;
-                      expression: {
-                        count: number;
-                        die: number;
-                        modifier: number;
-                      };
+                      diceConfig: string;
                       id: string;
                       kind:
                         | "ATTACK"
@@ -300946,17 +302257,22 @@ export declare const api: {
                   | "SYSTEM_ROLL"
                   | "ROLL_WINDOW_DECLINE"
                   | "ROLL_WINDOW_USE"
-                  | "AREA_LEGENDARY_RESISTANCE"
+                  | "AREA_FAILED_SAVE_CHOICE"
                 >;
                 casterActorId: string | null;
                 caught: Array<string>;
                 caughtChecksum: string | null;
                 encounterVersion: number;
-                kind: "AREA_SAVES";
-                legendaryResistance: Array<{
+                failedSaveChoice: Array<{
                   actorId: string;
-                  optionId: string;
+                  options: Array<{
+                    label: string;
+                    optionId: string;
+                    remaining: number;
+                  }>;
+                  saveAbility: string | null;
                 }>;
+                kind: "AREA_SAVES";
                 occurrenceId: string;
                 occurrenceVersion: number;
                 saves: Array<{
@@ -301010,10 +302326,15 @@ export declare const api: {
             | {
                 allowedResponses: Array<"DECLINE" | "OPTION">;
                 encounterVersion: number;
-                kind: "LEGENDARY_RESISTANCE_CHOICE";
+                kind: "FAILED_SAVE_CHOICE";
                 occurrenceId: string;
                 occurrenceVersion: number;
-                options: Array<{ optionId: string }>;
+                options: Array<{
+                  label: string;
+                  optionId: string;
+                  remaining: number;
+                }>;
+                saveAbility: string | null;
                 targetActorId: string;
               }
             | {
@@ -301841,7 +303162,7 @@ export declare const api: {
               } | null;
               rollDefinitions?: Array<{
                 chargeCost?: number | null;
-                expression: { count: number; die: number; modifier: number };
+                diceConfig: string;
                 id: string;
                 kind:
                   | "ATTACK"
@@ -308790,42 +310111,27 @@ export declare const internal: {
               alignments?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              background_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              background_proficiency_grants?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               backgrounds?: Array<
                 Record<string, string | number | boolean | null>
               >;
               basic_actions?: Array<
                 Record<string, string | number | boolean | null>
               >;
+              challenge_rating_xp?: Array<
+                Record<string, string | number | boolean | null>
+              >;
               challenge_ratings?: Array<
                 Record<string, string | number | boolean | null>
               >;
               charges?: Array<Record<string, string | number | boolean | null>>;
-              class_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              class_proficiency_grants?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               class_resources?: Array<
                 Record<string, string | number | boolean | null>
               >;
               class_specializations?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              class_spellcasting?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               classes?: Array<Record<string, string | number | boolean | null>>;
               condition_types?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              conditions?: Array<
                 Record<string, string | number | boolean | null>
               >;
               creature_types?: Array<
@@ -308847,9 +310153,6 @@ export declare const internal: {
               effect_end_events?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              effect_invocations?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               effect_path_result_blocks?: Array<
                 Record<string, string | number | boolean | null>
               >;
@@ -308859,9 +310162,6 @@ export declare const internal: {
               effect_result_block_outcomes?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              effect_result_blocks?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               effects?: Array<Record<string, string | number | boolean | null>>;
               equipment?: Array<
                 Record<string, string | number | boolean | null>
@@ -308869,32 +310169,11 @@ export declare const internal: {
               equipment_effects?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              equipment_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               equipment_properties?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              feat_effects?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              feat_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              feat_proficiency_grants?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               feats?: Array<Record<string, string | number | boolean | null>>;
-              feature_charges?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              feature_effects?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               feature_options?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              feature_proficiency_grants?: Array<
                 Record<string, string | number | boolean | null>
               >;
               features?: Array<
@@ -308909,44 +310188,8 @@ export declare const internal: {
               magic_schools?: Array<
                 Record<string, string | number | boolean | null>
               >;
-              option_charges?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              option_effects?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              option_proficiency_grants?: Array<
-                Record<string, string | number | boolean | null>
-              >;
               options?: Array<Record<string, string | number | boolean | null>>;
               passives?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_equipment?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_equipment_properties?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_languages?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_save_abilities?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              proficiency_grant_skills?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              race_ancestries?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              race_ancestry_option_features?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              race_ancestry_options?: Array<
-                Record<string, string | number | boolean | null>
-              >;
-              race_features?: Array<
                 Record<string, string | number | boolean | null>
               >;
               races?: Array<Record<string, string | number | boolean | null>>;
@@ -308994,20 +310237,15 @@ export declare const internal: {
               | "ability_modifier_references"
               | "action_traits"
               | "alignments"
-              | "background_features"
-              | "background_proficiency_grants"
               | "backgrounds"
               | "basic_actions"
+              | "challenge_rating_xp"
               | "challenge_ratings"
               | "charges"
-              | "class_features"
-              | "class_proficiency_grants"
               | "class_resources"
               | "class_specializations"
-              | "class_spellcasting"
               | "classes"
               | "condition_types"
-              | "conditions"
               | "creature_types"
               | "creatures"
               | "currencies"
@@ -309016,41 +310254,20 @@ export declare const internal: {
               | "effect_consume_events"
               | "effect_end_events"
               | "effects"
-              | "effect_invocations"
               | "effect_path_result_blocks"
               | "effect_paths"
               | "effect_result_block_outcomes"
-              | "effect_result_blocks"
               | "equipment"
               | "equipment_effects"
-              | "equipment_features"
               | "equipment_properties"
-              | "feat_effects"
-              | "feat_features"
-              | "feat_proficiency_grants"
               | "feats"
-              | "feature_charges"
-              | "feature_effects"
               | "feature_options"
-              | "feature_proficiency_grants"
               | "features"
               | "heritages"
               | "languages"
               | "magic_schools"
-              | "option_charges"
-              | "option_effects"
-              | "option_proficiency_grants"
               | "options"
               | "passives"
-              | "proficiency_grant_equipment"
-              | "proficiency_grant_equipment_properties"
-              | "proficiency_grant_languages"
-              | "proficiency_grant_save_abilities"
-              | "proficiency_grant_skills"
-              | "race_ancestries"
-              | "race_ancestry_option_features"
-              | "race_ancestry_options"
-              | "race_features"
               | "races"
               | "rarities"
               | "roll_influences"
@@ -309733,7 +310950,7 @@ export declare const internal: {
         "mutation",
         "internal",
         {
-          cursor: string | null;
+          at: { converted: boolean; cursor: string | null; step: number };
           defenseTypes: Array<{
             code: string;
             id: string;
@@ -309759,7 +310976,6 @@ export declare const internal: {
           }>;
           converted: number;
           current: number;
-          cursor: string | null;
           keptActivations: Array<{
             activation: string;
             castingTime: string;
@@ -309768,10 +310984,26 @@ export declare const internal: {
             label: string;
             table: string;
           }>;
+          next: {
+            converted: boolean;
+            cursor: string | null;
+            step: number;
+          } | null;
           refusals: Array<{ id: string; reason: string; table: string }>;
           removedRuleRecords: Array<{
             id: string;
             kind: "HELD_CAPABILITY" | "MOVEMENT_REACTION_RULE";
+            label: string;
+            table: string;
+            text: string;
+          }>;
+          removedValues: Array<{
+            id: string;
+            kind:
+              | "TYPED_XP"
+              | "RETIRED_MODIFIER"
+              | "UNREAD_RESTRICTIONS"
+              | "UNREAD_GRANTS";
             label: string;
             table: string;
             text: string;
@@ -309828,6 +311060,18 @@ export declare const internal: {
             table: string;
             text: string;
           }>;
+          removedValueCount: number;
+          removedValues: Array<{
+            id: string;
+            kind:
+              | "TYPED_XP"
+              | "RETIRED_MODIFIER"
+              | "UNREAD_RESTRICTIONS"
+              | "UNREAD_GRANTS";
+            label: string;
+            table: string;
+            text: string;
+          }>;
           stores: Array<{
             converted: number;
             current: number;
@@ -309878,6 +311122,59 @@ export declare const internal: {
         "internal",
         { checksum: string; id: string },
         null
+      >;
+    };
+    retiredDefinitionRows: {
+      labels: FunctionReference<
+        "query",
+        "internal",
+        { definitionIds: Array<string> },
+        Array<{ family: string; id: string; label: string }>
+      >;
+      references: FunctionReference<
+        "query",
+        "internal",
+        {
+          at: { cursor: string | null; table: number };
+          definitionIds: Array<string>;
+        },
+        {
+          next: { cursor: string | null; table: number } | null;
+          references: Array<{
+            definitionId: string;
+            id: string;
+            label: string | null;
+            seeded: { id: string; kind: "SUBJECT" | "DEFINITION" } | null;
+            table: string;
+          }>;
+        }
+      >;
+      remove: FunctionReference<
+        "mutation",
+        "internal",
+        { definitionIds: Array<string> },
+        null
+      >;
+    };
+    retiredDefinitions: {
+      run: FunctionReference<
+        "action",
+        "internal",
+        { confirmedIds?: Array<string> },
+        {
+          definitions: Array<{
+            family: string;
+            id: string;
+            label: string;
+            references: Array<{
+              id: string;
+              label: string | null;
+              state: "IN_USE" | "REPLACED_BY_SEED" | "REMOVED_TOGETHER";
+              table: string;
+            }>;
+          }>;
+          removed: boolean;
+        }
       >;
     };
     schemaCostProbe: {

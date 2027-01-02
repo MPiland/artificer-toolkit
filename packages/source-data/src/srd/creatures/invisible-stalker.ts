@@ -21,11 +21,7 @@ export const invisibleStalker: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 104,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 8,
-    modifier: 32
-  },
+  hitDice: '16d8 + 32',
   speeds: [...S.walk(50), ...S.fly(50)],
   proficiencies: [
     S.grantedSkillExpertise(174, 4, 'PERCEPTION', 'STEALTH'),
@@ -34,7 +30,6 @@ export const invisibleStalker: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 18,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(174, 1),
@@ -54,9 +49,6 @@ export const invisibleStalker: CreatureAuthored = {
       id: S.featureId(174, 3),
       label: 'Language Limitation',
       description: "understands Common but doesn't speak it",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(174, 3, 'COMMON')]
-      },
       order: 3
     },
     {
@@ -121,7 +113,7 @@ export const invisibleStalker: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(174, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

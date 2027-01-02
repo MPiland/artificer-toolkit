@@ -20,17 +20,12 @@ export const ogre: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 59,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 10,
-    modifier: 21
-  },
+  hitDice: '7d10 + 21',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedLanguageProficiency(209, 1, 'COMMON', 'GIANT')],
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(209, 1),
@@ -83,7 +78,7 @@ export const ogre: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(209, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -149,7 +144,7 @@ export const ogre: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(209, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -207,7 +202,7 @@ export const ogre: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(209, 12),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

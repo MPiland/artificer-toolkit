@@ -356,12 +356,12 @@ describe('native Convex authoring resolver', () => {
     expect(retained.values).toHaveProperty('scalingKind', 'NONE')
     expect(retained.clearedPaths).not.toContainEqual(['scalingKind'])
     const cleared = await caller.query(normalize, {
-      mapId: 'facetCondition',
+      mapId: 'characterFacetCondition',
       systemId: srdSystemRecord.id,
       values: {
         kind: 'PREDICATE',
         constraint: 'INCLUDE',
-        predicateCode: 'SPELLCASTING',
+        predicateCode: 'RITUAL',
         relationCode: 'FEATURE',
         featureIds: ['stale-feature'],
         authoringModeKind: 'ALL'

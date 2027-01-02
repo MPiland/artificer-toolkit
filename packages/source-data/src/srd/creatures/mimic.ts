@@ -23,17 +23,12 @@ export const mimic: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 58,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '9d8 + 18',
   speeds: [...S.walk(15)],
   proficiencies: [S.grantedSkillExpertise(10197, 1, 'STEALTH')],
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(197, 1),
@@ -152,7 +147,7 @@ export const mimic: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(197, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

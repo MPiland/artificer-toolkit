@@ -8,6 +8,9 @@ import { AuthoringArtworkControl } from '#forms/AuthoringArtworkControl'
 import { GuidedFeatureAccordion } from '#forms/guided/GuidedFeatureAccordion'
 import type { GuidedDomainAuthoringProps } from '#forms/guided/guidedAuthoring.types'
 import { GuidedSummaryRow } from '#forms/guided/GuidedSummaryRow'
+import { LabelHelp } from '#forms/rendering/LabelHelp'
+import { StructuralChangeConfirmationModal } from '#forms/rendering/StructuralChangeConfirmationModal'
+import { useStructuralChangeGuard } from '#forms/rendering/useStructuralChangeGuard'
 import { AppMultiSelect } from '#ui/primitives/Select'
 import * as styles from '#forms/guided/guidedAuthoring.css'
 import {
@@ -44,6 +47,14 @@ export const GuidedCreatureAuthoring = withForm({
     const features = toFeatures(draft.features)
     const { defenses, others } = splitGuidedDefenses(features)
     const advancedCount = (draft.details?.length ?? 0) + (draft.proficiencies?.length ?? 0)
+    const xpOptions = (
+      system.challengeRatings.find(({ id }) => id === draft.challengeRatingId)?.xpChoices ?? []
+    ).map((xp) => ({ label: xp.toLocaleString('en-US'), value: String(xp) }))
+    const ratingChange = useStructuralChangeGuard({
+      form,
+      rootMapId: session.mapId,
+      rootSystemId: session.systemId
+    })
     const categoryLocked = session.mode === 'edit'
 
     useEffect(() => {
@@ -137,11 +148,39 @@ export const GuidedCreatureAuthoring = withForm({
             <form.AppField name={guidedField('creature', 'challengeRatingId')}>
               {(field) => (
                 <field.SelectField
+                  changePending={ratingChange.blocked}
                   data={system.challengeRatings.map(toSelectOption)}
                   label='Challenge rating'
+                  onChangeRequest={(nextValue, commit) =>
+                    ratingChange.request({
+                      commit,
+                      fieldName: field.name,
+                      label: 'Challenge rating',
+                      nextValue
+                    })
+                  }
                 />
               )}
             </form.AppField>
+            <StructuralChangeConfirmationModal guard={ratingChange} />
+            {xpOptions.length ? (
+              <LabelHelp
+                help='The challenge rating fills this in when it gives one amount. Type a different amount to use your own.'
+                label='XP'
+                required={xpOptions.length > 1}
+              >
+                <form.AppField name={guidedField('creature', 'xp')}>
+                  {(field) => (
+                    <field.OverridableNumberField
+                      data={xpOptions}
+                      label='XP'
+                      minimum={0}
+                      required={xpOptions.length > 1}
+                    />
+                  )}
+                </form.AppField>
+              </LabelHelp>
+            ) : null}
             <form.AppField name={guidedField('creature', 'passivePerception')}>
               {(field) => <field.NumberField label='Passive Perception' minimum={0} />}
             </form.AppField>

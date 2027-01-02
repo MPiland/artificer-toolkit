@@ -209,7 +209,7 @@ export const animateObjects: SpellAuthored = {
                           order: 1,
                           label: 'Slam',
                           attackBonus: entry.attackBonus,
-                          reachFeet: 5,
+                          reach: { amount: 5, unit: 'FEET' as const },
                           damageTypeId: damageTypeId('BLUDGEONING'),
                           diceConfig: entry.damage
                         }

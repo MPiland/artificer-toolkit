@@ -24,17 +24,12 @@ export const couatl: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 97,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 8,
-    modifier: 39
-  },
+  hitDice: '13d8 + 39',
   speeds: [...S.walk(30), ...S.fly(90)],
   proficiencies: [S.grantedSaveProficiency(8048, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA')],
   senses: [S.truesight(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(71, 7),
@@ -134,7 +129,7 @@ export const couatl: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(8048, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -238,7 +233,7 @@ export const couatl: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(8048, 10),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

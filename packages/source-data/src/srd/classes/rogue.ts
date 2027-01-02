@@ -138,7 +138,7 @@ function sneakAttackGate(variant: 'MELEE' | 'RANGED', base: number): FacetAuthor
               kind: 'PREDICATE' as const,
               constraint: 'INCLUDE' as const,
               predicateCode: 'ENEMY_NEAR_TARGET' as const,
-              feet: 5
+              distance: { amount: 5, unit: 'FEET' as const }
             },
             {
               kind: 'PREDICATE' as const,
@@ -248,7 +248,7 @@ export const rogue: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd8'
+    dieConfig: '1d8'
   },
 
   startingGold: {
@@ -836,7 +836,7 @@ export const rogue: ClassAuthored = {
             grantKind: GRANT_KIND.MODIFIER_GRANT,
             valueDomainCode: VALUE_DOMAIN_CODE.ABILITY_CHECK,
             // Half proficiency (Jack of All Trades) does not add the proficiency bonus.
-            domain: { proficientOnly: true },
+            domain: { proficiency: 'PROFICIENT' },
             modifierKind: MODIFIER_KIND.MINIMUM_ROLL,
             scope: MODIFIER_SCOPE_KIND.GLOBAL,
             selectionKind: AUTHORING_SELECTION_KIND.GRANTED,

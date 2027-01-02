@@ -37,6 +37,17 @@ export type TurnResolutionCommandDto =
       selectionChecksum: string
     }
   | {
+      kind: 'FAILED_SAVE_CHOICE'
+      commandId: string
+      commandFingerprint: string
+      actorUserId: string
+      correlationId: string | null
+      expectedOccurrenceVersion: number
+      selectionChecksum: string
+      /** The source picked to succeed; null for keeping the failure. */
+      optionId: string | null
+    }
+  | {
       kind: 'LEGENDARY_OPTION'
       commandId: string
       commandFingerprint: string
@@ -79,6 +90,16 @@ export const turnResolutionCommandDtoSchema: z.ZodMiniType<TurnResolutionCommand
         correlationId: z.nullable(uuidSchema),
         expectedOccurrenceVersion: integerSchema.check(z.gte(0)),
         selectionChecksum: checksumSchema
+      }),
+      z.strictObject({
+        kind: z.literal('FAILED_SAVE_CHOICE'),
+        commandId: uuidSchema,
+        commandFingerprint: checksumSchema,
+        actorUserId: uuidSchema,
+        correlationId: z.nullable(uuidSchema),
+        expectedOccurrenceVersion: integerSchema.check(z.gte(0)),
+        selectionChecksum: checksumSchema,
+        optionId: z.nullable(checksumSchema)
       }),
       z.strictObject({
         kind: z.literal('LEGENDARY_OPTION'),

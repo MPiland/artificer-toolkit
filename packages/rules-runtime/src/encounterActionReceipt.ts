@@ -6,7 +6,10 @@ import {
 } from '@artificer-toolkit/schema/shared/ruleExecutionReactionChoice'
 import type { MeleeRetaliationEvidenceDto } from '@artificer-toolkit/schema/shared/ruleExecutionEffectEvidence'
 import { damageAddedDiceDtoSchema } from '@artificer-toolkit/schema/shared/d20AddedDice'
-import type { maintainedEffectTransitionDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
+import type {
+  EncounterFeatureResourceReceiptDto,
+  maintainedEffectTransitionDtoSchema
+} from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { storedRuleExecutionResultDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import type { projectNativeActionEffectTransitions } from './encounterActionEffectReceipts.js'
 import type { EncounterActionEconomyConsumption } from './encounterActionEconomyConsumption.js'
@@ -17,7 +20,7 @@ import type {
   NativeEncounterActionMechanicsInput,
   planNativeEncounterAreaSourceSpend
 } from './encounterActionMechanicsPlan.js'
-import type { encounterTargetLegendaryResistance } from './encounterAreaLegendaryResistance.js'
+import type { encounterTargetFailedSaveChoice } from './encounterAreaFailedSaveChoice.js'
 
 /** Recorded so a GM undo restores the allowance exactly; an override may exceed the maximum. */
 export function actionEconomyReceipt(consumption: EncounterActionEconomyConsumption | null) {
@@ -58,8 +61,10 @@ export function buildEncounterActionStoredExecution(input: {
   } | null
   /** Set when the batch is one creature's outcome of a point-area action rooted at `parentOccurrenceId`. */
   area?: { parentOccurrenceId: string }
-  /** The target's decided Legendary Resistance and the charge it cost, when its failed save offered one. */
-  resistance?: ReturnType<typeof encounterTargetLegendaryResistance> | null
+  /** What the target decided about its failed save, when that save held for a choice. */
+  failedSave?: ReturnType<typeof encounterTargetFailedSaveChoice>['record'] | null
+  /** The use that decision spent of a Creature target's own Feature; null when it spent none. */
+  targetFeatureCharge?: EncounterFeatureResourceReceiptDto | null
   /** The zones the melee hit set off against the attacker (D153); its commit applies them after the hit. */
   meleeRetaliation?: MeleeRetaliationEvidenceDto | null
   /** The timed effects the target's own rules made from this action: damage-trigger grants, a passed ward's immunity. */
@@ -83,6 +88,13 @@ export function buildEncounterActionStoredExecution(input: {
         }
       }
     : {}
+  const targetFeatureCharge = input.targetFeatureCharge ?? null
+  const failedSaveChoice = input.failedSave
+    ? {
+        ...input.failedSave,
+        spent: targetFeatureCharge !== null || settled.targetPoolConsumption !== null
+      }
+    : null
   const boundDice = prepared.binding.sourceDerivedFacts.damageAddedDice
   const damageAddedDice = boundDice === undefined ? [] : damageAddedDiceDtoSchema.parse(boundDice)
   const addedDice = damageAddedDice.length ? { damageAddedDice } : {}
@@ -130,6 +142,8 @@ export function buildEncounterActionStoredExecution(input: {
             spellCastConsumption: settled.spellConsumptionReceipt,
             featureResourceConsumption: featureResourceReceipt,
             targetFeatureResourceConsumption: null,
+            failedSaveChoice,
+            targetPoolConsumption: settled.targetPoolConsumption,
             sourceItemUseStateTransition: settled.sourceItemUseStateTransition,
             sourceItemDraw: settled.sourceItemDraw,
             sourceItemDegradation: settled.sourceItemDegradation,
@@ -180,8 +194,8 @@ export function buildEncounterActionStoredExecution(input: {
             resourceConsumption: resourceReceipt,
             spellCastConsumption: settled.spellConsumptionReceipt,
             featureResourceConsumption: featureResourceReceipt,
-            targetFeatureResourceConsumption: input.resistance?.charge ?? null,
-            legendaryResistance: input.resistance?.legendaryResistance ?? null,
+            targetFeatureResourceConsumption: targetFeatureCharge,
+            failedSaveChoice,
             sourceItemUseStateTransition: settled.sourceItemUseStateTransition,
             sourceItemDraw: settled.sourceItemDraw,
             sourceItemDegradation: settled.sourceItemDegradation,

@@ -21,16 +21,11 @@ export const crocodile: CreatureAuthored = {
   hitPoints: 19,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 3
-  },
+  hitDice: '3d10 + 3',
   speeds: [...S.walk(20), ...S.swim(30)],
   proficiencies: [S.grantedSkillProficiency(73, 1, 'STEALTH')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(73, 1),

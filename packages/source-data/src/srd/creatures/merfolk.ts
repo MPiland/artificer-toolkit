@@ -22,11 +22,7 @@ export const merfolk: CreatureAuthored = {
   hitPoints: 11,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(10), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillProficiency(195, 1, 'PERCEPTION'),
@@ -34,7 +30,6 @@ export const merfolk: CreatureAuthored = {
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(195, 1),

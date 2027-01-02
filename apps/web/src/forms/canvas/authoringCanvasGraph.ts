@@ -161,7 +161,7 @@ export function buildAuthoringCanvasGraph({
             isQuiet: false,
             opensDetail: false
           },
-          removable: canRemoveObjectGroup(node, prefix || undefined)
+          removable: canRemoveObjectGroup(node)
         }
         draft.blocks.push(...held.blocks.map((block) => ({ ...block, fold })))
         draft.rows.push(...held.rows)
@@ -364,9 +364,7 @@ export function buildAuthoringCanvasGraph({
                     context: childContext,
                     title: node.label,
                     description: node.description,
-                    removal: canRemoveObjectGroup(node, prefix || undefined)
-                      ? { fieldName }
-                      : undefined
+                    removal: canRemoveObjectGroup(node) ? { fieldName } : undefined
                   }
                 ]
               : []
@@ -393,9 +391,7 @@ export function buildAuthoringCanvasGraph({
           childContext,
           node.authoring.part,
           undefined,
-          canRemoveObjectGroup(node, prefix || undefined)
-            ? { fieldName, label: node.label }
-            : undefined,
+          canRemoveObjectGroup(node) ? { fieldName, label: node.label } : undefined,
           source
         )
       } else {

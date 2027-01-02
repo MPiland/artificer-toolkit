@@ -30,16 +30,11 @@ export const blackPudding: CreatureAuthored = {
   hitPoints: 85,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 10,
-    die: 10,
-    modifier: 30
-  },
+  hitDice: '10d10 + 30',
   speeds: [...S.walk(20), ...S.climb(20)],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(47, 1),
@@ -254,7 +249,7 @@ export const blackPudding: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5665, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -60,17 +60,15 @@ type EncounterActionWarningInput = {
    */
   targetCreatureTypeId?: string | null
   /**
-   * The target's score in the ability a bonding action floors, when readable (a Creature's snapshot
-   * carries it; a Character's facts do not), judged against `linkAbilityFloor`.
+   * The target's ability scores by System code when readable (a Creature's snapshot carries them; a
+   * Character's facts do not), judged against the action's `excludesAbilityAtOrBelow`.
    */
-  targetLinkAbilityScore?: number | null
+  targetAbilityScores?: Readonly<Record<string, number>> | null
   /**
    * The actor's and the target's sizes when readable, judged against the action's `sizeLimit` on
    * their System's size list; either one unknown raises nothing.
    */
   sizes?: { gameSystemId: string; actor: string | null; target: string | null }
-  /** Set when the action bonds its targets: a score at or below it in the floored ability is excluded. */
-  linkAbilityFloor?: number | null
   /**
    * The target preconditions the action's outcomes declare (D173 Q1) and the loaded target judged
    * against them. Each one it fails warns in place of TARGET_DEFEATED, which a dying target is.
@@ -94,6 +92,19 @@ function targetExceedsSizeLimit(
   const actorRank = sizeRank(input.sizes.gameSystemId, input.sizes.actor)
   const targetRank = sizeRank(input.sizes.gameSystemId, input.sizes.target)
   return actorRank !== null && targetRank !== null && targetRank - actorRank > limit.stepsAboveActor
+}
+
+/** Whether the target's score in the ability the action names is one it does not affect. */
+function targetAbilityIsTooLow(
+  input: Pick<EncounterActionWarningInput, 'target' | 'targetAbilityScores'>
+): boolean {
+  const { targeting } = input.target.targetPolicy
+  const floor =
+    targeting?.selectionKind === 'SINGLE_TARGET' || targeting?.selectionKind === 'CHOSEN_CREATURES'
+      ? targeting.excludesAbilityAtOrBelow
+      : undefined
+  const score = floor && input.targetAbilityScores?.[floor.ability]
+  return floor !== undefined && score !== undefined && score <= floor.score
 }
 
 /** Every warning one target raises, or null when the target policy refuses the target outright. */
@@ -131,13 +142,11 @@ function encounterActionWarnings(input: EncounterActionWarningInput) {
           }
         ]
       : []),
-    ...(input.linkAbilityFloor != null &&
-    input.targetLinkAbilityScore != null &&
-    input.targetLinkAbilityScore <= input.linkAbilityFloor
+    ...(targetAbilityIsTooLow(input)
       ? [
           {
             code: 'TARGET_ABILITY_EXCLUDED' as const,
-            message: 'This creature’s ability score is too low to join the bond.'
+            message: 'This creature’s ability score is too low for this action to affect it.'
           }
         ]
       : []),
@@ -175,13 +184,13 @@ export function evaluateEncounterActorsRuleWarnings(
     | 'target'
     | 'targetDefeated'
     | 'targetCreatureTypeId'
-    | 'targetLinkAbilityScore'
+    | 'targetAbilityScores'
     | 'targetPreconditions'
     | 'sizes'
   > & {
     targets: readonly Pick<
       EncounterActionWarningInput,
-      'target' | 'targetDefeated' | 'targetCreatureTypeId' | 'targetLinkAbilityScore'
+      'target' | 'targetDefeated' | 'targetCreatureTypeId' | 'targetAbilityScores'
     >[]
     areaWarnings: readonly EncounterRuleWarningDto[]
   }

@@ -21,16 +21,11 @@ export const stirge: CreatureAuthored = {
   hitPoints: 2,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '1d4',
   speeds: [...S.walk(10), ...S.fly(40)],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(263, 2),

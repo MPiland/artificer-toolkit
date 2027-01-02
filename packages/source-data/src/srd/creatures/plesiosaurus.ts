@@ -21,16 +21,11 @@ export const plesiosaurus: CreatureAuthored = {
   hitPoints: 68,
   details: [],
   senses: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 24
-  },
+  hitDice: '8d10 + 24',
   speeds: [...S.walk(20), ...S.swim(40)],
   proficiencies: [S.grantedSkillProficiency(221, 1, 'PERCEPTION', 'STEALTH')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(221, 1),

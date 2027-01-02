@@ -6,38 +6,7 @@ import {
   authoredNestedCollectionSchema,
   authoredNonnegativeNumberSchema
 } from '../shared/authoredLimits.js'
-import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
-
-export const damageBonusDtoSchema = lazySchema(() =>
-  z.union([
-    z.object({
-      id: authoredIdentifierSchema,
-      bonusKind: z.literal('ABILITY_BONUS'),
-      ability: systemCoreCodeSchema,
-      min: z.optional(authoredNonnegativeNumberSchema),
-      max: z.optional(authoredNonnegativeNumberSchema),
-      multiplier: z.optional(authoredNonnegativeNumberSchema),
-      order: z.number().check(z.int())
-    }),
-    z.object({
-      id: authoredIdentifierSchema,
-      bonusKind: z.literal('SKILL_BONUS'),
-      skillId: authoredIdentifierSchema,
-      min: z.optional(authoredNonnegativeNumberSchema),
-      max: z.optional(authoredNonnegativeNumberSchema),
-      multiplier: z.optional(authoredNonnegativeNumberSchema),
-      order: z.number().check(z.int())
-    }),
-    z.object({
-      id: authoredIdentifierSchema,
-      bonusKind: z.literal('PROFICIENCY_BONUS'),
-      min: z.optional(authoredNonnegativeNumberSchema),
-      max: z.optional(authoredNonnegativeNumberSchema),
-      multiplier: z.optional(authoredNonnegativeNumberSchema),
-      order: z.number().check(z.int())
-    })
-  ])
-)
+import { outcomeBonusDtoSchemas } from '../shared/outcomeBonus.js'
 
 const damageFixedDtoSchema = lazySchema(() =>
   z.union([
@@ -202,7 +171,7 @@ export const damageDtoSchema = lazySchema(() =>
       z.object({
         id: authoredIdentifierSchema,
         effectKind: z.literal('DAMAGE'),
-        bonuses: z.optional(authoredNestedCollectionSchema(damageBonusDtoSchema)),
+        bonuses: z.optional(authoredNestedCollectionSchema(outcomeBonusDtoSchemas.DAMAGE)),
         amountKind: z.optional(scalingAmountKindSchema),
         multiplier: z.optional(authoredNonnegativeNumberSchema)
       }),

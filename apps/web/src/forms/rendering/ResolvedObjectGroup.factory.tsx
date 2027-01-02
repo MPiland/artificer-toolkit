@@ -11,7 +11,7 @@ import {
   createDefaultAuthoringObjectItem,
   type AuthoringGroupValues
 } from './authoringNodeDefaults'
-import { canRemoveObjectGroup, getObjectGroupPresentation } from './collectionPresentation'
+import { getObjectGroupPresentation } from './collectionPresentation'
 import { useAuthoringRendererInteractions, useAuthoringRendererScope } from './FormRenderer.context'
 import * as styles from './FormRenderer.css'
 import { ResolvedLeafFieldGroup } from './ResolvedLeafFieldGroup'
@@ -27,13 +27,14 @@ import { useAuthoringPresentationContext } from './useAuthoringPresentationConte
 type ResolvedObjectGroupProps = {
   hideHeading?: boolean
   node: NodeRuntimeObjectGroupNodeDto
+  removable?: boolean
 }
 
 export function createResolvedObjectGroup<TValues extends object>(defaultValues: TValues) {
   return withForm({
     defaultValues,
     props: {} as ResolvedObjectGroupProps,
-    render: function ResolvedObjectGroup({ form, hideHeading = false, node }) {
+    render: function ResolvedObjectGroup({ form, hideHeading = false, node, removable = true }) {
       const { childAncestors, fieldPathPrefix, model, readOnly, renderChild, values } =
         useAuthoringRendererScope()
       const { groupRemoval, setGroupRemoval } = useAuthoringRendererInteractions()
@@ -54,8 +55,8 @@ export function createResolvedObjectGroup<TValues extends object>(defaultValues:
         <form.AppField name={fieldName}>
           {(field) => {
             const hasValue = isGroupObjectValue(field.state.value)
-            const canRemoveValue =
-              hasValue && !hideHeading && canRemoveObjectGroup(node, fieldPathPrefix)
+            const removeAction =
+              hasValue && removable && !node.required ? groupPresentation.removeAction : undefined
 
             return (
               <div
@@ -68,7 +69,7 @@ export function createResolvedObjectGroup<TValues extends object>(defaultValues:
                 <Group
                   justify={hideHeading ? 'flex-end' : 'space-between'}
                   align='center'
-                  mb={hideHeading && hasValue ? 0 : 'xs'}
+                  mb={hideHeading && hasValue && !removeAction ? 0 : 'xs'}
                 >
                   {hideHeading ? null : (
                     <Group gap={4}>
@@ -87,13 +88,13 @@ export function createResolvedObjectGroup<TValues extends object>(defaultValues:
                     </Group>
                   )}
                   {!nodeReadOnly ? (
-                    canRemoveValue && groupPresentation.removeAction ? (
+                    removeAction ? (
                       <AuthoringActionControl
-                        action={groupPresentation.removeAction}
+                        action={removeAction}
                         className={styles.inlineArrayRemoveAction}
                         icon={<Trash2 size={16} aria-hidden='true' />}
                         onClick={(event) =>
-                          dispatchCollectionAction(groupPresentation.removeAction!, event, {
+                          dispatchCollectionAction(removeAction, event, {
                             'collection.remove': () =>
                               setGroupRemoval({
                                 fieldName: String(fieldName),

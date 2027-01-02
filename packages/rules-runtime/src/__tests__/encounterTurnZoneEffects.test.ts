@@ -90,6 +90,7 @@ function prepare(input: {
       tokens: input.tokens ?? tokens,
       actorIdByTokenId: input.actorIdByTokenId ?? actorIdByTokenId
     }),
+    discoverFailedSave: async () => null,
     loadTarget: async (actorId) =>
       srdCreatureTarget(
         sceneActors.find((actor) => actor.id === actorId)!,

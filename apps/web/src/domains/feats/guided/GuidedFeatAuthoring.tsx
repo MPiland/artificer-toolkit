@@ -138,7 +138,7 @@ export const GuidedFeatAuthoring = withForm({
                   effects.length ? 'Configured' : details[0]?.description || 'Not yet described'
                 }
               />
-              <GuidedSummaryRow label='Limited uses' value={formatCharge(charges)} />
+              <GuidedSummaryRow label='Charges' value={formatCharge(charges)} />
               <GuidedSummaryRow label='Features' value={String(features.length || 'None yet')} />
             </dl>
           </Stack>

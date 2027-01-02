@@ -22,16 +22,11 @@ export const violetFungus: CreatureAuthored = {
   hitPoints: 18,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '4d8',
   speeds: [...S.walk(5)],
   senses: [S.blindsight(30, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(280, 1),

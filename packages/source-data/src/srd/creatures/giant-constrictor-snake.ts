@@ -20,17 +20,12 @@ export const giantConstrictorSnake: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 60,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 12,
-    modifier: 8
-  },
+  hitDice: '8d12 + 8',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillProficiency(118, 1, 'PERCEPTION')],
   senses: [S.blindsight(10)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(118, 1),
@@ -83,7 +78,7 @@ export const giantConstrictorSnake: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(118, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -149,7 +144,7 @@ export const giantConstrictorSnake: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(118, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

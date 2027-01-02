@@ -21,11 +21,7 @@ export const nalfeshnee: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 184,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 10,
-    modifier: 96
-  },
+  hitDice: '16d10 + 96',
   speeds: [...S.walk(20), ...S.fly(30)],
   proficiencies: [
     S.grantedSaveProficiency(203, 1, 'CONSTITUTION', 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),
@@ -34,7 +30,6 @@ export const nalfeshnee: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_13,
-  xp: 10000,
   features: [
     {
       id: S.featureId(203, 1),
@@ -121,7 +116,7 @@ export const nalfeshnee: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(203, 980),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -187,7 +182,7 @@ export const nalfeshnee: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(203, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

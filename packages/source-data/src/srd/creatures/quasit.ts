@@ -25,11 +25,7 @@ export const quasit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 7,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '3d4',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillProficiency(2663, 1, 'STEALTH'),
@@ -38,7 +34,6 @@ export const quasit: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(228, 1),
@@ -124,7 +119,7 @@ export const quasit: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(2663, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

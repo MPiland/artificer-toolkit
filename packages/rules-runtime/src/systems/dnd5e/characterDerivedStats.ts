@@ -4,6 +4,8 @@ import type {
 } from '@artificer-toolkit/schema/api/characterRules'
 import type { CharacterGrantFoldOutput } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 
+import type { CharacterProficiencyLevelDto } from '@artificer-toolkit/schema/api/characterSheet'
+
 import { abilityModifier } from './abilityModifier.js'
 import { dnd5eAbilityScoreMaximum } from './abilityScoreMaximum.js'
 import {
@@ -11,6 +13,7 @@ import {
   dnd5eFoldedModifierApplicability,
   dnd5eModifierApplies
 } from './modifierApplicability.js'
+import { checkProficiencyHolds } from './checkProficiency.js'
 import { proficiencyBonus } from './proficiencyBonus.js'
 
 type DerivedStats = Omit<CharacterRulePolicyOutput['derivedStats'], 'armorClass' | 'maxHitPoints'>
@@ -35,20 +38,22 @@ function requireModifierSource(
 
 /**
  * Derived statistics are Character-wide: only modifiers that apply everywhere count.
- * `addsProficiency` is whether the statistic already adds a proficiency bonus, which an
- * unproficient-only ability-check bonus yields to.
+ * `proficiencyLevel` is the proficiency the statistic adds, which an ability-check bonus may require.
  */
 export function dnd5eCharacterWideBonuses(
   bonuses: readonly NumericBonus[],
   grantFold: Pick<CharacterGrantFoldOutput, 'modifiers'>,
   modifierGroups: readonly ResolvedModifierGroup[],
-  addsProficiency = false
+  proficiencyLevel: CharacterProficiencyLevelDto = 'NONE'
 ): ResolvedBonus[] {
   const resolved: ResolvedBonus[] = []
   for (const bonus of bonuses) {
     if (bonus.kind === 'PROFICIENCY')
       throw new Error('Standalone proficiency bonus has no source provenance.')
-    if (bonus.kind === 'MODIFIER_GROUP' && bonus.unproficientOnly === true && addsProficiency)
+    if (
+      bonus.kind === 'MODIFIER_GROUP' &&
+      !checkProficiencyHolds(bonus.proficiency, proficiencyLevel)
+    )
       continue
     if (bonus.kind === 'FIXED') {
       resolved.push({
@@ -152,6 +157,7 @@ function resolvedDerivedBonuses(
   grantFold: Pick<CharacterGrantFoldOutput, 'modifiers'>,
   modifierGroups: readonly ResolvedModifierGroup[],
   proficiencyValue: number,
+  proficiencyLevel: CharacterProficiencyLevelDto,
   proficiencyOverride: ProficiencyCalculation['override'],
   selectedProficiency: CharacterGrantFoldOutput['proficiencies'][number] | null
 ): ResolvedBonus[] {
@@ -159,7 +165,7 @@ function resolvedDerivedBonuses(
   for (const bonus of bonuses) {
     if (bonus.kind !== 'PROFICIENCY') {
       resolved.push(
-        ...dnd5eCharacterWideBonuses([bonus], grantFold, modifierGroups, proficiencyValue !== 0)
+        ...dnd5eCharacterWideBonuses([bonus], grantFold, modifierGroups, proficiencyLevel)
       )
       continue
     }
@@ -236,7 +242,7 @@ export function evaluateDnd5eCharacterDerivedStats(
               dnd5eAbilityScoreMaximum(grantFold.modifiers, record.abilityId)
             )
     const effectiveModifier = abilityModifier(effectiveScore)
-    // A plain check adds no proficiency, so unproficient-only bonuses apply.
+    // A plain check adds no proficiency, so only bonuses for proficient checks do not apply.
     const checkBonuses = dnd5eCharacterWideBonuses(record.checkBonuses, grantFold, modifierGroups)
     return {
       abilityId: record.abilityId,
@@ -289,6 +295,7 @@ export function evaluateDnd5eCharacterDerivedStats(
       grantFold,
       modifierGroups,
       proficiencyValue,
+      rank,
       record.proficiencyOverride,
       selected
     )
@@ -341,6 +348,7 @@ export function evaluateDnd5eCharacterDerivedStats(
       grantFold,
       modifierGroups,
       proficiencyValue,
+      rank,
       record.proficiencyOverride,
       selected
     )

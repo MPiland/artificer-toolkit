@@ -22,11 +22,7 @@ export const nightHag: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 112,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 8,
-    modifier: 45
-  },
+  hitDice: '15d8 + 45',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(4849, 1, 'DECEPTION', 'INSIGHT', 'PERCEPTION', 'STEALTH'),
@@ -35,7 +31,6 @@ export const nightHag: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(204, 1),
@@ -157,7 +152,7 @@ export const nightHag: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(4849, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

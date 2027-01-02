@@ -22,17 +22,12 @@ export const salamander: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 90,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 24
-  },
+  hitDice: '12d10 + 24',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(244, 1, 'IGNAN')],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(244, 1),

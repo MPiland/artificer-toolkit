@@ -25,8 +25,6 @@ import type {
   SpellSlotExchangeAuthored,
   HitPointMaximumReductionAuthored,
   ScalarReductionAuthored,
-  TelepathicLinkAuthored,
-  PlantPortalAuthored,
   ActorRelationshipAuthored,
   FacetAuthored,
   PathChosenItemAuthored,
@@ -273,8 +271,6 @@ export type CompiledEffectOutcome =
   | import('#authored').HitPointsToZeroAuthored
   | RestoreResourceAuthored
   | SpellSlotExchangeAuthored
-  | TelepathicLinkAuthored
-  | PlantPortalAuthored
   | ActorRelationshipAuthored
   | import('#authored').ConcealFromObserversAuthored
   | import('#authored').RemoveFromPlayAuthored
@@ -397,8 +393,6 @@ function compileOutcomePayload(outcome: OutcomeAuthored): CompiledEffectOutcome[
     case EFFECT_KIND.REVIVE:
     case EFFECT_KIND.RESTORE_RESOURCE:
     case EFFECT_KIND.SPELL_SLOT_EXCHANGE:
-    case EFFECT_KIND.TELEPATHIC_LINK:
-    case EFFECT_KIND.PLANT_PORTAL:
     case EFFECT_KIND.ACTOR_RELATIONSHIP:
     case EFFECT_KIND.CONCEAL_FROM_OBSERVERS:
     case EFFECT_KIND.REMOVE_FROM_PLAY:

@@ -4,42 +4,9 @@ import { levelScaledValueLevelDtoSchema } from '../shared/scaling.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import {
   authoredIdentifierSchema,
-  authoredNestedCollectionSchema,
-  authoredNonnegativeNumberSchema
+  authoredNestedCollectionSchema
 } from '../shared/authoredLimits.js'
-import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
-
-/** A fixed amount's bonus: an ability modifier, the proficiency bonus or a class level, bounded and scaled. */
-export const amountBonusDtoSchema = lazySchema(() =>
-  z.discriminatedUnion('bonusKind', [
-    z.object({
-      id: authoredIdentifierSchema,
-      bonusKind: z.literal('ABILITY_BONUS'),
-      ability: systemCoreCodeSchema,
-      min: z.optional(authoredNonnegativeNumberSchema),
-      max: z.optional(authoredNonnegativeNumberSchema),
-      multiplier: z.optional(authoredNonnegativeNumberSchema),
-      order: z.number().check(z.int())
-    }),
-    z.object({
-      id: authoredIdentifierSchema,
-      bonusKind: z.literal('PROFICIENCY_BONUS'),
-      min: z.optional(authoredNonnegativeNumberSchema),
-      max: z.optional(authoredNonnegativeNumberSchema),
-      multiplier: z.optional(authoredNonnegativeNumberSchema),
-      order: z.number().check(z.int())
-    }),
-    z.object({
-      id: authoredIdentifierSchema,
-      bonusKind: z.literal('CLASS_LEVEL'),
-      classId: authoredIdentifierSchema,
-      min: z.optional(authoredNonnegativeNumberSchema),
-      max: z.optional(authoredNonnegativeNumberSchema),
-      multiplier: z.optional(authoredNonnegativeNumberSchema),
-      order: z.number().check(z.int())
-    })
-  ])
-)
+import { outcomeBonusDtoSchemas } from '../shared/outcomeBonus.js'
 
 const healFixedDtoSchema = lazySchema(() =>
   z.union([
@@ -220,7 +187,7 @@ export const healDtoSchema = lazySchema(() =>
       id: authoredIdentifierSchema,
       effectKind: z.literal('HEAL'),
       temporary: z.optional(z.boolean()),
-      bonuses: z.optional(authoredNestedCollectionSchema(amountBonusDtoSchema))
+      bonuses: z.optional(authoredNestedCollectionSchema(outcomeBonusDtoSchemas.HEALING))
     }),
     z.union([
       healFixedDtoSchema,

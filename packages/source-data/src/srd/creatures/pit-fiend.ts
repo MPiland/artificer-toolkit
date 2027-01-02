@@ -25,11 +25,7 @@ export const pitFiend: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 300,
   details: [],
-  hitDice: {
-    count: 24,
-    die: 10,
-    modifier: 168
-  },
+  hitDice: '24d10 + 168',
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [
     S.grantedSaveProficiency(8042, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM'),
@@ -38,7 +34,6 @@ export const pitFiend: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_20,
-  xp: 25000,
   features: [
     {
       id: S.featureId(219, 1),
@@ -189,7 +184,7 @@ export const pitFiend: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(219, 1000),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -260,7 +255,7 @@ export const pitFiend: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(219, 1010),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -323,7 +318,7 @@ export const pitFiend: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(219, 1020),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -394,7 +389,7 @@ export const pitFiend: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(219, 1030),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -1023,7 +1023,6 @@ describe('a follow-up save on its own hit path (RULES-7)', () => {
               id: testUuid(0xb9),
               order: 0,
               subject: 'CREATURE',
-              authoringModeKind: 'ALL',
               conditions: [
                 {
                   id: testUuid(0xba),

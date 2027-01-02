@@ -4,6 +4,7 @@ import {
   authoredIdentifierSchema,
   authoredReferenceCollectionSchema
 } from '../shared/authoredLimits.js'
+import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 
 /** Whether a single-target action may aim at its own user: freely, with a warning, or never. */
 export const targetingSelfDtoSchema = lazySchema(() => z.enum(['ALLOWED', 'WARN', 'REFUSED']))
@@ -43,6 +44,13 @@ export const targetRequirementDtoSchema = lazySchema(() =>
 
 export type TargetRequirementDto = z.infer<typeof targetRequirementDtoSchema>
 
+const targetAbilityFloorDtoSchema = lazySchema(() =>
+  z.object({
+    ability: systemCoreCodeSchema,
+    score: z.number().check(z.int()).check(z.nonnegative())
+  })
+)
+
 export const targetingDtoSchema = lazySchema(() =>
   z.discriminatedUnion('selectionKind', [
     z.object({
@@ -69,7 +77,8 @@ export const targetingDtoSchema = lazySchema(() =>
       ),
       excludedCreatureTypeIds: z.optional(
         authoredReferenceCollectionSchema(authoredIdentifierSchema)
-      )
+      ),
+      excludesAbilityAtOrBelow: z.optional(targetAbilityFloorDtoSchema)
     }),
     z.object({
       selectionKind: z.literal('CHOSEN_CREATURES'),
@@ -88,7 +97,8 @@ export const targetingDtoSchema = lazySchema(() =>
       ),
       excludedCreatureTypeIds: z.optional(
         authoredReferenceCollectionSchema(authoredIdentifierSchema)
-      )
+      ),
+      excludesAbilityAtOrBelow: z.optional(targetAbilityFloorDtoSchema)
     }),
     z.object({
       selectionKind: z.literal('AREA_CONTENTS'),

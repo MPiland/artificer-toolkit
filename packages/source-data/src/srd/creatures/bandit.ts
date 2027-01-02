@@ -22,23 +22,15 @@ export const bandit: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(37, 1),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(37, 1, 'COMMON')]
-      },
       order: 1
     },
     {
@@ -89,7 +81,7 @@ export const bandit: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(37, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -153,7 +145,7 @@ export const bandit: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(37, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

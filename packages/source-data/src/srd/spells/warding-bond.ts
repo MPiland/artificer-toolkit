@@ -73,7 +73,11 @@ export const wardingBond: SpellAuthored = {
               lifecycle: {
                 endTriggers: [
                   { event: 'INCAPACITATED' as const, of: 'SOURCE' as const },
-                  { event: 'SEPARATED' as const, from: 'SOURCE' as const, beyondFeet: 60 }
+                  {
+                    event: 'SEPARATED' as const,
+                    from: 'SOURCE' as const,
+                    beyond: { amount: 60, unit: 'FEET' as const }
+                  }
                 ]
               },
               outcomes: [

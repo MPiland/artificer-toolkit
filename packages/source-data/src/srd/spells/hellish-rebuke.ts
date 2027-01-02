@@ -43,7 +43,7 @@ export const hellishRebuke: SpellAuthored = {
         reactionTrigger: {
           kind: 'DAMAGED_BY_CREATURE' as const,
           requiresSight: true,
-          damagerWithinFeet: 60
+          damagerWithin: { amount: 60, unit: 'FEET' as const }
         },
         savingThrow: {
           id: spellChildId(SPELL_IDS.HELLISH_REBUKE, 0x214, 1),

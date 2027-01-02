@@ -21,11 +21,7 @@ export const deva: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 136,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 8,
-    modifier: 64
-  },
+  hitDice: '16d8 + 64',
   speeds: [...S.walk(30), ...S.fly(90)],
   proficiencies: [
     S.grantedSaveProficiency(2916, 1, 'WISDOM', 'CHARISMA'),
@@ -34,7 +30,6 @@ export const deva: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 19,
   challengeRatingId: S.CR.CR_10,
-  xp: 5900,
   features: [
     {
       id: S.featureId(80, 8),
@@ -162,7 +157,7 @@ export const deva: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(2916, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

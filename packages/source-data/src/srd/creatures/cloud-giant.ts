@@ -21,11 +21,7 @@ export const cloudGiant: CreatureAuthored = {
   hitPoints: 200,
   details: [],
   senses: [],
-  hitDice: {
-    count: 16,
-    die: 12,
-    modifier: 96
-  },
+  hitDice: '16d12 + 96',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(66, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
@@ -34,7 +30,6 @@ export const cloudGiant: CreatureAuthored = {
   ],
   passivePerception: 17,
   challengeRatingId: S.CR.CR_9,
-  xp: 5000,
   features: [
     {
       id: S.featureId(66, 1),
@@ -194,7 +189,7 @@ export const cloudGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(66, 109),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -258,7 +253,7 @@ export const cloudGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(66, 114),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

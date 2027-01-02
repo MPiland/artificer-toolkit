@@ -13,21 +13,16 @@ import type {
   MovementMaintenanceProjection
 } from './encounterMovementMaintenance.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
-import type {
-  MovementConcentrationExecutionDto,
-  MovementMassiveDamageSaveExecutionDto,
-  MovementRepeatSaveExecutionDto
-} from '@artificer-toolkit/schema/shared/ruleExecutionMovementConcentration'
 import {
-  appendEncounterMovementConcentrationEvidenceCommand,
+  appendEncounterMovementDamageSaveCommand,
   appendEncounterMovementReactionResolutionCommand,
   movementReactionRemainderAfterCurrentChoice,
   resolveEncounterMovementReactionChoice
 } from './encounterMovementReactionContinuation.js'
+import { spatialContactAnswer } from './encounterSpatialMovementRuleService.js'
 import type { FrozenMovementReactionRemainder } from './encounterSpatialMovementRuleService.js'
 import { planNativeSpatialMovementPrefix } from './encounterSpatialMovementPlan.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
-import { retainedMovementSpatialExecutions } from './encounterMovementContinuation.js'
 import {
   stopSceneMovementResult,
   type MovementContinuationInput
@@ -76,7 +71,21 @@ function projectedTargetsAfterSpatialPrefix<
   }).projectedTargets
 }
 
-/** Resumes a move paused on a reaction choice, spatial evidence or Concentration evidence. */
+type DamageSaveAnswer = Extract<
+  EncounterResponseAnswer,
+  { kind: 'ENTER_DICE' | 'SYSTEM_ROLL' | 'DECLINE' | 'OPTION' }
+>
+
+/** A damage save waits for its d20, or, held after it failed, for its creature's choice. */
+const answersDamageSave = (
+  resolution: EncounterResponseAnswer,
+  { heldDamageSave }: ServerKernelRuleExecutionPendingSnapshotDto
+): resolution is DamageSaveAnswer =>
+  heldDamageSave
+    ? resolution.kind === 'DECLINE' || resolution.kind === 'OPTION'
+    : resolution.kind === 'ENTER_DICE' || resolution.kind === 'SYSTEM_ROLL'
+
+/** Resumes a move paused on a reaction choice, spatial evidence or a damage save. */
 export async function evaluateEncounterMovementActionResponse<
   TCharacterFacts extends ProjectableCharacterFacts,
   TRow extends MovementCharacterRow,
@@ -102,7 +111,6 @@ export async function evaluateEncounterMovementActionResponse<
     targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
     /** The committed children of the choice this response resumes, each with what it does to the move. */
     reactionChildren: readonly { commandId: string; stopsTriggeringMovement: boolean }[]
-    retained?: Outcome
   },
   callbacks: {
     prepareConcentration(input: {
@@ -116,14 +124,9 @@ export async function evaluateEncounterMovementActionResponse<
       targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
       projection?: MovementMaintenanceProjection<TRow>
       source: { executionOrdinal: number }
-      retainedSaves?: {
-        concentrationChecks?: readonly MovementConcentrationExecutionDto[]
-        repeatSaves?: readonly MovementRepeatSaveExecutionDto[]
-        massiveDamageSaves?: readonly MovementMassiveDamageSaveExecutionDto[]
-      }
       resume?: {
         snapshot: ServerKernelRuleExecutionPendingSnapshotDto
-        resolution: Extract<EncounterResponseAnswer, { kind: 'ENTER_DICE' | 'SYSTEM_ROLL' }>
+        resolution: DamageSaveAnswer
       }
     }): Promise<{
       remainder: FrozenMovementReactionRemainder
@@ -244,9 +247,9 @@ export async function evaluateEncounterMovementActionResponse<
     context.phase.kind === 'REPEAT_SAVE_EVIDENCE' ||
     context.phase.kind === 'MASSIVE_DAMAGE_SAVE_EVIDENCE'
   ) {
-    if (resolution.kind !== 'ENTER_DICE' && resolution.kind !== 'SYSTEM_ROLL')
+    if (!answersDamageSave(resolution, snapshot))
       throw new Error('Movement response does not match the issued damage-save evidence.')
-    resolutionCommands = appendEncounterMovementConcentrationEvidenceCommand({
+    resolutionCommands = appendEncounterMovementDamageSaveCommand({
       history: root.resolutionCommands,
       command: responseCommand,
       actorUserId: input.userId,
@@ -264,12 +267,6 @@ export async function evaluateEncounterMovementActionResponse<
     }
     concentrationSource = context.phase.damageSource
   } else if (context.phase.kind === 'SPATIAL_EVIDENCE') {
-    if (
-      resolution.kind !== 'ENTER_DICE' &&
-      resolution.kind !== 'ENTER_INTEGER' &&
-      resolution.kind !== 'SYSTEM_ROLL'
-    )
-      throw new Error('Movement response does not match the issued spatial evidence.')
     // The spatial evaluator verifies this command against the issued request and history.
     resolutionCommands = [...root.resolutionCommands, responseCommand]
     remainder = {
@@ -285,11 +282,6 @@ export async function evaluateEncounterMovementActionResponse<
   } else throw new Error('Movement action response does not match the issued phase.')
 
   if (concentrationSource) {
-    const retainedSource = input.retained
-      ? retainedMovementSpatialExecutions(input.retained).find(
-          (entry) => entry.ordinal === concentrationSource.executionOrdinal
-        )
-      : undefined
     const concentration = await callbacks.prepareConcentration({
       autoRoll: input.autoRoll,
       state: input.state,
@@ -301,11 +293,10 @@ export async function evaluateEncounterMovementActionResponse<
       targets,
       projection: maintenanceProjection,
       source: concentrationSource,
-      ...(input.retained ? { retainedSaves: retainedSource ?? {} } : {}),
       ...((context.phase.kind === 'CONCENTRATION_EVIDENCE' ||
         context.phase.kind === 'REPEAT_SAVE_EVIDENCE' ||
         context.phase.kind === 'MASSIVE_DAMAGE_SAVE_EVIDENCE') &&
-      (resolution.kind === 'ENTER_DICE' || resolution.kind === 'SYSTEM_ROLL')
+      answersDamageSave(resolution, snapshot)
         ? { resume: { snapshot, resolution } }
         : {})
     })
@@ -372,23 +363,14 @@ export async function evaluateEncounterMovementActionResponse<
     targets,
     maintenanceProjection,
     remainder,
-    ...(context.phase.kind === 'SPATIAL_EVIDENCE' &&
-    (resolution.kind === 'ENTER_DICE' ||
-      resolution.kind === 'ENTER_INTEGER' ||
-      resolution.kind === 'SYSTEM_ROLL')
+    ...(context.phase.kind === 'SPATIAL_EVIDENCE'
       ? {
           evidence: {
             pendingSnapshot: snapshot,
-            resolution,
-            resolutionCommand: {
-              ...responseCommand,
-              requestId: resolution.requestId,
-              kind: resolution.kind
-            }
+            ...spatialContactAnswer(resolution, responseCommand)
           }
         }
-      : {}),
-    ...(input.retained ? { retained: input.retained } : {})
+      : {})
   })
   if (continued.outcome.kind === 'UNINTERRUPTED')
     throw new Error('Movement action response did not retain its completed history.')

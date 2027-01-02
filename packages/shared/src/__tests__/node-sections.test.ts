@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { CREATURE_CATEGORY_CODE } from '#core'
+import { CREATURE_CATEGORY_CODE, facetPlaceMapIds } from '#core'
 import {
   type NodeMap,
   BACKGROUND_NODE_MAP,
@@ -421,7 +421,7 @@ describe('node map sections', () => {
       typeof restrictionsNode.nodes === 'function'
         ? restrictionsNode.nodes()
         : restrictionsNode.nodes
-    expect(facetMap.mapId).toBe('characterFacet')
+    expect(facetMap.mapId).toBe(facetPlaceMapIds('ITEM').facet)
 
     const groupsNode = facetMap.nodes.groups
     if (groupsNode.kind !== 'GROUP') return

@@ -21,16 +21,11 @@ export const cultFanatic: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   senses: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '6d8 + 6',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(74, 1, 'DECEPTION', 'PERSUASION', 'RELIGION')],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(74, 1),
@@ -65,9 +60,6 @@ export const cultFanatic: CreatureAuthored = {
       id: S.featureId(74, 3),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(74, 2, 'COMMON')]
-      },
       order: 3
     },
     {
@@ -132,7 +124,7 @@ export const cultFanatic: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(74, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -190,7 +182,7 @@ export const cultFanatic: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(74, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

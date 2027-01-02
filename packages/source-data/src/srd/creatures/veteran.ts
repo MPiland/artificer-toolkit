@@ -21,24 +21,16 @@ export const veteran: CreatureAuthored = {
   hitPoints: 58,
   details: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '9d8 + 18',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(279, 1, 'ATHLETICS', 'PERCEPTION')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(279, 1),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(279, 2, 'COMMON')]
-      },
       order: 1
     },
     {
@@ -111,7 +103,7 @@ export const veteran: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(279, 10),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -166,7 +158,7 @@ export const veteran: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(279, 23),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -229,7 +221,7 @@ export const veteran: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(279, 14),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -293,7 +285,7 @@ export const veteran: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(279, 18),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

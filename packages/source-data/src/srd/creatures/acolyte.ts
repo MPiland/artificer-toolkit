@@ -21,16 +21,11 @@ export const acolyte: CreatureAuthored = {
   hitPoints: 9,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '2d8',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(2, 1, 'MEDICINE', 'RELIGION')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(2, 1),
@@ -83,9 +78,6 @@ export const acolyte: CreatureAuthored = {
       id: S.featureId(2, 2),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(2, 2, 'COMMON')]
-      },
       order: 2
     },
     {

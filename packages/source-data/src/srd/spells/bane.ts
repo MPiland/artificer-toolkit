@@ -93,7 +93,7 @@ export const bane: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.SUBTRACT },
                         order: 1
                       },
                       {
@@ -104,7 +104,7 @@ export const bane: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.SUBTRACT },
                         order: 2
                       },
                       {
@@ -115,7 +115,7 @@ export const bane: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.SUBTRACT },
                         order: 3
                       },
                       {
@@ -126,7 +126,7 @@ export const bane: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.SUBTRACT },
                         order: 4
                       },
                       {
@@ -137,7 +137,7 @@ export const bane: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.SUBTRACT },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.SUBTRACT },
                         order: 5
                       }
                     ]

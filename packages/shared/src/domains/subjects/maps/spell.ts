@@ -69,7 +69,7 @@ export const CASTING_TIME_NODE_MAP = castingTimeNode.define(
 const spellInvocation = buildNodeMap<SpellEffectAuthored['invocation']>()
 const spellEffect = buildNodeMap<SpellEffectAuthored>()
 
-/** The shared invocation editor, whose "Action used" a spell's casting effect leaves blank (D243). */
+/** The shared invocation editor, whose "Action Cost" a spell's casting effect leaves blank (D243). */
 const SPELL_INVOCATION_NODE_MAP = spellInvocation.define(
   'spellInvocation',
   ({ map, cond, logic }) => {

@@ -20,17 +20,12 @@ export const giantCrab: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 13,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '3d8',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillProficiency(119, 1, 'STEALTH')],
   senses: [S.blindsight(30)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(119, 1),

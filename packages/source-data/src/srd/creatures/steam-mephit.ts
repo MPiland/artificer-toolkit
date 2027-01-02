@@ -21,17 +21,12 @@ export const steamMephit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 21,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '6d6',
   speeds: [...S.walk(30), ...S.fly(30)],
   proficiencies: [S.grantedLanguageProficiency(262, 1, 'AQUAN', 'IGNAN')],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(262, 1),

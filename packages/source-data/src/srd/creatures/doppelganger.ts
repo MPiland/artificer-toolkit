@@ -22,11 +22,7 @@ export const doppelganger: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 52,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 16
-  },
+  hitDice: '8d8 + 16',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(83, 3, 'DECEPTION'),
@@ -36,7 +32,6 @@ export const doppelganger: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(83, 1),

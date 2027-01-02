@@ -86,7 +86,11 @@ const distract = ((): ClassFeature => {
         ...effect,
         invocation: {
           ...effect.invocation,
-          reactionTrigger: { kind: 'ATTACK_ON_OTHER', requiresSight: true, targetWithinFeet: 10 }
+          reactionTrigger: {
+            kind: 'ATTACK_ON_OTHER',
+            requiresSight: true,
+            targetWithin: { amount: 10, unit: 'FEET' }
+          }
         }
       }
     ]

@@ -19,6 +19,7 @@ import {
   VALUE_DOMAIN_OPTIONS
 } from '@artificer-toolkit/shared/core'
 import { isRecord } from '../utils/valueGuards'
+import { singularLabel } from './singularLabel'
 
 type CollectionAuthoring = NodeRuntimeCollectionAuthoringDto
 type RowSummary = CollectionAuthoring['rowSummary']
@@ -59,7 +60,7 @@ export function getCollectionPresentation(
   node: NodeRuntimeArrayGroupNodeDto
 ): CollectionPresentation {
   const collection = node.authoring.collection
-  const itemLabel = collection.itemLabel ?? toSingularLabel(node.label)
+  const itemLabel = collection.itemLabel ?? singularLabel(node.label)
 
   return {
     addAction: findCollectionAction(collection.actions, 'collection.add'),
@@ -78,7 +79,7 @@ export function getCollectionPresentation(
 
 export function getObjectGroupPresentation(node: NodeRuntimeObjectGroupNodeDto) {
   const authoring = node.authoring
-  const itemLabel = toSingularLabel(node.label)
+  const itemLabel = singularLabel(node.label)
 
   return {
     addAction: findObjectAction(authoring.actions, 'collection.add'),
@@ -88,16 +89,9 @@ export function getObjectGroupPresentation(node: NodeRuntimeObjectGroupNodeDto) 
   }
 }
 
-/** A required object, or a root form's own top-level object, stays once it exists. */
-export function canRemoveObjectGroup(
-  node: NodeRuntimeObjectGroupNodeDto,
-  fieldPathPrefix: string | undefined
-) {
-  return (
-    !node.required &&
-    getObjectGroupPresentation(node).removeAction !== undefined &&
-    !(node.path.length === 1 && !fieldPathPrefix)
-  )
+/** A required object stays once it exists; an author removes any other they can add. */
+export function canRemoveObjectGroup(node: NodeRuntimeObjectGroupNodeDto) {
+  return !node.required && getObjectGroupPresentation(node).removeAction !== undefined
 }
 
 /** `rowScope` is the row's resolved child scope; it supplies the System option labels a row summary names. */
@@ -306,8 +300,10 @@ function getRowSummaryLabel(
   if (!isRecord(row)) return undefined
 
   switch (summary) {
-    case 'facet-context':
-      return getOptionLabel(NODE_SUBJECT_OPTIONS, readString(row.subject))
+    case 'facet-context': {
+      const subject = getOptionLabel(NODE_SUBJECT_OPTIONS, readString(row.subject))
+      return subject ? `${subject} context` : undefined
+    }
     case 'facet-condition':
       return getOptionLabel(PREDICATE_OPTIONS, readString(row.predicateCode))
     case 'modifier': {
@@ -434,14 +430,6 @@ function formatEnumLabel(value: string | undefined): string | undefined {
 
 function formatNumber(value: number) {
   return new Intl.NumberFormat('en-US').format(value)
-}
-
-function toSingularLabel(label: string) {
-  const trimmed = label.trim()
-  if (/ies$/i.test(trimmed)) return `${trimmed.slice(0, -3)}y`
-  if (/ses$/i.test(trimmed)) return trimmed.slice(0, -2)
-  if (/s$/i.test(trimmed)) return trimmed.slice(0, -1)
-  return trimmed
 }
 
 function toTitleCase(value: string) {

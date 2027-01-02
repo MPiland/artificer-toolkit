@@ -21,11 +21,7 @@ export const raven: CreatureAuthored = {
   hitPoints: 1,
   details: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: -1
-  },
+  hitDice: '1d4 - 1',
   speeds: [...S.walk(10), ...S.fly(50)],
   proficiencies: [S.grantedSkillProficiency(232, 1, 'PERCEPTION')],
   passivePerception: 13,

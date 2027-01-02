@@ -21,11 +21,7 @@ export const azer: CreatureAuthored = {
   hitPoints: 39,
   details: [],
   senses: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 12
-  },
+  hitDice: '6d8 + 12',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(33, 1, 'CONSTITUTION'),
@@ -33,7 +29,6 @@ export const azer: CreatureAuthored = {
   ],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(33, 1),
@@ -107,7 +102,7 @@ export const azer: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(33, 5),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

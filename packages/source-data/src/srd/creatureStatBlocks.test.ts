@@ -51,6 +51,9 @@ const skillAbility = new Map(
 const proficiencyBonus = new Map<string, number>(
   SRD_CHALLENGE_RATINGS.map((rating) => [rating.code, rating.proficiencyBonus])
 )
+const xpChoices = new Map<string, readonly number[]>(
+  SRD_CHALLENGE_RATINGS.map((rating) => [rating.code, rating.xpChoices])
+)
 const modifier = (score: number) => Math.floor((score - 10) / 2)
 
 /** Features authored from the Languages line rather than printed as a named trait. */
@@ -60,6 +63,22 @@ const LANGUAGE_FEATURE_LABELS = new Set([
   'Language Knowledge',
   'Speech Limitation'
 ])
+
+/** The languages a creature's Languages line traits name; the longest first, so Giant Eagle is not Giant. */
+function languagesNamedIn(creature: CreatureAuthored) {
+  const languages = [...SRD_LANGUAGES].sort((a, b) => b.label.length - a.label.length)
+  return creature.features
+    .filter(({ label }) => label !== 'Telepathy' && LANGUAGE_FEATURE_LABELS.has(label))
+    .flatMap(({ description }) => {
+      let text = (description ?? '').toLowerCase()
+      return languages.flatMap(({ code, label }) => {
+        const unnamed = text.replaceAll(label.toLowerCase(), '')
+        const isNamed = unnamed !== text
+        text = unnamed
+        return isNamed ? [code] : []
+      })
+    })
+}
 
 type Defense = NonNullable<SrdCreatureStatBlock['damageResistances']>[number]
 
@@ -84,11 +103,7 @@ function structuredSense(sense: NonNullable<CreatureAuthored['senses']>[number])
 
 /** Each field's printed and authored values, compared as JSON. */
 function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock) {
-  const proficiencies = [
-    ...creature.proficiencies,
-    ...creature.features.flatMap((feature) => feature.grants?.proficiencies ?? [])
-  ]
-  const saveAbilities = proficiencies.flatMap((grant) =>
+  const saveAbilities = creature.proficiencies.flatMap((grant) =>
     grant.proficiencyKind === 'SAVE_ABILITY' && 'abilities' in grant ? (grant.abilities ?? []) : []
   )
   const skillLevels = new Map<string, string>(
@@ -99,6 +114,8 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
     )
   )
   const challengeRating = codeById.get(creature.challengeRatingId ?? '')
+  // Only a rating worth more than one amount leaves the creature to state its XP.
+  const ratingXp = xpChoices.get(challengeRating ?? '') ?? []
   const bonus = proficiencyBonus.get(challengeRating ?? '') ?? 0
   const authoredSkills = Object.fromEntries(
     [...skillLevels].map(([skill, level]) => [
@@ -140,9 +157,8 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
   const printedSpeeds = Object.fromEntries(
     Object.entries(block.speeds).filter(([, amount]) => amount > 0)
   )
-  const hitDice = creature.hitDice
-    ? `${creature.hitDice.count}d${creature.hitDice.die}${creature.hitDice.modifier ? `${creature.hitDice.modifier > 0 ? '+' : ''}${creature.hitDice.modifier}` : ''}`
-    : undefined
+  // The book's transcription leaves the spaces out.
+  const hitDice = creature.hitDice?.replaceAll(' ', '')
 
   return {
     size: [block.size, creature.size],
@@ -200,16 +216,18 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
     conditionImmunities: [sorted(block.conditionImmunities), codes(authored.conditionImmunities)],
     senses: [(block.senses ?? []).map(parsePrintedSense), creature.senses.map(structuredSense)],
     passivePerception: [block.passivePerception, creature.passivePerception],
+    // A language it understands but cannot speak is its trait's text alone.
     languages: [
       sorted(block.languageCodes),
       sorted([
-        ...new Set(
-          proficiencies.flatMap((grant) =>
+        ...new Set([
+          ...creature.proficiencies.flatMap((grant) =>
             grant.proficiencyKind === 'LANGUAGE' && 'languageIds' in grant
               ? codes(grant.languageIds)
               : []
-          )
-        )
+          ),
+          ...languagesNamedIn(creature)
+        ])
       ])
     ],
     telepathy: [
@@ -217,7 +235,8 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
       telepathy ? Number(/(\d+) (?:ft|feet)/.exec(telepathy.description ?? '')?.[1]) : undefined
     ],
     challengeRating: [block.challengeRating, challengeRating],
-    xp: [block.xp, creature.xp]
+    xp: [block.xp, ratingXp.length === 1 ? ratingXp[0] : creature.xp],
+    statesXp: [ratingXp.length > 1, creature.xp !== undefined]
   } satisfies Record<string, [unknown, unknown]>
 }
 

@@ -349,7 +349,7 @@ direct proposal, the direct outcome keys and the stateless keys (outcomes an act
 event owns, which settle no target application). A path-gated proposal's interpretation re-checks every published
 literal of its payload, then interprets it as its direct proposal.
 
-`MODIFIER_GRANT`, `ACTOR_LINK`, `CREATURE_FORM`, `CONCEAL` and `DETECT_CONCEALED` have no path-gated form: their state
+`MODIFIER_GRANT`, `CREATURE_FORM`, `CONCEAL` and `DETECT_CONCEALED` have no path-gated form: their state
 lives in an active-effect plan, not in the test graph. A plan authored on a test's result path carries a **result
 gate** (current, RULES-2.T6d1): `resultGate.paths` lists the resolved paths that make it, which the System compiler
 fills from its path rule (`dnd5eResultGate`: an authored `ON_HIT` lists `ON_HIT` and `ON_CRIT`). The neutral
@@ -1047,12 +1047,14 @@ An area's maintained state is bound to the area's occurrence, while each creatur
 own save occurrence. `requireTurnMaintainedStates` therefore accepts either, derived for the creature whose
 turn it is.
 
-Legendary Resistance on an area save is per creature and interstitial. After a failed Creature save
-`afterTest` asks the creature's `discoverLegendaryResistance`, and `offerEncounterAreaLegendaryResistance`
-seals the offer against the failed execution, the creature's facts, its d20 policy and the pinned resistance.
-`decideEncounterAreaLegendaryResistance` re-checks all of them against the creature's pool as it is now
-before it records `USE` or `DECLINE`; the charge is only proposed there and is spent by the area's commit.
-`encounterLegendaryResistanceChoice.ts` holds the helpers shared with movement.
+The failed-save choice on an area save is per creature and interstitial, for Creatures and Characters alike.
+After a failed save `afterTest` asks the creature's `discoverFailedSaveChoice`, and
+`offerEncounterAreaFailedSaveChoice` seals the offer against the failed execution, the creature's facts, its
+d20 policy and the offered sources. `decideEncounterAreaFailedSaveChoice` re-checks them before it records
+`USE`, `DECLINE` or `UNAVAILABLE`; the use is only proposed there and is spent by the area's commit.
+One creature can save more than once in an area: caught by it, then struck by a creature it pushed. Offers and
+audits are therefore keyed by the save's own occurrence. Offers are answered in the order they were made, and
+each offer, decision and commit counts the uses the creature's earlier saves took (`earlierAreaFailedSaveUses`).
 
 `settleEncounterAreaAction` runs only when every save is answered and every offer decided. It rolls damage
 once through a frozen roll tape (the first creature that needs die n rolls it, later ones replay it, and a
@@ -1100,8 +1102,12 @@ targeting allows repeated targets, then rolls: a list that names each creature o
 every creature gets the same heal, and `executeEncounterActorsAction` builds one occurrence per entry
 (`encounterChosenActorEntries`). **Projectiles (current, SPELLS-26):** when the targeting allows repeated targets, each
 entry is one projectile (Magic Missile's dart): it rolls on its own tape, resolves as its own child with its own
-occurrence, lands on the hit points the creature's earlier entries left (the executor and the room chain the
-binding and the prepared facts per creature), and carries its own concentration check. The slot is spent with the
+occurrence, lands on the hit points the creature's earlier entries left (`createEncounterHitCarry` for the
+executors, `advanceAreaPrepared` for the room's plan), and carries its own concentration check. An earlier
+entry is carried as it settles, not as its action reads it: a damage interception that held the creature up, and the
+use it spent, are already counted when the next entry lands (`interceptionsAfterSettling`, RULES-9.T4a). Every
+executor that may hit a creature again (chosen creatures, an attack list, an area's collisions) carries its hits this
+way. The slot is spent with the
 caster's first entry only; the transport allows a repeated id and leaves the rule to the action. `rollsPerTarget`
 travels from the room to persistence so every projectile gets a roll card. A shaped list needs `scene.point`; the room prepares the point as a point area
 (`prepareAreaScene`, so range and sight warnings are the area's) and refuses a chosen creature outside the
@@ -2003,7 +2009,7 @@ is 5 ft; a distance without a long range, including the 0 ft swarm space), `RANG
 point-area policy advertises its origin range, which `evaluateEncounterAreaTargetPolicy` measures
 (`pointAreaOriginRange`): `WITHIN` the distance (never `RANGED`, the area evaluator ignores a long range) or `UNLIMITED`.
 A policy neither evaluator measures leaves it off: a sight or special range, targeting that is not a single target with a
-disposition (creature type restrictions only warn: `allowedCreatureTypeIds` names the only types the action affects and `excludedCreatureTypeIds` the types it does not, and `targetingExcludesCreatureType` reads both. Neither the compiler nor the single-target action evaluators refuse a single-target policy for them (movement reactions and area saves still do), the room raises the one overridable `TARGET_CREATURE_TYPE_EXCLUDED` warning for either list, only for a Creature target, since a Character's facts carry no creature type. The compiler refuses an area restriction, so an area spell has no per-target type gate), an area with no supported shape, a path override, or no policy.
+disposition (creature type restrictions only warn: `allowedCreatureTypeIds` names the only types the action affects and `excludedCreatureTypeIds` the types it does not, and `targetingExcludesCreatureType` reads both. Neither the compiler nor the single-target action evaluators refuse a single-target policy for them (movement reactions and area saves still do), the room raises the one overridable `TARGET_CREATURE_TYPE_EXCLUDED` warning for either list, only for a Creature target, since a Character's facts carry no creature type. The compiler refuses an area restriction, so an area spell has no per-target type gate; `excludesAbilityAtOrBelow` on a single target or chosen creatures names an ability score the action does not affect, and raises the overridable `TARGET_ABILITY_EXCLUDED` warning the same way), an area with no supported shape, a path override, or no policy.
 `encounterActionChoiceRange` (`encounterActionRange.ts`) is the one mapping. `rangeLabel` is not derived from `range`:
 it words the authored range with `rangeLabel` (`rangeLabel.ts`), the formatter the Sheet uses, so Touch reads "Touch"
 (its 5 ft geometry stays in `range`) and a ranged weapon reads "150/600 ft" on both surfaces. Only a choice without a
@@ -2016,7 +2022,7 @@ Per-role visibility and the command flow are in
 ### One pending-choice pause (current, RULES-2.T4a; ADR 0039 decision 3)
 
 A held `ENCOUNTER_ACTION` occurrence waits on exactly one thing: `pause: { kind, payload }` on its pending
-context (`EncounterPauseDto`, `packages/schema/src/shared/encounterPause.ts`). The kinds are `LEGENDARY_RESISTANCE`,
+context (`EncounterPauseDto`, `packages/schema/src/shared/encounterPause.ts`). The kinds are `FAILED_SAVE_CHOICE`,
 `REACTION`, `CAST_REACTION`, `INCOMING_GATE`, `ATTACK_RETARGET`, `ON_HIT` and `FORCED_MOVEMENT`; the schema checks
 each kind's roller and d20 rules in one place. `ROLL_WINDOW` is the same union's member for the post-roll window and is
 allowed only in the `ENCOUNTER_D20_WINDOW` context; nothing in `ENCOUNTER_ACTION` may produce it. Adding a kind adds a
@@ -2026,11 +2032,11 @@ Every choice kind shares one lifecycle (`packages/rules-runtime/src/encounterSea
 choice (`openEncounterSealedChoice`, or `openEncounterAuthoredChoice` for a feature's own graph), take the option an
 answer names (`chosenEncounterSealedOption`), and settle with exactly that index (`settleEncounterSealedChoice`). Each
 kind's module keeps what was offered and its staleness checksum. The incoming gate is the one member that waits on a
-d20 instead of a choice. The rules graphs resume only `LEGENDARY_RESISTANCE`, `REACTION`, `ON_HIT` and
+d20 instead of a choice. The rules graphs resume only `FAILED_SAVE_CHOICE`, `REACTION`, `ON_HIT` and
 `FORCED_MOVEMENT`; a held cast, gate (a ward's save or a reaction trigger's check) or retarget pauses before the graphs run. GM undo of a held action cancels it
 whatever its pause kind.
 
-**Worker handler layout (current, RULES-2.T4b).** `planNativeLiveEncounterAction` no longer answers pauses inline. `apps/session-worker/src/nativePauseHandlers.ts` holds one exhaustive table, `{ [Kind in NativePauseKind]: NativePauseHandler<Kind> }`, so a new pause kind fails to compile until it has a handler. Each handler has `read` (turn the response into that kind's typed answer, refusing a missing decision or die) and, for the kinds the rules graphs resume, `settle` (continue the action into its execution). One module per kind: `nativePauseLegendaryResistance`, `nativePauseReaction` (`REACTION` and `ON_HIT`, which share the target's current reaction), `nativePauseForcedMovement`, and read-only `nativePauseCastReaction`, `nativePauseIncomingGate`, `nativePauseAttackRetarget`: cast, ward and retarget answers feed their own earlier steps of the planner. Shared types live in `nativePauseTypes.ts`. The planner calls `readNativePauseAnswer` once, then `settleNativePauseAnswer` where it used to branch per kind.
+**Worker handler layout (current, RULES-2.T4b).** `planNativeLiveEncounterAction` no longer answers pauses inline. `apps/session-worker/src/nativePauseHandlers.ts` holds one exhaustive table, `{ [Kind in NativePauseKind]: NativePauseHandler<Kind> }`, so a new pause kind fails to compile until it has a handler. Each handler has `read` (turn the response into that kind's typed answer, refusing a missing decision or die) and, for the kinds the rules graphs resume, `settle` (continue the action into its execution). One module per kind: `nativePauseFailedSaveChoice`, `nativePauseReaction` (`REACTION` and `ON_HIT`, which share the target's current reaction), `nativePauseForcedMovement`, and read-only `nativePauseCastReaction`, `nativePauseIncomingGate`, `nativePauseAttackRetarget`: cast, ward and retarget answers feed their own earlier steps of the planner. Shared types live in `nativePauseTypes.ts`. The planner calls `readNativePauseAnswer` once, then `settleNativePauseAnswer` where it used to branch per kind.
 
 **Live room layout (current, RULES-2.T13a).** `NativeLiveSessionRoom` keeps the Durable Object lifecycle, command dispatch and field wiring; it hands each responsibility to a module with a typed port instead of growing in place. `roomSocket.ts` owns the shared room vocabulary (socket attachment schema, `Admission`, `TransientCache`, `send`, `viewer`, `accountBucket`). `roomSceneCommit.ts` owns the Scene commit paths (fog staging, inline edit/undo/fog publication, geometry and movement-decision commits) and declares `RoomSceneCommitHost`, the stores and room steps (aggregate reload, authorization boundary, fanout, alarm) the room builds once in its constructor. **(T13b)** `roomCommandHost.ts` is now the one definition of what the room lends (`RoomCommandHost`); each module declares the `Pick` it uses (`RoomSceneCommitHost`, `RoomEncounterExecutionHost`, `RoomEncounterBindingHost`). `roomEncounterExecution.ts` runs every Encounter command (the ACTIVE-Run path and the local Encounter path, including movement decisions through `roomSceneCommit.ts`); `roomEncounterBindingCommand.ts` commits the GM's Encounter-to-Scene binding. **(T13c)** `roomCharacterSheetCommands.ts` runs held Character Sheet commands (`RoomCharacterSheetHost`) and `roomChatCommands.ts` runs Campaign chat commands (`RoomCampaignChatHost`), each beside the pure per-command helper it already owned. **(T13d)** `roomAdmissions.ts` (`RoomAdmissions`) owns the socket admission state (admissions, generations, in-flight sign-ins, early-challenge expiries, the one cold admission) and the authenticate, admit, challenge and close steps over it; `roomStorageAuthority.ts` (`RoomStorageAuthority`) owns the single authority activation and the single storage recovery; `roomAggregateLoad.ts` loads and reloads the held aggregate and journals an input reload; `roomActorSweeps.ts` journals actor departures and broken relationships after a commit; `roomLocalPlayAuthorization.ts` overlays unpublished local play onto an authorization read. Each declares the `Pick` of `RoomCommandHost` (plus, for admissions, its own extra steps) it uses. **(T13e)** `roomSceneCache.ts` (`RoomSceneCache`) owns the presented-Scene cache, its generation counter and the persisted copy a woken room restores from; `roomOutbox.ts` (`RoomOutbox`) owns the single publication flush, the checkpoint fence and the chat-backlog save; `roomPreviews.ts` (`RoomPreviews`) owns the transient preview streams, background refreshes and barrier indexes, and fans a sample out from room memory; `roomSceneCommandExecution.ts` runs a live Scene command (replay and rate checks, the write-set, the commit and its fanout). The room is now below the file-size budget; it keeps the lifecycle, socket entry points, command routing and the room-level steps the host lends. **(T13f)** `completeAreaCommit` in `nativeEncounterAreaRules.ts` is now the thin orchestrator of an area commit: it settles the forced movements and their collisions, then hands the rest to three phase modules. `nativeAreaCommitMaintenance.ts` opens the maintenance and zone planner the commit shares and opens the zone-only Concentration; `nativeAreaCommitPlan.ts` plans each creature's outcome in entry order (effects, joined maintained state, damage-ended effects, mechanics, Legendary Resistance audits, stored execution); `nativeAreaCommitPersistence.ts` settles the write-set (the caster's one spend, the settled actors, the Concentration the damage breaks, the rules after it) and returns the `AREA_COMMIT` plan. The phase modules import only types from `nativeEncounterAreaRules.ts`; the Legendary Resistance lookup is lent to the plan phase as a port. **(T13g)** `nativeEncounterAreaRules.ts` is now the planning entry points (action, answer, Legendary Resistance, removal, commit, forced movement) and the seal steps, below the file-size budget. `nativeAreaPreparation.ts` owns the shared area plan types and the preparation of the caster, Scene, reach, targets and cast window; `nativeAreaRevalidation.ts` owns the Legendary Resistance lookup, the sealed-save replay and the revalidation of a sealed or struck creature against current facts; `nativeAreaCommit.ts` owns `completeAreaCommit`, the forced-movement collision settlement and the commit input builder. Imports run one way: planning entry points → commit → revalidation → preparation; the only import back into the planning file is a type.
 
@@ -2081,7 +2087,7 @@ An effect or a reaction subscribes to events through authored data; a feature ne
   `turnBoundaryCount` its persistence fold re-reads). The post-commit sweep (`encounterEndedRelationships`) raises the
   measured distance as `SEPARATED` and an unable source as `INCAPACITATED` on each relationship hold, passed as
   `relationshipHolds` (the sealed reach is the subscription), and `SEPARATED` on each effect for its authored
-  `beyondFeet`; an effect linked to a broken hold or bond ends with it (D172). A rest is raised by the Sheet
+  `beyond`; an effect linked to a broken hold or bond ends with it (D172). A rest is raised by the Sheet
   (`activeEffectEndsOnRest` in `character/sheetRestEndedEffects.ts`, server only since discovery is Encounter rules, raises
   `REST` on each held effect), and a departure from a zone by `endsOnLeavingZone` (`AREA_LEFT`, met only by the effect that
   zone holds). Three more events complete the set (QUALITY-14.T1b): `SOURCE_DEPARTED` (an actor leaves the Run:
@@ -2108,10 +2114,10 @@ An effect or a reaction subscribes to events through authored data; a feature ne
   reaction-only outcome that carries it). Discovery reads a trigger's moment and required outcome from its row, and
   the 5e compiler accepts a `REACTION` activation whose trigger has a row and a reaction-only outcome only on the
   trigger whose row names it, so neither keeps a per-trigger list. `ATTACK_ON_OTHER` answers `ATTACK_AIMED_AT_OTHER` (the holder sees the attacker
-  when the trigger requires sight, the attack's target is within `targetWithinFeet` of the holder, the holder has
+  when the trigger requires sight, the attack's target is within `targetWithin` of the holder, the holder has
   `holderEquippedCategory` equipped) and `ATTACK_RESOLVED_ON_SELF` answers `ATTACK_RESOLVED_ON_HOLDER`
   (QUALITY-7.T1). `DAMAGED_BY_CREATURE` answers `HOLDER_DAMAGED_BY_CREATURE` (RULES-8): the holder sees the
-  damaging creature when the trigger requires sight, and that creature is within `damagerWithinFeet` of the
+  damaging creature when the trigger requires sight, and that creature is within `damagerWithin` of the
   holder when the trigger names a distance; it resumes nothing and its reaction targets the damaging creature.
   The same planner raises it, after an action whose damage reached the holder (`damageRowHits`), whether the
   action named one creature or reached several (a point area, a chosen list, a list of rays; one offer a holder);
@@ -2178,7 +2184,7 @@ An effect or a reaction subscribes to events through authored data; a feature ne
   copy of it is stale; `RoomEncounterStore.transact` fails a command that collected a mirror it never settled. A source
   absent from the Run, or a Run no longer ACTIVE, takes nothing. A mirror that landed marks the root `damageMirrored`,
   and undo of that root is a typed refusal (it can't give the source its damage back). Distance and source-at-0-hp are
-  authored end triggers (`SEPARATED` with `beyondFeet`, raised as an event by the post-commit relationship sweep
+  authored end triggers (`SEPARATED` with `beyond`, raised as an event by the post-commit relationship sweep
   `encounterEndedRelationships`; `INCAPACITATED` of the `SOURCE`), so separation ends the whole effect. Known limits:
   mirrored damage applies hit points and defeat only (no concentration check or damage-ended effect on the source), and
   a voluntary move's undo transitions omit the mirror's change.
@@ -2276,21 +2282,78 @@ envelope change outside T5. The `BEFORE`-phase `DAMAGED` and `KILLED` are raised
 damage, and `HARMFUL_ACTION_AIMED` where the incoming gate is decided. Zone contact events are raised per contact
 where the Scene geometry reports it (`encounterZoneContacts.ts`).
 
-### Legendary Resistance on single-target saves (current, D104)
+### Turning a failed save into a success (current, D104, D245, RULES-9.T4a, T11)
 
-A Creature has the choice when one of its Features grants the `FAILED_SAVE_SUCCESS` `ENABLE` modifier and
-has a fixed number of uses (RULES-9.T3, D245). `discoverEncounterLegendaryResistanceCandidate` reads that
-grant from the Creature's snapshot and runs the choice under the lifecycle its System publishes
-(`failedSaveSuccessLifecycleDefinitionId` on the Legendary policy adapter). No Feature names a rule record.
+A creature has the choice when something it holds grants the `FAILED_SAVE_SUCCESS` `ENABLE` modifier with
+Global scope and has a use left. A Creature's source is its Feature, with that Feature's charge. A Character's
+is a class, race or background Feature, a chosen Feature option, a feat or an item, each with its own Sheet
+pool; an item's Feature may spend the item's charges. `failedSaveSuccessUses` lists every source whose
+restrictions hold for the holder now and for the effect the save is against, so several sources are offered
+together and the holder picks one. `discoverEncounterFailedSaveChoiceCandidate` runs the choice under the
+lifecycle its System publishes (`failedSaveSuccessLifecycleDefinitionId` on the Legendary policy adapter). No
+source names a rule record, and nothing is offered when no source has a use left.
 
-A failed Creature save on a single-target `RESOLVE_ACTION` TEST that ends `ON_SAVE_FAIL` holds the action
-before its OUTCOME runs. The `ENCOUNTER_ACTION` pending context keeps a sealed `LEGENDARY_RESISTANCE` pause
-with the creature as roller, and nothing is spent while it waits. The answer is the existing `DECLINE` or
-`OPTION` resolution, read as the `LEGENDARY_RESISTANCE_CHOICE` summary; the room rebuilds the TEST from the
-retained faces without rolling, re-checks the offer against the creature's current pool, and continues the
-OUTCOME on the success branch for USE or the failure branch for DECLINE. On USE the charge is written into the
-action receipt as `targetFeatureResourceConsumption`, and GM undo returns it. Area, movement and single-target
-paths share `decideEncounterLegendaryResistance`. The decision is [D104](../releases/v0.1.0-decisions.md).
+A single-target `RESOLVE_ACTION` TEST that ends `ON_SAVE_FAIL` holds the action before its OUTCOME. A hit
+whose follow-up save fails (the OUTCOME's `nested-save-d20`) holds it after that OUTCOME is computed and before
+anything is applied; the offer then keeps the follow-up d20 and the dice already rolled (`followUp`). The
+`ENCOUNTER_ACTION` pending context keeps a sealed `FAILED_SAVE_CHOICE` pause with the creature as roller, so its
+player or the GM answers `DECLINE` or `OPTION`, and nothing is spent while it waits.
+
+On `USE` the save counts as a success everywhere its result matters: the OUTCOME continues on the success
+branch, or, for a follow-up save, runs again with that save forced and the same dice. The use is spent with the
+action: a Creature's charge as `targetFeatureResourceConsumption`, a Character's Sheet pool as
+`targetPoolConsumption`. GM undo returns either. The stored `d20` keeps the path it rolled; whatever reads the
+result of a completed action (its lasting effects, immunities and zones) reads `settledD20`, which
+`actionComplete` alone derives with the success. A target that answered for an action is not asked again in it.
+
+The prompt names the save's ability (`saveAbility`, the System's code; null for a death save) beside the offered
+sources, each with its label and uses left. An answer whose picked use was gone by then says so once, to the
+member who answered: `failedSaveUseGone` on the Encounter command result is the name of that use.
+
+Waiting never strands the action. The offered pools are left out of the target's staleness check. If the picked
+source was emptied meanwhile, the answer settles as `UNAVAILABLE`, the failure stands and the action completes.
+Any other change to the target (Hit Points, effects) makes the answer stale: it is refused, the action stays
+pending and the GM can cancel it.
+
+Publication refuses a grant that play would never offer (the System's `failedSavePublication` capability): one with no uses of its
+own, one an effect applies, one outside the Global scope, one on a Creature or item Feature option, and one
+whose restriction a failed save cannot read, such as the attacking weapon. The rule reads restrictions through
+the same normalizer as play.
+
+The save of a held effect at a turn's start or end, and of a zone at a turn's edge or as a creature walks
+through it, offers the same choice. `advanceEffect` (`encounterEffectAdvance.ts`) stops after the failed d20 and
+before any of the failure's dice, automatic ones included. The waiting candidate keeps the save's policy and d20
+and a `failedSaveChoice`: its pin, and no decision yet. The answer runs the save again from its start on the same
+faces, as it failed or with that ability forced to succeed, and the settled execution keeps the decision, so a
+replay and the commit read the same result. Uses are counted on the creature as it is now plus those its earlier
+saves in the same turn or move took (`failedSaveSpendsOf`). They are spent when the turn commits, or with the
+contacts a move settles: a Character's as `characterFailedSaveSpends` of its mechanics batch, a Creature's through
+`settleCreatureFailedSaveSpends`. While a decision waits, the turn or move is planned with the Character as it was
+offered its pools (`encounterOfferedCharacters`), so a use spent elsewhere leaves the answer valid.
+
+The saves an action's, an area's, a turn's or a walk's damage asks for (Concentration, an effect's repeat save, massive
+damage) offer it too. The save's occurrence then pends with `heldDamageSave` on its snapshot: the d20 as it was
+rolled, with every die a window added, and the pin. The answer settles the save on that d20. A use makes its
+outcome `SAVE_SUCCESS` while the graph keeps the failed roll, is spent by the same commit
+(`settleFailedDamageSaveSpend`), which advances the Run, and is recorded as the output's `failedSaveChoice`,
+which GM undo reads to give it back. `settleFailedDamageSave` holds and answers the save for all of them; a
+walk also counts the uses its command already took (`moveFailedSaveSpendsOf`) and re-pins the contacts ahead to
+the Sheet as the answer left it.
+
+A dying Character's turn-start death save offers it as well: the pending context keeps the failed die and the pin as
+`held`. A use gives one plain success (`deathSavesAfterRoll`), never a natural 20's hit point, and replaces both
+failures of a natural 1; it raises no failed-death-save consequence. It is spent with the save's own batch, and the
+saves the turn start asks for afterwards count it (`turnRootFailedSaves`).
+
+The save a turn-end Legendary Action asks for, its TEST or a hit's follow-up, holds that action like any other: the
+evidence context keeps the offer and then the decision as `failedSave`, and the executed window records it as
+`failedSaveChoice`, which a later window's replay follows instead of asking again.
+
+Not covered: a zone a creature is pushed
+into by an action, and the zone around a creature it strikes, which settle inside that action on automatic dice;
+the saves that keep a creature at 1 Hit Point or test its morale (see
+[future enhancements](../roadmap/future-enhancements.md)); and a save rolled on the Sheet outside an Encounter,
+which raises no prompt. The decision is [D104](../releases/v0.1.0-decisions.md).
 
 ### Reaction to a hit (current, REACTION-4.T1)
 
@@ -2306,8 +2369,8 @@ settlement that once ran the reaction inside the attack (the `REACTION` pause, i
 and the batch's `reaction` receipt) was deleted by QUALITY-8.T1d3.
 
 Order on one attack: TEST, then the reaction choice (`ON_HIT`/`ON_CRIT` only), then the OUTCOME. It cannot
-meet Legendary Resistance on the same TEST: that choice exists only for `ON_SAVE_FAIL` and a TEST has
-either an attack path or a save path, and `continueNativeActionAfterTest` rejects an audit carrying both.
+meet the failed-save choice on the same TEST: that choice exists only for `ON_SAVE_FAIL` and a TEST has
+either an attack path or a save path. A hit's follow-up save may raise the choice later, from its OUTCOME.
 A defeated reactor (D63), a spent allowance, an Unconscious Character and a `REACTION_COUNT SET_VALUE 0`
 grant (D99) all drop the offer through the same discovery as an action. Every eligible reaction is offered
 as a menu (a reactor has one reaction a round, so one choice), and a reaction taken as an action is refused (`REACTION_TRIGGER_ONLY`) on
@@ -2437,7 +2500,7 @@ the release. The resume's carrier is the
 from a client. The outcome capability adapter gains `stopsTriggeringMovement(execution)` beside
 `cancelsTriggeringEvent`: the D&D adapter (`systems/dnd5e/stopTriggeringMovement.ts`) reads the graph output
 `movementInterruption` from the child's TEST phase receipt, or from its outputs when it ran no TEST. A child
-whose target used Legendary Resistance (`applicationOutputs.legendaryResistance.use`) resolved the success
+whose target turned its failed save into a success (`applicationOutputs.failedSaveChoice.use`) resolved the success
 path after that TEST ran, so the adapter then reads the path the trigger authors from the TEST's
 movement-interruption trace and stops the move only when it is `ON_SAVE_SUCCESS` (QUALITY-18.T2b1).
 
@@ -2496,7 +2559,7 @@ perhaps the Scene, so the rule service skips its frozen currentness comparison o
 `CHOICE` and the spatial-only `CONCENTRATION_EVIDENCE` and `REPEAT_SAVE_EVIDENCE` (QUALITY-14.T2c), whose
 `damageSource` is `{ executionOrdinal }`. A reaction's
 save window, its Legendary Resistance and its reactor windows run in the child action (the action host's own
-`ACTION_EVIDENCE` transition and public `LEGENDARY_RESISTANCE_CHOICE` pending stay). QUALITY-18.T6 deleted the
+`ACTION_EVIDENCE` transition and public `FAILED_SAVE_CHOICE` pending stay). QUALITY-18.T6 deleted the
 last leftover of the retired path, the `MOVEMENT_REACTION` pending summary kind: the move's offer is the
 `REACTION_CHOICE` summary. The `encounterMovementReaction*` modules that remain are discovery, facts, perception
 and the child's continuation, all live; no movement window-die field and no `liveMovementReactionPersistence`
@@ -2577,7 +2640,7 @@ Transitional: a Scene move's reaction keeps its own host and pin until QUALITY-1
 
 #### `ATTACK_ON_OTHER` (current, SPELLS-31.T4k1b; D217)
 
-`reactionTrigger: { kind: 'ATTACK_ON_OTHER', requiresSight, targetWithinFeet, holderEquippedCategory }` binds a
+`reactionTrigger: { kind: 'ATTACK_ON_OTHER', requiresSight, targetWithin, holderEquippedCategory }` binds a
 reaction to another creature's attack on a third creature (the Protection fighting style). The reaction targets the
 attacker, and its `IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL` outcome authors the roll mode.
 
@@ -2619,11 +2682,22 @@ decline is rejected by the revision fence. The GM can still answer or void an of
 
 `SET_AFK` (a tool command) marks a member away: a player may mark only themselves, the GM anyone. It is refused while a
 decision is pending, so a deadline never moves under an open offer. The GM projection lists `afkUserIds`; the player
-projection carries `viewerAfk`. The decision drawer opens itself for a timed offer, shows a countdown and large
-buttons, and answers Enter (the first option; a d20 window's first held die) and Esc (decline). Keys typed in a text field
-are left to it. Proofs: `nativeRoomReaction.test.ts` (expiry, GM answer, stale late answer, replayed expiry, AFK and its
+projection carries `viewerAfk`. A timed offer shows a countdown and large buttons, and Enter takes its first option only
+while the question itself has the focus. Esc sets it aside like any other modal (below); the time keeps running, shown on
+the badge. Proofs: `nativeRoomReaction.test.ts` (expiry, GM answer, stale late answer, replayed expiry, AFK and its
 authorization), `nativeRoomCounterspell.test.ts`, `nativeRoomCuttingWords.test.ts`, `nativeMovementDecisionReplay.test.ts`,
 and the `player-browser` journey's Shield answered with Enter.
+
+**Where a pending decision is asked (RULES-9, user decision 2027-01-01).** One rule picks the surface from the
+decision's own data (`decisionNeedsMap`): an answer that names a creature or a place on the map, or a decision that
+covers several creatures, is asked in the side panel; anything else in a modal. Both render
+`CampaignTabletopDecisionContent`. The modal opens by itself for whoever must answer
+(`answersForEncounterActor`: a player for the actors they act for, the GM for those no player acts for); everyone else
+the decision is projected to has the header badge. Initiative scoring and order belong to the GM. "Look at the map",
+Esc or a click outside sets it aside without answering, until the badge is pressed or another decision comes; what was
+typed or picked is kept. `useDecisionModal` keeps it from interrupting: it
+waits for a pressed pointer to be released, leaves the focus with someone typing, and never focuses an answer.
+Prepared Encounters' decisions follow the same rule on the Session page (`CampaignEncounterDecision`).
 
 ### 0 hit points (D63, current)
 
@@ -2708,7 +2782,7 @@ rolled save. `advanceNativeActionGraphs` opens it when `saveWindow.heldDice` is 
 (`resume.resolution.kind: 'ROLL_WINDOW'`), so Legendary Resistance, reactions, on-hit riders and the OUTCOME phase follow unchanged. The spent
 die is recorded on the rolled die as `spentEffectId`, so the commit ends the effect from the evidence alone. The summary projects the
 window without a `trigger`. Saves governed by sight skip the window (deferred edge). The nested OUTCOME save, area, movement-reaction and
-spatial saves are T4c1b3/T4c1b4; Legendary Resistance stays its own `LEGENDARY_RESISTANCE` pause after the outcome is known (D203, T4c1b5): a creature whose save still fails after a window-spent die is offered it next at the action, area and movement-reaction sites (`nativeRoomWindowLegendaryResistance.test.ts`).
+spatial saves are T4c1b3/T4c1b4; the failed-save choice stays its own `FAILED_SAVE_CHOICE` pause after the outcome is known (D203, T4c1b5): a creature whose save still fails after a window-spent die is offered it next at the action, area and movement-reaction sites (`nativeRoomWindowLegendaryResistance.test.ts`).
 
 **d20 window on the area save (SPELLS-31.T4c1b4, current).** A caught creature whose `ENCOUNTER_AREA_ACTION` save is sealed with `saveWindow` (per-target `ENCOUNTER_ACTION` snapshot) and who holds `AFTER_ROLL` saving-throw dice keeps its roll as `rolledJson` (ENTER_DICE faces; an auto-roll is stored the same way) instead of settling it. Once every save is rolled, `nextEncounterAreaWindowRequestId` picks the rolled holder acting earliest (`initiativeActionOrder`: turn order, owned actors behind their owner) and `openEncounterAreaSaveWindow` swaps that target's snapshot for its `ROLL_WINDOW` snapshot, one window at a time; the settled `{kind:'ROLL_WINDOW', d20}` answer is stored in `testedJson`, so the commit replays the faces and never re-rolls. `encounterAreaSaveAwaiting` says whether a target waits on a `ROLL` or a `WINDOW`; the `AREA_SAVES` summary projects `windows` beside `saves`. The commit ends spent dice through `windowSpentEffects`. Struck collision saves (D159) are never windowed; zone and forced-movement saves stay system-rolled (D170); the movement-reaction save is T4c1b4b (below).
 
@@ -2716,7 +2790,7 @@ spatial saves are T4c1b3/T4c1b4; Legendary Resistance stays its own `LEGENDARY_R
 
 **D168 window on the Sheet roll path (SPELLS-31.T4c1c, current).** `carriedTestDice` returns `afterRollOffers` beside `addedDice` and `spent`; `createRollRecord` stores them on the roll record and `withAfterRollDie` / `withoutAfterRollOffers` amend it. The apps layer (`rollDocuments.ts`) owns authorization and the holder-effect end; no pause object exists, since a Sheet roll is a single mutation. Only the latest retained roll can take a die. **Sheet attack rolls (SPELLS-31.T4c2c, current).** A Sheet attack row carries the held attack-roll dice as `attackAfterRollOffers` (`activeAfterRollAttackRollDice`, projected in `projectCharacterRuleActionMechanic`); `resolveCharacterSheetRoll` hands them to `carriedTestDice`, so the attack offers, spends and declines through the same roll record as a check or save.
 
-**Scaled rolled die (SPELLS-31.T4c2, current).** An `ADD_BONUS_DIE` payload may carry `facesScaling: { classId, levels: [{ level, faces }] }`, a die that grows with the granting creature's level in one class (Bardic Inspiration's d6 to d12). `prepareRecurringActiveEffect` settles it when the grant is applied (`bindFacesScaling`, beside `bindTriggerDamageTypes`): `faces` becomes the row `selectScalingRow` picks for `sourceClassLevels[classId]` (the base `faces` when the granter has no level in that class or none is reached) and the field is dropped, so the stored grant is a plain `{ count, faces, sign, timing }` and a later level-up changes nothing. `activeRolledDieGrants` throws on a stored payload that still carries `facesScaling`. Nothing names a feature: the SRD Bardic Inspiration is a bonus-action `ACTION` effect (`resourceUse` its charge, 60 ft, one creature other than the user, 10 minutes) whose two `AFTER_ROLL` grants (ability check, saving throw) spend through the existing D168 windows; the `CLASS_BARD_BARDIC_INSPIRATION` closed rule is deleted. Attack rolls take the same die through the D168 window: encounter attacks since T4c2b, Sheet attacks since T4c2c.
+**Scaled rolled die (SPELLS-31.T4c2, current).** An `ADD_BONUS_DIE` payload may carry `diceScaling: { classId, levels: [{ level, diceConfig }] }`, a die that grows with the granting creature's level in one class (Bardic Inspiration's d6 to d12). `prepareRecurringActiveEffect` settles it when the grant is applied (`bindDiceScaling`, beside `bindTriggerDamageTypes`): `diceConfig` becomes the row's, which `selectScalingRow` picks for `sourceClassLevels[classId]` (the base dice when the granter has no level in that class or none is reached) and the field is dropped, so the stored grant is a plain `{ diceConfig, sign, timing }` and a later level-up changes nothing. `activeRolledDieGrants` throws on a stored payload that still carries `diceScaling`. Nothing names a feature: the SRD Bardic Inspiration is a bonus-action `ACTION` effect (`resourceUse` its charge, 60 ft, one creature other than the user, 10 minutes) whose two `AFTER_ROLL` grants (ability check, saving throw) spend through the existing D168 windows; the `CLASS_BARD_BARDIC_INSPIRATION` closed rule is deleted. Attack rolls take the same die through the D168 window: encounter attacks since T4c2b, Sheet attacks since T4c2c.
 
 **Reactor d20 windows on an attack roll (SPELLS-31.T4c3b1 and T4c3b2, D207; historical, deleted by QUALITY-9.T1e3).** A chain of reactor windows after the roller’s own window once let each Character holding an `ATTACK_ROLL_BY_OTHER` reaction roll a die against the attack roll. It is gone: the `ROLL_WINDOW` pause is the roller’s alone, one window on its held dice (`targetSaveWindow` returns the roller’s dice), and a reaction against another creature’s attack roll is a reaction child (next paragraph). Deleted with it: the reaction die option and its pin, `answeredReactorActorIds` on the pause payload, `spentReaction` on a rolled added die, `windowReactions` on the stored `RESOLVE_ACTION` command, `targetReactorSpend` on the application outputs, `attackerActorId` and `answerBy` on the `ROLL_WINDOW` pending summary (the drawer’s reactor wording and the timed decline with them), `planNativeWindowReactions`, `buildEncounterWindowReactionReceipt`, `windowSpentReactions`, `encounterWindowReactionDie` and `usedReactionSpend`. Ability checks and damage rolls stay a GM ruling.
 
@@ -2726,7 +2800,7 @@ spatial saves are T4c1b3/T4c1b4; Legendary Resistance stays its own `LEGENDARY_R
 
 **Area damage roll window (SPELLS-31.T5e2b, current; D208).** A point area rolls its damage once on the shared frozen tape (`createFrozenRollTape`), so the window opens once per area, for the caster, after every caught save (and Legendary Resistance) is settled and before any damage lands or any push pick opens. The Worker's area commit (`nativeEncounterAreaRules.ts`) keeps the tape (`settleEncounterAreaAction`'s `sharedRolls`), and `openEncounterAreaDamageRollWindow` holds the outcome of a creature that rolled every die on it (`encounterDamageRollWindow.ts`). The area snapshot carries `damageRoll: { rolls, window?, reroll? }` (`EncounterAreaActionPendingContextDto`), set by `holdEncounterAreaDamageRoll`. The answer maps each rerolled die back onto the tape by its place in the frozen evidence (`rerolledEncounterAreaRolls`), `decideEncounterAreaDamageRoll` refuses an unoffered option, unoffered dice and more dice than `maxDice`, and the commit replays the area on the rerolled tape, so every creature takes the new total; the cost joins the cast's spend as for one target. Convex verifies the stored transition by recomputing it (`requireAreaActionAnswer` in `actionAreaPending.ts`), admits only the caster's controller or the GM (`actionResumeAdmission.ts`), and projects the open window as the caster's `DAMAGE_ROLL_WINDOW` summary. Rays (`makesAttackRoll`) roll per entry with each ray's answer and open no area window; a GM removal that settles the area skips it.
 
-**Attack reaction triggers and the roll-mode outcome (SPELLS-31.T4k1, authoring current, execution staged; D217).** Protection (Fighter, Paladin and Champion) and Giant Killer (Hunter) are authored from generic options, with no closed rule. `reactionTrigger { kind: 'ATTACK_ON_OTHER', requiresSight?, targetWithinFeet, holderEquippedCategory?, attackerSize? }` binds a reaction to a creature attacking another creature that stands within `targetWithinFeet` of the reactor (predicates: the reactor sees the attacker, the reactor has an item of an equipment category equipped, the attacker's size is in a range). `reactionTrigger { kind: 'ATTACK_RESOLVED_ON_SELF', outcome: 'HIT' | 'MISS' | 'ANY', requiresSight?, attackerWithinFeet?, attackerSize? }` binds it to an attack against the reactor once it has hit or missed. `attackerSize` and the actor relationship module `TARGET_SIZE_RANGE` share one `sizeRange { minimumSizeCode?, maximumSizeCode? }` contract (inclusive, at least one bound, evaluated by `sizeInRange` in `systemSizes.ts`; a missing or unknown size is outside the range). The outcome `IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL { rollMode }` is plumbed like `SUBTRACT_FROM_TRIGGERING_ROLL`: a path-gated target-only operation (`dnd5e.impose-roll-mode-on-triggering-roll-proposal`) whose action fact carries `imposedRollMode`, and a `REACTION_ONLY_OUTCOMES` entry that refuses it on any trigger but `ATTACK_ON_OTHER`. Giant Killer's reaction attack is an ordinary reaction weapon attack (`weaponAttack: {}`, no paths); the trigger is the offer. **Staged:** both triggers have a row in the trigger registry (`events/reactionTriggers.ts`, QUALITY-6), so the dnd5e compiler accepts them: Protection compiles to the impose-roll-mode proposal (its Sight range bounds no distance), and a reaction attack that carries its own outcomes compiles as a test action. Giant Killer's bare Effect still compiles as refused, as every Feature weapon attack does (`weaponAttack: {}`, no entries until a wielded weapon supplies them). At play time `appendActions` (`characterActionRuleFacts.ts`) pairs a Feature weapon attack with each wielded weapon attack of its trigger and activation; no weapon attack is itself a reaction, so a Feature attack activated by a reaction pairs with the weapon's action attack (D219, QUALITY-8.T1c1), one reaction action per weapon attack. Neither row names a moment yet, so `reactionHookMet` returns null for them and no event offers them: the shared offer (QUALITY-7) and the child action (QUALITY-8) name each moment and evaluate its predicates (distance through `measuredDistance`, the equipped category through the reactor's equipment facts), and the single-target evaluator still refuses a Sight range until then.
+**Attack reaction triggers and the roll-mode outcome (SPELLS-31.T4k1, authoring current, execution staged; D217).** Protection (Fighter, Paladin and Champion) and Giant Killer (Hunter) are authored from generic options, with no closed rule. `reactionTrigger { kind: 'ATTACK_ON_OTHER', requiresSight?, targetWithin, holderEquippedCategory?, attackerSize? }` binds a reaction to a creature attacking another creature that stands within `targetWithin` of the reactor (predicates: the reactor sees the attacker, the reactor has an item of an equipment category equipped, the attacker's size is in a range). `reactionTrigger { kind: 'ATTACK_RESOLVED_ON_SELF', outcome: 'HIT' | 'MISS' | 'ANY', requiresSight?, attackerWithin?, attackerSize? }` binds it to an attack against the reactor once it has hit or missed. `attackerSize` and the actor relationship module `TARGET_SIZE_RANGE` share one `sizeRange { minimumSizeCode?, maximumSizeCode? }` contract (inclusive, at least one bound, evaluated by `sizeInRange` in `systemSizes.ts`; a missing or unknown size is outside the range). The outcome `IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL { rollMode }` is plumbed like `SUBTRACT_FROM_TRIGGERING_ROLL`: a path-gated target-only operation (`dnd5e.impose-roll-mode-on-triggering-roll-proposal`) whose action fact carries `imposedRollMode`, and a `REACTION_ONLY_OUTCOMES` entry that refuses it on any trigger but `ATTACK_ON_OTHER`. Giant Killer's reaction attack is an ordinary reaction weapon attack (`weaponAttack: {}`, no paths); the trigger is the offer. **Staged:** both triggers have a row in the trigger registry (`events/reactionTriggers.ts`, QUALITY-6), so the dnd5e compiler accepts them: Protection compiles to the impose-roll-mode proposal (its Sight range bounds no distance), and a reaction attack that carries its own outcomes compiles as a test action. Giant Killer's bare Effect still compiles as refused, as every Feature weapon attack does (`weaponAttack: {}`, no entries until a wielded weapon supplies them). At play time `appendActions` (`characterActionRuleFacts.ts`) pairs a Feature weapon attack with each wielded weapon attack of its trigger and activation; no weapon attack is itself a reaction, so a Feature attack activated by a reaction pairs with the weapon's action attack (D219, QUALITY-8.T1c1), one reaction action per weapon attack. Neither row names a moment yet, so `reactionHookMet` returns null for them and no event offers them: the shared offer (QUALITY-7) and the child action (QUALITY-8) name each moment and evaluate its predicates (distance through `measuredDistance`, the equipped category through the reactor's equipment facts), and the single-target evaluator still refuses a Sight range until then.
 
 Hide and Search (ATTACK-10.T1, current) are authored `SELF` check actions with per-observer outcomes, built from generic
 options (ADR 0038); nothing in code names Hide.
@@ -3487,7 +3561,7 @@ Damage defenses and condition immunities (current, RULES-9.T10, D245): every hol
 
 `END_EFFECTS` is a generic authored outcome (`effectKind: 'END_EFFECTS'`, node-map fields `endEffectsScope`, `endEffectsSelectors` and `endEffectsOriginCreatureTypeIds`; the DTO is `endEffects: { scope: 'ALL' | 'ONE_CHOSEN', selectors, originCreatureTypeIds? }`, one to four selectors, a held effect matching any). It ends the **target's own** held effects a selector matches: `CONDITION { conditionIds }` matches an effect that owns one of the conditions; `SPELL_LEVEL { limit: 'SLOT_LEVEL' | 'FIXED', level? }` (SPELLS-4.T2f1a, D182) matches an effect whose stored `originLevel` is at or below the cast's slot level, or the fixed `level`. `originLevel` is stamped on the active-effect definition from the slot a spell was cast at (`spellCastLevel`, 0 for a cantrip) and is null for an effect from no spell cast; a null never matches, and `SLOT_LEVEL` matches nothing when the action is not a spell cast. An outcome's `originCreatureTypeIds` further restricts every selector to effects whose origin creature is of one of those types. A spell-level selector with `scope: 'ALL'` ends every match automatically, with no roll; `levelCheck` (SPELLS-4.T2f1b2) adds the ability check Dispel Magic owes for higher-level effects (see "Spell candidate checks"). Lesser Restoration, Greater Restoration (charmed and petrified), and Protection from Poison (poisoned) are authored from it; their closed rule kinds are deleted. The outcome compiles to the target-only `dnd5e.end-effects-proposal` operation and, like `CANCEL_TRIGGERING_EVENT`, stores nothing: the commit does the work.
 
-Ability-check bonuses (current, SPELLS-31.T5q-B): an `ABILITY_CHECK` `BONUS` grant takes a `domain` of `{ ability?, unproficientOnly? }` and any scalar payload; a `PROFICIENCY_BONUS` payload also takes `rounding` (`DOWN`, the default, or `UP`) applied to `proficiencyBonus * multiplier` in `additiveAmount`. `buildCharacterDerivedRuleFacts` lists every ability-check group a check can draw from (`abilityCheckBonuses`: any or this ability, each ungated or `unproficientOnly`) on each skill (its effective governing ability), on initiative and on each ability's `checkBonuses`. `unproficientOnly` groups carry the flag as a fact, and `expandBonuses` drops them when the statistic already adds proficiency (a skill whose rank is not NONE). A plain check's total is `derivedStats.abilities[].check` and reaches the Sheet as `overview.abilities[].checkModifier`, which the ability roll and the ability card use; `abilities[].modifier` stays the pure modifier that saves, spell attacks and DCs read. Jack of All Trades (half, round down) and Remarkable Athlete (half, round up, Strength, Dexterity and Constitution) are authored from these options and their closed rule kinds are deleted; Remarkable Athlete's long-jump rider is description-only until the jump rule exists (SPELLS-4.T2o). Proofs: `abilityCheckBonus.test.ts`, `classFeatureOptionsAuthoringParity.test.ts`.
+Ability-check bonuses (current, SPELLS-31.T5q-B): an `ABILITY_CHECK` `BONUS` grant takes a `domain` of `{ ability?, proficiency? }` (`PROFICIENT` for checks that add full or doubled proficiency, `NOT_PROFICIENT` for checks that add none; half is neither, and without it every check counts, RULES-10) and any scalar payload; a `PROFICIENCY_BONUS` payload also takes `rounding` (`DOWN`, the default, or `UP`) applied to `proficiencyBonus * multiplier` in `additiveAmount`. `buildCharacterDerivedRuleFacts` lists every ability-check group a check can draw from (`abilityCheckBonuses`: any or this ability, each for any proficiency or the one it names) on each skill (its effective governing ability), on initiative and on each ability's `checkBonuses`. A group that names a proficiency carries it as a fact, and `dnd5eCharacterWideBonuses` drops it when `checkProficiencyHolds` says the statistic's rank is another; `abilityCheckMinimumRoll` reads the same rule. A plain check and initiative add none. A plain check's total is `derivedStats.abilities[].check` and reaches the Sheet as `overview.abilities[].checkModifier`, which the ability roll and the ability card use; `abilities[].modifier` stays the pure modifier that saves, spell attacks and DCs read. Jack of All Trades (half, round down) and Remarkable Athlete (half, round up, Strength, Dexterity and Constitution) are authored from these options and their closed rule kinds are deleted; Remarkable Athlete's long-jump rider is description-only until the jump rule exists (SPELLS-4.T2o). Proofs: `abilityCheckBonus.test.ts`, `classFeatureOptionsAuthoringParity.test.ts`.
 
 - **Facts:** `characterActionRuleFacts.ts` carries the authored `endEffects` on the `EFFECT` mechanic fact. The compiler, the character-action facts and the resolved mechanics all use one `actionEffectFactSchema`, so a new field on an EFFECT fact cannot drift between them.
 - **Legal list and pick (server-derived):** `offerEndEffects` (`encounterEndedEffectRelease.ts`) lists the target's held effects the selectors match (`endEffectsCandidates`). `ONE_CHOSEN` resolves through `endEffectsChoice`: a sole match is auto-picked, a cast naming one of several carries it as `command.target.chosenEffectId` (an `ACTOR` target field), several with no legal pick are refused `TARGET_UNAVAILABLE`, and none raises the overridable warning `TARGET_NOTHING_TO_END` (D173; acknowledged like any other, the Action is then spent and nothing ends). There is no pause kind. The worker wiring is `apps/session-worker/src/nativeEndEffects.ts` (`planEndEffects`, `committedEndEffects`).
@@ -3848,8 +3922,7 @@ count, so the takeover needs no event.
   never filled by default; absent means the rule above.
 
 Not covered: an end trigger on an attack roll or a hit (`ON_ATTACK_ROLL`, `ON_HIT`, `ON_ATTACKED`)
-ends every copy that names it. `MODIFY_CHARGE_LIMIT` is left out because no fold reads the
-`CHARGE_LIMIT` domain yet: an active effect can carry one, and it changes nothing.
+ends every copy that names it.
 
 ## Flat roll bonuses a Creature holds (current, RULES-7)
 
@@ -3878,7 +3951,7 @@ domains, so nothing counts twice (`creatureActiveBonuses.test.ts`).
 Not covered: a save bonus authored with no ability adds nothing for a Character or a Creature (saves
 read per-ability groups). A Creature's fixed-amount damage takes no flat damage bonus, the same as
 from a magic weapon. A Creature has no proficiency facts, so a bonus authored for unproficient
-checks only applies to all of its checks. A Creature's initiative, the defender's check in a
+checks only applies to all of its checks, and one for proficient checks to none. A Creature's initiative, the defender's check in a
 disarm, and the save rows of a Character in a Creature's form read no held flat bonus.
 
 ## Portable live preparation
@@ -4186,9 +4259,9 @@ re-runs rules (ADR 0035); this is the room-authoritative reading of "persistence
 opportunity attack supplies the same fact: the Session Worker places the mover at the contact point of its
 planned path and measures the Scene with the same helper (`measureNativeEnemyProximity`).
 
-**Moved toward the target (D164).** `MOVED_TOWARD_TARGET {minFeet}` is the third circumstance check, the
+**Moved toward the target (D164).** `MOVED_TOWARD_TARGET {distance}` is the third circumstance check, the
 printed Charge gate ("moves at least N feet straight toward a target and then hits it on the same turn"). It
-passes when the attacker's latest voluntary move this turn closed at least `minFeet` between its start and
+passes when the attacker's latest voluntary move this turn closed at least `distance` between its start and
 end positions and the target's token (`movedTowardTarget`, `encounterMoveToward`): distance(start, target) -
 distance(end, target). No heading or path is stored. The D38 `encounterTurnMovements` row keeps that move as
 `lastMove` `{start, end}` beside `usedFeet`; each voluntary move replaces it, and forced movement or a teleport
@@ -4371,7 +4444,7 @@ such effect anchored to the boundary actor, which counts it down or expires it, 
 commit's transaction. A grant's `CONSUME` lifecycle triggers (`ON_ATTACK_ROLL`, `ON_ABILITY_CHECK`) name the events that use it up: it is deleted by its holder's next
 attack-roll action (not a save action) or ability check and stored on the command as `consumedGrants`, which GM undo
 restores (`discoverEncounterEventHooks`, `consumedGrantPersistence` in encounter-persistence). Help is the
-grant that carries both events. **Movement-bound end events (SPELLS-31.T5n):** `LIFECYCLE` `END` triggers also take `ON_MOVE` and `ON_TAKE_ACTION` (qualifier-free; the other trigger arms carry qualified events). `ON_TAKE_ACTION` ends with `actionEndedEffects` on any action the holder takes, read from the effects held before it, so the action that creates the effect does not end it. `ON_MOVE` ends with the holder's voluntary movement: the evaluator's terminal result carries `moveEnds`, the command settles a `MOVE_END` settlement (`persistLiveMovementMoveEnd`), forced movement and teleports do not end it. The facet predicate `TURN_MOVEMENT` (`maxFeet` or `maxSpeedFraction`) is a holder-state predicate decided from `EncounterHolderState.turnMovement`, filled by the `TURN_MOVED_FEET` capture over `encounterTurnMovements.usedFeet`. **Ability checks (SPELLS-4.T2c2, D156):** `ABILITY_CHECK` takes `ADD_BONUS_DIE` (Guidance). A check raises a `TEST` event with its ability (`{ kind: 'TEST', test: 'CHECK', ability: { code } }`), which spends only the effects whose ability-check grant applied to that ability; a bare check (`ability: null`, a contest's) spends none that hold such a die. The Sheet adds and spends a carried die in `evaluateCharacterRoll` (`carriedTestDice`). **D20 floor (SPELLS-4.T2c3, D156):** `MINIMUM_ROLL` on `ABILITY_CHECK` (a payload `amount` of 2 to 20; Glibness) floors the d20 a check counts. It is automatic: the roller replaces only a lower face, so the option needs no choice. `abilityCheckMinimumRoll` is the one floor reducer: it reads the highest floor the holder's active effects and, for a Character, its folded feature grants (Reliable Talent) give an ability (an ungated grant covers every check; the lower source id breaks a tie). A grant with `domain.proficientOnly` floors only a check that adds full or doubled proficiency; Jack of All Trades' half proficiency does not count. `ContestFacts.minimumRoll`, the Sheet's `carriedTestDice` and the roll records (`sourceId` names the effect or feature source) take it from there. The kernel graph still outputs the raw die: `d20CheckTotal` applies the floor to the kept face (which commutes with advantage and disadvantage) beside the modifier and added dice, so every site shares one total and `selectedNatural` stays the face kept. The floor is not spent. Reliable Talent is this option with `proficientOnly` (SPELLS-31.T5c). Indomitable, Diamond Soul and Stroke of Luck spend their charge automatically and leave the reroll or changed result to a GM ruling (`MANUAL_ADJUDICATION`); Indomitable Might is description-only. **Saving throws (SPELLS-4.T2c2b, D156):** `ON_SAVING_THROW` is the same scoped test over `SAVING_THROW_MODIFIER` grants (Resistance, any ability; a death save has `ability: { code: null }` and spends an unfiltered die). `savingThrowSpentEffects` (`encounterEndedEffectRelease`) is the one spend rule: `targetEndedEffects` calls it for the saves an action settled (the d20 evidence names the save's `savingThrowAbilityDefinitionId`, set where the compiler builds the save policy), the Concentration plan and its persistence call it for the Constitution check, the turn-start death save and the Sheet's `carriedTestDice` call it with their own ability. Persistence re-derives the spent set and refuses a plan that omits or adds a die. **Attacked (SPELLS-4.T2a3, D156):** `ON_ATTACKED` uses a grant up on the first attack
+grant that carries both events. **Movement-bound end events (SPELLS-31.T5n):** `LIFECYCLE` `END` triggers also take `ON_MOVE` and `ON_TAKE_ACTION` (qualifier-free; the other trigger arms carry qualified events). `ON_TAKE_ACTION` ends with `actionEndedEffects` on any action the holder takes, read from the effects held before it, so the action that creates the effect does not end it. `ON_MOVE` ends with the holder's voluntary movement: the evaluator's terminal result carries `moveEnds`, the command settles a `MOVE_END` settlement (`persistLiveMovementMoveEnd`), forced movement and teleports do not end it. The facet predicate `TURN_MOVEMENT` (`maxFeet` or `maxSpeedFraction`) is a holder-state predicate decided from `EncounterHolderState.turnMovement`, filled by the `TURN_MOVED_FEET` capture over `encounterTurnMovements.usedFeet`. **Ability checks (SPELLS-4.T2c2, D156):** `ABILITY_CHECK` takes `ADD_BONUS_DIE` (Guidance). A check raises a `TEST` event with its ability (`{ kind: 'TEST', test: 'CHECK', ability: { code } }`), which spends only the effects whose ability-check grant applied to that ability; a bare check (`ability: null`, a contest's) spends none that hold such a die. The Sheet adds and spends a carried die in `evaluateCharacterRoll` (`carriedTestDice`). **D20 floor (SPELLS-4.T2c3, D156):** `MINIMUM_ROLL` on `ABILITY_CHECK` (a payload `amount` of 2 to 20; Glibness) floors the d20 a check counts. It is automatic: the roller replaces only a lower face, so the option needs no choice. `abilityCheckMinimumRoll` is the one floor reducer: it reads the highest floor the holder's active effects and, for a Character, its folded feature grants (Reliable Talent) give an ability (an ungated grant covers every check; the lower source id breaks a tie). A grant with `domain.proficiency` `PROFICIENT` floors only a check that adds full or doubled proficiency; half proficiency does not count. `ContestFacts.minimumRoll`, the Sheet's `carriedTestDice` and the roll records (`sourceId` names the effect or feature source) take it from there. The kernel graph still outputs the raw die: `d20CheckTotal` applies the floor to the kept face (which commutes with advantage and disadvantage) beside the modifier and added dice, so every site shares one total and `selectedNatural` stays the face kept. The floor is not spent. Reliable Talent is this option with `proficiency` `PROFICIENT` (SPELLS-31.T5c). Indomitable, Diamond Soul and Stroke of Luck spend their charge automatically and leave the reroll or changed result to a GM ruling (`MANUAL_ADJUDICATION`); Indomitable Might is description-only. **Saving throws (SPELLS-4.T2c2b, D156):** `ON_SAVING_THROW` is the same scoped test over `SAVING_THROW_MODIFIER` grants (Resistance, any ability; a death save has `ability: { code: null }` and spends an unfiltered die). `savingThrowSpentEffects` (`encounterEndedEffectRelease`) is the one spend rule: `targetEndedEffects` calls it for the saves an action settled (the d20 evidence names the save's `savingThrowAbilityDefinitionId`, set where the compiler builds the save policy), the Concentration plan and its persistence call it for the Constitution check, the turn-start death save and the Sheet's `carriedTestDice` call it with their own ability. Persistence re-derives the spent set and refuses a plan that omits or adds a die. **Attacked (SPELLS-4.T2a3, D156):** `ON_ATTACKED` uses a grant up on the first attack
 roll made against its holder, hit or miss (Guiding Bolt's mark). The roll reads the grant's modifiers first; the target's
 `targetEndedEffects` (`attacked`, the action's `makesAttackRoll`) then ends it with the target's damage-ended effects, once
 each, on the same receipt (`consumedGrants`, so GM undo restores it). Every attack root passes it: the action, an area or
@@ -4517,18 +4590,10 @@ offers exactly one more Action while the grant lasts. `SET_VALUE` is idempotent:
 turn adds no third Action. The next turn's refresh may reset a `used` above the base maximum
 (`turnResourcesPersistence` validates the equality of `encounterRuleUsageUsed`, not an upper bound).
 
-**Actor links (D129, SPELLS-28.T3).** A `TELEPATHIC_LINK` outcome compiles to `dnd5e.actor-link-proposal`
-and an `actorLinkContribution` on the active-effect plan (link kind, outcome id, Intelligence floor, duration
-counted at the end of the target's turn). The plan has no members of its own: the chosen-creature commit
-(`completeAreaCommit`) supplies the creatures the cast reached, and `prepareEncounterActionEffectPlans` writes
-one `ACTOR_LINK` state contribution (members sorted) per target, or none when fewer than two were reached. The
-effects are persisted per child in `areaCommitPersistence.ts` and deleted with it on revert. The contribution
-has no gameplay effect; it is provenance that ends at the duration.
-
 **Timed GM rulings (D187a, QUALITY-15.T3).** A lone `MANUAL_ADJUDICATION` outcome with a duration (Suggestion's
 "8 hours" on a failed save, Detect Thoughts on use) still compiles to its manual-adjudication proposal, and its
 lifetime is a timed plan (`timedRulingPlan`) carrying a `rulingContribution` (the ruling outcome id, label and
-instructions), frozen as the duration graph. The plan is gated to the ruling's result path like a link or a form, and
+instructions), frozen as the duration graph. The plan is gated to the ruling's result path like a form, and
 maintained by the spell's Concentration; the entry-point compiler admits it beside a TEST/OUTCOME plan, as it does a
 grant, repeated save or form. `prepareEncounterActionEffectPlans` writes one `GM_RULING` state contribution
 that freezes the ruling text for the GM; each counted turn applies nothing and the turn pass expires the effect after

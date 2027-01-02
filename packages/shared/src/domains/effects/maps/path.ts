@@ -19,7 +19,6 @@ import {
   PATH_USAGE_OPTIONS,
   PATH_CODE_OPTIONS,
   PATH_CODES_BY_TRIGGER,
-  PATH_ROLL_TABLE_KIND_OPTIONS,
   DAMAGE_VALUE_OPTIONS,
   EFFECT_KIND,
   EFFECT_KIND_OPTIONS,
@@ -60,15 +59,13 @@ import {
   pathSelectionSource
 } from './failedByTierRow.js'
 import { inlineOptions } from './inlineOptions.js'
-import { PATH_FACET_GROUP, PATH_FACET_NODE_MAP } from './pathRestrictions.js'
 import { ridesWeaponHit } from './pathApplies.js'
 import { MANIFEST_DESTRUCTION_CRITERION_NODE_MAP } from './manifestDestructionCriterion.js'
 import { PathSections } from './outcomeFieldSections.js'
 import {
   DEGRADE_EQUIPMENT_DESTROY_WHEN_NODE_MAP,
   HIT_POINT_MAXIMUM_REDUCTION_AMOUNT_SOURCE_NODE_MAP,
-  SCALAR_REDUCTION_AMOUNT_NODE_MAP,
-  TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP
+  SCALAR_REDUCTION_AMOUNT_NODE_MAP
 } from './outcomeValueMaps.js'
 import { PATH_START_NODE_MAP } from './pathStartFields.js'
 import { PATH_CHOSEN_ITEM_NODE_MAP } from './pathChosenItem.js'
@@ -77,7 +74,7 @@ import { MODIFIER_GRANT_NODE_MAP } from '../../grants/maps/modifier.js'
 import { PROFICIENCY_NODE_MAP } from '../../grants/maps/proficiency.js'
 import { SENSE_GRANT_NODE_MAP } from '../../grants/maps/sense.js'
 import { ACTIVATION_NODE_MAP, CHARGE_SELECT_SOURCE, INVOCATION_NODE_MAP } from './invocation.js'
-import { OUTCOME_BONUS_NODE_MAP } from './outcomeBonus.js'
+import { OUTCOME_BONUS_NODE_MAPS } from '../../shared/maps/outcomeBonus.js'
 import { ATTACK_SLOT_CONDITION_NODE_MAP } from '../../features/maps/attackSlots.js'
 import { ACTOR_RELATIONSHIP_MODULE_NODE_MAP } from './actorRelationshipModule.js'
 import { ACTOR_RELATIONSHIP_RECURRENCE_NODE_MAP } from './actorRelationshipRecurrence.js'
@@ -87,6 +84,8 @@ import {
   FOLLOW_UP_SAVE_REPEAT_TRIGGER_NODE_MAP
 } from './followUpSaveRepeat.js'
 import { PATH_CLEARED_NODES } from './pathClearedNodes.js'
+import { PATH_RESTRICTIONS_NODE_MAP } from './pathRestrictions.js'
+import { PATH_ROLL_TABLE_NODE_MAP } from './pathRollTable.js'
 import { MANIFEST_CAMOUFLAGE_NODE_MAP } from './manifestCamouflage.js'
 import { MANIFEST_ZONE_MOVE_NODE_MAP } from './manifestZoneMove.js'
 import { MANIFEST_LIGHT_NODE_MAP } from './manifestLight.js'
@@ -254,10 +253,9 @@ function registerOutcomeFields(
   const { and, or, not } = logic
   const local = cond.local()
   const valueKind = local.field(['valueKind'])
-  const damageOrHeal = or([
-    local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-    local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-  ])
+  const isDamage = local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+  const isHeal = local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
+  const damageOrHeal = or([isDamage, isHeal])
   // A table's rows hold the values; until scaling is chosen there is no table.
   const untabled = not(
     or([
@@ -379,7 +377,7 @@ function registerOutcomeFields(
       'followUpSaveRepeatRollInfluence',
       groupObject(
         ['repeatRollInfluence'],
-        'Repeat Roll Influence',
+        'Advantage or Disadvantage',
         () => FOLLOW_UP_SAVE_REPEAT_ROLL_INFLUENCE_NODE_MAP,
         {
           presentation: 'inline',
@@ -455,17 +453,25 @@ function registerOutcomeFields(
       })
     )
     .set(
-      'bonuses',
-      groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAP, {
+      'damageBonuses',
+      groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAPS.DAMAGE, {
         description: 'Adds to the amount, such as an ability modifier or the proficiency bonus.',
         presentation: 'inline',
-        showIf: damageOrHeal
+        showIf: isDamage
+      })
+    )
+    .set(
+      'healBonuses',
+      groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAPS.HEALING, {
+        description: 'Adds to the amount, such as an ability modifier or the proficiency bonus.',
+        presentation: 'inline',
+        showIf: isHeal
       })
     )
     .set(
       'temporary',
       toggle(['temporary'], 'Temporary', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
+        showIf: isHeal
       })
     )
     .set(
@@ -473,7 +479,7 @@ function registerOutcomeFields(
       toggle(['usesTriggeringWeaponDamageType'], "Use the triggering weapon's damage type", {
         // A stored choice stays in view wherever it is, so it is never cleared unseen.
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+          isDamage,
           or([
             ...(ridesHit ? [ridesHit] : []),
             local.field(['usesTriggeringWeaponDamageType']).eq(true)
@@ -494,13 +500,10 @@ function registerOutcomeFields(
         },
         {
           requiredIf: and([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+            isDamage,
             not(local.field(['usesTriggeringWeaponDamageType']).eq(true))
           ]),
-          showIf: and([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            not(local.field(['usesTriggeringWeaponDamageType']).eq(true))
-          ])
+          showIf: and([isDamage, not(local.field(['usesTriggeringWeaponDamageType']).eq(true))])
         }
       )
     )
@@ -509,7 +512,7 @@ function registerOutcomeFields(
       selectSingle(['valueKind'], 'Amount type', inlineOptions(DAMAGE_VALUE_OPTIONS), {
         requiredIf: true,
         description: 'Whether the amount is rolled, a set number or taken from a pool.',
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+        showIf: isDamage
       })
     )
     .set(
@@ -542,7 +545,7 @@ function registerOutcomeFields(
     .set(
       'amountKind',
       selectSingle(['amountKind'], 'On this result, deal', inlineOptions(SCALING_AMOUNT_OPTIONS), {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+        showIf: isDamage
       })
     )
     .set(
@@ -553,7 +556,7 @@ function registerOutcomeFields(
           and([local.field(['valueKind']).eq('POOL'), local.field(['scalingKind']).eq('PER_LEVEL')])
         ),
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+          isDamage,
           or([
             and([untabled, valueKind.eq('FIXED')]),
             and([local.field(['scalingKind']).eq('NONE'), valueKind.eq('POOL')]),
@@ -573,7 +576,7 @@ function registerOutcomeFields(
         ),
         showIf: or([
           and([
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
+            isHeal,
             or([
               and([untabled, valueKind.eq('FIXED')]),
               and([
@@ -590,24 +593,21 @@ function registerOutcomeFields(
       'damageMultiplier',
       number(['multiplier'], 'Multiplier', {
         constraints: { minimum: 0 },
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+        showIf: isDamage
       })
     )
     .set(
       'multiplier',
       number(['multiplier'], 'Multiplier', {
-        showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
-          local.field(['valueKind']).eq('POOL')
-        ])
+        showIf: and([isHeal, local.field(['valueKind']).eq('POOL')])
       })
     )
     .set(
       'damageMin',
-      number(['min'], 'Min', {
+      number(['min'], 'Minimum', {
         constraints: { minimum: 0 },
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+          isDamage,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           local.field(['valueKind']).eq('POOL')
         ])
@@ -615,9 +615,9 @@ function registerOutcomeFields(
     )
     .set(
       'min',
-      number(['min'], 'Min', {
+      number(['min'], 'Minimum', {
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
+          isHeal,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           local.field(['valueKind']).eq('POOL')
         ])
@@ -625,10 +625,10 @@ function registerOutcomeFields(
     )
     .set(
       'damageMax',
-      number(['max'], 'Max', {
+      number(['max'], 'Maximum', {
         constraints: { minimum: 0 },
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+          isDamage,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           local.field(['valueKind']).eq('POOL')
         ])
@@ -636,9 +636,9 @@ function registerOutcomeFields(
     )
     .set(
       'max',
-      number(['max'], 'Max', {
+      number(['max'], 'Maximum', {
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
+          isHeal,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           local.field(['valueKind']).eq('POOL')
         ])
@@ -936,7 +936,7 @@ function registerOutcomeFields(
     )
     .set(
       'activation',
-      groupObject(['activation'], 'Action used', () => ACTIVATION_NODE_MAP, {
+      groupObject(['activation'], 'Action Cost', () => ACTIVATION_NODE_MAP, {
         presentation: 'inline',
         requiredIf: true,
         showIf: local.field(['effectKind']).eq(EFFECT_KIND.FOLLOW_UP_CHECK)
@@ -1035,7 +1035,7 @@ function registerOutcomeFields(
     )
     .set(
       'chargeId',
-      selectSingle(['chargeId'], 'Resource pool', CHARGE_SELECT_SOURCE, {
+      selectSingle(['chargeId'], 'Charges', CHARGE_SELECT_SOURCE, {
         requiredIf: true,
         showIf: or([
           local.field(['effectKind']).eq(EFFECT_KIND.RESTORE_RESOURCE),
@@ -1128,83 +1128,6 @@ function registerOutcomeFields(
           showIf: local.field(['effectKind']).eq(EFFECT_KIND.CONCEAL_FROM_OBSERVERS)
         }
       )
-    )
-    .set(
-      'maximumCreatures',
-      number(['maximumCreatures'], 'Maximum Creatures', {
-        constraints: { minimum: 1 },
-        requiredIf: true,
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-      })
-    )
-    .set(
-      'excludesAbilityAtOrBelow',
-      groupObject(
-        ['excludesAbilityAtOrBelow'],
-        'Excludes Ability Score',
-        () => TELEPATHIC_LINK_ABILITY_FLOOR_NODE_MAP,
-        {
-          presentation: 'inline',
-          requiredIf: true,
-          showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-        }
-      )
-    )
-    .set(
-      'anyDistance',
-      toggle(['anyDistance'], 'Any Distance', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-      })
-    )
-    .set(
-      'crossesPlanes',
-      toggle(['crossesPlanes'], 'Crosses Planes', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-      })
-    )
-    .set(
-      'requiresSharedLanguage',
-      toggle(['requiresSharedLanguage'], 'Requires Shared Language', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.TELEPATHIC_LINK)
-      })
-    )
-    .set(
-      'minimumPlantSize',
-      selectSingle(
-        ['minimumPlantSize'],
-        'Minimum Plant Size',
-        { kind: 'DATA', relationship: table('sizes', { selectColumns: CODE_COLUMNS }) },
-        {
-          requiredIf: true,
-          showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-        }
-      )
-    )
-    .set(
-      'requiresInanimatePlant',
-      toggle(['requiresInanimatePlant'], 'Requires Inanimate Plant', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-      })
-    )
-    .set(
-      'samePlaneOnly',
-      toggle(['samePlaneOnly'], 'Same Plane Only', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-      })
-    )
-    .set(
-      'destinationMustBeSeenOrTouched',
-      toggle(['destinationMustBeSeenOrTouched'], 'Destination Previously Seen or Touched', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-      })
-    )
-    .set(
-      'movementCost',
-      groupObject(['movementCost'], 'Movement Cost', () => MEASUREMENT_NODE_MAP, {
-        presentation: 'inline',
-        requiredIf: true,
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.PLANT_PORTAL)
-      })
     )
     .set(
       'actionEconomyRuleKind',
@@ -1797,14 +1720,14 @@ const ROLL_TABLE_ROW_NODE_MAP: NodeMap<PathRollTableRowAuthored> = rollRow.defin
       )
       .set(
         'rollRangeMin',
-        number(['rollRange', 0], 'Roll Min', {
+        number(['rollRange', 0], 'Roll Minimum', {
           requiredIf: true,
           showIf: parent.field(['rollTableKind']).eq('RANGE')
         })
       )
       .set(
         'rollRangeMax',
-        number(['rollRange', 1], 'Roll Max', {
+        number(['rollRange', 1], 'Roll Maximum', {
           requiredIf: true,
           showIf: parent.field(['rollTableKind']).eq('RANGE')
         })
@@ -1858,14 +1781,14 @@ const NON_MANIFEST_ROLL_TABLE_ROW_NODE_MAP: NodeMap<
       )
       .set(
         'rollRangeMin',
-        number(['rollRange', 0], 'Roll Min', {
+        number(['rollRange', 0], 'Roll Minimum', {
           requiredIf: true,
           showIf: parent.field(['rollTableKind']).eq('RANGE')
         })
       )
       .set(
         'rollRangeMax',
-        number(['rollRange', 1], 'Roll Max', {
+        number(['rollRange', 1], 'Roll Maximum', {
           requiredIf: true,
           showIf: parent.field(['rollTableKind']).eq('RANGE')
         })
@@ -1950,10 +1873,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
           { requiredIf: true }
         )
       )
-      .set(
-        'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => PATH_FACET_NODE_MAP, PATH_FACET_GROUP)
-      )
+      .merge(PATH_RESTRICTIONS_NODE_MAP.nodes as NodeMap<EffectPathAuthored>['nodes'])
       .set('usage', selectSingle(['usage'], 'Usage Limit', inlineOptions(PATH_USAGE_OPTIONS)))
       .set(
         'rangeOverride',
@@ -1983,25 +1903,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
           showIf: local.field(['selectionKind']).eq('FIXED')
         })
       )
-      .set(
-        'dieConfig',
-        text(['dieConfig'], 'Die Configuration', {
-          requiredIf: true,
-          showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
-        })
-      )
-      .set(
-        'rollTableKind',
-        selectSingle(
-          ['rollTableKind'],
-          'Match Rolls By',
-          inlineOptions(PATH_ROLL_TABLE_KIND_OPTIONS),
-          {
-            requiredIf: true,
-            showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
-          }
-        )
-      )
+      .merge(PATH_ROLL_TABLE_NODE_MAP.nodes as NodeMap<EffectPathAuthored>['nodes'])
       .set(
         'options',
         groupArray(['results'], 'Options', () => CHOICE_OPTION_NODE_MAP, {
@@ -2070,10 +1972,6 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
           { requiredIf: true }
         )
       )
-      .set(
-        'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => PATH_FACET_NODE_MAP, PATH_FACET_GROUP)
-      )
       .set('usage', selectSingle(['usage'], 'Usage Limit', inlineOptions(PATH_USAGE_OPTIONS)))
       .set(
         'rangeOverride',
@@ -2096,24 +1994,10 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
           showIf: local.field(['selectionKind']).eq('FIXED')
         })
       )
-      .set(
-        'dieConfig',
-        text(['dieConfig'], 'Die Configuration', {
-          requiredIf: true,
-          showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
-        })
-      )
-      .set(
-        'rollTableKind',
-        selectSingle(
-          ['rollTableKind'],
-          'Match Rolls By',
-          inlineOptions(PATH_ROLL_TABLE_KIND_OPTIONS),
-          {
-            requiredIf: true,
-            showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
-          }
-        )
+      .merge(
+        PATH_ROLL_TABLE_NODE_MAP.nodes as NodeMap<
+          EffectPathAuthored<Trigger, NonManifestOutcomeAuthored>
+        >['nodes']
       )
       .set(
         'options',

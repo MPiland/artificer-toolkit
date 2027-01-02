@@ -24,11 +24,7 @@ export const deathDog: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 39,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 12
-  },
+  hitDice: '6d8 + 12',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(1389, 2, 'PERCEPTION'),
@@ -37,7 +33,6 @@ export const deathDog: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(77, 1),
@@ -109,7 +104,7 @@ export const deathDog: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(77, 209),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

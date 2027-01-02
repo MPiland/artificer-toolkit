@@ -22,16 +22,11 @@ export const swarmOfPoisonousSnakes: CreatureAuthored = {
   hitPoints: 36,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '8d8',
   speeds: [...S.walk(30), ...S.swim(30)],
   senses: [S.blindsight(10)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(314, 1),

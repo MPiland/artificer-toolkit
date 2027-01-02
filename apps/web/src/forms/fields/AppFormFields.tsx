@@ -1,5 +1,15 @@
-import { Group, NumberInput, Stack, Switch, TagsInput, TextInput, Textarea } from '@mantine/core'
-import type { ReactNode } from 'react'
+import {
+  Combobox,
+  Group,
+  NumberInput,
+  Stack,
+  Switch,
+  TagsInput,
+  TextInput,
+  Textarea,
+  useCombobox
+} from '@mantine/core'
+import { useState, type ReactNode } from 'react'
 import RichTextEditor, { DeferredRichTextEditor } from '#ui/primitives/RichTextEditor'
 import { AppMultiSelect, AppSelect } from '#ui/primitives/Select'
 import * as inputStyles from '#ui/primitives/Select/Select.css'
@@ -29,6 +39,7 @@ type AppSelectFieldProps = AppFieldProps & {
 }
 
 type AppStructuralFieldProps<TValue> = {
+  /** A change is being checked. The control keeps its focus: losing it would validate the old value. */
   changePending?: boolean
   onChangeRequest?: (value: TValue, commit: () => void) => void
 }
@@ -176,7 +187,7 @@ export function ToggleField({
       name={field.name}
       checked={field.state.value ?? false}
       error={error ?? getFieldError(field)}
-      disabled={readOnly || changePending}
+      disabled={readOnly}
       onBlur={field.handleBlur}
       onChange={(event) => {
         if (readOnly || changePending) return
@@ -223,8 +234,8 @@ export function SelectField({
       value={field.state.value === blankMeans ? null : (field.state.value ?? null)}
       clearable={blankMeans !== undefined && !readOnly}
       error={error ?? getFieldError(field)}
-      readOnly={readOnly}
-      disabled={readOnly || changePending}
+      readOnly={readOnly || changePending}
+      disabled={readOnly}
       onBlur={field.handleBlur}
       onChange={(value) => {
         if (readOnly || changePending) return
@@ -237,6 +248,81 @@ export function SelectField({
         }
       }}
     />
+  )
+}
+
+/**
+ * A number the System fills in and the author may replace. Blank shows a lone option, which is never
+ * stored; several are offered and the author must give a value.
+ */
+export function OverridableNumberField({
+  label,
+  description,
+  error,
+  required,
+  readOnly,
+  maximum,
+  minimum,
+  data
+}: AppSelectFieldProps) {
+  const field = useFieldContext<number | undefined>()
+  const combobox = useCombobox()
+  const [isCleared, setIsCleared] = useState(false)
+  const offers = data.length > 1 && !readOnly
+  const filledIn = data.length === 1 ? Number(data[0]!.value) : undefined
+  // While its text is deleted the input stays empty, so another amount can be typed.
+  const shown = field.state.value ?? (isCleared ? undefined : filledIn)
+
+  return (
+    <Combobox
+      store={combobox}
+      disabled={!offers}
+      onOptionSubmit={(value) => {
+        field.handleChange(Number(value))
+        combobox.closeDropdown()
+      }}
+    >
+      <Combobox.Target withAriaAttributes={offers} withKeyboardNavigation={offers}>
+        <NumberInput
+          hideControls
+          allowDecimal={false}
+          thousandSeparator=','
+          role={offers ? 'combobox' : undefined}
+          label={label}
+          description={description}
+          required={required}
+          name={field.name}
+          value={shown ?? ''}
+          error={error ?? getFieldError(field)}
+          readOnly={readOnly}
+          max={maximum}
+          min={minimum}
+          classNames={fieldClassNames}
+          onClick={() => combobox.openDropdown()}
+          onFocus={() => combobox.openDropdown()}
+          onBlur={() => {
+            combobox.closeDropdown()
+            setIsCleared(false)
+            field.handleBlur()
+          }}
+          onChange={(value) => {
+            if (readOnly || value === (shown ?? '')) return
+            const next = typeof value === 'number' ? value : undefined
+            setIsCleared(next === undefined)
+            field.handleChange(next === filledIn ? undefined : next)
+          }}
+        />
+      </Combobox.Target>
+      <Combobox.Dropdown className={inputStyles.dropdown}>
+        <Combobox.Options aria-label={label}>
+          {data.map(({ value, label }) => (
+            <Combobox.Option key={value} value={value} className={inputStyles.option}>
+              {label}
+            </Combobox.Option>
+          ))}
+        </Combobox.Options>
+      </Combobox.Dropdown>
+    </Combobox>
   )
 }
 
@@ -265,8 +351,8 @@ export function NumberSelectField({
       name={field.name}
       value={field.state.value === undefined ? null : String(field.state.value)}
       error={error ?? getFieldError(field)}
-      readOnly={readOnly}
-      disabled={readOnly || changePending}
+      readOnly={readOnly || changePending}
+      disabled={readOnly}
       onBlur={field.handleBlur}
       onChange={(value) => {
         if (readOnly || changePending) return
@@ -305,8 +391,8 @@ export function MultiSelectField({
       name={field.name}
       value={field.state.value ?? []}
       error={error ?? getFieldError(field)}
-      readOnly={readOnly}
-      disabled={readOnly || changePending}
+      readOnly={readOnly || changePending}
+      disabled={readOnly}
       onBlur={field.handleBlur}
       onChange={(value) => {
         if (readOnly || changePending) return

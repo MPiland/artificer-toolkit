@@ -33,6 +33,8 @@ export const encounterCreatureRuleFactsSnapshotSchema = lazySchema(() =>
       saveProficiencyBonuses: z.record(serverUuidIdentityDtoSchema, z.number().check(z.int())),
       /** The Creature's challenge rating as the number the System vocabulary records (1/8 = 0.125); absent when it has none. */
       challengeRatingValue: z.optional(z.number().check(z.gte(0))),
+      /** The proficiency bonus its challenge rating gives; absent when it has none. */
+      proficiencyBonus: z.optional(z.number().check(z.int())),
       resourceAbilityScores: z.record(systemCoreCodeSchema, z.number()),
       initiativeAbilityDefinitionId: serverUuidIdentityDtoSchema,
       /**
@@ -72,6 +74,8 @@ const encounterActorRuleFactSchema = lazySchema(() =>
       /** Immutable proficiency bonus per proficient save, keyed by ability definition. */
       saveProficiencyBonuses: z.record(serverUuidIdentityDtoSchema, z.number().check(z.int())),
       resourceAbilityScores: z.optional(z.record(systemCoreCodeSchema, z.number())),
+      /** The Creature's proficiency bonus; absent when it has no challenge rating. */
+      proficiencyBonus: z.optional(z.number().check(z.int())),
       initiativeAbilityDefinitionId: z.optional(z.nullable(serverUuidIdentityDtoSchema)),
       vocabularySnapshot: z.optional(
         z.nullable(

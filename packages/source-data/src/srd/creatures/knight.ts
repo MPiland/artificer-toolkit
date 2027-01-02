@@ -32,24 +32,16 @@ export const knight: CreatureAuthored = {
   hitPoints: 52,
   details: [],
   senses: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 16
-  },
+  hitDice: '8d8 + 16',
   speeds: walk(30),
   proficiencies: [S.grantedSaveProficiency(178, 1, 'CONSTITUTION', 'WISDOM')],
   passivePerception: 10,
   challengeRatingId: CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(178, 7),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(178, 2, 'COMMON')]
-      },
       order: 0
     },
     {
@@ -118,7 +110,7 @@ export const knight: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(178, 980),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -257,7 +249,7 @@ export const knight: CreatureAuthored = {
                             modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                             scope: MODIFIER_SCOPE_KIND.GLOBAL,
                             selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                            payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                            payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                             order: 1
                           },
                           {
@@ -268,7 +260,7 @@ export const knight: CreatureAuthored = {
                             modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                             scope: MODIFIER_SCOPE_KIND.GLOBAL,
                             selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                            payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                            payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                             order: 2
                           },
                           {
@@ -279,7 +271,7 @@ export const knight: CreatureAuthored = {
                             modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                             scope: MODIFIER_SCOPE_KIND.GLOBAL,
                             selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                            payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                            payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                             order: 3
                           },
                           {
@@ -290,7 +282,7 @@ export const knight: CreatureAuthored = {
                             modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                             scope: MODIFIER_SCOPE_KIND.GLOBAL,
                             selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                            payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                            payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                             order: 4
                           },
                           {
@@ -301,7 +293,7 @@ export const knight: CreatureAuthored = {
                             modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                             scope: MODIFIER_SCOPE_KIND.GLOBAL,
                             selectionKind: S.AUTHORING_SELECTION_KIND.GRANTED,
-                            payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                            payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                             order: 5
                           }
                         ]

@@ -21,11 +21,7 @@ export const iceDevil: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 180,
   details: [],
-  hitDice: {
-    count: 19,
-    die: 10,
-    modifier: 76
-  },
+  hitDice: '19d10 + 76',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(8846, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
@@ -34,7 +30,6 @@ export const iceDevil: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_14,
-  xp: 11500,
   features: [
     {
       id: S.featureId(171, 8),
@@ -122,7 +117,7 @@ export const iceDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(8846, 14),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -200,7 +195,7 @@ export const iceDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(8846, 19),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -278,7 +273,7 @@ export const iceDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(8846, 9),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

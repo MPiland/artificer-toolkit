@@ -24,16 +24,11 @@ export const gibberingMouther: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 27
-  },
+  hitDice: '9d8 + 27',
   speeds: [...S.walk(10), ...S.swim(10)],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(141, 1),

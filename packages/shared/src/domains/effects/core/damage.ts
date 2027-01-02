@@ -49,7 +49,7 @@ export const HEAL_VALUE_OPTIONS: readonly CoreMeta<
   {
     code: 'RESOURCE_SPENT',
     label: 'Per Resource Spent',
-    description: 'Regain an amount for each unit spent from the resource pool this action uses.'
+    description: 'Regain an amount for each unit spent from the charges this action uses.'
   },
   {
     code: 'DAMAGE_DEALT',
@@ -57,38 +57,6 @@ export const HEAL_VALUE_OPTIONS: readonly CoreMeta<
     description: 'Regain a fraction of the damage another outcome of this result dealt.'
   }
 ]
-
-export const DAMAGE_BONUS_KIND = {
-  ABILITY_BONUS: 'ABILITY_BONUS',
-  SKILL_BONUS: 'SKILL_BONUS',
-  PROFICIENCY_BONUS: 'PROFICIENCY_BONUS'
-} as const
-
-export type DamageBonusKind = keyof typeof DAMAGE_BONUS_KIND
-
-export type DamageBonusOption = CoreMeta<DamageBonusKind>
-
-export const DAMAGE_BONUS_REGISTRY: Record<DamageBonusKind, DamageBonusOption> = {
-  [DAMAGE_BONUS_KIND.ABILITY_BONUS]: {
-    code: DAMAGE_BONUS_KIND.ABILITY_BONUS,
-    label: 'Ability Bonus',
-    description: 'Adds ability bonus to damage.'
-  },
-
-  [DAMAGE_BONUS_KIND.SKILL_BONUS]: {
-    code: DAMAGE_BONUS_KIND.SKILL_BONUS,
-    label: 'Skill Bonus',
-    description: 'Adds skill bonus to damage.'
-  },
-
-  [DAMAGE_BONUS_KIND.PROFICIENCY_BONUS]: {
-    code: DAMAGE_BONUS_KIND.PROFICIENCY_BONUS,
-    label: 'Proficiency Bonus',
-    description: 'Adds proficiency bonus to damage.'
-  }
-}
-
-export const DAMAGE_BONUS_OPTIONS = valuesOf(DAMAGE_BONUS_REGISTRY) as readonly DamageBonusOption[]
 
 export const SAVE_SUCCESS_OUTCOME_KIND = {
   NONE: 'NONE',

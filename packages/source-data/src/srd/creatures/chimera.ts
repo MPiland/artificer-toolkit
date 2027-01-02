@@ -21,25 +21,17 @@ export const chimera: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 114,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 48
-  },
+  hitDice: '12d10 + 48',
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [S.grantedSkillExpertise(62, 3, 'PERCEPTION')],
   senses: [S.darkvision(60)],
   passivePerception: 18,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(62, 1),
       label: 'Language Limitation',
       description: "understands Draconic but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(62, 2, 'DRACONIC')]
-      },
       order: 1
     },
     {
@@ -113,7 +105,7 @@ export const chimera: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(62, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -179,7 +171,7 @@ export const chimera: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(62, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -245,7 +237,7 @@ export const chimera: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(62, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

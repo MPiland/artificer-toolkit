@@ -22,11 +22,7 @@ export const youngCopperDragon: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 119,
   details: [],
-  hitDice: {
-    count: 14,
-    die: 10,
-    modifier: 42
-  },
+  hitDice: '14d10 + 42',
   speeds: [...S.walk(40), ...S.climb(40), ...S.fly(80)],
   proficiencies: [
     S.grantedLanguageProficiency(4834, 4, 'COMMON', 'DRACONIC'),
@@ -37,7 +33,6 @@ export const youngCopperDragon: CreatureAuthored = {
   senses: [S.blindsight(30), S.darkvision(120)],
   passivePerception: 17,
   challengeRatingId: S.CR.CR_7,
-  xp: 2900,
   features: [
     {
       id: S.featureId(305, 2),

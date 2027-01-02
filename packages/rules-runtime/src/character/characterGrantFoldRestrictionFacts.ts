@@ -1,3 +1,4 @@
+import { lengthMeasurementInFeet, type MeasurementAuthored } from '@artificer-toolkit/shared/core'
 import type { CharacterGrantFoldRestriction } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type {
   FacetAuthored,
@@ -40,15 +41,15 @@ function baseCondition(
 
 function turnMovementCondition(
   condition: Parameters<typeof baseCondition>[0] & {
-    readonly maxFeet?: number
+    readonly distance?: MeasurementAuthored
     readonly maxSpeedFraction?: number
   }
 ): RestrictionCondition {
-  if (condition.maxFeet === undefined && condition.maxSpeedFraction === undefined)
+  if (condition.distance === undefined && condition.maxSpeedFraction === undefined)
     return baseCondition(condition, 'UNSUPPORTED')
   return {
     ...baseCondition(condition, 'TURN_MOVEMENT'),
-    max: condition.maxFeet ?? null,
+    max: condition.distance ? lengthMeasurementInFeet(condition.distance) : null,
     speedFraction: condition.maxSpeedFraction ?? null
   }
 }
@@ -84,14 +85,13 @@ function normalizeCondition(
 
   switch (condition.predicateCode) {
     case 'ABILITY_SCORE':
-      return condition.authoringModeKind === 'SELECTED'
-        ? {
-            ...baseCondition(condition, 'ABILITY_SCORE'),
-            abilityId: condition.abilities,
-            min: condition.min ?? null,
-            max: condition.max ?? null
-          }
-        : baseCondition(condition, 'UNAVAILABLE')
+      return {
+        ...baseCondition(condition, 'ABILITY_SCORE'),
+        mode: 'SELECTED',
+        abilityId: condition.abilities,
+        min: condition.min,
+        max: condition.max ?? null
+      }
     case 'HERITAGE':
       return {
         ...baseCondition(condition, 'HERITAGE'),
@@ -217,13 +217,9 @@ function normalizeCondition(
         ...baseCondition(condition, 'SIZE'),
         requiredIds: condition.authoringModeKind === 'SELECTED' ? [...condition.sizes] : []
       }
-    case 'SKILL_SCORE':
-    case 'SAVING_THROW_ABILITY':
-    case 'SAVING_THROW_ABILITY_BONUS':
-      return baseCondition(condition, 'UNAVAILABLE')
     default: {
       const unhandled: never = condition
-      return baseCondition(unhandled, 'UNAVAILABLE')
+      return baseCondition(unhandled, 'UNSUPPORTED')
     }
   }
 }
@@ -326,7 +322,10 @@ function normalizeItemContext(
             condition.authoringModeKind === 'SELECTED' ? [...condition.properties] : []
         }
       if (condition.kind === 'PREDICATE' && condition.predicateCode === 'ENEMY_NEAR_TARGET')
-        return { ...baseCondition(condition, 'ENEMY_NEAR_TARGET'), max: condition.feet }
+        return {
+          ...baseCondition(condition, 'ENEMY_NEAR_TARGET'),
+          max: lengthMeasurementInFeet(condition.distance)
+        }
       if (condition.kind === 'PREDICATE' && condition.predicateCode === 'TARGET_HAS_NOT_TAKEN_TURN')
         return baseCondition(condition, 'TARGET_HAS_NOT_TAKEN_TURN')
       if (
@@ -404,7 +403,6 @@ function normalizeSpellContext(
 function normalizeSubclassContext(
   context: Extract<FacetContextAuthored, { subject: 'SUBCLASS' }>
 ): RestrictionCondition[] {
-  const subclassIds = context.authoringModeKind === 'SELECTED' ? [...context.subclassIds] : []
   const conditions = context.conditions ?? []
   if (conditions.length === 0)
     return [baseCondition({ id: context.id, constraint: 'INCLUDE' }, 'UNSUPPORTED')]
@@ -412,7 +410,7 @@ function normalizeSubclassContext(
     condition.kind === 'PREDICATE' && condition.predicateCode === 'SUBCLASS_SPECIALIZATION'
       ? {
           ...baseCondition(condition, 'SUBCLASS_SPECIALIZATION'),
-          requiredIds: subclassIds,
+          requiredIds: [...context.subclassIds],
           secondaryRequiredIds:
             condition.authoringModeKind === 'SELECTED' ? [...condition.specializationIds] : []
         }

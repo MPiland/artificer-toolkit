@@ -21,11 +21,7 @@ export const sahuagin: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 4
-  },
+  hitDice: '4d8 + 4',
   speeds: [...S.walk(30), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillExpertise(243, 3, 'PERCEPTION'),
@@ -34,7 +30,6 @@ export const sahuagin: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(243, 1),
@@ -207,7 +202,7 @@ export const sahuagin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(243, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -264,7 +259,7 @@ export const sahuagin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(243, 17),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -322,7 +317,7 @@ export const sahuagin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(243, 21),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

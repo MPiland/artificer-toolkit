@@ -20,11 +20,7 @@ export const spider: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 1,
   details: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: -1
-  },
+  hitDice: '1d4 - 1',
   speeds: [...S.walk(20), ...S.climb(20)],
   proficiencies: [S.grantedSkillProficiency(258, 1, 'STEALTH')],
   senses: [S.darkvision(30)],

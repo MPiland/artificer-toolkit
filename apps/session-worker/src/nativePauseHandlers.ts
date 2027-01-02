@@ -3,7 +3,7 @@ import { castReactionPause } from './nativePauseCastReaction.js'
 import { d20WindowPause } from './nativePauseD20Window.js'
 import { forcedMovementPause } from './nativePauseForcedMovement.js'
 import { incomingGatePause } from './nativePauseIncomingGate.js'
-import { legendaryResistancePause } from './nativePauseLegendaryResistance.js'
+import { failedSaveChoicePause } from './nativePauseFailedSaveChoice.js'
 import { onHitPause } from './nativePauseReaction.js'
 import type {
   NativePauseAnswer,
@@ -20,7 +20,7 @@ import type {
  */
 const nativePauseHandlers = {
   ROLL_WINDOW: d20WindowPause,
-  LEGENDARY_RESISTANCE: legendaryResistancePause,
+  FAILED_SAVE_CHOICE: failedSaveChoicePause,
   CAST_REACTION: castReactionPause,
   INCOMING_GATE: incomingGatePause,
   ATTACK_RETARGET: attackRetargetPause,

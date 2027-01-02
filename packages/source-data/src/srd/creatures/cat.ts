@@ -21,11 +21,7 @@ export const cat: CreatureAuthored = {
   hitPoints: 2,
   details: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '1d4',
   speeds: [...S.walk(40), ...S.climb(30)],
   proficiencies: [S.grantedSkillProficiency(59, 1, 'PERCEPTION', 'STEALTH')],
   passivePerception: 13,

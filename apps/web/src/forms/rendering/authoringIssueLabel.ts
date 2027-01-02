@@ -4,6 +4,8 @@ import type {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { getCollectionPresentation } from './collectionPresentation'
 
+import { singularLabel } from './singularLabel'
+
 /**
  * Names the field an issue path points at, in the words the form uses: each node-map label on the
  * way, numbered where it names a list row. A part no node owns is read from the path's own keys,
@@ -28,7 +30,7 @@ export function describeIssuePath(
                 row:
                   node.kind === 'GROUP' && node.groupKind === 'ARRAY'
                     ? getCollectionPresentation(node).itemLabel
-                    : singular(node.label)
+                    : singularLabel(node.label)
               }
             ] as const
         )
@@ -53,7 +55,7 @@ export function describeIssuePath(
     if (typeof segment !== 'string' || /\d/.test(segment)) continue
     const row = path[index + 1]
     const words = toWords(segment)
-    parts.push(typeof row === 'number' ? `${singular(words)} ${row + 1}` : words)
+    parts.push(typeof row === 'number' ? `${singularLabel(words)} ${row + 1}` : words)
   }
 
   return parts.join(', ')
@@ -66,10 +68,4 @@ function toWords(key: string) {
     .replace(/([a-z])([A-Z])/g, '$1 $2')
     .toLowerCase()
   return words.charAt(0).toUpperCase() + words.slice(1)
-}
-
-function singular(label: string) {
-  if (label.endsWith('ies')) return `${label.slice(0, -3)}y`
-  if (/(ss|x|ch|sh)es$/.test(label)) return label.slice(0, -2)
-  return label.replace(/s$/, '')
 }

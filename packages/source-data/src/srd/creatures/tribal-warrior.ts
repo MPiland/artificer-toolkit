@@ -23,15 +23,10 @@ export const tribalWarrior: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(272, 1),
@@ -95,7 +90,7 @@ export const tribalWarrior: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(272, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -149,7 +144,7 @@ export const tribalWarrior: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(272, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -204,7 +199,7 @@ export const tribalWarrior: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(272, 12),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -13,7 +13,11 @@ import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { mutation } from '../lib/mutations'
 import { assertCreatureLoadoutHands, readCreatureArmorClass } from './creatureLoadoutHands'
 import { assertCreatureSensesDefined } from './creatureSensePublication'
-import { compilePublicationDocument, refuseInvalidFields } from './publicationDocument'
+import {
+  compilePublicationDocument,
+  refuseInvalidFields,
+  refuseUnofferedFailedSaveChoice
+} from './publicationDocument'
 import {
   assertEquipmentRelationshipsIndexed,
   compileCurrentEquipment,
@@ -71,6 +75,7 @@ export const publishDraft = mutation({
       subject.subjectKind === 'EQUIPMENT'
         ? await compileCurrentEquipment(ctx, subject.document, state.userId)
         : null
+    refuseUnofferedFailedSaveChoice(subject, equipment?.effective.charges)
     const race =
       subject.subjectKind === 'RACE'
         ? await compileCurrentRace(ctx, subject.document, state.userId)

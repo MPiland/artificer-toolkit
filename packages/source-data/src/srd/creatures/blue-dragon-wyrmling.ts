@@ -21,11 +21,7 @@ export const blueDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 52,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 16
-  },
+  hitDice: '8d8 + 16',
   speeds: [...S.walk(30), ...S.burrow(15), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(50, 4, 'PERCEPTION'),
@@ -36,7 +32,6 @@ export const blueDragonWyrmling: CreatureAuthored = {
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(50, 1),
@@ -89,7 +84,7 @@ export const blueDragonWyrmling: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(50, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

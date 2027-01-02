@@ -42,7 +42,8 @@ async function sendCommand(
     projection: { ...tabletopPlayerEncounter, version: tabletopPlayerEncounter.version + 1 },
     roll: null,
     occurrence: null,
-    evidenceRoll: null
+    evidenceRoll: null,
+    failedSaveUseGone: null
   } satisfies EncounterCommandResultDto
 }
 

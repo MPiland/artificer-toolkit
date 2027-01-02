@@ -20,17 +20,12 @@ export const giantWeasel: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 9,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '2d8',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(139, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(139, 1),

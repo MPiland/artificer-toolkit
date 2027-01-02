@@ -21,11 +21,7 @@ export const youngBlackDragon: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 127,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 10,
-    modifier: 45
-  },
+  hitDice: '15d10 + 45',
   speeds: [...S.walk(40), ...S.fly(80), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillExpertise(301, 4, 'PERCEPTION'),
@@ -36,7 +32,6 @@ export const youngBlackDragon: CreatureAuthored = {
   senses: [S.blindsight(30), S.darkvision(120)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_7,
-  xp: 2900,
   features: [
     {
       id: S.featureId(301, 1),
@@ -111,7 +106,7 @@ export const youngBlackDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(301, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -192,7 +187,7 @@ export const youngBlackDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(301, 12),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

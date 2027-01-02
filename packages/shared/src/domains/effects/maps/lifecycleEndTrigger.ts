@@ -1,5 +1,6 @@
 import { type PathLifecycleAuthored } from '#authored'
 import { buildNodeMap, type NodeMap } from '#utils'
+import { MEASUREMENT_NODE_MAP } from '../../shared/maps/index.js'
 
 type PathLifecycleEndTriggerNode = NonNullable<PathLifecycleAuthored['endTriggers']>[number]
 
@@ -16,10 +17,10 @@ export const PATH_LIFECYCLE_END_TRIGGER_NODE_MAP: NodeMap<PathLifecycleEndTrigge
       'against',
       'of',
       'from',
-      'beyondFeet',
+      'beyond',
       'actionDefinitionIds'
     ])
-    const { selectSingle, selectMulti, number } = nodes
+    const { selectSingle, selectMulti, groupObject } = nodes
     const { table, condition } = data
     const local = cond.local()
     const event = local.field(['event'])
@@ -153,11 +154,11 @@ export const PATH_LIFECYCLE_END_TRIGGER_NODE_MAP: NodeMap<PathLifecycleEndTrigge
         )
       )
       .set(
-        'beyondFeet',
-        number(['beyondFeet'], 'Farther Than (feet)', {
+        'beyond',
+        groupObject(['beyond'], 'Farther Than', () => MEASUREMENT_NODE_MAP, {
+          presentation: 'inline',
           requiredIf: isSeparated,
-          showIf: isSeparated,
-          constraints: { minimum: 1 }
+          showIf: isSeparated
         })
       )
       .set(

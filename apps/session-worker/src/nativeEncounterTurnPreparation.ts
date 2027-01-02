@@ -1,6 +1,7 @@
 import type { prepareEncounterTurn } from '@artificer-toolkit/rules-runtime/encounterTurnPreparation'
 import { prepareEncounterTurnEffects } from '@artificer-toolkit/rules-runtime/encounterTurnEffects'
 import { prepareEncounterTurnZoneEffects } from '@artificer-toolkit/rules-runtime/encounterTurnZoneEffects'
+import { effectFailedSaveDiscovery } from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import { encounterSightHolds } from '@artificer-toolkit/rules-runtime/encounterAttackPerception'
 import {
   planEncounterPassiveZones,
@@ -37,7 +38,7 @@ import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projectio
 import type { EncounterRunCharacterActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import type { PreparedLiveCharacterSheet } from './nativeCharacterRules.js'
-import { projectRoomCharacterSheet } from './roomCharacterSheetProjection.js'
+import { characterPoolLabels, targetPoolLabels } from './nativeCharacterPools.js'
 import {
   readNativeLiveAttackPerception,
   readNativeLivePointSight
@@ -65,6 +66,8 @@ export function createNativeLiveTurnStages(
     activeEffectsByActorId: ReadonlyMap<string, ActiveRuleEffectRecord[]>
     capture(request: LiveSessionEncounterRulesRequest): Promise<LiveSessionEncounterRulesResponse>
     loadTarget(actorId: string): Promise<MovementTarget<CharacterFacts> | undefined>
+    /** The creature as it is now, where `loadTarget` reads one that was offered pools as it was then. */
+    loadLiveTarget(actorId: string): Promise<MovementTarget<CharacterFacts> | undefined>
     runtime: RulesRuntimeService
     random(maximum: number): number
     /** Reads the Campaign clock for a Legendary Action whose effect counts Campaign minutes (D222). */
@@ -88,6 +91,12 @@ export function createNativeLiveTurnStages(
     }
   }
   const createRuntime = async () => runtime
+  const discoverFailedSave = effectFailedSaveDiscovery({
+    encounter: state,
+    definitions,
+    loadLive: inputs.loadLiveTarget,
+    poolLabels: targetPoolLabels
+  })
   const loadCharacterRules = async () => {
     const rules = new Map<string, EncounterPassiveZoneCharacterRules>()
     for (const actor of turn.actors) {
@@ -100,17 +109,9 @@ export function createNativeLiveTurnStages(
   const readCharacterPools = async (actor: { id: string }) => {
     const facts = (await loadTarget(actor.id))?.characterFacts
     if (!facts) return null
-    // The Sheet is projected only when a pool needs its name.
-    let names: ReadonlyMap<string, string> | undefined
     return {
       resources: facts.ruleEvaluation.output.resources,
-      label: (poolId: string) =>
-        (names ??= new Map(
-          projectRoomCharacterSheet(
-            facts,
-            activeEffectsByActorId.get(actor.id) ?? []
-          ).resources.items.map((item) => [item.id, item.label])
-        )).get(poolId)
+      label: characterPoolLabels(facts, activeEffectsByActorId.get(actor.id) ?? [])
     }
   }
   const stages: Parameters<typeof prepareEncounterTurn<CharacterFacts>>[1] = {
@@ -139,6 +140,7 @@ export function createNativeLiveTurnStages(
         },
         loadTarget,
         createRuntime,
+        discoverFailedSave,
         random,
         resolvePerception: (perception) =>
           resolveNativeLiveTurnEffectPerception({
@@ -262,6 +264,7 @@ export function createNativeLiveTurnStages(
         },
         loadTarget,
         createRuntime,
+        discoverFailedSave,
         definitions,
         random
       })
@@ -272,6 +275,7 @@ export function createNativeLiveTurnStages(
       prepareTurnLegendaryActions<CharacterFacts>({
         ...stage,
         readCampaignClockMinute: inputs.readCampaignClockMinute,
+        discoverFailedSave,
         definitions,
         createRuntime,
         random,
@@ -417,6 +421,7 @@ export function createNativeLiveTurnStages(
         ...stage,
         loadTarget,
         createRuntime,
+        discoverFailedSave,
         random
       }),
     initiative: (stage) => {

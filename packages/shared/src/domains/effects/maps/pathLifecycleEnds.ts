@@ -15,7 +15,7 @@ export const PATH_LIFECYCLE_ESCAPE_NODE_MAP: NodeMap<NonNullable<PathLifecycleAu
     map
       .set(
         'activation',
-        groupObject(['activation'], 'Costs', () => ACTIVATION_NODE_MAP, {
+        groupObject(['activation'], 'Action Cost', () => ACTIVATION_NODE_MAP, {
           presentation: 'inline',
           requiredIf: true
         })

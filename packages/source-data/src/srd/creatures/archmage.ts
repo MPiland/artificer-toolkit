@@ -22,11 +22,7 @@ export const archmage: CreatureAuthored = {
   details: [],
   senses: [],
   // Its resistance to "damage from spells" has no model (D56).
-  hitDice: {
-    count: 18,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '18d8 + 18',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(28, 3, 'ARCANA', 'HISTORY'),
@@ -34,7 +30,6 @@ export const archmage: CreatureAuthored = {
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_12,
-  xp: 8400,
   features: [
     {
       id: S.featureId(28, 1),
@@ -207,7 +202,7 @@ export const archmage: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(28, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -265,7 +260,7 @@ export const archmage: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(28, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

@@ -8,12 +8,12 @@ import {
   authoredShortTextSchema
 } from '../shared/authoredLimits.js'
 import { detailDtoSchema } from '../shared/detail.js'
-import { featureDtoSchema } from '../features/feature.js'
+import { featureDtoSchema, validateFeaturesHeldBy } from '../features/feature.js'
 import { costDtoSchema, weightDtoSchema } from './shared.js'
 import { authoredRecordStatusSchema, vehicleCategoryCodeSchema } from '../shared/enums.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 
-export const vehicleAuthoredDtoSchema = lazySchema(() =>
+const vehicleAuthoredDtoObject = lazySchema(() =>
   z.object({
     id: authoredIdentifierSchema,
     label: authoredShortTextSchema,
@@ -39,10 +39,14 @@ export const vehicleAuthoredDtoSchema = lazySchema(() =>
   })
 )
 
+export const vehicleAuthoredDtoSchema = lazySchema(() =>
+  vehicleAuthoredDtoObject.check(z.superRefine(validateFeaturesHeldBy('VEHICLE')))
+)
+
 export const vehicleAuthoringInputDtoSchema = lazySchema(() =>
-  z.extend(vehicleAuthoredDtoSchema, {
-    userId: z.optional(authoredIdentifierSchema)
-  })
+  z
+    .extend(vehicleAuthoredDtoObject, { userId: z.optional(authoredIdentifierSchema) })
+    .check(z.superRefine(validateFeaturesHeldBy('VEHICLE')))
 )
 
 export type VehicleAuthoredDto = z.infer<typeof vehicleAuthoredDtoSchema>

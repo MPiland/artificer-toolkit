@@ -21,17 +21,12 @@ export const kobold: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 5,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 6,
-    modifier: -2
-  },
+  hitDice: '2d6 - 2',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(179, 1, 'COMMON', 'DRACONIC')],
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(179, 1),
@@ -95,7 +90,7 @@ export const kobold: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(179, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -159,7 +154,7 @@ export const kobold: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(179, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

@@ -8,7 +8,9 @@ import type {
   withEncounterAppRoll
 } from '@artificer-toolkit/rules-runtime/encounterEvidenceAnswer'
 import type { advanceNativeActionGraphs } from '@artificer-toolkit/rules-runtime/encounterActionAdvance'
-import type { resolveNativeActionLegendaryResistance } from '@artificer-toolkit/rules-runtime/encounterActionLegendaryResistance'
+import type { NativeOutcomePhase } from '@artificer-toolkit/rules-runtime/encounterActionCompletion'
+import type { EncounterFailedSaveChoiceSource } from '@artificer-toolkit/rules-runtime/encounterFailedSaveChoice'
+import type { resolveNativeActionFailedSaveChoice } from '@artificer-toolkit/rules-runtime/encounterActionFailedSaveChoice'
 import type { resolveNativeActionOnHit } from '@artificer-toolkit/rules-runtime/encounterActionOnHit'
 import type { onHitCandidates } from '@artificer-toolkit/rules-runtime/character/characterOnHitCosts'
 import type {
@@ -56,7 +58,13 @@ export type NativeD20WindowAnswer = {
 export type NativePauseAnswer =
   | { kind: 'EVIDENCE'; answer: EncounterEvidenceAnswer }
   | { kind: 'ROLL_WINDOW'; answer: NativeD20WindowAnswer }
-  | { kind: 'LEGENDARY_RESISTANCE'; answer: NativeSealedChoiceAnswer<'LEGENDARY_RESISTANCE'> }
+  | {
+      kind: 'FAILED_SAVE_CHOICE'
+      answer: NativeSealedChoiceAnswer<'FAILED_SAVE_CHOICE'> & {
+        /** The OUTCOME a held follow-up save was rolled in; null for a failed TEST. */
+        outcome: NativeOutcomePhase | null
+      }
+    }
   | { kind: 'CAST_REACTION'; answer: NativeCastReactionAnswer }
   | { kind: 'INCOMING_GATE'; answer: NativeIncomingGateAnswer }
   | { kind: 'ATTACK_RETARGET'; answer: NativeSealedChoiceAnswer<'ATTACK_RETARGET'> }
@@ -75,14 +83,15 @@ export type NativePauseReadInput<Kind extends NativePauseKind> = {
 
 /** The action as the planner prepared it, which a settled answer continues. */
 export type NativePauseSettleContext = {
+  failedSaveChoice: EncounterFailedSaveChoiceSource
   actionSource: Omit<
     Parameters<typeof resolveNativeActionOnHit>[0],
-    'offer' | 'selection' | 'candidates'
+    'offer' | 'selection' | 'candidates' | 'followUpSaveChoice'
   >
-  currentResistance: () => Promise<
+  currentFailedSave: () => Promise<
     Pick<
-      Parameters<typeof resolveNativeActionLegendaryResistance>[0],
-      'candidate' | 'currentFeatureResource' | 'targetStateChecksum'
+      Parameters<typeof resolveNativeActionFailedSaveChoice>[0],
+      'candidate' | 'targetStateChecksum'
     >
   >
   onHitNow: ReturnType<typeof onHitCandidates>
@@ -91,7 +100,7 @@ export type NativePauseSettleContext = {
 /** What a settled answer leaves the planner: the execution it continued and the records it made. */
 export type NativePauseSettlement = {
   execution: Awaited<ReturnType<typeof advanceNativeActionGraphs>>
-  resistance?: Awaited<ReturnType<typeof resolveNativeActionLegendaryResistance>>['resistance']
+  failedSave?: Awaited<ReturnType<typeof resolveNativeActionFailedSaveChoice>>['failedSave']
   onHit?: Awaited<ReturnType<typeof resolveNativeActionOnHit>>
 }
 

@@ -21,11 +21,7 @@ export const pegasus: CreatureAuthored = {
   hitPoints: 59,
   details: [],
   senses: [],
-  hitDice: {
-    count: 7,
-    die: 10,
-    modifier: 21
-  },
+  hitDice: '7d10 + 21',
   speeds: [...S.walk(60), ...S.fly(90)],
   proficiencies: [
     S.grantedSkillExpertise(217, 4, 'PERCEPTION'),
@@ -37,11 +33,6 @@ export const pegasus: CreatureAuthored = {
       id: S.featureId(217, 1),
       label: 'Language Limitation',
       description: "understands Celestial, Common, Elvish, and Sylvan but can't speak",
-      grants: {
-        proficiencies: [
-          S.grantedLanguageProficiency(217, 3, 'CELESTIAL', 'COMMON', 'ELVISH', 'SYLVAN')
-        ]
-      },
       order: 1
     },
     {
@@ -95,7 +86,7 @@ export const pegasus: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(217, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -111,6 +102,5 @@ export const pegasus: CreatureAuthored = {
       order: 2
     }
   ],
-  challengeRatingId: S.CR.CR_2,
-  xp: 450
+  challengeRatingId: S.CR.CR_2
 }

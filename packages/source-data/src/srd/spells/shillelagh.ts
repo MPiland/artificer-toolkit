@@ -117,7 +117,7 @@ export const shillelagh: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.SET_VALUE,
                         scope: MODIFIER_SCOPE_KIND.SOURCE,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { amount: 8 },
+                        payload: { diceConfig: '1d8' },
                         order: 3
                       },
                       {

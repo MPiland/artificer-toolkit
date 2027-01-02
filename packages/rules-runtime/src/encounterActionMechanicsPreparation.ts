@@ -78,6 +78,7 @@ import {
 } from './encounterConditionMechanics.js'
 import { encounterConditionSaveAutoFails } from './conditionSaveAutoFail.js'
 import { featureChargeUsed, snapshotCreatureTypeId } from './encounterActorState.js'
+import { savingThrowOwnerFacts } from './encounterIncomingAttackGate.js'
 import { featureActionMechanic } from './encounterFeatureActionCapabilityDiscovery.js'
 import { isInEffectEventScope } from './events/encounterEventHooks.js'
 import {
@@ -455,6 +456,9 @@ export async function prepareEncounterActionSource<
             }),
             ...(creatureTargeting?.excludedCreatureTypeIds && {
               excludedCreatureTypeIds: creatureTargeting.excludedCreatureTypeIds
+            }),
+            ...(creatureTargeting?.excludesAbilityAtOrBelow && {
+              excludesAbilityAtOrBelow: creatureTargeting.excludesAbilityAtOrBelow
             })
           }
         }
@@ -849,14 +853,17 @@ export async function prepareEncounterActionMechanics<
     source.kind === 'CHARACTER_ACTION'
       ? null
       : {
-          ...featureActionMechanic({
-            ...source.capability,
-            attackMechanic: withCreatureActiveGrantAttackBonuses({
-              capability: source.capability,
-              actor: sourceFacts.actor,
-              effects: sourceFacts.activeEffects
-            })
-          }),
+          ...featureActionMechanic(
+            {
+              ...source.capability,
+              attackMechanic: withCreatureActiveGrantAttackBonuses({
+                capability: source.capability,
+                actor: sourceFacts.actor,
+                effects: sourceFacts.activeEffects
+              })
+            },
+            savingThrowOwnerFacts(state.gameSystemId, sourceFacts)
+          ),
           // A repeat of a Character's spell scales by the levels it has when the repeat is made.
           ...(sourceFacts.characterFacts && {
             classLevels: characterClassLevels(sourceFacts.characterFacts)
@@ -917,9 +924,12 @@ export async function prepareEncounterActionMechanics<
     )
   }
   // The traits a spell cast gives its effects (magical) decide the target's source-qualified grants.
-  const spellCastSystemId = preparedCastsSpell({ source, characterActionState, state })
-    ? state.gameSystemId
-    : null
+  const effectSource: GrantSource = preparedCastsSpell({ source, characterActionState, state })
+    ? {
+        ...attackSource,
+        traits: [...(attackSource.traits ?? []), ...profile.spellCastSourceTraits]
+      }
+    : attackSource
   const attacksAgainst = targetFacts.attackAgainstContributors.filter(
     (entry) =>
       entry.attackDomain === attackDomain &&
@@ -1144,6 +1154,8 @@ export async function prepareEncounterActionMechanics<
     source,
     adapter,
     targetPolicy,
+    /** What the action's effects come from, which the target's source-qualified grants are read against. */
+    effectSource,
     makesAttackRoll: attackKind !== null,
     attackDomain,
     attackWindowDice,
@@ -1259,8 +1271,8 @@ export async function prepareEncounterActionMechanics<
                 saveContributors
               ),
               targetFacts.sourceSaves,
-              attackSource,
-              spellCastSystemId
+              effectSource,
+              null
             )
       ),
       ...(attackDecoy ? { absorbedByDecoy: true } : {}),
@@ -1295,8 +1307,8 @@ export async function prepareEncounterActionMechanics<
       conditionImmunityIds: conditionImmunityIdsAgainstSource(
         targetFacts.conditionImmunityIds,
         targetFacts.sourceConditionImmunities,
-        attackSource,
-        spellCastSystemId
+        effectSource,
+        null
       ),
       incomingHalved: targetFacts.incomingDamage.halved,
       targetDamageTypesTaken: damageTypeIdsTaken(targetFacts.actor)

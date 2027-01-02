@@ -21,11 +21,7 @@ export const hillGiant: CreatureAuthored = {
   hitPoints: 105,
   details: [],
   senses: [],
-  hitDice: {
-    count: 10,
-    die: 12,
-    modifier: 40
-  },
+  hitDice: '10d12 + 40',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillProficiency(163, 1, 'PERCEPTION'),
@@ -33,7 +29,6 @@ export const hillGiant: CreatureAuthored = {
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(163, 1),
@@ -97,7 +92,7 @@ export const hillGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(163, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -164,7 +159,7 @@ export const hillGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(163, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

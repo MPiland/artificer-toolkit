@@ -26,11 +26,7 @@ export const goblin: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 7,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '2d6',
   speeds: walk(30),
   proficiencies: [
     S.grantedSkillExpertise(146, 3, 'STEALTH'),
@@ -39,7 +35,6 @@ export const goblin: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(146, 1),

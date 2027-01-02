@@ -1,5 +1,8 @@
 import { ConvexError } from 'convex/values'
 import * as core from 'zod/v4/core'
+import { failedSavePublicationCapabilityRegistry } from '@artificer-toolkit/rules-runtime/platformEncounterPolicy'
+import type { AuthoredPublicationDocument } from '@artificer-toolkit/schema/api/authoredPublication'
+import type { ChargeUseDto } from '@artificer-toolkit/schema/shared/charge'
 import {
   AUTHORED_PUBLICATION_ISSUE_LIMIT,
   authoredPublicationRefusalSchema,
@@ -56,6 +59,18 @@ export function refusePublication(issues: core.$ZodIssue[]): never {
       )
     })
   )
+}
+
+/** Refuses a grant that turns a failed save into a success where its System would never offer it. */
+export function refuseUnofferedFailedSaveChoice(
+  subject: AuthoredPublicationDocument,
+  itemCharges?: ChargeUseDto
+): void {
+  const refusals =
+    failedSavePublicationCapabilityRegistry
+      .find(subject.document.systemId)
+      ?.refusals(subject, itemCharges) ?? []
+  if (refusals.length > 0) refusePublication(refusals)
 }
 
 /**

@@ -15,6 +15,9 @@ export const MAX_GROUP_COUNT = 32
 /** The reactions one pause offers: a few reaction spells, a scaling one (Absorb Elements) at up to nine slot levels each. */
 export const MAX_ENCOUNTER_REACTION_OPTIONS = 36
 
+/** The most sources one failed save offers to turn it into a success. */
+export const MAX_FAILED_SAVE_CHOICE_OPTIONS = 64
+
 export const authoredIdentifierSchema = lazySchema(() =>
   z.string().check(z.maxLength(AUTHORED_LIMITS.shortTextCharacters))
 )
@@ -48,6 +51,10 @@ export const authoredFractionSchema = lazySchema(() =>
 /** An authored length that must be more than nothing, such as a movement cost or a wall thickness. */
 export const authoredPositiveLengthAmountSchema = lazySchema(() =>
   z.number().check(z.positive()).check(z.lte(AUTHORED_LENGTH_AMOUNT_MAX))
+)
+/** An authored distance: an amount above zero in its own unit. */
+export const authoredDistanceDtoSchema = lazySchema(() =>
+  z.strictObject({ amount: authoredPositiveLengthAmountSchema, unit: lengthUnitCodeSchema })
 )
 export const authoredRichTextSchema = lazySchema(() =>
   z

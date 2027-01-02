@@ -26,11 +26,7 @@ export const orc: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 15,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '2d8 + 6',
   speeds: walk(30),
   proficiencies: [
     S.grantedLanguageProficiency(212, 2, 'COMMON', 'ORC'),
@@ -39,7 +35,6 @@ export const orc: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(212, 1),
@@ -115,7 +110,7 @@ export const orc: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(212, 960),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -178,7 +173,7 @@ export const orc: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(212, 970),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -233,7 +228,7 @@ export const orc: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(212, 1070),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

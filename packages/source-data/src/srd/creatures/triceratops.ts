@@ -23,15 +23,10 @@ export const triceratops: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 10,
-    die: 12,
-    modifier: 30
-  },
+  hitDice: '10d12 + 30',
   speeds: [...S.walk(50)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(273, 1),
@@ -91,7 +86,7 @@ export const triceratops: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(273, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -160,7 +155,7 @@ export const triceratops: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(273, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

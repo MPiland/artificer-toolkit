@@ -20,11 +20,7 @@ export const giantOwl: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 19,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 3
-  },
+  hitDice: '3d10 + 3',
   speeds: [...S.walk(5), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(129, 4, 'PERCEPTION'),
@@ -34,7 +30,6 @@ export const giantOwl: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(129, 1),
@@ -55,9 +50,6 @@ export const giantOwl: CreatureAuthored = {
       id: S.featureId(129, 3),
       label: 'Language Limitation',
       description: 'understands Common',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(129, 3, 'COMMON')]
-      },
       order: 3
     },
     {

@@ -20,11 +20,7 @@ export const ettin: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 85,
   details: [],
-  hitDice: {
-    count: 10,
-    die: 10,
-    modifier: 30
-  },
+  hitDice: '10d10 + 30',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(100, 3, 'PERCEPTION'),
@@ -33,7 +29,6 @@ export const ettin: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(100, 1),
@@ -134,7 +129,7 @@ export const ettin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(100, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

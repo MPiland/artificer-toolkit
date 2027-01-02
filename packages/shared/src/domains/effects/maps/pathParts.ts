@@ -22,11 +22,9 @@ const LASTING_EFFECT_KINDS: readonly EffectKind[] = [
   'MANIFEST',
   'MANUAL_ADJUDICATION',
   'MOVEMENT_RULE',
-  'PLANT_PORTAL',
   'REMOVE_FROM_PLAY',
   'SCALAR_REDUCTION',
-  'SOURCE_IMMUNITY',
-  'TELEPATHIC_LINK'
+  'SOURCE_IMMUNITY'
 ]
 /** Order only matters between outcomes, so a lone outcome is not asked how it resolves. */
 const RESULT_KIND_ALONE = { select: 'resultKind', rows: 'outcomes', value: 'SINGLE' } as const

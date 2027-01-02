@@ -22,15 +22,10 @@ export const nightmare: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 24
-  },
+  hitDice: '8d10 + 24',
   speeds: [...S.walk(60), ...S.fly(90)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(205, 1),
@@ -66,9 +61,6 @@ export const nightmare: CreatureAuthored = {
       id: S.featureId(205, 3),
       label: 'Language Limitation',
       description: "understands Abyssal, Common, and Infernal but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(205, 1, 'INFERNAL', 'ABYSSAL', 'COMMON')]
-      },
       order: 3
     },
     {
@@ -122,7 +114,7 @@ export const nightmare: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(205, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

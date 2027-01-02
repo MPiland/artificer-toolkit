@@ -89,8 +89,7 @@ export const divineFavor: SpellAuthored = {
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
                         payload: {
-                          count: 1,
-                          faces: 4,
+                          diceConfig: '1d4',
                           sign: ROLLED_DIE_SIGN.ADD,
                           recipient: DAMAGE_DIE_RECIPIENT.HOLDER_DEALS,
                           damageTypeId: damageTypeId('RADIANT')

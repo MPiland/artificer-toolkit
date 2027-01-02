@@ -33,6 +33,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
   "result": {
     "characterStreamVersion": null,
     "endedGrants": [],
+    "failedSavePoolConsumptions": [],
     "itemDegradationTransition": null,
     "itemDrawTransition": null,
     "itemReleaseTransition": null,
@@ -196,11 +197,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:17>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -210,11 +207,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
               ],
             },
           ],
-          "hitDice": {
-            "count": 2,
-            "die": 8,
-            "modifier": 2,
-          },
+          "hitDice": "2d8 + 2",
           "hitPoints": 11,
           "id": "<uuid:5>",
           "label": "Wolf",
@@ -247,7 +240,6 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
           ],
           "systemId": "<uuid:22>",
           "userId": "<uuid:23>",
-          "xp": 50,
         },
         "ruleFacts": {
           "abilityScores": {
@@ -282,6 +274,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
           "gameSystemId": "<uuid:22>",
           "initiativeAbilityDefinitionId": "<uuid:25>",
           "modifiers": [],
+          "proficiencyBonus": 2,
           "resourceAbilityScores": {
             "CHARISMA": 6,
             "CONSTITUTION": 12,
@@ -598,6 +591,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
   },
   "result": {
     "evidenceRoll": null,
+    "failedSaveUseGone": null,
     "occurrence": null,
     "projection": {
       "actors": [
@@ -636,11 +630,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:4>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -762,11 +752,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:4>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -1204,6 +1190,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
   },
   "result": {
     "evidenceRoll": null,
+    "failedSaveUseGone": null,
     "occurrence": null,
     "projection": {
       "actors": [
@@ -1242,11 +1229,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:4>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -1368,11 +1351,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:4>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -1567,6 +1546,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
     "kind": "COMPLETE",
     "result": {
       "evidenceRoll": null,
+      "failedSaveUseGone": null,
       "occurrence": {
         "occurrenceId": "<uuid:0>",
         "occurrenceVersion": 1,
@@ -1621,11 +1601,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:6>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -1758,11 +1734,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:6>",
                     "kind": "ATTACK",
                     "label": "Bite attack",

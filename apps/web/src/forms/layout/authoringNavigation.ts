@@ -217,7 +217,7 @@ function buildStepNode(
   const groupNodes = step.sections.flatMap((section) =>
     section.nodes.filter(
       (node): node is NodeRuntimeObjectGroupNodeDto | NodeRuntimeArrayGroupNodeDto =>
-        node.visible && isResolvedGroupNode(node)
+        node.visible && node.authoring?.exposure !== 'system' && isResolvedGroupNode(node)
     )
   )
   const navigableGroupNodes = groupNodes.filter((node) =>

@@ -24,11 +24,7 @@ export const cloaker: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 78,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '12d10 + 12',
   speeds: [...S.walk(10), ...S.fly(40)],
   proficiencies: [
     S.grantedLanguageProficiency(9141, 2, 'DEEP_SPEECH', 'UNDERCOMMON'),
@@ -37,7 +33,6 @@ export const cloaker: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_8,
-  xp: 3900,
   features: [
     {
       id: S.featureId(65, 1),
@@ -265,7 +260,7 @@ export const cloaker: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(9141, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -384,7 +379,7 @@ export const cloaker: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(9141, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

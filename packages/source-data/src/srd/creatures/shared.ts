@@ -25,7 +25,7 @@ import {
   TARGET_SELECTION_KIND,
   TRIGGER,
   VALUE_DOMAIN_CODE,
-  DAMAGE_BONUS_KIND,
+  OUTCOME_BONUS_KIND,
   DAMAGE_VALUE_KIND,
   DURATION_KIND,
   type ActorRelationshipAuthored,
@@ -1455,7 +1455,7 @@ export function weaponAttack(
                       bonuses: [
                         {
                           id: id(4),
-                          bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: input.ability,
                           order: 1
                         }
@@ -1488,7 +1488,6 @@ export function weaponAttack(
                         id: `${sizedSave.pathId}__target`,
                         order: 0,
                         subject: 'CREATURE' as const,
-                        authoringModeKind: AUTHORING_MODE_KIND.ALL,
                         conditions: [
                           {
                             id: `${sizedSave.pathId}__size`,
@@ -1602,7 +1601,7 @@ export {
   CHARGE_RESET_KIND,
   CREATURE_CATEGORY_CODE,
   CREATURE_IDS,
-  DAMAGE_BONUS_KIND,
+  OUTCOME_BONUS_KIND,
   DAMAGE_VALUE_KIND,
   EFFECT_KIND,
   FEATURE_ATTRIBUTE,

@@ -56,7 +56,7 @@ export function protectionReactionEffect(ids: {
       reactionTrigger: {
         kind: 'ATTACK_ON_OTHER',
         requiresSight: true,
-        targetWithinFeet: 5,
+        targetWithin: { amount: 5, unit: 'FEET' as const },
         holderEquippedCategory: EQUIPMENT_CATEGORY_CODE.SHIELD
       },
       range: { id: ids.range, rangeKind: RANGE_KIND.SIGHT },
@@ -384,7 +384,6 @@ export function sourceCreatureTypeRestriction(
             id: makeId(2),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: 'ALL',
             conditions: [
               {
                 id: makeId(3),
@@ -423,7 +422,6 @@ export function sourceTraitRestriction(
             id: makeId(2),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: 'ALL',
             conditions: [
               {
                 id: makeId(3),

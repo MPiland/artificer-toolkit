@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { featureDtoSchema } from '../features/feature.js'
+import { featureOptionDtoSchema } from '../features/option.js'
 import { facetDtoSchema } from '../shared/facet.js'
 import { featGrantDtoSchema } from '../grants/feat.js'
 import { modifierGrantDtoSchema } from '../grants/modifier.js'
@@ -212,20 +213,6 @@ describe('grant and facet schema parsing', () => {
     const unsupported = [
       {
         ...base,
-        valueDomainCode: 'ATTRIBUTE',
-        domain: {},
-        modifierKind: 'ADD_OPTION',
-        payload: { attributeId: 'a' }
-      },
-      {
-        ...base,
-        valueDomainCode: 'MOVEMENT_MODE',
-        domain: {},
-        modifierKind: 'ADD_OPTION',
-        payload: { movementModeId: 'm' }
-      },
-      {
-        ...base,
         valueDomainCode: 'CONDITION',
         domain: {},
         modifierKind: 'REMOVE_OPTION',
@@ -245,36 +232,10 @@ describe('grant and facet schema parsing', () => {
         domain: { senseDefinitionId: '00000000-0000-0000-0000-000000000001' },
         payload: { amount: 60, unit: 'FEET' }
       },
-      {
-        ...base,
-        valueDomainCode: 'DAMAGE',
-        modifierKind: 'REPLACE_DAMAGE_TYPE',
-        domain: { attackDomain: 'MELEE' },
-        payload: { damageTypeId: 'fire' }
-      },
       // Kinds with no consumer that the SRD does not use.
       ...(
         [
           ['SAVE_DC', 'SET_VALUE', {}, { amount: 15 }],
-          ['PROFICIENCY_BONUS', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
-          ['PROFICIENCY_BONUS', 'SET_VALUE', {}, { amount: 3 }],
-          ['CHARGE_LIMIT', 'SET_VALUE', {}, { amount: 3 }],
-          [
-            'CHARGE_LIMIT',
-            'MODIFY_CHARGE_LIMIT',
-            {},
-            { limitKind: 'FIXED_AMOUNT', scalingKind: 'NONE', amount: 2 }
-          ],
-          ['DURATION', 'SET_VALUE', {}, { durationKind: 'MINUTE', amount: 10 }],
-          ['DURATION', 'REPLACE_DURATION_KIND', {}, { durationKind: 'HOUR' }],
-          ['SHAPE', 'REPLACE_SHAPE_KIND', {}, { shapeKind: 'CONE' }],
-          ['SPELL_SLOT_COUNT', 'BONUS', { spellLevel: 1 }, { valueKind: 'FIXED', amount: 1 }],
-          ['SPELL_SLOT_COUNT', 'SET_VALUE', { spellLevel: 1 }, { amount: 2 }],
-          ['SPELL_SLOT_LEVEL_MAX', 'SET_VALUE', {}, { amount: 5 }],
-          ['SPELLS_KNOWN', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
-          ['SPELLS_KNOWN', 'SET_VALUE', {}, { amount: 4 }],
-          ['SPELLS_PREPARED', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
-          ['SPELLS_PREPARED', 'SET_VALUE', {}, { amount: 4 }],
           ['ACTION_COUNT', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
           ['BONUS_ACTION_COUNT', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
           ['REACTION_COUNT', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }]
@@ -287,6 +248,42 @@ describe('grant and facet schema parsing', () => {
         payload
       }))
     ]
+    // Domains and kinds the format no longer has (RULES-10).
+    const retired = [
+      ['ATTRIBUTE', 'ADD_OPTION', {}, { attributeId: 'a' }],
+      ['MOVEMENT_MODE', 'ADD_OPTION', {}, { movementModeId: 'm' }],
+      ['DAMAGE', 'REPLACE_DAMAGE_TYPE', { attackDomain: 'MELEE' }, { damageTypeId: 'fire' }],
+      ['TEMPORARY_HIT_POINTS', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
+      ['PROFICIENCY_BONUS', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
+      ['PROFICIENCY_BONUS', 'SET_VALUE', {}, { amount: 3 }],
+      ['CHARGE_LIMIT', 'SET_VALUE', {}, { amount: 3 }],
+      [
+        'CHARGE_LIMIT',
+        'MODIFY_CHARGE_LIMIT',
+        {},
+        { limitKind: 'FIXED_AMOUNT', scalingKind: 'NONE', amount: 2 }
+      ],
+      ['DURATION', 'SET_VALUE', {}, { durationKind: 'MINUTE', amount: 10 }],
+      ['DURATION', 'REPLACE_DURATION_KIND', {}, { durationKind: 'HOUR' }],
+      ['SHAPE', 'REPLACE_SHAPE_KIND', {}, { shapeKind: 'CONE' }],
+      ['SPELL_SLOT_COUNT', 'BONUS', { spellLevel: 1 }, { valueKind: 'FIXED', amount: 1 }],
+      ['SPELL_SLOT_COUNT', 'SET_VALUE', { spellLevel: 1 }, { amount: 2 }],
+      ['SPELL_SLOT_LEVEL_MAX', 'SET_VALUE', {}, { amount: 5 }],
+      ['SPELLS_KNOWN', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
+      ['SPELLS_KNOWN', 'SET_VALUE', {}, { amount: 4 }],
+      ['SPELLS_PREPARED', 'BONUS', {}, { valueKind: 'FIXED', amount: 1 }],
+      ['SPELLS_PREPARED', 'SET_VALUE', {}, { amount: 4 }]
+    ] as const
+    for (const [valueDomainCode, modifierKind, domain, payload] of retired)
+      expect(
+        modifierGrantDtoSchema.safeParse({
+          ...base,
+          valueDomainCode,
+          modifierKind,
+          domain,
+          payload
+        }).success
+      ).toBe(false)
     // A rolled die is a d20-test modifier: it parses on attack rolls and saves, never on damage.
     const rolledDie = (valueDomainCode: string, domain: object, payload: object) =>
       modifierGrantDtoSchema.safeParse({
@@ -296,7 +293,7 @@ describe('grant and facet schema parsing', () => {
         domain,
         payload
       }).success
-    const d4 = { count: 1, faces: 4, sign: 'ADD' }
+    const d4 = { diceConfig: '1d4', sign: 'ADD' }
     expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, d4)).toBe(true)
     expect(
       rolledDie('SAVING_THROW_MODIFIER', { ability: 'WISDOM' }, { ...d4, sign: 'SUBTRACT' })
@@ -304,9 +301,13 @@ describe('grant and facet schema parsing', () => {
     // A rolled die naming no ability covers every saving throw, death saves included (D156).
     expect(rolledDie('SAVING_THROW_MODIFIER', {}, d4)).toBe(true)
     expect(rolledDie('DAMAGE', { attackDomain: 'MELEE' }, d4)).toBe(false)
-    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { ...d4, faces: 20 })).toBe(false)
-    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { ...d4, count: 0 })).toBe(false)
-    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { dice: '1d4' })).toBe(false)
+    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { ...d4, diceConfig: '1d20' })).toBe(
+      false
+    )
+    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { ...d4, diceConfig: '11d4' })).toBe(
+      false
+    )
+    expect(rolledDie('ATTACK_ROLL', { attackDomain: 'MELEE' }, { diceConfig: '1d4' })).toBe(false)
     // A d20 floor is an ability-check modifier with a face in 2..20; it parses nowhere else.
     const floor = (valueDomainCode: string, domain: object, amount: number) =>
       modifierGrantDtoSchema.safeParse({
@@ -332,13 +333,13 @@ describe('grant and facet schema parsing', () => {
         payload
       }).success
     const half = { valueKind: 'PROFICIENCY_BONUS', multiplier: 0.5 }
-    expect(checkBonus('ABILITY_CHECK', { unproficientOnly: true }, half)).toBe(true)
+    expect(checkBonus('ABILITY_CHECK', { proficiency: 'NOT_PROFICIENT' }, half)).toBe(true)
     expect(checkBonus('ABILITY_CHECK', { ability: 'STRENGTH' }, { ...half, rounding: 'UP' })).toBe(
       true
     )
     expect(checkBonus('ABILITY_CHECK', {}, { ...half, rounding: 'DOWN' })).toBe(true)
     expect(checkBonus('ABILITY_CHECK', {}, { ...half, rounding: 'NEAREST' })).toBe(false)
-    expect(checkBonus('ABILITY_CHECK', { unproficientOnly: 'yes' }, half)).toBe(false)
+    expect(checkBonus('ABILITY_CHECK', { proficiency: 'HALF' }, half)).toBe(false)
     for (const grant of unsupported) {
       const parsed = modifierGrantDtoSchema.safeParse(grant)
       expect(parsed.success).toBe(false)
@@ -515,7 +516,8 @@ describe('grant and facet schema parsing', () => {
                             order: 1,
                             kind: 'PREDICATE',
                             constraint: 'INCLUDE',
-                            predicateCode: 'CREATURE_IS_MOUNT'
+                            predicateCode: 'CREATURE_TYPE',
+                            authoringModeKind: 'ALL'
                           }
                         ]
                       }
@@ -815,6 +817,46 @@ describe('grant and facet schema parsing', () => {
         .success
     ).toBe(true)
     expect(facetDtoSchema.safeParse(facetWithContext(spellContext)).success).toBe(false)
+  })
+
+  it('takes only Character contexts on a Feature option, and names any other', () => {
+    const option = (subject: string) => ({
+      id: 'option-1',
+      label: 'Armored Mind',
+      description: '',
+      order: 0,
+      restrictions: {
+        id: 'option-facet',
+        groups: [
+          {
+            id: 'group-1',
+            order: 0,
+            contexts: [
+              {
+                id: 'context-1',
+                order: 0,
+                subject,
+                authoringModeKind: 'ALL',
+                conditions: [
+                  {
+                    id: 'condition-1',
+                    order: 0,
+                    kind: 'PREDICATE',
+                    constraint: 'INCLUDE',
+                    predicateCode: 'CHARACTER_LEVEL',
+                    min: 5
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    expect(featureOptionDtoSchema.safeParse(option('CHARACTER')).success).toBe(true)
+    expect(() => featureOptionDtoSchema.parse(option('EQUIPMENT'))).toThrow(
+      /EQUIPMENT context cannot be used here; use CHARACTER/
+    )
   })
 
   it('rejects selected grant targets that omit their required ids', () => {

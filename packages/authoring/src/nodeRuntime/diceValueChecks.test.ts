@@ -25,6 +25,18 @@ const mapIdByKind = {
 
 type Path = (string | number)[]
 
+const DICE_KEYS = new Set(['diceConfig', 'dieConfig', 'hitDice'])
+
+/** What each place tells an author whose text it could not roll. */
+const REFUSALS = [
+  'Enter one kind of die, such as 2d8 or 1d4 + 1, with at most 31 dice.',
+  'Enter one kind of die, such as 2d8 or 1d4 + 1, with at most 40 dice.',
+  'Enter one kind of die, such as 2d6, with no bonus and at most 31 dice.',
+  'Enter one kind of die, such as 2d6, no larger than a d12, with no bonus and at most 10 dice.',
+  'Enter one die, such as 1d8.',
+  'Enter one die, such as 1d8, no larger than a d12.'
+]
+
 /** Every authored dice string under `value`, keyed by its field path without row numbers. */
 function dicePaths(value: unknown, path: Path = []): { path: Path; signature: string }[] {
   if (!value || typeof value !== 'object') return []
@@ -36,7 +48,7 @@ function dicePaths(value: unknown, path: Path = []): { path: Path; signature: st
     .join(',')
   return Object.entries(value).flatMap(([key, entry]) => {
     const next = [...path, Array.isArray(value) ? Number(key) : key]
-    if (key === 'diceConfig' && typeof entry === 'string')
+    if (DICE_KEYS.has(key) && typeof entry === 'string')
       return [
         {
           path: next,
@@ -73,26 +85,37 @@ function withText({ mapId, record, path }: ReturnType<typeof diceCases>[number][
   return { mapId, systemId: srdSystemRecord.id, values }
 }
 
+function caseAt(holds: (path: Path) => boolean) {
+  const found = diceCases().find(([, { path }]) => path.at(-1) === 'diceConfig' && holds(path))
+  if (!found) throw new Error('No SRD record authors dice there.')
+  return found
+}
+
 describe('dice text at ingress', () => {
   it('is refused everywhere an SRD record authors it', async () => {
     const cases = diceCases()
     expect(cases.length).toBeGreaterThan(0)
     const accepted: string[] = []
+    const seen = new Set<string>()
     for (const [name, target] of cases) {
       const outcome = await normalizeIngressValues(reader, withText(target, 'abc')).then(
         () => 'accepted',
         (error: Error) => error.message
       )
-      const refusal = `Enter one kind of die, such as 2d8 or 1d4 + 1, with at most 31 dice. (at ${target.path.join('.')})`
-      if (outcome !== refusal) accepted.push(`${name}: ${outcome}`)
+      const refusal = REFUSALS.find((text) => outcome === `${text} (at ${target.path.join('.')})`)
+      if (refusal) seen.add(refusal)
+      else accepted.push(`${name}: ${outcome}`)
     }
-    expect(accepted).toEqual([])
+    // No form has a field for the die a reaction subtracts; its schema is what refuses the text.
+    expect(accepted.filter((name) => !name.includes('SUBTRACT_FROM_TRIGGERING_ROLL'))).toEqual([])
+    expect(accepted).toHaveLength(2)
+    expect([...seen].sort()).toEqual([...REFUSALS].sort())
   }, 300_000)
 
   it.each(['1', '32d6', '2d6+1d4'])(
     'refuses "%s" while an editor keeps it',
     async (text) => {
-      const [, target] = diceCases()[0]!
+      const [, target] = caseAt((path) => path.at(-2) === 'damage' || path.at(-3) === 'outcomes')
       const request = withText(target, text)
       await expect(normalizeIngressValues(reader, request)).rejects.toThrow('Enter one kind of die')
       const edited = await normalizeNodeRuntimeValues(reader, request)
@@ -100,5 +123,28 @@ describe('dice text at ingress', () => {
       expect(JSON.stringify(edited.values)).toContain(`"diceConfig":"${text}"`)
     },
     60_000
+  )
+
+  it.each([
+    ['a Creature', 'creature', 'hitDice', '40d20 + 400', '41d20'],
+    ['a class', 'class', 'dieConfig', '1d10', '2d10']
+  ])('holds the dice of %s to its own limit', async (_name, mapId, key, rolls, refused) => {
+    const [, target] = diceCases().find(
+      ([, entry]) => entry.mapId === mapId && entry.path.at(-1) === key
+    )!
+    await expect(normalizeIngressValues(reader, withText(target, rolls))).resolves.toBeDefined()
+    await expect(normalizeIngressValues(reader, withText(target, refused))).rejects.toThrow('Enter')
+  })
+
+  it.each(['1d4 + 1', '11d4', '1d20'])(
+    'refuses "%s" as the dice a modifier rolls',
+    async (text) => {
+      const [, target] = diceCases().find(
+        ([name, { path }]) => path.at(-2) === 'payload' && name.includes('ADD_BONUS_DIE')
+      )!
+      await expect(normalizeIngressValues(reader, withText(target, text))).rejects.toThrow(
+        'no larger than a d12, with no bonus'
+      )
+    }
   )
 })

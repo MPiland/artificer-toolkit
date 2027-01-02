@@ -20,17 +20,12 @@ export const giantPoisonousSnake: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 11,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillProficiency(130, 1, 'PERCEPTION')],
   senses: [S.blindsight(10)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(130, 1),

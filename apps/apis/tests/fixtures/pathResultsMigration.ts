@@ -206,6 +206,14 @@ function formerLists(
   }
 }
 
+export interface PathResultsPosition {
+  cursor: string | null
+  step: number
+  converted: boolean
+}
+
+export const PATH_RESULTS_START: PathResultsPosition = { cursor: null, step: 0, converted: false }
+
 interface PathResultsPage {
   current: number
   converted: number
@@ -229,7 +237,8 @@ interface PathResultsPage {
   }[]
   unmappedDefenses: { table: string; id: string; label: string; kind: string; text: string }[]
   removedRuleRecords: { table: string; id: string; label: string; kind: string; text: string }[]
-  cursor: string | null
+  removedValues: { table: string; id: string; label: string; kind: string; text: string }[]
+  next: PathResultsPosition | null
 }
 
 interface PathResultsReport {
@@ -245,6 +254,8 @@ interface PathResultsReport {
   unmappedDefenses: PathResultsPage['unmappedDefenses']
   removedRuleRecordCount: number
   removedRuleRecords: PathResultsPage['removedRuleRecords']
+  removedValueCount: number
+  removedValues: PathResultsPage['removedValues']
 }
 
 export const runPathResultsMigration = makeFunctionReference<
@@ -257,7 +268,7 @@ export const pathResultsMigrationPage = makeFunctionReference<
   'mutation',
   {
     store: number
-    cursor: string | null
+    at: PathResultsPosition
     write: boolean
     defenseTypes: {
       systemId: string

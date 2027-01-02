@@ -70,6 +70,8 @@ export type MovementCommandTransition =
   | { kind: 'MOVE_END'; characterTransitions: readonly CharacterVersionTransition[] }
   | { kind: 'DAMAGE_END'; characterTransitions: readonly CharacterVersionTransition[] }
   | { kind: 'PASSAGE'; characterTransitions: readonly CharacterVersionTransition[] }
+  /** The use a Character turned its failed damage save into a success with. */
+  | { kind: 'FAILED_SAVE_SPEND'; characterTransitions: readonly CharacterVersionTransition[] }
   | { kind: 'CONCENTRATION' | 'CONCENTRATION_END'; execution: ConcentrationChild }
   | { kind: 'REPEAT_SAVE'; execution: Pick<MovementRepeatSaveExecutionDto, 'release'> }
 
@@ -218,7 +220,8 @@ export function movementCommandCharacterAggregateVersions(
       transition.kind === 'AREA_DEPARTURE' ||
       transition.kind === 'MOVE_END' ||
       transition.kind === 'DAMAGE_END' ||
-      transition.kind === 'PASSAGE'
+      transition.kind === 'PASSAGE' ||
+      transition.kind === 'FAILED_SAVE_SPEND'
     ) {
       for (const characterTransition of transition.characterTransitions) append(characterTransition)
     } else {

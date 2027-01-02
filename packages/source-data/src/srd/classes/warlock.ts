@@ -230,7 +230,7 @@ export const warlock: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd8'
+    dieConfig: '1d8'
   },
 
   startingGold: {

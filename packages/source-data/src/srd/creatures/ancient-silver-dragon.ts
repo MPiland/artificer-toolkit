@@ -23,11 +23,7 @@ export const ancientSilverDragon: CreatureAuthored = {
   naturalArmorBonus: 12,
   hitPoints: 487,
   details: [],
-  hitDice: {
-    count: 25,
-    die: 20,
-    modifier: 225
-  },
+  hitDice: '25d20 + 225',
   speeds: [...S.walk(40), ...S.fly(80)],
   proficiencies: [
     S.grantedSkillExpertise(22, 4, 'PERCEPTION'),
@@ -38,7 +34,6 @@ export const ancientSilverDragon: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 26,
   challengeRatingId: S.CR.CR_23,
-  xp: 50000,
   features: [
     {
       id: S.featureId(22, 1),
@@ -127,7 +122,7 @@ export const ancientSilverDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(22, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -190,7 +185,7 @@ export const ancientSilverDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(22, 20),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -253,7 +248,7 @@ export const ancientSilverDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(22, 24),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

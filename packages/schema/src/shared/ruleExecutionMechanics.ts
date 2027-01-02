@@ -1,6 +1,7 @@
 import { z, lazySchema } from '../zod.js'
 import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules/contracts'
 
+import type { EffectFailedSaveChoiceDto } from './ruleExecutionFailedSaveChoice.js'
 import { hitPointMaximumReductionRecoveryTagsSchema } from '../effects/hitPointMaximumReduction.js'
 import {
   MAX_ACTIVE_RULE_EFFECTS_PER_OWNER,
@@ -382,6 +383,9 @@ export const encounterFeatureResourceReceiptDtoSchema = lazySchema(() =>
     afterRemaining: integerSchema.check(z.gte(0))
   })
 )
+export type EncounterFeatureResourceReceiptDto = z.infer<
+  typeof encounterFeatureResourceReceiptDtoSchema
+>
 export const characterActiveEffectCreateReceiptDtoSchema = lazySchema(() =>
   z.strictObject({
     kind: z.literal('CREATE'),
@@ -563,6 +567,18 @@ export function spatialDamageReached(
     applications.some((application) => application.kind === 'DAMAGE' && damageRowHits(application))
   )
 }
+
+/**
+ * Whether a move's contacts settle on the creature even when they left its state as it was: their
+ * damage reached it, or it spent a use to turn a failed save into a success.
+ */
+export const spatialContactsSettle = (
+  executions: readonly (Parameters<typeof spatialDamageReached>[0][number] & {
+    candidate: { failedSaveChoice?: EffectFailedSaveChoiceDto | undefined }
+  })[]
+): boolean =>
+  spatialDamageReached(executions) ||
+  executions.some(({ candidate }) => candidate.failedSaveChoice?.decision?.spend)
 
 export const stateEffectCreateReceiptDtoSchema = lazySchema(() =>
   z.strictObject({
@@ -933,3 +949,14 @@ export function heldBackByReducedToZeroGate(
     )
   })
 }
+
+/** Whether a receipt moves its pool by exactly its cost, out of uses the pool had. */
+export const spendsItsCost = (
+  receipt: Pick<
+    EncounterFeatureResourceReceiptDto,
+    'cost' | 'beforeUsed' | 'afterUsed' | 'beforeRemaining' | 'afterRemaining'
+  >
+): boolean =>
+  receipt.afterUsed === receipt.beforeUsed + receipt.cost &&
+  receipt.beforeRemaining >= receipt.cost &&
+  receipt.afterRemaining === receipt.beforeRemaining - receipt.cost

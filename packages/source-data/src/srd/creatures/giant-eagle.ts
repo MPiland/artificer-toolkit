@@ -22,11 +22,7 @@ export const giantEagle: CreatureAuthored = {
   hitPoints: 26,
   details: [],
   senses: [],
-  hitDice: {
-    count: 4,
-    die: 10,
-    modifier: 4
-  },
+  hitDice: '4d10 + 4',
   speeds: [...S.walk(10), ...S.fly(80)],
   proficiencies: [
     S.grantedSkillProficiency(121, 1, 'PERCEPTION'),
@@ -34,7 +30,6 @@ export const giantEagle: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(121, 1),
@@ -47,9 +42,6 @@ export const giantEagle: CreatureAuthored = {
       id: S.featureId(121, 2),
       label: 'Language Limitation',
       description: "understands Common and Auran but can't speak them",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(121, 3, 'COMMON', 'AURAN')]
-      },
       order: 2
     },
     {

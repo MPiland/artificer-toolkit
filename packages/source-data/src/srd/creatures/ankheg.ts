@@ -22,16 +22,11 @@ export const ankheg: CreatureAuthored = {
   hitPoints: 39,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 6
-  },
+  hitDice: '6d10 + 6',
   speeds: [...S.walk(30), ...S.burrow(10)],
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(26, 1),
@@ -84,7 +79,7 @@ export const ankheg: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(26, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

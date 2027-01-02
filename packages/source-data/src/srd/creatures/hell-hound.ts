@@ -22,17 +22,12 @@ export const hellHound: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 45,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 14
-  },
+  hitDice: '7d8 + 14',
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedSkillExpertise(161, 3, 'PERCEPTION')],
   senses: [S.darkvision(60)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(161, 1),
@@ -53,9 +48,6 @@ export const hellHound: CreatureAuthored = {
       id: S.featureId(161, 3),
       label: 'Language Limitation',
       description: "understands Infernal but can't speak it",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(161, 2, 'INFERNAL')]
-      },
       order: 3
     },
     {
@@ -109,7 +101,7 @@ export const hellHound: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(161, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

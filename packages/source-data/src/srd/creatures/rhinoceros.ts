@@ -22,15 +22,10 @@ export const rhinoceros: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '6d10 + 12',
   speeds: [...S.walk(40)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(236, 1),

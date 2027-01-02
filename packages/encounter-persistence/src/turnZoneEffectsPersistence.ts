@@ -1,13 +1,20 @@
 import { deriveEncounterCharacterMechanicsEventCommandId } from '@artificer-toolkit/rules-runtime/encounterCharacterMechanicsBatch'
 import { prepareNativeIncomingDamageGrantTriggers } from '@artificer-toolkit/rules-runtime/encounterActionEffects'
 import { planSpatialHeldCondition } from '@artificer-toolkit/rules-runtime/encounterSpatialHeldCondition'
-import type { EncounterMechanicsBatchInput } from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
+import {
+  characterFailedSaveSpends,
+  type EncounterMechanicsBatchInput
+} from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
 import type { DamagedRaise } from '@artificer-toolkit/rules-runtime/encounterDamageSaveChain'
 import {
   spatialDamageEndsPerExecution,
   targetStateAfterEndedEffects
 } from '@artificer-toolkit/rules-runtime/encounterSpatialDamageEnds'
 import { orderSpatialSettlementActors } from '@artificer-toolkit/rules-runtime/encounterSpatialMovementPlan'
+import {
+  failedSavesOf,
+  failedSaveSpendsOf
+} from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import {
   turnEffectOwner,
   type TurnEffectBoundary
@@ -28,6 +35,7 @@ import { consumeNativeActionEconomy } from './actionEconomyPersistence.js'
 import { readEncounterActorTokenBindings } from './actorTokenBindings.js'
 import { createIncomingDamageGrants, deleteGrants } from './consumedGrantPersistence.js'
 import { readRunActor, readRunActors } from './documents.js'
+import { settleCreatureFailedSaveSpends } from './failedSaveSpends.js'
 import { readLiveCharacterStreamVersion } from './liveMovementTargetState.js'
 import type { EncounterMechanicsBatchResult } from './mechanicsBatchPersistence.js'
 import { createActiveRuleEffectStore } from './effectStore.js'
@@ -55,6 +63,8 @@ export async function persistEncounterTurnZoneEffects(
     occurredAt: string
     boundary: TurnEffectBoundary
     plan: StagedTurnZonePlanDto | undefined
+    /** The Characters the turn offered a Sheet pool, whose use since moves the version they were pinned at. */
+    offeredActorIds: ReadonlySet<string>
   },
   callbacks: {
     applyMechanics(
@@ -144,7 +154,8 @@ export async function persistEncounterTurnZoneEffects(
       target.kind === 'CHARACTER'
         ? candidate.target.kind !== 'CHARACTER' ||
           candidate.target.characterId !== target.sourceId ||
-          candidate.target.streamVersion !== beforeStreamVersions.get(target.id)
+          (!input.offeredActorIds.has(target.id) &&
+            candidate.target.streamVersion !== beforeStreamVersions.get(target.id))
         : candidate.target.kind !== 'ENCOUNTER_ACTOR'
     )
       throw new Error('Staged turn zone target pin is stale.')
@@ -186,6 +197,10 @@ export async function persistEncounterTurnZoneEffects(
         activeEffectsByActorId: new Map([[target.id, held]])
       })
     })
+    const failedSaveSpends = failedSaveSpendsOf(
+      failedSavesOf(targetExecutions.map(({ candidate }) => candidate)),
+      target.id
+    )
     const applied = await callbacks.applyMechanics({
       encounterId: state.id,
       targetActorId: target.id,
@@ -214,7 +229,8 @@ export async function persistEncounterTurnZoneEffects(
       ],
       effectiveMaximumHitPoints: first.targetTransition.before.maximumHitPoints,
       effectiveScalarValues: first.targetTransition.before.scalarValues,
-      forceVersionAdvance: target.kind === 'CHARACTER'
+      forceVersionAdvance: target.kind === 'CHARACTER',
+      ...characterFailedSaveSpends(failedSaveSpends)
     })
     let applicationOrdinal = 0
     const expectedApplications = targetExecutions.flatMap((execution) =>
@@ -271,7 +287,11 @@ export async function persistEncounterTurnZoneEffects(
         })
       }
     }
-    let settledActor = applied.updatedActor
+    let settledActor = await settleCreatureFailedSaveSpends(ctx, {
+      encounterId: state.id,
+      creature: applied.updatedActor,
+      spends: failedSaveSpends
+    })
     for (const { actionEconomy } of targetExecutions)
       if (actionEconomy)
         settledActor = await consumeNativeActionEconomy(ctx, {

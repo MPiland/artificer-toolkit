@@ -21,11 +21,7 @@ export const oni: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 110,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 10,
-    modifier: 39
-  },
+  hitDice: '13d10 + 39',
   speeds: [...S.walk(30), ...S.fly(30)],
   proficiencies: [
     S.grantedSkillExpertise(3186, 4, 'DECEPTION'),
@@ -36,7 +32,6 @@ export const oni: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_7,
-  xp: 2900,
   features: [
     {
       id: S.featureId(211, 2),
@@ -214,7 +209,7 @@ export const oni: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(3186, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

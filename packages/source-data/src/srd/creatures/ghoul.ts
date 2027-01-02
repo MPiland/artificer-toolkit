@@ -21,17 +21,12 @@ export const ghoul: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '5d8',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(112, 1, 'COMMON')],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(112, 1),
@@ -84,7 +79,7 @@ export const ghoul: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(112, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -155,7 +150,7 @@ export const ghoul: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(112, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

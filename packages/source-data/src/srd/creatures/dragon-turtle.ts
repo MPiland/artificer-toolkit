@@ -22,11 +22,7 @@ export const dragonTurtle: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 341,
   details: [],
-  hitDice: {
-    count: 22,
-    die: 20,
-    modifier: 110
-  },
+  hitDice: '22d20 + 110',
   speeds: [...S.walk(20), ...S.swim(40)],
   proficiencies: [
     S.grantedSaveProficiency(85, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM'),
@@ -35,7 +31,6 @@ export const dragonTurtle: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_17,
-  xp: 18000,
   features: [
     {
       id: S.featureId(85, 1),
@@ -117,7 +112,7 @@ export const dragonTurtle: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(85, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -183,7 +178,7 @@ export const dragonTurtle: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(85, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -249,7 +244,7 @@ export const dragonTurtle: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(85, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

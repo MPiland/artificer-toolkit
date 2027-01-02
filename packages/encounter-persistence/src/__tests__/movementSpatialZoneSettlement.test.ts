@@ -119,6 +119,8 @@ async function plannedMovementThroughZone() {
     runtime: createSrdRulesRuntime(),
     random: () => 0,
     spatialScope: scope,
+    discoverFailedSave: async () => null,
+    committedExecutions: 0,
     loadTargets: async (actorIds) =>
       new Map(
         actorIds.map((actorId) => [

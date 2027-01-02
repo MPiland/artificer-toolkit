@@ -11,8 +11,7 @@ describe('saving throw DTOs', () => {
         id: 'fixed-save',
         dcMethod: 'FIXED_DC',
         abilityDefinitionId: '00000000-0000-0000-0011-000200000000',
-        baseDc: 15,
-        bonuses: [{ id: 'fixed-save-static', bonusKind: 'STATIC_BONUS', amount: 1 }]
+        baseDc: 15
       })
     ).toMatchObject({ dcMethod: 'FIXED_DC', baseDc: 15 })
 
@@ -33,10 +32,11 @@ describe('saving throw DTOs', () => {
         bonuses: [
           {
             id: 'derived-save-ability',
-            bonusKind: 'ABILITY_MODIFIER',
-            abilityDefinitionId: '00000000-0000-0000-0011-000300000000'
+            bonusKind: 'ABILITY_BONUS',
+            ability: 'CONSTITUTION',
+            order: 1
           },
-          { id: 'derived-save-proficiency', bonusKind: 'PROFICIENCY_BONUS' }
+          { id: 'derived-save-proficiency', bonusKind: 'PROFICIENCY_BONUS', order: 2 }
         ]
       })
     ).toMatchObject({ dcMethod: 'DERIVED_DC', baseDc: 8 })

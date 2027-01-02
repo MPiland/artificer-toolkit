@@ -20,11 +20,7 @@ export const planetar: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 200,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 10,
-    modifier: 112
-  },
+  hitDice: '16d10 + 112',
   speeds: [...S.walk(40), ...S.fly(120)],
   proficiencies: [
     S.grantedSaveProficiency(220, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
@@ -33,7 +29,6 @@ export const planetar: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 21,
   challengeRatingId: S.CR.CR_16,
-  xp: 15000,
   features: [
     {
       id: S.featureId(220, 1),
@@ -209,7 +204,7 @@ export const planetar: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(220, 14),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

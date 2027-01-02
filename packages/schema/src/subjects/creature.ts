@@ -13,10 +13,11 @@ import {
   HAND_CONFLICT_MESSAGE,
   resolveHandOccupancy
 } from '@artificer-toolkit/shared/core'
-import { diceExpressionDtoSchema } from '../shared/dice.js'
+import { HIT_DICE_LIMITS } from '@artificer-toolkit/shared/rolls'
+import { diceTextSchema } from '../shared/dice.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import { ATTACK_TRIGGER_CODES } from '../effects/effect.js'
-import { featureDtoSchema } from '../features/feature.js'
+import { featureDtoSchema, validateFeaturesHeldBy } from '../features/feature.js'
 import { proficiencyGrantDtoSchema } from '../grants/proficiency.js'
 import { senseRangeDtoSchema } from '../grants/sense.js'
 import { costDtoSchema } from './shared.js'
@@ -392,12 +393,12 @@ const creatureAuthoredDtoObject = lazySchema(() =>
     abilityScores: creatureAbilityScoresDtoSchema,
     naturalArmorBonus: z.number().check(z.int()).check(z.nonnegative()),
     hitPoints: z.number().check(z.int()).check(z.nonnegative()),
-    hitDice: z.optional(diceExpressionDtoSchema),
+    hitDice: z.optional(diceTextSchema(HIT_DICE_LIMITS)),
     speeds: authoredNestedCollectionSchema(speedDtoSchema),
     senses: creatureSensesSchema,
     passivePerception: z.optional(z.number()),
     challengeRatingId: z.optional(authoredIdentifierSchema),
-    xp: z.optional(z.number()),
+    xp: z.optional(z.number().check(z.int()).check(z.nonnegative())),
     npcProfile: z.optional(creatureNpcProfileDtoSchema),
     cost: z.optional(costDtoSchema),
     carryingCapacity: z.optional(
@@ -417,7 +418,8 @@ const creatureAuthoredDtoSchemaBase = lazySchema(() =>
   creatureAuthoredDtoObject.check(
     z.superRefine(validateCreatureEquipmentLoadout),
     z.superRefine(validateCreatureWeaponAttacks),
-    z.superRefine(validateCreatureActionReferences)
+    z.superRefine(validateCreatureActionReferences),
+    z.superRefine(validateFeaturesHeldBy('CREATURE'))
   )
 )
 
@@ -435,7 +437,8 @@ export const creatureAuthoringInputDtoSchema = lazySchema(() =>
     .check(
       z.superRefine(validateCreatureEquipmentLoadout),
       z.superRefine(validateCreatureWeaponAttacks),
-      z.superRefine(validateCreatureActionReferences)
+      z.superRefine(validateCreatureActionReferences),
+      z.superRefine(validateFeaturesHeldBy('CREATURE'))
     )
 )
 

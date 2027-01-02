@@ -21,17 +21,12 @@ export const earthElemental: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 126,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 60
-  },
+  hitDice: '12d10 + 60',
   speeds: [...S.walk(30), ...S.burrow(30)],
   proficiencies: [S.grantedLanguageProficiency(94, 1, 'TERRAN')],
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(94, 1),

@@ -21,11 +21,7 @@ export const panther: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '3d8',
   speeds: [...S.walk(50), ...S.climb(40)],
   proficiencies: [
     S.grantedSkillExpertise(216, 2, 'STEALTH'),
@@ -33,7 +29,6 @@ export const panther: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(216, 1),
@@ -100,7 +95,7 @@ export const panther: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(216, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -166,7 +161,7 @@ export const panther: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(216, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

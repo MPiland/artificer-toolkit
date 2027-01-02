@@ -311,6 +311,7 @@ describe('Creature movement target', () => {
       conditionImmunityIds: [poisoned],
       sourceConditionImmunities: [],
       sourceSaves: [],
+      failedSaveSuccesses: [],
       spellSchoolImmunityIds: []
     })
   })

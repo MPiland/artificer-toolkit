@@ -21,11 +21,7 @@ export const guardianNaga: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 127,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 10,
-    modifier: 45
-  },
+  hitDice: '15d10 + 45',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(
@@ -42,7 +38,6 @@ export const guardianNaga: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_10,
-  xp: 5900,
   features: [
     {
       id: S.featureId(156, 1),

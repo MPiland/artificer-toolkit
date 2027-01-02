@@ -888,7 +888,7 @@ describe('a die the holder keeps for after its Concentration save d20 (SPELLS-31
   })
 
   it('offers a homebrew die authored differently (two dice) through the same path', async () => {
-    const room = await heldDieRoom(heldSaveDieEffect({ count: 2 }))
+    const room = await heldDieRoom(heldSaveDieEffect({ diceConfig: '2d4' }))
     const { decision, pending } = await openWindow(room)
     expect(pending.options).toMatchObject([{ count: 2, faces: 4 }])
     const settled = await room.resolve(decision, {

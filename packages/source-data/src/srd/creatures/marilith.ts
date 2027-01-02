@@ -23,11 +23,7 @@ export const marilith: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 189,
   details: [],
-  hitDice: {
-    count: 18,
-    die: 10,
-    modifier: 90
-  },
+  hitDice: '18d10 + 90',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(3284, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
@@ -36,7 +32,6 @@ export const marilith: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_16,
-  xp: 15000,
   features: [
     {
       id: S.featureId(192, 1),
@@ -144,7 +139,7 @@ export const marilith: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(192, 1000),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -207,7 +202,7 @@ export const marilith: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(192, 1010),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

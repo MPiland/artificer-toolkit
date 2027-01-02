@@ -21,11 +21,7 @@ export const adultCopperDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 184,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 12,
-    modifier: 80
-  },
+  hitDice: '16d12 + 80',
   speeds: [...S.walk(40), ...S.climb(40), ...S.fly(80)],
   proficiencies: [
     S.grantedSkillExpertise(7, 4, 'PERCEPTION'),
@@ -36,7 +32,6 @@ export const adultCopperDragon: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 22,
   challengeRatingId: S.CR.CR_14,
-  xp: 11500,
   features: [
     {
       id: S.featureId(7, 1),
@@ -128,7 +123,7 @@ export const adultCopperDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -194,7 +189,7 @@ export const adultCopperDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7, 20),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -260,7 +255,7 @@ export const adultCopperDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7, 24),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

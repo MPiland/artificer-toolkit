@@ -21,16 +21,11 @@ export const blackBear: CreatureAuthored = {
   hitPoints: 19,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '3d8 + 6',
   speeds: [...S.walk(40), ...S.climb(30)],
   proficiencies: [S.grantedSkillProficiency(45, 1, 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(45, 1),
@@ -107,7 +102,7 @@ export const blackBear: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(45, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -173,7 +168,7 @@ export const blackBear: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(45, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

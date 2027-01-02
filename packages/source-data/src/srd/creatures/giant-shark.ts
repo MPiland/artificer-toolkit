@@ -20,17 +20,12 @@ export const giantShark: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 126,
   details: [],
-  hitDice: {
-    count: 11,
-    die: 12,
-    modifier: 55
-  },
+  hitDice: '11d12 + 55',
   speeds: [...S.walk(0), ...S.swim(50)],
   proficiencies: [S.grantedSkillProficiency(134, 1, 'PERCEPTION')],
   senses: [S.blindsight(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(134, 1),

@@ -4,11 +4,15 @@ import type {
   EncounterRunState
 } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { EncounterSpatialRuleEffectRecord } from '@artificer-toolkit/schema/projections/spatialRuleEffectPersistence'
-import { spatialDamageReached } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
+import { spatialContactsSettle } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import {
   deriveEncounterCharacterMechanicsEventCommandId,
   targetTransitionChecksum
 } from '@artificer-toolkit/rules-runtime/encounterCharacterMechanicsBatch'
+import {
+  failedSavesOf,
+  failedSaveSpendsOf
+} from '@artificer-toolkit/rules-runtime/encounterEffectFailedSave'
 import { planSpatialEntryGrant } from '@artificer-toolkit/rules-runtime/encounterSpatialEntryGrant'
 import { planSpatialHeldCondition } from '@artificer-toolkit/rules-runtime/encounterSpatialHeldCondition'
 import {
@@ -18,10 +22,14 @@ import {
 import { orderSpatialSettlementActors } from '@artificer-toolkit/rules-runtime/encounterSpatialMovementPlan'
 import { turnEffectOwner } from '@artificer-toolkit/rules-runtime/encounterTurnEffectState'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
-import type { EncounterMechanicsBatchInput } from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
+import {
+  characterFailedSaveSpends,
+  type EncounterMechanicsBatchInput
+} from '@artificer-toolkit/rules-runtime/encounterMechanicsBatchPlan'
 import type { EncounterMechanicsBatchResult } from './mechanicsBatchPersistence.js'
 import type { EncounterCharacterWriteTransaction } from './ports.js'
 import { createActiveRuleEffectStore } from './effectStore.js'
+import { settleCreatureFailedSaveSpends } from './failedSaveSpends.js'
 import { createSpatialRuleEffectStore } from './spatialEffectStore.js'
 import {
   readLiveCharacterStreamVersion,
@@ -64,6 +72,17 @@ export async function persistLiveMovementSpatial(
   )
     throw new Error('Spatial settlement actor cohort is stale.')
   const byTarget = new Map<string, SpatialExecution[]>()
+  // A use spent from an offered pool while its choice waited moved the version the contact was pinned at.
+  const offeredActorIds = new Set(
+    failedSavesOf(step.executions.map(({ candidate }) => candidate)).flatMap(({ pin }) =>
+      pin.character ? [pin.targetActorId] : []
+    )
+  )
+  const failedSaveSpends = (targetActorId: string) =>
+    failedSaveSpendsOf(
+      failedSavesOf(byTarget.get(targetActorId)!.map(({ candidate }) => candidate)),
+      targetActorId
+    )
   const effectIds = new Set<string>()
   // The movement admission's revision fence pins these to the room's captured Characters.
   const characterBeforeVersions = new Map<string, number>()
@@ -89,7 +108,7 @@ export async function persistLiveMovementSpatial(
       if (
         candidate.target.kind !== 'CHARACTER' ||
         candidate.target.characterId !== actor.sourceId ||
-        candidate.target.streamVersion !== streamVersion
+        (!offeredActorIds.has(targetActorId) && candidate.target.streamVersion !== streamVersion)
       )
         throw new Error('Spatial Character source pin is stale.')
     } else if (candidate.target.kind !== 'ENCOUNTER_ACTOR')
@@ -141,12 +160,13 @@ export async function persistLiveMovementSpatial(
       throw new Error('Spatial target state is stale.')
   }
 
-  // A creature the contacts changed or reached with damage settles, as the plan settled it.
+  // A creature the contacts changed or reached with damage, or that spent a use on a failed save,
+  // settles as the plan settled it.
   const changed = orderSpatialSettlementActors(
     [...byTarget].flatMap(([id, executions]) => {
       const first = executions[0]!
       const last = executions.at(-1)!
-      return !spatialDamageReached(executions) &&
+      return !spatialContactsSettle(executions) &&
         checksumRuleDocument(first.targetTransition.before) ===
           checksumRuleDocument(last.targetTransition.after)
         ? []
@@ -190,7 +210,8 @@ export async function persistLiveMovementSpatial(
       applications,
       effectiveMaximumHitPoints: before.maximumHitPoints,
       effectiveScalarValues: before.scalarValues,
-      forceVersionAdvance: actor.kind === 'CHARACTER'
+      forceVersionAdvance: actor.kind === 'CHARACTER',
+      ...characterFailedSaveSpends(failedSaveSpends(targetActorId))
     })
     if (
       checksumRuleDocument(applied.targetTransition.before) !== checksumRuleDocument(before) ||
@@ -209,7 +230,14 @@ export async function persistLiveMovementSpatial(
         : applied.characterStreamVersion !== null)
     )
       throw new Error('Spatial mechanics settlement differs from prepared evidence.')
-    actors.set(targetActorId, applied.updatedActor)
+    actors.set(
+      targetActorId,
+      await settleCreatureFailedSaveSpends(ctx, {
+        encounterId: state.id,
+        creature: applied.updatedActor,
+        spends: failedSaveSpends(targetActorId)
+      })
+    )
     if (actor.kind === 'CHARACTER')
       characterTransitions.push({
         characterId: actor.sourceId,

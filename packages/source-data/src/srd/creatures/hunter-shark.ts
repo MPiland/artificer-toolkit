@@ -20,17 +20,12 @@ export const hunterShark: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 45,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '6d10 + 12',
   speeds: [...S.walk(0), ...S.swim(40)],
   proficiencies: [S.grantedSkillProficiency(168, 1, 'PERCEPTION')],
   senses: [S.blindsight(30)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(168, 1),

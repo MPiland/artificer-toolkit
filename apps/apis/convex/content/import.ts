@@ -22,7 +22,6 @@ import {
 } from '@artificer-toolkit/schema/api/sourceImport'
 import { authoredDocumentVersionSchema } from '@artificer-toolkit/schema/projections/authoredContent'
 import { authoredEquipmentOptionFactsSchema } from '@artificer-toolkit/schema/api/authoredOptions'
-import { AUTHORED_SOURCE_FACTS_VERSION } from '@artificer-toolkit/schema/api/nodeRuntimeSources'
 import { jsonValueSchema } from '@artificer-toolkit/schema/projections/identity'
 import {
   reusableDefinitionDocumentDtoSchema,
@@ -78,10 +77,11 @@ import {
   removedVocabularyIds
 } from './systemVocabulary'
 
+// Compares the canonical text itself: hashing both sides would only add time to a large document.
 function exact(actual: unknown, expected: unknown) {
   if (
-    checksumRuleDocument(jsonValueSchema.parse(actual)) !==
-    checksumRuleDocument(jsonValueSchema.parse(expected))
+    canonicalizeRuleDocument(jsonValueSchema.parse(actual)) !==
+    canonicalizeRuleDocument(jsonValueSchema.parse(expected))
   ) {
     throw new Error('Canonical content conflict.')
   }
@@ -363,11 +363,11 @@ export const importSubjects: RegisteredMutation<
           await assertNoRaceChildren(ctx, current.systemId, current.id)
         const equipment =
           parsed.subjectKind === 'EQUIPMENT'
-            ? await compileCurrentEquipment(ctx, parsed.document, null)
+            ? (baseEquipment ?? (await compileCurrentEquipment(ctx, parsed.document, null)))
             : undefined
         const race =
           parsed.subjectKind === 'RACE'
-            ? await compileCurrentRace(ctx, parsed.document, null)
+            ? (baseRace ?? (await compileCurrentRace(ctx, parsed.document, null)))
             : undefined
         await replaceCurrentAuthoredVersion(ctx, {
           root: current,
@@ -439,7 +439,7 @@ export const importSubjects: RegisteredMutation<
         const equipment =
           parsed.subjectKind === 'EQUIPMENT' &&
           (storedCompilationRow !== null || existingEquipmentOptions?.builder !== undefined)
-            ? await compileCurrentEquipment(ctx, parsed.document, null)
+            ? (baseEquipment ?? (await compileCurrentEquipment(ctx, parsed.document, null)))
             : undefined
         // A Class, and a subrace not compiled yet, are synced after every root exists.
         const expectedCompilation =
@@ -486,8 +486,7 @@ export const importSubjects: RegisteredMutation<
         }
         // Facts from an older derivation are re-derived; same-version facts that differ conflict.
         const storedAuthoringSources = await readStoredSourceFacts(ctx, current)
-        if (storedAuthoringSources?.factsVersion === AUTHORED_SOURCE_FACTS_VERSION)
-          exact(storedAuthoringSources, authoringSources)
+        if (storedAuthoringSources) exact(storedAuthoringSources, authoringSources)
         else await writeSourceFacts(ctx, current.id, authoringSources)
         const catalogue = await catalogueMetadata(ctx, parsed, {
           checksum: subject.checksum,

@@ -56,8 +56,6 @@ function* askedFields(
 const STATED_WITHOUT_A_FIELD = [
   // The box's title is its kind, and changing kind is adding another box.
   'effectKind "Effect Kind"',
-  // One type is offered where nothing is related to the subject.
-  'kind "Condition Type"',
   // The row a box hangs from is its path.
   'pathCode "Behavior Path"',
   'pathCode "Outcome Path"',

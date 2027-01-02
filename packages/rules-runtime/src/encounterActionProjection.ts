@@ -71,10 +71,15 @@ export function projectEncounterActionTarget<
 }): MovementTarget<TCharacterFacts> {
   const characterFacts = input.target.characterFacts
   const update = input.plan?.characterUpdate
-  // A rebuilt target carries the original's pinned condition definitions over and re-applies them.
+  // A rebuilt target carries the original's pinned condition definitions over and re-applies them, and
+  // keeps what it may turn a failed save into a success with, which the saves its damage asks for offer.
   const withHeldConditions = (target: MovementTarget<TCharacterFacts>) =>
     applyEncounterConditionMechanics({
-      target: { ...target, conditionDefinitions: input.target.conditionDefinitions },
+      target: {
+        ...target,
+        conditionDefinitions: input.target.conditionDefinitions,
+        failedSaveSuccesses: input.target.failedSaveSuccesses
+      },
       gameSystemId: input.gameSystemId
     })
   if (!update)

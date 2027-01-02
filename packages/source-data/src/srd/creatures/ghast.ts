@@ -21,17 +21,12 @@ export const ghast: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 36,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '8d8',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(110, 1, 'COMMON')],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(110, 1),
@@ -98,7 +93,7 @@ export const ghast: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(110, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -169,7 +164,7 @@ export const ghast: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(110, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

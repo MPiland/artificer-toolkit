@@ -24,11 +24,7 @@ export const banditCaptain: CreatureAuthored = {
   hitPoints: 65,
   details: [],
   senses: [],
-  hitDice: {
-    count: 10,
-    die: 8,
-    modifier: 20
-  },
+  hitDice: '10d8 + 20',
   speeds: walk(30),
   proficiencies: [
     S.grantedSkillProficiency(38, 2, 'ATHLETICS', 'DECEPTION'),
@@ -36,7 +32,6 @@ export const banditCaptain: CreatureAuthored = {
   ],
   passivePerception: 10,
   challengeRatingId: CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(38, 1),
@@ -104,7 +99,7 @@ export const banditCaptain: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(38, 107),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -177,7 +172,7 @@ export const banditCaptain: CreatureAuthored = {
                         bonuses: [
                           {
                             id: S.actionId(38, 112 + index * 4),
-                            bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                            bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                             ability: S.ABILITY_CODE.DEXTERITY,
                             order: 1
                           }

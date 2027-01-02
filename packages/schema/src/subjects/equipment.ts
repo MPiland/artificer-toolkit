@@ -16,7 +16,7 @@ import {
   authoredShortTextSchema
 } from '../shared/authoredLimits.js'
 import { chargeDtoSchema } from '../shared/charge.js'
-import { characterFacetDtoSchema } from '../shared/facet.js'
+import { characterFacetDtoSchema, facetAt } from '../shared/facet.js'
 import {
   authoredRecordStatusSchema,
   equipmentAttributeCodeSchema,
@@ -55,7 +55,7 @@ const baseEquipmentAuthoredDtoSchemaBase = lazySchema(() =>
     armorClass: z.optional(z.number().check(z.int())),
     contains: z.optional(authoredNestedCollectionSchema(containsDtoSchema)),
     features: z.optional(authoredNestedCollectionSchema(featureDtoSchema)),
-    restrictions: z.optional(characterFacetDtoSchema),
+    restrictions: z.optional(facetAt('ITEM', characterFacetDtoSchema)),
     requiresAttunement: z.optional(z.boolean()),
     properties: authoredReferenceCollectionSchema(equipmentPropertyCodeSchema),
     category: z.enum([
@@ -77,7 +77,7 @@ const equipmentVariantAuthoredDtoSchemaBase = lazySchema(() =>
     charges: z.optional(chargeDtoSchema),
     modifiers: z.optional(authoredNestedCollectionSchema(modifierGrantDtoSchema)),
     features: z.optional(authoredNestedCollectionSchema(featureDtoSchema)),
-    restrictions: z.optional(characterFacetDtoSchema),
+    restrictions: z.optional(facetAt('ITEM', characterFacetDtoSchema)),
     requiresAttunement: z.optional(z.boolean())
   })
 )

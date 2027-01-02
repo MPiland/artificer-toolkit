@@ -6,20 +6,14 @@ import { EFFECT_FIELD_SECTIONS } from './effectFieldSections.js'
  * conditions, damage type, distance, grants, forms and so on) are left out, so they stay under details.
  */
 const OUTCOME_SECTION_NODES = {
-  amount: ['amountKind', 'damageMultiplier', 'multiplier', 'bonuses'],
+  amount: ['amountKind', 'damageMultiplier', 'multiplier', 'damageBonuses', 'healBonuses'],
   reach: [
     'applicationTargetKind',
     'applicationCount',
     'maximumTargetSize',
     'excludesFormlessTargets',
     'endEffectsOriginCreatureTypeIds',
-    'qualifyingDamageTypeIds',
-    'anyDistance',
-    'crossesPlanes',
-    'samePlaneOnly',
-    'destinationMustBeSeenOrTouched',
-    'requiresSharedLanguage',
-    'requiresInanimatePlant'
+    'qualifyingDamageTypeIds'
   ],
   ending: [
     'duration',
@@ -102,5 +96,5 @@ export const PathSections = {
     map
       .sectionRest(details)
       .inSection(reach, ['rangeOverride', 'targetingOverride'])
-      .inSection(limits, ['restrictions', 'usage'])
+      .inSection(limits, ['usage'])
 }

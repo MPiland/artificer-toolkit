@@ -1,11 +1,11 @@
+import { encounterHitTarget } from '@artificer-toolkit/rules-runtime/encounterHitCarry'
 import type { ServerAggregateChoicePendingSnapshotDto } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { EncounterEvidenceAnswer } from '@artificer-toolkit/rules-runtime/encounterEvidenceAnswer'
 import { type EncounterRunActorState } from '@artificer-toolkit/schema/projections/encounterRunState'
 import type { LiveSessionReactionChild } from '@artificer-toolkit/schema/api/liveSessionEncounterRules'
 import { encounterActionCurrentnessChecksum } from '@artificer-toolkit/rules-runtime/encounterActionMechanicsPreparation'
-import { encounterAreaLegendaryResistanceAudits } from '@artificer-toolkit/rules-runtime/encounterAreaLegendaryResistance'
-import { discoverEncounterLegendaryResistanceCandidate } from '@artificer-toolkit/rules-runtime/encounterLegendaryResistanceDiscovery'
+import { earlierAreaFailedSaveUses } from '@artificer-toolkit/rules-runtime/encounterAreaFailedSaveChoice'
 import { answerEncounterAreaTest } from '@artificer-toolkit/rules-runtime/encounterAreaActionExecution'
 import { encounterAreaNamedActorId } from '@artificer-toolkit/rules-runtime/encounterAreaPending'
 import { collisionStruckCapability } from '@artificer-toolkit/rules-runtime/encounterForcedMovementCollision'
@@ -15,10 +15,13 @@ import {
 } from '@artificer-toolkit/rules-runtime/encounterActionSaveWindow'
 import { evaluateNativeLiveActionEconomy } from './nativeEncounterActionEconomy.js'
 import { refuseActionOutsideItsWindow } from './nativeEncounterActionInputs.js'
+import {
+  discoverNativeFailedSaveChoice,
+  movementTargetsAsOffered
+} from './nativeFailedSaveChoice.js'
 import { applyNativeReactionChildren } from './nativeEncounterCastPause.js'
 import { prepareNativeLiveActionMaintenance } from './nativeEncounterMaintenance.js'
 import {
-  type AreaPlanInput,
   type AreaPrepared,
   type AreaReach,
   type ReachPlanInput,
@@ -35,32 +38,6 @@ export type AreaContext = Extract<
   { kind: 'ENCOUNTER_AREA_ACTION' }
 >
 export type AreaTargetRecord = AreaContext['targets'][number]
-
-/** The creature's Legendary Resistance on its current pool, looked up only once its save has failed. */
-export function discoverNativeLegendaryResistance(
-  input: Pick<AreaPlanInput, 'state' | 'capture'>,
-  prepared: Pick<Awaited<ReturnType<typeof prepareAreaTarget>>['prepared'], 'target' | 'actorRules'>
-) {
-  return async () =>
-    prepared.target.kind === 'CREATURE'
-      ? discoverEncounterLegendaryResistanceCandidate({
-          encounter: input.state,
-          targetActor: prepared.target,
-          actorRules: prepared.actorRules,
-          definitions: {
-            requireCurrent: async (definitionId) => {
-              const response = await input.capture({
-                kind: 'DEFINITION',
-                definitionId
-              })
-              if (response.kind !== 'DEFINITION' || !response.definition)
-                throw new Error('Legendary Resistance definition is unavailable.')
-              return response.definition
-            }
-          }
-        })
-      : null
-}
 
 /**
  * Prepares a sealed creature again against the Scene and its facts as they are now, and refuses it if
@@ -80,17 +57,49 @@ export async function revalidateAreaTarget(
   // A creature that had a token on the Scene must still have one (and one that had none, none).
   if ((token === null) !== (sealed.token === null)) throw new Error('The pending area changed.')
   const current = await prepareAreaTargetNow(input, context, base, actor)
+  const { currentnessChecksum } = sealed.snapshot.applicationContext
   // The caster and a creature a held ray hit stand as the reaction it awaits left them (D219); the
   // resume from that reaction's child seals the entry to them again.
   if (
-    sealed.snapshot.applicationContext.currentnessChecksum !== current.currentnessChecksum &&
+    currentnessChecksum !== current.currentnessChecksum &&
     !reactedUnderAwaitedChild(input.reactionChildren.recorded, input.reactionChildren.committed, [
       base.caster.id,
       actor.id
     ])
-  )
-    throw new Error('The pending action source or target changed.')
+  ) {
+    const offered = await areaReachAsOffered(input, context, sealed, base)
+    if (
+      !offered ||
+      currentnessChecksum !==
+        (await prepareAreaTargetNow(input, context, offered, actor)).currentnessChecksum
+    )
+      throw new Error('The pending action source or target changed.')
+    // Only offered pools changed, so the save stays current under what it was sealed against.
+    return { actor, ...current, currentnessChecksum }
+  }
   return { actor, ...current }
+}
+
+/** The area's creatures as the failed-save offers made in it left their pools; null when it made none. */
+async function areaReachAsOffered(
+  input: ReachPlanInput,
+  context: AreaContext,
+  sealed: AreaTargetRecord,
+  base: AreaReach
+): Promise<AreaReach | null> {
+  const movementTargets = await movementTargetsAsOffered(
+    base.movementTargets,
+    // A creature caught twice is read as the entry asked about sealed it.
+    [sealed, ...context.targets].map((target) => target.failedSaveChoice?.pin),
+    input.loadTarget
+  )
+  return (
+    movementTargets && {
+      ...base,
+      casterFacts: movementTargets.get(base.caster.id) ?? base.casterFacts,
+      movementTargets
+    }
+  )
 }
 
 /**
@@ -213,13 +222,17 @@ export async function revalidateStruckTarget(
   const actor = input.actors.find((candidate) => candidate.id === sealed.actorId)
   if (!actor || sealed.snapshot.applicationContext.kind !== 'ENCOUNTER_ACTION')
     throw new Error('Encounter rules input binding mismatch.')
-  const { prepared, currentnessChecksum } = await prepareStruckTarget(input, base, {
-    actor,
-    occurrenceId: sealed.snapshot.occurrenceId,
-    collision
-  })
-  if (sealed.snapshot.applicationContext.currentnessChecksum !== currentnessChecksum)
-    throw new Error('The pending action source or target changed.')
+  const struck = { actor, occurrenceId: sealed.snapshot.occurrenceId, collision }
+  const { prepared, currentnessChecksum } = await prepareStruckTarget(input, base, struck)
+  if (sealed.snapshot.applicationContext.currentnessChecksum !== currentnessChecksum) {
+    const offered = await areaReachAsOffered(input, context, sealed, base)
+    if (
+      !offered ||
+      sealed.snapshot.applicationContext.currentnessChecksum !==
+        (await prepareStruckTarget(input, offered, struck)).currentnessChecksum
+    )
+      throw new Error('The pending action source or target changed.')
+  }
   return { actor, target: { prepared } }
 }
 
@@ -232,7 +245,7 @@ export async function rollAreaTargetSave(
   input: ReachPlanInput,
   { actor, target }: { actor: EncounterRunActorState; target: { prepared: AreaPrepared } },
   sealed: AreaTargetRecord,
-  areaOccurrenceId: string,
+  area: { occurrenceId: string; targets: readonly AreaTargetRecord[] },
   resolution: EncounterEvidenceAnswer | EncounterActionWindowAnswer
 ) {
   const [tested] = await answerEncounterAreaTest({
@@ -240,7 +253,7 @@ export async function rollAreaTargetSave(
     random: input.random,
     adapter: target.prepared.adapter,
     plan: target.prepared.plan,
-    occurrenceId: areaOccurrenceId,
+    occurrenceId: area.occurrenceId,
     target: {
       actorId: actor.id,
       occurrenceId: sealed.snapshot.occurrenceId,
@@ -255,7 +268,9 @@ export async function rollAreaTargetSave(
       // A kept answer replays the dice its TEST rolled after the d20; a first answer rolls them.
       testDice: sealed.testedJson === undefined ? undefined : (sealed.testDice ?? []),
       autoRoll: { SOURCE: false, TARGET: false },
-      discoverLegendaryResistance: discoverNativeLegendaryResistance(input, target.prepared)
+      discoverFailedSaveChoice: discoverNativeFailedSaveChoice(input, target.prepared, {
+        spent: earlierAreaFailedSaveUses(area.targets, sealed)
+      })
     },
     tests: [
       {
@@ -307,6 +322,7 @@ export function sealedListAttack(
   return {
     actorId: sealed.actorId,
     occurrenceId: sealed.snapshot.occurrenceId,
+    ...encounterHitTarget(prepared),
     binding: withChildDice(prepared.binding),
     ...(testBinding && { testBinding: withChildDice(testBinding) }),
     attackSight: prepared.attackSight,
@@ -350,7 +366,7 @@ export async function replayAreaTargetSave(...args: Parameters<typeof rollAreaTa
   return tested
 }
 
-/** The creatures a push's movers struck (D159): their sealed saves, replayed, and their Legendary Resistance audits. */
+/** The creatures a push's movers struck (D159) and their sealed saves, replayed. */
 export type StruckSaves = {
   entries: readonly {
     sealed: AreaTargetRecord
@@ -358,5 +374,4 @@ export type StruckSaves = {
     target: { prepared: AreaPrepared }
   }[]
   tests: readonly Awaited<ReturnType<typeof replayAreaTargetSave>>[]
-  audits: ReturnType<typeof encounterAreaLegendaryResistanceAudits>
 }

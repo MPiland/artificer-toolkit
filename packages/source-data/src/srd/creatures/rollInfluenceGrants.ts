@@ -14,7 +14,7 @@ import { ABILITY_CODE, type SrdAbilityCode } from '../vocabulary.js'
 /** An enemy of the target that can act stands within 5 feet of it (Pack Tactics). */
 export const ENEMY_WITHIN_5_FEET_OF_TARGET = {
   predicateCode: 'ENEMY_NEAR_TARGET' as const,
-  feet: 5
+  distance: { amount: 5, unit: 'FEET' as const }
 }
 
 /** The target has yet to take a turn in the Encounter (Assassinate). */

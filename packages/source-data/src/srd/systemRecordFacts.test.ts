@@ -28,14 +28,17 @@ describe('SRD System record facts', () => {
   })
 
   it.each([
-    { code: 'CR_0', xp: 0, proficiencyBonus: 2 },
-    { code: 'CR_1_2', xp: 100, proficiencyBonus: 2 },
-    { code: 'CR_5', xp: 1800, proficiencyBonus: 3 },
-    { code: 'CR_17', xp: 18000, proficiencyBonus: 6 },
-    { code: 'CR_30', xp: 155000, proficiencyBonus: 9 }
-  ])('gives $code $xp XP and a +$proficiencyBonus proficiency bonus', ({ code, ...expected }) => {
-    expect(byCode(system.challengeRatings, code)).toMatchObject(expected)
-  })
+    { code: 'CR_0', xpChoices: [0, 10], proficiencyBonus: 2 },
+    { code: 'CR_1_2', xpChoices: [100], proficiencyBonus: 2 },
+    { code: 'CR_5', xpChoices: [1800], proficiencyBonus: 3 },
+    { code: 'CR_17', xpChoices: [18000], proficiencyBonus: 6 },
+    { code: 'CR_30', xpChoices: [155000], proficiencyBonus: 9 }
+  ])(
+    'gives $code $xpChoices XP and a +$proficiencyBonus proficiency bonus',
+    ({ code, ...expected }) => {
+      expect(byCode(system.challengeRatings, code)).toMatchObject(expected)
+    }
+  )
 
   it('expresses currency values in copper pieces', () => {
     expect(

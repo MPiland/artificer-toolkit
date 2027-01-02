@@ -22,11 +22,7 @@ export const drider: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 123,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 10,
-    modifier: 52
-  },
+  hitDice: '13d10 + 52',
   speeds: [...S.walk(30), ...S.climb(30)],
   proficiencies: [
     S.grantedSkillExpertise(87, 3, 'STEALTH'),
@@ -36,7 +32,6 @@ export const drider: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(87, 1),

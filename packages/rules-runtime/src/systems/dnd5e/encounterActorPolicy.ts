@@ -5,50 +5,27 @@ import {
   type EncounterActorRuleOutput
 } from '@artificer-toolkit/schema/api/encounterActorRules'
 import { abilityModifier } from './abilityModifier.js'
+import { creatureBonusTotal, type CreatureBonusFacts } from './creatureBonuses.js'
 
-function clampInteger(
-  value: number,
-  minimum: number | undefined,
-  maximum: number | undefined
-): number {
-  return Math.floor(Math.min(Math.max(value, minimum ?? -Infinity), maximum ?? Infinity))
-}
-
-function resolveMaximum(
+/** How many uses a Creature's Feature has; null for a limit that only a Character resolves. */
+export function resolveFeatureUseMaximum(
   charge: EncounterActorRuleInput['actors'][number]['featureResources'][number]['charge'],
-  abilities: EncounterActorRuleInput['actors'][number]['resourceAbilityScores']
+  facts: CreatureBonusFacts
 ): number | null {
   if (
     charge === null ||
     charge.limitKind === 'SOURCE_CHARGES' ||
     charge.scalingKind !== 'NONE' ||
-    (charge.limitKind !== 'FIXED_AMOUNT' && charge.limitKind !== 'ABILITY_MODIFIER') ||
-    (charge.bonuses ?? []).some((bonus) => bonus.bonusKind !== 'ABILITY_MODIFIER')
+    (charge.limitKind !== 'FIXED_AMOUNT' && charge.limitKind !== 'ABILITY_MODIFIER')
   ) {
     return null
   }
-
-  let maximum: number
-  if (charge.limitKind === 'FIXED_AMOUNT') {
-    maximum = charge.amount
-  } else {
-    const score = abilities?.[charge.ability]
-    if (score === undefined) return null
-    maximum = clampInteger(
-      abilityModifier(score) * (charge.multiplier ?? 1),
-      charge.min,
-      charge.max
-    )
-  }
-
-  for (const bonus of charge.bonuses ?? []) {
-    if (bonus.bonusKind !== 'ABILITY_MODIFIER') return null
-    const score = abilities?.[bonus.ability]
-    if (score === undefined) return null
-    maximum += clampInteger(abilityModifier(score) * (bonus.multiplier ?? 1), bonus.min, bonus.max)
-  }
-
-  return Math.max(0, Math.floor(maximum))
+  const base =
+    charge.limitKind === 'FIXED_AMOUNT'
+      ? charge.amount
+      : creatureBonusTotal([{ ...charge, bonusKind: 'ABILITY_BONUS' }], facts)
+  const bonuses = creatureBonusTotal(charge.bonuses ?? [], facts)
+  return base === null || bonuses === null ? null : Math.max(0, Math.floor(base + bonuses))
 }
 
 /** Pure D&D Encounter actor policy; application reconciliation owns usage clamping. */
@@ -73,7 +50,10 @@ export function evaluateDnd5e2014EncounterActors(candidate: unknown): EncounterA
           contributors: []
         })),
       featureResources: actor.featureResources.map((feature) => {
-        const maximum = resolveMaximum(feature.charge, actor.resourceAbilityScores)
+        const maximum = resolveFeatureUseMaximum(feature.charge, {
+          abilityScores: actor.resourceAbilityScores,
+          proficiencyBonus: actor.proficiencyBonus
+        })
         const used = maximum === null ? 0 : feature.used
         return {
           featureId: feature.featureId,

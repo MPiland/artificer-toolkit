@@ -59,10 +59,11 @@ function techniqueSave(
         bonuses: [
           {
             id: classRowId(M, 30, 2 * index),
-            bonusKind: 'ABILITY_MODIFIER',
-            abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+            bonusKind: 'ABILITY_BONUS',
+            ability: 'WISDOM',
+            order: 1
           },
-          { id: classRowId(M, 30, 2 * index + 1), bonusKind: 'PROFICIENCY_BONUS' }
+          { id: classRowId(M, 30, 2 * index + 1), bonusKind: 'PROFICIENCY_BONUS', order: 2 }
         ]
       },
       attempts: { kind: 'ONCE' },
@@ -332,12 +333,14 @@ export const wayOfTheOpenHand: ClassAuthored = {
                                 bonuses: [
                                   {
                                     id: classRowId(M, 26, 1),
-                                    bonusKind: 'ABILITY_MODIFIER',
-                                    abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.WISDOM
+                                    bonusKind: 'ABILITY_BONUS',
+                                    ability: 'WISDOM',
+                                    order: 1
                                   },
                                   {
                                     id: classRowId(M, 26, 2),
-                                    bonusKind: 'PROFICIENCY_BONUS'
+                                    bonusKind: 'PROFICIENCY_BONUS',
+                                    order: 2
                                   }
                                 ]
                               }

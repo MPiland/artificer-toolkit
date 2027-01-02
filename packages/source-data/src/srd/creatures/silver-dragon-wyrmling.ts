@@ -22,11 +22,7 @@ export const silverDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 45,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '6d8 + 18',
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(254, 4, 'PERCEPTION'),
@@ -37,7 +33,6 @@ export const silverDragonWyrmling: CreatureAuthored = {
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(254, 1),
@@ -90,7 +85,7 @@ export const silverDragonWyrmling: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(254, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -21,11 +21,7 @@ export const barbedDevil: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 110,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 8,
-    modifier: 52
-  },
+  hitDice: '13d8 + 52',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(7311, 4, 'PERCEPTION'),
@@ -36,7 +32,6 @@ export const barbedDevil: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 18,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(39, 8),
@@ -134,7 +129,7 @@ export const barbedDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7311, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -200,7 +195,7 @@ export const barbedDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7311, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

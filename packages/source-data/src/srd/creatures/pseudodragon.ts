@@ -20,17 +20,12 @@ export const pseudodragon: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 7,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 4,
-    modifier: 2
-  },
+  hitDice: '2d4 + 2',
   speeds: [...S.walk(15), ...S.fly(60)],
   proficiencies: [S.grantedSkillProficiency(226, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.blindsight(10), S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(226, 1),
@@ -58,9 +53,6 @@ export const pseudodragon: CreatureAuthored = {
       id: S.featureId(226, 4),
       label: 'Language Limitation',
       description: "understands Common and Draconic but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(226, 2, 'DRACONIC', 'COMMON')]
-      },
       order: 4
     },
     {
@@ -114,7 +106,7 @@ export const pseudodragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(226, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -180,7 +172,7 @@ export const pseudodragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(226, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

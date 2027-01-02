@@ -1,3 +1,4 @@
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import type { CharacterActionModelInput } from '@artificer-toolkit/schema/api/characterActionRules'
 import type { CharacterGrantFoldOutput } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type {
@@ -55,8 +56,14 @@ export function evaluateDnd5eCharacterModifiers(
   type Payload = CharacterGrantFoldOutput['modifiers'][number]['payload']
   const payloadOf = (contribution: Group['contributions'][number]): Payload =>
     grantFold.modifiers[contribution.acceptedModifierIndex]?.payload
-  const amountOf = (payload: Payload): number =>
-    payload !== undefined && 'amount' in payload ? payload.amount : 0
+  const amountOf = (payload: Payload): number => {
+    if (payload === undefined) return 0
+    if ('amount' in payload) return payload.amount
+    // A weapon's die is compared and replaced by its size; dice rolled beside a roll are no amount.
+    return 'diceConfig' in payload && !('sign' in payload) && !('incomingDamageKind' in payload)
+      ? rolledDiceOf(payload.diceConfig).faces
+      : 0
+  }
   const additiveAmount = (payload: Payload): number => {
     if (payload === undefined || !('valueKind' in payload)) return amountOf(payload)
     switch (payload.valueKind) {
@@ -98,13 +105,8 @@ export function evaluateDnd5eCharacterModifiers(
     // A penalty is authored as a positive amount and is negated here, once, for every consumer.
     if (group.modifierKind === 'PENALTY') return -additiveAmount(payload)
     if (group.modifierKind === 'BONUS') return additiveAmount(payload)
-    if (
-      group.modifierKind === 'SET_VALUE' ||
-      group.modifierKind === 'MINIMUM_VALUE' ||
-      group.modifierKind === 'MODIFY_CHARGE_LIMIT'
-    ) {
+    if (group.modifierKind === 'SET_VALUE' || group.modifierKind === 'MINIMUM_VALUE')
       return amountOf(payload)
-    }
     if (
       [
         'ROLL_INFLUENCE',
@@ -119,8 +121,7 @@ export function evaluateDnd5eCharacterModifiers(
       ].includes(group.modifierKind)
     )
       return 1
-    if (group.modifierKind === 'REPLACE_DAMAGE_TYPE' || group.valueDomainCode === 'ABILITY_SCORE')
-      return 0
+    if (group.valueDomainCode === 'ABILITY_SCORE') return 0
     return null
   }
   const isAbilityModifier = (kind: string) =>
@@ -254,14 +255,9 @@ export function evaluateDnd5eCharacterModifiers(
               }
             : contribution
         })
-    const stacking = [
-      'SET_VALUE',
-      'REPLACE_DAMAGE_TYPE',
-      'REPLACE_RANGE_KIND',
-      'REPLACE_DURATION_KIND',
-      'REPLACE_SHAPE_KIND',
-      'REPLACE_CHARGE_RESET_KIND'
-    ].includes(group.modifierKind)
+    const stacking = ['SET_VALUE', 'REPLACE_RANGE_KIND', 'REPLACE_CHARGE_RESET_KIND'].includes(
+      group.modifierKind
+    )
       ? // Extra Attack sources do not add or override each other: the best one applies.
         group.valueDomainCode === 'ATTACKS_PER_ATTACK_ACTION'
         ? 'highest'

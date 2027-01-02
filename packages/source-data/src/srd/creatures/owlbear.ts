@@ -20,17 +20,12 @@ export const owlbear: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 59,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 10,
-    modifier: 21
-  },
+  hitDice: '7d10 + 21',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(215, 1, 'PERCEPTION')],
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(215, 1),

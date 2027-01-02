@@ -254,7 +254,7 @@ describe('Authoring canvas graph', () => {
     }
 
     // A typed value reads by itself; a choice or a bare number needs its question.
-    expect(summary('Hit points')).toBe('d12')
+    expect(summary('Hit points')).toBe('1d12')
     expect(summary('Starting Gold')).toBe('2d4 × 10 Gold Piece')
     expect(summary('Starting Equipment')).toBe('1 set')
     expect(summary('Multiclass')).toBe('1 group, Shield proficiency')
@@ -363,7 +363,7 @@ describe('Authoring canvas', () => {
     expect(within(box(restrictions)!).queryByText('or')).toBeNull()
 
     // The next one is added by the list's own last row, which is a row and not a + on one.
-    const add = within(box(restrictions)!).getByRole('button', { name: 'Add restriction' })
+    const add = within(box(restrictions)!).getByRole('button', { name: 'Add option' })
     expect(add.closest('[data-canvas-row]')).toBeNull()
     await user.click(add)
     await isShown(`${restrictions}.groups[1].contexts[0].conditions[0]`)

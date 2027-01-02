@@ -81,7 +81,6 @@ describe('a zone whose saving throw limits a result to some targets (RULES-7)', 
             id: 'limit-context',
             order: 1,
             subject: 'CREATURE',
-            authoringModeKind: 'ALL',
             conditions: [
               {
                 id: 'limit-condition',

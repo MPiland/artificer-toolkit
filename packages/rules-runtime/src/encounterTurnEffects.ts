@@ -1,9 +1,5 @@
 import {
-  executeTargetBoundActiveRuleEffectWithPause,
   reconstructTargetBoundActiveRuleEffectCompletion,
-  resumeTargetBoundActiveRuleEffectWithAnswer,
-  verifyTargetBoundActiveRuleEffectContinuation,
-  type TargetBoundActiveRuleEffectExecutionPaused,
   type TargetBoundActiveRuleEffectExecutionResult,
   type TargetBoundActiveRuleEffectExecutionInput
 } from './targetBoundActiveRuleEffectExecutor.js'
@@ -49,6 +45,14 @@ import {
 } from './encounterDamageInterception.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 import { type DamagedDiscovery, joinDamagedDiscoveries } from './encounterDamageSaveChain.js'
+import { advanceEffect, type PausedEffectEvidence } from './encounterEffectAdvance.js'
+import {
+  decidedEffectInput,
+  failedSaveSpendsOf,
+  failedSavesOf,
+  turnRootFailedSaves,
+  type EffectFailedSaveDiscovery
+} from './encounterEffectFailedSave.js'
 import { expiredEffectReleases } from './encounterEndedEffectRelease.js'
 import { rebuildEncounterTurnTarget } from './encounterTurnTarget.js'
 import { sourceActorIdOf } from './events/encounterEventHooks.js'
@@ -66,10 +70,6 @@ import {
 } from './encounterTurnEffectState.js'
 import type { EncounterResponseAnswer } from './encounterEvidenceAnswer.js'
 import type { EncounterAutoRollByActorId } from './encounterEvidenceMode.js'
-import {
-  settleAutomaticSpatialEvidence,
-  type SpatialD20Roll
-} from './encounterSpatialCandidateExecution.js'
 
 type TurnExecution = StagedTurnEffectPlanDto['executions'][number]
 type TurnPending = Extract<
@@ -133,8 +133,7 @@ function pendingCandidate(input: {
   target: MovementTarget
   effect: ActiveRuleEffectRecord
   state: ReturnType<typeof executionState>
-  /** The evidence a paused candidate waits on: its save's policy, then that save's resolved d20. */
-  sealed?: Pick<TurnPending['currentCandidate'], 'd20Policy' | 'diceStage'> | null
+  sealed?: PausedEffectEvidence | null
 }) {
   return {
     ordinal: input.ordinal,
@@ -150,7 +149,8 @@ function pendingCandidate(input: {
     targetStateChecksum: targetChecksum(input.target, input.state),
     sourceActorId: sourceActorIdOf(input.effect) ?? null,
     d20Policy: input.sealed?.d20Policy ?? null,
-    diceStage: input.sealed?.diceStage ?? null
+    diceStage: input.sealed?.diceStage ?? null,
+    ...(input.sealed?.failedSaveChoice ? { failedSaveChoice: input.sealed.failedSaveChoice } : {})
   }
 }
 
@@ -310,6 +310,7 @@ function completeExecution(input: {
   /** The holder's interceptions its earlier executions at this boundary left unspent. */
   damageInterceptions: readonly HeldDamageInterception[]
   result: TargetBoundActiveRuleEffectExecutionResult
+  failedSaveChoice: TurnExecution['failedSaveChoice']
 }): {
   execution: TurnExecution
   ownConditions: string[]
@@ -365,6 +366,7 @@ function completeExecution(input: {
     },
     execution: result.execution,
     d20: result.d20,
+    ...(input.failedSaveChoice ? { failedSaveChoice: input.failedSaveChoice } : {}),
     targetTransition: {
       checksum: targetTransitionChecksum(target.actor.id, folded.before),
       before: folded.before,
@@ -382,6 +384,7 @@ function completeExecution(input: {
 
 async function evaluateEncounterTurnEffects(input: {
   createRuntime: () => Promise<RulesRuntimeService>
+  discoverFailedSave: EffectFailedSaveDiscovery
   random: (maxExclusive: number) => number
   resolvePerception: (input: {
     actors: EncounterRunActorState[]
@@ -524,59 +527,55 @@ async function evaluateEncounterTurnEffects(input: {
       )
     )
       throw new Error('Turn effect target evidence is stale.')
-    let result:
-      | TargetBoundActiveRuleEffectExecutionResult
-      | TargetBoundActiveRuleEffectExecutionPaused
-    let d20: SpatialD20Roll | null = null
-    if (existing) {
-      result = reconstructTargetBoundActiveRuleEffectCompletion({
-        executionInput: effectInput,
-        execution: existing.execution,
-        d20Evidence: existing.d20
-      })
-    } else if (resuming) {
-      const continuation = kernelContinuation(retained!.snapshot)
-      verifyTargetBoundActiveRuleEffectContinuation({
-        ...effectInput,
-        continuation,
-        expectedEvidencePolicy: pending.currentCandidate.d20Policy
-      })
-      const answer = input.resolution
-      if (
-        answer?.kind !== 'ENTER_DICE' &&
-        answer?.kind !== 'ENTER_INTEGER' &&
-        answer?.kind !== 'SYSTEM_ROLL'
-      )
-        throw new Error('Turn effect evidence is required.')
-      ;({ result, d20 } = await resumeTargetBoundActiveRuleEffectWithAnswer({
-        effectInput,
-        continuation,
-        policy: pending.currentCandidate.d20Policy,
-        diceStage: pending.currentCandidate.diceStage,
-        answer,
-        random: input.random
-      }))
-    } else {
-      result = await executeTargetBoundActiveRuleEffectWithPause(effectInput)
-    }
-    if (!existing)
-      ({ result, d20 } = await settleAutomaticSpatialEvidence({
-        effectInput,
-        candidate: {
-          sourceActorId: sourceActorIdOf(effect) ?? null,
-          targetActorId: target.actor.id
-        },
-        result,
-        d20,
-        autoRoll: input.autoRollByActorId,
-        random: input.random
-      }))
-    if ('continuation' in result) {
+    const advanced = existing
+      ? {
+          kind: 'COMPLETE' as const,
+          failedSaveChoice: existing.failedSaveChoice,
+          result: reconstructTargetBoundActiveRuleEffectCompletion({
+            executionInput: decidedEffectInput(
+              effectInput,
+              existing.failedSaveChoice,
+              existing.d20
+            ),
+            execution: existing.execution,
+            d20Evidence: existing.d20
+          })
+        }
+      : await advanceEffect({
+          effectInput,
+          candidate: {
+            sourceActorId: sourceActorIdOf(effect) ?? null,
+            targetActorId: target.actor.id
+          },
+          answered: resuming
+            ? {
+                evidence: pending.currentCandidate,
+                continuation: kernelContinuation(retained!.snapshot),
+                resolution: input.resolution
+              }
+            : null,
+          discoverFailedSave: (answering) =>
+            input.discoverFailedSave({
+              target,
+              definition: effect.definition,
+              answering,
+              spent: failedSaveSpendsOf(
+                [
+                  ...(input.root ? turnRootFailedSaves(input.root) : []),
+                  ...failedSavesOf(executions)
+                ],
+                target.actor.id
+              )
+            }),
+          autoRoll: input.autoRollByActorId,
+          random: input.random
+        })
+    if (advanced.kind === 'PAUSED') {
       if (!input.root) throw new Error('Turn effect reconstruction requested new evidence.')
       return {
         kind: 'PENDING' as const,
         snapshot: serverKernelRuleExecutionPendingSnapshotDtoSchema.parse({
-          ...result.continuation,
+          ...advanced.continuation,
           snapshotKind: 'KERNEL_EVIDENCE',
           applicationContext: {
             kind: 'ENCOUNTER_TURN_ACTIVE_EFFECTS',
@@ -589,7 +588,7 @@ async function evaluateEncounterTurnEffects(input: {
               target,
               effect,
               state,
-              sealed: { d20Policy: result.evidencePolicy, diceStage: d20 }
+              sealed: advanced.evidence
             }),
             completedExecutions: executions,
             remainingCandidates: input.candidates.slice(ordinal + 1).map((remaining, offset) => {
@@ -606,6 +605,7 @@ async function evaluateEncounterTurnEffects(input: {
         })
       }
     }
+    const { result } = advanced
     const ended = turnEffectDamageEnded({
       effect,
       holderActorId: target.actor.id,
@@ -644,7 +644,8 @@ async function evaluateEncounterTurnEffects(input: {
       state,
       retainedConditionIds: turnEffectRetainedConditions(effect, effects, expired),
       damageInterceptions: unspentInterceptions.get(target.actor.id)!,
-      result: settled
+      result: settled,
+      failedSaveChoice: advanced.failedSaveChoice
     })
     unspentInterceptions.set(target.actor.id, damageInterceptions)
     if (existing && !same(existing, execution))
@@ -744,6 +745,7 @@ export async function prepareEncounterTurnEffects<
   loadMaintainedState: (stateId: string) => Promise<EncounterMaintainedEffectStateRecord | null>
   loadTarget: (actorId: string) => Promise<MovementTarget<TCharacterFacts> | undefined>
   createRuntime: () => Promise<RulesRuntimeService>
+  discoverFailedSave: EffectFailedSaveDiscovery
   random: (maxExclusive: number) => number
   resolvePerception: Parameters<typeof evaluateEncounterTurnEffects>[0]['resolvePerception']
   userId: string

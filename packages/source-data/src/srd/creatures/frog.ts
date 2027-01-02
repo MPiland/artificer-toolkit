@@ -21,11 +21,7 @@ export const frog: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 1,
   details: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: -1
-  },
+  hitDice: '1d4 - 1',
   speeds: [...S.walk(20), ...S.swim(20)],
   proficiencies: [S.grantedSkillProficiency(106, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(30)],

@@ -23,11 +23,7 @@ export const sprite: CreatureAuthored = {
   hitPoints: 2,
   details: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '1d4',
   speeds: [...S.walk(10), ...S.fly(40)],
   proficiencies: [
     S.grantedLanguageProficiency(9803, 3, 'COMMON', 'ELVISH', 'SYLVAN'),
@@ -36,7 +32,6 @@ export const sprite: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(260, 1),

@@ -1,3 +1,4 @@
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import { v5 as uuidv5 } from 'uuid'
 import { innateConditionIds } from './encounterInnateConditions.js'
 import type {
@@ -67,6 +68,7 @@ import {
   type EncounterRelationshipD20Contributor
 } from './encounterRelationshipActionFacts.js'
 import { lengthInUnit, speedAfterFractions, widestLengthByKey } from './modifierLength.js'
+import { outcomeBonusAmount } from './outcomeBonusAmount.js'
 import {
   attackProfileCapabilityRegistry,
   modifierScopeCapabilityRegistry
@@ -325,7 +327,7 @@ export function encounterGrantsFreeOpportunityReaction(input: {
 
 /**
  * What a holder's amount bonuses read; null where the holder has no such value (a Creature has no
- * class levels or proficiency bonus in its facts), and such a bonus adds nothing.
+ * class levels, and no proficiency bonus without a challenge rating), and such a bonus adds nothing.
  */
 export type IncomingDamageHolder = {
   abilityModifier(ability: string): number | null
@@ -368,13 +370,11 @@ export function incomingDamageProfile(
               ? holder.classLevel(bonus.classId)
               : holder.proficiencyBonus
         if (value === null) return sum
-        const scaled = value * (bonus.multiplier ?? 1)
-        return sum + Math.min(bonus.max ?? scaled, Math.max(bonus.min ?? scaled, scaled))
+        return sum + outcomeBonusAmount(value, bonus)
       }, 0)
-      const { count, faces } = payload
       return [
         {
-          die: count === undefined || faces === undefined ? null : { count, faces },
+          die: payload.diceConfig === undefined ? null : rolledDiceOf(payload.diceConfig),
           flat: Math.max(0, Math.floor(flat))
         }
       ]
@@ -599,7 +599,7 @@ export function encounterSourceConditionImmunities(input: {
  * `spellCastSystemId` names the System of the spell it comes from. Condition immunities and saves
  * against a source both read it, so a source trait has one home.
  */
-function sourceWithSpellCastTraits(source: GrantSource, spellCastSystemId: string | null) {
+export function sourceWithSpellCastTraits(source: GrantSource, spellCastSystemId: string | null) {
   return spellCastSystemId === null
     ? source
     : {
@@ -1195,8 +1195,8 @@ export function featureModifiersReadHolderLight(modifiers: FeatureModifiers): bo
 }
 
 /**
- * Whether a deferred requirement group holds: every condition is an INCLUDE check of the Encounter
- * state this attack read, and each of those holds. Any other condition fails closed.
+ * Whether a deferred requirement group holds: every condition checks the Encounter state this attack
+ * read, and holds as its constraint asks. Any other condition fails closed.
  */
 function deferredGroupMet(
   group: DeferredGroup,
@@ -1207,18 +1207,27 @@ function deferredGroupMet(
   return (
     group.conditions.length > 0 &&
     group.conditions.every((condition) => {
-      if (condition.constraint !== 'INCLUDE') return false
-      if (condition.kind === 'ENEMY_NEAR_TARGET')
-        return (
-          nearestEnemyFeet !== null && condition.max !== null && nearestEnemyFeet <= condition.max
-        )
-      if (condition.kind === 'HOLDER_IN_BRIGHT_LIGHT')
-        return (
-          holderLight !== null &&
-          holderLight.brightLight &&
-          (!condition.requiresDaylight || holderLight.daylight)
-        )
-      return condition.kind === 'TARGET_HAS_NOT_TAKEN_TURN' && targetHasNotTakenTurn
+      const included = condition.constraint === 'INCLUDE'
+      switch (condition.kind) {
+        case 'ENEMY_NEAR_TARGET':
+          return (
+            included ===
+            (nearestEnemyFeet !== null &&
+              condition.max !== null &&
+              nearestEnemyFeet <= condition.max)
+          )
+        case 'HOLDER_IN_BRIGHT_LIGHT':
+          // Without a Scene the light is not known, so neither it nor its absence holds.
+          return (
+            holderLight !== null &&
+            included ===
+              (holderLight.brightLight && (!condition.requiresDaylight || holderLight.daylight))
+          )
+        case 'TARGET_HAS_NOT_TAKEN_TURN':
+          return included === targetHasNotTakenTurn
+        default:
+          return false
+      }
     })
   )
 }

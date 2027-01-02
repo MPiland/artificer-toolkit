@@ -449,7 +449,6 @@ const grapplerResponse: NonNullable<FeatResponseDto> = {
                   kind: 'PREDICATE',
                   constraint: 'INCLUDE',
                   predicateCode: 'ABILITY_SCORE',
-                  authoringModeKind: 'SELECTED',
                   abilities: 'STRENGTH',
                   min: 13
                 }
@@ -1033,7 +1032,7 @@ describe('authored domain detail pages', () => {
             bonuses: [
               {
                 id: 'bardic-inspiration-charisma',
-                bonusKind: 'ABILITY_MODIFIER',
+                bonusKind: 'ABILITY_BONUS',
                 ability: 'CHARISMA',
                 min: 1,
                 order: 1

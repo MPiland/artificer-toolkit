@@ -20,11 +20,7 @@ export const xorn: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 73,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 42
-  },
+  hitDice: '7d8 + 42',
   speeds: [...S.walk(20), ...S.burrow(20)],
   proficiencies: [
     S.grantedSkillExpertise(300, 3, 'PERCEPTION'),
@@ -34,7 +30,6 @@ export const xorn: CreatureAuthored = {
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(300, 1),
@@ -124,7 +119,7 @@ export const xorn: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(300, 9),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -190,7 +185,7 @@ export const xorn: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(300, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

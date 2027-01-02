@@ -35,17 +35,12 @@ export const darkmantle: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 6,
-    modifier: 5
-  },
+  hitDice: '5d6 + 5',
   speeds: [...S.walk(10), ...S.fly(30)],
   proficiencies: [S.grantedSkillProficiency(6527, 1, 'STEALTH')],
   senses: [S.blindsight(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(76, 1),
@@ -111,7 +106,7 @@ export const darkmantle: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(6527, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

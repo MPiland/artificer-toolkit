@@ -25,11 +25,7 @@ export const priest: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   senses: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 5
-  },
+  hitDice: '5d8 + 5',
   speeds: [...S.walk(25)],
   proficiencies: [
     S.grantedSkillProficiency(225, 1, 'PERSUASION', 'RELIGION'),
@@ -37,7 +33,6 @@ export const priest: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(225, 1),

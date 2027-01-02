@@ -21,11 +21,7 @@ export const lion: CreatureAuthored = {
   hitPoints: 26,
   details: [],
   senses: [],
-  hitDice: {
-    count: 4,
-    die: 10,
-    modifier: 4
-  },
+  hitDice: '4d10 + 4',
   speeds: [...S.walk(50)],
   proficiencies: [
     S.grantedSkillExpertise(184, 2, 'STEALTH'),
@@ -33,7 +29,6 @@ export const lion: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(184, 1),
@@ -114,7 +109,7 @@ export const lion: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(184, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -180,7 +175,7 @@ export const lion: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(184, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

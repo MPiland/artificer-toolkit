@@ -28,7 +28,9 @@ const PATH_LIFECYCLE_HOLDER_END_NODE_MAP: NodeMap<NonNullable<PathLifecycleAutho
 
     map.set(
       'activation',
-      selectSingle(['activation'], 'Costs', inlineOptions(ACTIVATION_OPTIONS), { requiredIf: true })
+      selectSingle(['activation'], 'Action Cost', inlineOptions(ACTIVATION_OPTIONS), {
+        requiredIf: true
+      })
     )
   })
 
@@ -48,7 +50,7 @@ const PATH_LIFECYCLE_GRANTED_ACTION_NODE_MAP: NodeMap<
         'activation',
         selectSingle(
           ['activation'],
-          'Costs',
+          'Action Cost',
           {
             kind: 'INLINE_OPTIONS',
             options: ACTIVATION_OPTIONS.filter(({ code }) => code !== 'REACTION')

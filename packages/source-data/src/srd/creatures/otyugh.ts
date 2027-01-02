@@ -23,11 +23,7 @@ export const otyugh: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 114,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 48
-  },
+  hitDice: '12d10 + 48',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(213, 1, 'CONSTITUTION'),
@@ -36,7 +32,6 @@ export const otyugh: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(213, 1),

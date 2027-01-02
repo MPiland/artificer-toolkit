@@ -205,6 +205,8 @@ export type SrdCharacterInput = {
   obtainedSpellIds?: readonly string[]
   /** Builds the Character's resource pools from its sources, with these uses; none when absent. */
   resourceUsage?: readonly CharacterResourceUsage[]
+  /** What the player overrides on the Sheet. */
+  adjustments?: CharacterBuildSnapshot['adjustments']
 }
 
 export type SrdCharacter = {
@@ -313,7 +315,8 @@ export function evaluateSrdCharacter(input: SrdCharacterInput): SrdCharacter {
       ...(input.features ?? [])
     ],
     equipmentItems: items,
-    ...characterNaturalWeapon(registry, SRD.classes[0]!.systemId)
+    ...characterNaturalWeapon(registry, SRD.classes[0]!.systemId),
+    ...(input.adjustments ? { adjustments: input.adjustments } : {})
   }
   const grantFoldFacts = compileCharacterGrantFoldRuleFacts({ snapshot, registry })
   const resourceFacts =

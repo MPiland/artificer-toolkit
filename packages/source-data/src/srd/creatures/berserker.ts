@@ -23,15 +23,10 @@ export const berserker: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 27
-  },
+  hitDice: '9d8 + 27',
   speeds: [...S.walk(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(44, 1),
@@ -46,9 +41,6 @@ export const berserker: CreatureAuthored = {
       id: S.featureId(44, 2),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(44, 1, 'COMMON')]
-      },
       order: 2
     },
     {
@@ -102,7 +94,7 @@ export const berserker: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(44, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

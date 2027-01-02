@@ -27,11 +27,7 @@ export const androsphinx: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 199,
   details: [],
-  hitDice: {
-    count: 19,
-    die: 10,
-    modifier: 95
-  },
+  hitDice: '19d10 + 95',
   speeds: [...S.walk(40), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(24, 4, 'RELIGION'),
@@ -42,7 +38,6 @@ export const androsphinx: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 20,
   challengeRatingId: S.CR.CR_17,
-  xp: 18000,
   features: [
     {
       id: S.featureId(24, 1),
@@ -180,7 +175,7 @@ export const androsphinx: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(24, 111),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

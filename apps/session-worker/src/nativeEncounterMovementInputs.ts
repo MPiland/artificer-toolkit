@@ -15,6 +15,10 @@ import {
 } from '@artificer-toolkit/schema/shared/ruleExecutionCore'
 import { serverRuleExecutionPendingOccurrenceId } from '@artificer-toolkit/schema/shared/ruleExecutionPendingSnapshots'
 import { movementRuleResolutionCommandDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionSpatial'
+import {
+  encounterOfferedCharacters,
+  type OfferedCharacter
+} from '@artificer-toolkit/rules-runtime/encounterSealedCharacters'
 import { readEncounterMovementPendingContext } from '@artificer-toolkit/rules-runtime/encounterMovementPendingContext'
 import { encounterGrantsEnabledDomain } from '@artificer-toolkit/rules-runtime/encounterActiveGrants'
 import { withEncounterAppRoll } from '@artificer-toolkit/rules-runtime/encounterEvidenceAnswer'
@@ -373,19 +377,23 @@ export async function readNativeLiveMovementInputs(input: {
     : null
   // Manual automation runs no rules but the mover's own passage, which walls still answer to.
   const moverActorId = actorIdByTokenId.get(token.id)!
+  const prepareTarget = (actor: (typeof actors)[number], offeredCharacter?: OfferedCharacter) =>
+    prepareNativeLiveMovementTarget({
+      scope,
+      state,
+      actor,
+      activeEffectsByActorId,
+      captures,
+      ...(offeredCharacter ? { offeredCharacter } : {}),
+      random: input.random
+    })
+  const offered = response
+    ? encounterOfferedCharacters(response.snapshot)
+    : new Map<string, OfferedCharacter>()
   const prepared = await Promise.all(
     actors
       .filter((actor) => state.automationMode !== 'MANUAL' || actor.id === moverActorId)
-      .map((actor) =>
-        prepareNativeLiveMovementTarget({
-          scope,
-          state,
-          actor,
-          activeEffectsByActorId,
-          captures,
-          random: input.random
-        })
-      )
+      .map((actor) => prepareTarget(actor, offered.get(actor.id)))
   )
   for (const target of prepared) revisions = mergeNativeRulesRevisions(revisions, target.revisions)
   const preparedTargets = new Map(prepared.map(({ target }) => [target.actor.id, target]))
@@ -555,6 +563,13 @@ export async function readNativeLiveMovementInputs(input: {
     actors,
     departedActorIds,
     targets,
+    /** The creature as it is now, where `targets` holds one that was offered pools as it was then. */
+    loadLiveTarget: async (actorId: string) => {
+      const actor = actors.find(({ id }) => id === actorId)
+      return actor && offered.has(actorId)
+        ? (await prepareTarget(actor)).target
+        : preparedTargets.get(actorId)
+    },
     actorIdByTokenId,
     token,
     perceptionScene,

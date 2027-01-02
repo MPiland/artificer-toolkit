@@ -1,4 +1,5 @@
 import { featureDtoSchema, type FeatureDto } from '@artificer-toolkit/schema/features/feature'
+import { encounterCreatureRuleFactsSnapshotSchema } from '@artificer-toolkit/schema/api/encounterActorRules'
 import { serverUuidIdentityDtoSchema } from '@artificer-toolkit/schema/shared/serverUuidIdentity'
 import { RULE_GRAPH_LIMITS } from '@artificer-toolkit/shared/rules'
 import type { EncounterProjectionInitiativeRoundStateInput } from '@artificer-toolkit/schema/projections/encounterProjectionInput'
@@ -94,6 +95,13 @@ export function snapshotAbilityScores(actor: {
         )
       )
     : null
+}
+
+/** A Creature's pinned rule facts from its snapshot, or null when it has none. */
+export function snapshotCreatureRuleFacts(actor: Pick<ActorRead, 'kind' | 'snapshot'>) {
+  if (actor.kind !== 'CREATURE' || !isRecord(actor.snapshot)) return null
+  const facts = encounterCreatureRuleFactsSnapshotSchema.safeParse(actor.snapshot.ruleFacts)
+  return facts.success ? facts.data : null
 }
 
 export function snapshotFeatureDefinitions(

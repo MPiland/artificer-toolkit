@@ -21,16 +21,11 @@ export const flyingSnake: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 2,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '2d4',
   speeds: [...S.walk(30), ...S.fly(60), ...S.swim(30)],
   senses: [S.blindsight(10)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(104, 1),

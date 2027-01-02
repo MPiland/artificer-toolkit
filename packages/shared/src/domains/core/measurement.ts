@@ -147,6 +147,12 @@ export const LENGTH_UNIT_CODES = [
 
 export type LengthUnitCode = (typeof LENGTH_UNIT_CODES)[number]
 
+/** A distance as it is authored: an amount in its own unit. */
+export type MeasurementAuthored = {
+  amount: number
+  unit: LengthUnitCode
+}
+
 const FEET_PER_LENGTH_UNIT: Record<LengthUnitCode, number> = {
   [MEASUREMENT_UNIT_CODE.INCHES]: 1 / 12,
   [MEASUREMENT_UNIT_CODE.FEET]: 1,
@@ -155,7 +161,7 @@ const FEET_PER_LENGTH_UNIT: Record<LengthUnitCode, number> = {
 }
 
 /** Feet in a typed length; the one conversion every length consumer shares. */
-export function lengthMeasurementInFeet(length: { amount: number; unit: LengthUnitCode }): number {
+export function lengthMeasurementInFeet(length: MeasurementAuthored): number {
   return length.amount * FEET_PER_LENGTH_UNIT[length.unit]
 }
 
@@ -170,7 +176,7 @@ export function roundLengthForDisplay(amount: number): number {
 }
 
 /** A length as the product displays it, such as "11.667 yards". */
-export function formatLengthMeasurement(length: { amount: number; unit: LengthUnitCode }): string {
+export function formatLengthMeasurement(length: MeasurementAuthored): string {
   return `${roundLengthForDisplay(length.amount)} ${MEASUREMENT_UNIT_REGISTRY[length.unit].label.toLowerCase()}`
 }
 

@@ -21,17 +21,12 @@ export const purpleWorm: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 247,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 20,
-    modifier: 90
-  },
+  hitDice: '15d20 + 90',
   speeds: [...S.walk(50), ...S.burrow(30)],
   proficiencies: [S.grantedSaveProficiency(227, 1, 'CONSTITUTION', 'WISDOM')],
   senses: [S.blindsight(30), S.tremorsense(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_15,
-  xp: 13000,
   features: [
     {
       id: S.featureId(227, 1),
@@ -108,7 +103,7 @@ export const purpleWorm: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7604, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -189,7 +184,7 @@ export const purpleWorm: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(7604, 10),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

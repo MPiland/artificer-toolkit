@@ -23,17 +23,12 @@ export const wererat: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 33,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '6d8 + 6',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(289, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(60, '(rat form only)')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(289, 1),
@@ -66,9 +61,6 @@ export const wererat: CreatureAuthored = {
       id: S.featureId(289, 3),
       label: 'Speech Limitation',
       description: "Common (can't speak in rat form)",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(289, 2, 'COMMON')]
-      },
       order: 3
     },
     {
@@ -268,7 +260,7 @@ export const wererat: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(289, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

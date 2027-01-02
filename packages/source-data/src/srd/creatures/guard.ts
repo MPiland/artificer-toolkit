@@ -21,24 +21,16 @@ export const guard: CreatureAuthored = {
   hitPoints: 11,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(155, 1, 'PERCEPTION')],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(155, 1),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(155, 2, 'COMMON')]
-      },
       order: 1
     },
     {
@@ -89,7 +81,7 @@ export const guard: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(155, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -143,7 +135,7 @@ export const guard: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(155, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -198,7 +190,7 @@ export const guard: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(155, 12),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

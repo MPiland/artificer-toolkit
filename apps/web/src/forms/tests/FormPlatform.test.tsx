@@ -763,7 +763,7 @@ const mechanicsResolvedModel = {
               label: 'Restrictions',
               kind: 'GROUP',
               groupKind: 'OBJECT',
-              childMapId: 'facet',
+              childMapId: 'facet.FEATURE',
               presentation: 'inline',
               visible: true,
               required: false,
@@ -1235,13 +1235,12 @@ describe('authoring form platform', () => {
       </TestRouterProvider>
     )
 
-    expect(screen.getByRole('button', { name: /^remove restriction$/i })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /^remove condition$/i })).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /^remove subject$/i }))
+    expect(screen.getByRole('button', { name: /^remove option$/i })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /^remove context$/i }))
 
-    const dialog = await screen.findByRole('dialog', { name: /remove this subject/i })
-    expect(within(dialog).getByText(/character/i)).toBeInTheDocument()
-    expect(within(dialog).getByRole('button', { name: /^remove subject$/i })).toBeInTheDocument()
+    const dialog = await screen.findByRole('dialog', { name: /remove this context/i })
+    expect(within(dialog).getByText(/character context/i)).toBeInTheDocument()
+    expect(within(dialog).getByRole('button', { name: /^remove context$/i })).toBeInTheDocument()
   })
 
   it('renders feature grants inline with nested add grant actions', async () => {
@@ -1524,7 +1523,7 @@ describe('authoring form platform', () => {
           label: 'Conditions',
           kind: 'GROUP',
           groupKind: 'ARRAY',
-          childMapId: 'facetCondition',
+          childMapId: 'characterFacetCondition',
           presentation: 'inline',
           visible: true,
           required: false,

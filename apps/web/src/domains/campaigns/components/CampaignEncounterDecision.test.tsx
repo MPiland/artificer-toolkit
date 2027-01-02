@@ -8,9 +8,14 @@ import {
 import { pendingEncounterRuleOccurrenceSummaryDtoSchema } from '@artificer-toolkit/schema/shared/encounterRuleOccurrence'
 import { getFunctionName, type FunctionReference } from 'convex/server'
 import { renderWithAppProviders } from '#test/renderWithAppProviders'
-import { tabletopGmEncounter } from '../vtt/CampaignTabletop.stories.fixtures'
+import {
+  createTabletopCampaign,
+  tabletopCurrentUserId,
+  tabletopGmEncounter
+} from '../vtt/CampaignTabletop.stories.fixtures'
 import type { HeldEncounterSession } from '../vtt/useCampaignLiveSession'
 
+const gm = { campaign: createTabletopCampaign('OWNER'), currentUserId: tabletopCurrentUserId }
 const occurrenceId = '77777777-7777-4777-8777-777777777790'
 const pending = pendingEncounterRuleOccurrenceSummaryDtoSchema.parse({
   kind: 'INITIATIVE_DECLARATION',
@@ -36,7 +41,8 @@ const result = encounterCommandResultDtoSchema.parse({
   projection: tabletopGmEncounter,
   roll: null,
   occurrence: null,
-  evidenceRoll: null
+  evidenceRoll: null,
+  failedSaveUseGone: null
 })
 
 const heldRoom: HeldEncounterSession = {
@@ -101,7 +107,7 @@ describe('CampaignEncounterDecision', () => {
     const user = userEvent.setup()
     const view = renderWithAppProviders(
       <CampaignEncounterDecision
-        canVoid
+        viewer={gm}
         connected
         encounter={tabletopGmEncounter}
         pending={pending}
@@ -135,7 +141,7 @@ describe('CampaignEncounterDecision', () => {
 
     view.rerender(
       <CampaignEncounterDecision
-        canVoid
+        viewer={gm}
         connected
         encounter={tabletopGmEncounter}
         pending={null}
@@ -151,7 +157,7 @@ describe('CampaignEncounterDecision', () => {
     const user = userEvent.setup()
     renderWithAppProviders(
       <CampaignEncounterDecision
-        canVoid
+        viewer={gm}
         connected={false}
         encounter={tabletopGmEncounter}
         pending={pending}
@@ -172,7 +178,7 @@ describe('CampaignEncounterDecision', () => {
     })
     renderWithAppProviders(
       <CampaignEncounterDecision
-        canVoid
+        viewer={gm}
         connected
         encounter={tabletopGmEncounter}
         pending={pending}

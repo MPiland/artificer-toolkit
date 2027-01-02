@@ -188,7 +188,8 @@ const resolved: EncounterCommandResultDto = {
   projection: tabletopGmEncounter,
   roll: null,
   occurrence: null,
-  evidenceRoll: null
+  evidenceRoll: null,
+  failedSaveUseGone: null
 }
 
 /** On Ember's east edge, aimed east. */

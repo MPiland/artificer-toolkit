@@ -1,5 +1,5 @@
 import { z, lazySchema } from '../zod.js'
-import { EQUIPPED_SLOT_CODES } from '@artificer-toolkit/shared/core'
+import { CHECK_PROFICIENCY_CODES, EQUIPPED_SLOT_CODES } from '@artificer-toolkit/shared/core'
 
 import {
   characterGrantFoldInputSchema,
@@ -377,8 +377,8 @@ const characterDerivedNumericBonusSchema = lazySchema(() =>
       kind: z.literal('MODIFIER_GROUP'),
       sourceId: boundedIdentitySchema,
       domainKey: boundedIdentitySchema,
-      /** An ability-check bonus held only while the check adds no proficiency. */
-      unproficientOnly: z.optional(z.boolean()),
+      /** The proficiency a check must add for an ability-check bonus to hold; absent for any. */
+      proficiency: z.optional(z.enum(CHECK_PROFICIENCY_CODES)),
       operation: z.enum(['ADD', 'SET'])
     }),
     z.strictObject({
@@ -586,7 +586,7 @@ const characterChargeBaseSchema = lazySchema(() =>
 const characterChargeBonusSchema = lazySchema(() =>
   z.discriminatedUnion('kind', [
     z.extend(characterChargeScaledBaseSchema, {
-      kind: z.literal('ABILITY_MODIFIER'),
+      kind: z.literal('ABILITY_BONUS'),
       sourceId: boundedIdentitySchema,
       abilityId: boundedIdentitySchema
     }),
@@ -642,8 +642,6 @@ const eligibilityConditionSchema = lazySchema(() =>
         'LANGUAGE_PROFICIENCY',
         'SKILL_PROFICIENCY',
         'EQUIPMENT_EQUIPPED',
-        'SKILL_SCORE',
-        'SAVING_THROW_ABILITY_BONUS',
         'WHILE_SOURCE_CARRIED',
         'WHILE_SOURCE_EQUIPPED',
         'WHILE_SOURCE_ATTUNED'

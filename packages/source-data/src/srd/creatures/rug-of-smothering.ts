@@ -23,16 +23,11 @@ export const rugOfSmothering: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 0
-  },
+  hitDice: '6d10',
   speeds: [...S.walk(10)],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(240, 1),

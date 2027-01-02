@@ -139,7 +139,6 @@ const restrictionConditionSchema = lazySchema(() =>
       'SPELL_SCHOOL',
       'SPELL_LEVEL',
       'SPELL_DAMAGE_TYPE',
-      'UNAVAILABLE',
       'UNSUPPORTED'
     ]),
     mode: z.nullable(z.enum(['ALL', 'SELECTED'])),

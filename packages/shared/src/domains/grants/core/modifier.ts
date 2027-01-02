@@ -1,20 +1,12 @@
-import type {
-  ChargeLimitPayload,
-  DurationAuthored,
-  HealBonusAuthored,
-  SavingThrowAuthored
-} from '#authored'
+import type { DurationAuthored, OutcomeBonusAuthored, SavingThrowAuthored } from '#authored'
 import type {
   AttackDomainCode,
   OffTurnChargeResetKind,
-  DurationKind,
   RangeKind,
-  ShapeKind,
+  RoundingCode,
   ValueDomainCode,
   CoreMeta,
-  GrantedActionOption,
   LengthUnitCode,
-  MovementPassageOption,
   ValueDomainOptionPayloadByDomain,
   ValueDomainParam
 } from '#core'
@@ -32,7 +24,6 @@ export const MODIFIER_KIND = {
 
   // Dice / damage
   ADD_BONUS_DIE: 'ADD_BONUS_DIE',
-  REPLACE_DAMAGE_TYPE: 'REPLACE_DAMAGE_TYPE',
   SAVE_SUCCESS_DAMAGE: 'SAVE_SUCCESS_DAMAGE',
 
   // Roll state: the influence is a code from the System's roll-influence vocabulary
@@ -49,12 +40,9 @@ export const MODIFIER_KIND = {
 
   // Domain-specific replacements
   REPLACE_RANGE_KIND: 'REPLACE_RANGE_KIND',
-  REPLACE_DURATION_KIND: 'REPLACE_DURATION_KIND',
-  REPLACE_SHAPE_KIND: 'REPLACE_SHAPE_KIND',
   REPLACE_CHARGE_RESET_KIND: 'REPLACE_CHARGE_RESET_KIND',
 
-  // Charges / misc
-  MODIFY_CHARGE_LIMIT: 'MODIFY_CHARGE_LIMIT',
+  // Misc
   OPTIONAL_ABILITY_MODIFIER_BONUS: 'OPTIONAL_ABILITY_MODIFIER_BONUS'
 } as const
 
@@ -97,37 +85,6 @@ export function modifierHeldTargetApplies(
 }
 
 export type ModifierTypeOption = CoreMeta<ModifierKind>
-
-/** How a fractional proficiency-bonus value rounds to a whole bonus. */
-export const MODIFIER_ROUNDING = { DOWN: 'DOWN', UP: 'UP' } as const
-export type ModifierRounding = (typeof MODIFIER_ROUNDING)[keyof typeof MODIFIER_ROUNDING]
-
-export const MODIFIER_ROUNDING_OPTIONS: readonly CoreMeta<ModifierRounding>[] = [
-  { code: MODIFIER_ROUNDING.DOWN, label: 'Round down' },
-  { code: MODIFIER_ROUNDING.UP, label: 'Round up' }
-]
-
-/** Domains and kinds publication refuses in every combination, so authoring does not offer them. */
-export const UNPUBLISHABLE_VALUE_DOMAINS: readonly ValueDomainCode[] = [
-  'TEMPORARY_HIT_POINTS',
-  'PROFICIENCY_BONUS',
-  'MOVEMENT_MODE',
-  'DURATION',
-  'SHAPE',
-  'SPELL_SLOT_COUNT',
-  'SPELL_SLOT_LEVEL_MAX',
-  'SPELLS_KNOWN',
-  'SPELLS_PREPARED',
-  'CHARGE_LIMIT',
-  'ATTRIBUTE'
-]
-
-export const UNPUBLISHABLE_MODIFIER_KINDS: readonly ModifierKind[] = [
-  'REPLACE_DAMAGE_TYPE',
-  'MODIFY_CHARGE_LIMIT',
-  'REPLACE_DURATION_KIND',
-  'REPLACE_SHAPE_KIND'
-]
 
 export const MODIFIER_KIND_REGISTRY: Record<ModifierKind, ModifierTypeOption> = {
   BONUS: {
@@ -178,15 +135,9 @@ export const MODIFIER_KIND_REGISTRY: Record<ModifierKind, ModifierTypeOption> = 
     description: 'Roll dice and add them to, or subtract them from, the d20 test or the damage.'
   },
 
-  REPLACE_DAMAGE_TYPE: {
-    code: MODIFIER_KIND.REPLACE_DAMAGE_TYPE,
-    label: 'Replace Damage Type',
-    description: 'Change the damage type.'
-  },
-
   ROLL_INFLUENCE: {
     code: MODIFIER_KIND.ROLL_INFLUENCE,
-    label: 'Roll Influence',
+    label: 'Advantage or Disadvantage',
     description: "Apply one of the Game System's roll influences to the roll."
   },
 
@@ -232,28 +183,10 @@ export const MODIFIER_KIND_REGISTRY: Record<ModifierKind, ModifierTypeOption> = 
     description: 'Replace the range.'
   },
 
-  REPLACE_DURATION_KIND: {
-    code: MODIFIER_KIND.REPLACE_DURATION_KIND,
-    label: 'Replace Duration Kind',
-    description: 'Replace the duration kind.'
-  },
-
-  REPLACE_SHAPE_KIND: {
-    code: MODIFIER_KIND.REPLACE_SHAPE_KIND,
-    label: 'Replace Shape Kind',
-    description: 'Replace the shape kind.'
-  },
-
   REPLACE_CHARGE_RESET_KIND: {
     code: MODIFIER_KIND.REPLACE_CHARGE_RESET_KIND,
     label: 'Replace Charge Reset',
     description: 'Replace the reset timing.'
-  },
-
-  MODIFY_CHARGE_LIMIT: {
-    code: MODIFIER_KIND.MODIFY_CHARGE_LIMIT,
-    label: 'Modify Charge Limit',
-    description: 'Change the number of available uses.'
   },
 
   OPTIONAL_ABILITY_MODIFIER_BONUS: {
@@ -296,8 +229,6 @@ export const MODIFIER_KINDS_BY_DOMAIN = {
    * ────────────────────────────────────────────── */
 
   HIT_POINTS_MAX: [MODIFIER_KIND.BONUS, MODIFIER_KIND.PENALTY, MODIFIER_KIND.SET_VALUE],
-
-  TEMPORARY_HIT_POINTS: [MODIFIER_KIND.BONUS, MODIFIER_KIND.PENALTY, MODIFIER_KIND.SET_VALUE],
 
   ARMOR_CLASS: [
     MODIFIER_KIND.BONUS,
@@ -384,8 +315,6 @@ export const MODIFIER_KINDS_BY_DOMAIN = {
 
   ABILITY_SCORE_MAXIMUM: [MODIFIER_KIND.SET_VALUE],
 
-  PROFICIENCY_BONUS: [MODIFIER_KIND.BONUS, MODIFIER_KIND.SET_VALUE],
-
   /* ──────────────────────────────────────────────
    * DAMAGE
    * ────────────────────────────────────────────── */
@@ -394,7 +323,6 @@ export const MODIFIER_KINDS_BY_DOMAIN = {
     MODIFIER_KIND.BONUS,
     MODIFIER_KIND.PENALTY,
     MODIFIER_KIND.ADD_BONUS_DIE,
-    MODIFIER_KIND.REPLACE_DAMAGE_TYPE,
     MODIFIER_KIND.SAVE_SUCCESS_DAMAGE,
     MODIFIER_KIND.ABILITY_MODIFIER_BONUS,
     MODIFIER_KIND.OPTIONAL_ABILITY_MODIFIER_BONUS
@@ -417,8 +345,6 @@ export const MODIFIER_KINDS_BY_DOMAIN = {
     MODIFIER_KIND.MULTIPLY
   ],
 
-  MOVEMENT_MODE: [MODIFIER_KIND.ADD_OPTION, MODIFIER_KIND.REMOVE_OPTION],
-
   MOVEMENT_PASSAGE: [MODIFIER_KIND.ADD_OPTION],
 
   GRANTED_ACTION_OPTION: [MODIFIER_KIND.ADD_OPTION],
@@ -430,22 +356,6 @@ export const MODIFIER_KINDS_BY_DOMAIN = {
    * ────────────────────────────────────────────── */
 
   RANGE: [MODIFIER_KIND.REPLACE_RANGE_KIND],
-
-  DURATION: [MODIFIER_KIND.SET_VALUE, MODIFIER_KIND.REPLACE_DURATION_KIND],
-
-  SHAPE: [MODIFIER_KIND.REPLACE_SHAPE_KIND],
-
-  /* ──────────────────────────────────────────────
-   * SPELLCASTING LIMITS
-   * ────────────────────────────────────────────── */
-
-  SPELL_SLOT_COUNT: [MODIFIER_KIND.BONUS, MODIFIER_KIND.SET_VALUE],
-
-  SPELL_SLOT_LEVEL_MAX: [MODIFIER_KIND.SET_VALUE],
-
-  SPELLS_KNOWN: [MODIFIER_KIND.BONUS, MODIFIER_KIND.SET_VALUE],
-
-  SPELLS_PREPARED: [MODIFIER_KIND.BONUS, MODIFIER_KIND.SET_VALUE],
 
   /* ──────────────────────────────────────────────
    * ACTION ECONOMY
@@ -464,12 +374,10 @@ export const MODIFIER_KINDS_BY_DOMAIN = {
    * CHARGES / RESOURCES
    * ────────────────────────────────────────────── */
 
-  CHARGE_LIMIT: [MODIFIER_KIND.MODIFY_CHARGE_LIMIT, MODIFIER_KIND.SET_VALUE],
-
   CHARGE_RESET: [MODIFIER_KIND.REPLACE_CHARGE_RESET_KIND],
 
   /* ──────────────────────────────────────────────
-   * CONDITIONS / ATTRIBUTES
+   * CONDITIONS
    * ────────────────────────────────────────────── */
 
   CONDITION: [MODIFIER_KIND.ADD_OPTION, MODIFIER_KIND.REMOVE_OPTION],
@@ -478,44 +386,11 @@ export const MODIFIER_KINDS_BY_DOMAIN = {
 
   SPELL_SCHOOL_IMMUNITY: [MODIFIER_KIND.ADD_OPTION, MODIFIER_KIND.REMOVE_OPTION],
 
-  CHECKS_AGAINST_HOLDER: [MODIFIER_KIND.ADD_OPTION, MODIFIER_KIND.REMOVE_OPTION],
-
-  ATTRIBUTE: [MODIFIER_KIND.ADD_OPTION, MODIFIER_KIND.REMOVE_OPTION]
+  CHECKS_AGAINST_HOLDER: [MODIFIER_KIND.ADD_OPTION, MODIFIER_KIND.REMOVE_OPTION]
 } as const satisfies Record<ValueDomainCode, readonly ModifierKind[]>
 
 export type ModifierKindsByDomain<V extends ValueDomainCode> =
   (typeof MODIFIER_KINDS_BY_DOMAIN)[V][number]
-
-/* ============================================================================
- * Domain-correlated payloads for option-like operations
- * ============================================================================
- *
- * Keep this narrow: only domains that actually support ADD/REMOVE.
- * (No generic "optionId".)
- */
-
-export type ModifierValueDomainOptionPayloadByDomain = {
-  DAMAGE_RESISTANCE: { damageTypeIds: string[] }
-  /** `sourceEffectIds` limits the immunity to damage from actions owned by that authored content. */
-  DAMAGE_IMMUNITY: { damageTypeIds: string[]; sourceEffectIds?: string[] }
-  DAMAGE_VULNERABILITY: { damageTypeIds: string[] }
-
-  CONDITION: { conditionTypeId: string }
-
-  CONDITION_IMMUNITY: { conditionTypeIds: string[] }
-
-  SPELL_SCHOOL_IMMUNITY: { magicSchoolId: string }
-
-  CHECKS_AGAINST_HOLDER: { skillId: string }
-
-  ATTRIBUTE: { attributeId: string }
-
-  MOVEMENT_MODE: { movementModeId: string }
-
-  MOVEMENT_PASSAGE: MovementPassageOption
-
-  GRANTED_ACTION_OPTION: GrantedActionOption
-}
 
 export const MODIFIER_VALUE_SOURCE_CODE = {
   FIXED: 'FIXED',
@@ -588,7 +463,11 @@ export const MODIFIER_VALUE_SOURCE_OPTIONS = valuesOf(
 
 export type ModifierScalarValueAuthored =
   | { valueKind: 'FIXED'; amount: number }
-  | { valueKind: 'PROFICIENCY_BONUS'; multiplier?: number; rounding?: ModifierRounding }
+  | {
+      valueKind: 'PROFICIENCY_BONUS'
+      multiplier?: number
+      rounding?: Exclude<RoundingCode, 'NEAREST'>
+    }
   | {
       valueKind: 'ABILITY_MODIFIER'
       ability: string
@@ -654,22 +533,21 @@ export const ROLLED_DIE_TIMING_OPTIONS: readonly CoreMeta<RolledDieTiming>[] = [
  * through the roll's window; it is never rolled with the d20.
  */
 export type ModifierRolledDieAuthored = {
-  count: number
-  /** The die's size; for a `facesScaling` die, the size below every row. */
-  faces: (typeof ROLLED_DIE_FACES)[number]
+  /** The dice, such as `1d4`; for scaled dice, those below every row. */
+  diceConfig: string
   sign: RolledDieSign
   timing?: RolledDieTiming
-  facesScaling?: ModifierRolledDieFacesScaling
+  diceScaling?: ModifierRolledDiceScaling
 }
 
 /**
  * A die whose size rises with the granting creature's level in a class (D168, Bardic Inspiration's
  * d6 to d12). Applying the grant picks the row the granter's level reaches and freezes it into
- * `faces`, so the stored grant never carries this field.
+ * `diceConfig`, so the stored grant never carries this field. A row changes the size, never the count.
  */
-export type ModifierRolledDieFacesScaling = {
+export type ModifierRolledDiceScaling = {
   classId: string
-  levels: { level: number; faces: (typeof ROLLED_DIE_FACES)[number] }[]
+  levels: { level: number; diceConfig: string }[]
 }
 
 /** Who deals the damage a rolled damage die joins: the holder, or the effect's source to the holder. */
@@ -706,13 +584,29 @@ export type ModifierDamageDieAuthored = Omit<ModifierRolledDieAuthored, 'sign' |
     | { sign: RolledDieSign; damageTypeSource: 'ATTACK' }
   )
 
+/** Which ability checks a modifier covers by the proficiency they add; half proficiency is neither. */
+export const CHECK_PROFICIENCY_OPTIONS = [
+  {
+    code: 'PROFICIENT',
+    label: 'Proficient',
+    description: 'Checks that add the full proficiency bonus or more.'
+  },
+  {
+    code: 'NOT_PROFICIENT',
+    label: 'Not Proficient',
+    description: 'Checks that add none of the proficiency bonus.'
+  }
+] as const satisfies readonly CoreMeta[]
+export type CheckProficiencyCode = (typeof CHECK_PROFICIENCY_OPTIONS)[number]['code']
+export const CHECK_PROFICIENCY_CODES = CHECK_PROFICIENCY_OPTIONS.map(({ code }) => code)
+
 /**
  * The domain a modifier kind is scoped by. A rolled die on saving throws may omit the ability, so
  * one grant covers every save, death saves included (D156); a rolled damage die may omit the attack
  * domain, so it joins every damage its recipient deals, spells included (Bestow Curse). A d20 floor
  * on ability checks may hold only for checks that add the holder's full proficiency bonus or more
- * (`proficientOnly`, Reliable Talent); half proficiency does not count. A bonus on ability checks
- * may hold only for checks that add none (`unproficientOnly`, Jack of All Trades).
+ * (Reliable Talent), and a bonus only for checks that add none (Jack of All Trades): `proficiency`
+ * names which, and without it every check counts.
  */
 export type ModifierDomainFor<
   V extends ValueDomainCode,
@@ -723,15 +617,11 @@ export type ModifierDomainFor<
     : V extends 'DAMAGE'
       ? { attackDomain?: AttackDomainCode }
       : ValueDomainParam<V>
-  : K extends 'MINIMUM_ROLL'
+  : K extends 'MINIMUM_ROLL' | 'BONUS'
     ? V extends 'ABILITY_CHECK'
-      ? ValueDomainParam<V> & { proficientOnly?: boolean }
+      ? ValueDomainParam<V> & { proficiency?: CheckProficiencyCode }
       : ValueDomainParam<V>
-    : K extends 'BONUS'
-      ? V extends 'ABILITY_CHECK'
-        ? ValueDomainParam<V> & { unproficientOnly?: boolean }
-        : ValueDomainParam<V>
-      : ValueDomainParam<V>
+    : ValueDomainParam<V>
 
 /** A fraction a value is multiplied by, rounded down (D94): "your speed is halved" is 1/2. */
 export type ModifierFractionAuthored = { numerator: number; denominator: number }
@@ -807,7 +697,7 @@ export type ModifierIncomingAttackGateAuthored = {
  * While held, `HALVE` halves every damage application the holder takes, before its resistances
  * (Uncanny Dodge). `SAVE_FOR_HALF` replaces the bands of damage from an effect that allows one of
  * `saveAbilities` saves for half damage (Evasion: a DEX success takes none, a failure takes half).
- * `REDUCE` takes `count` dice of `faces` plus the holder's `bonuses` from the damage of each attack
+ * `REDUCE` takes the `diceConfig` dice plus the holder's `bonuses` from the damage of each attack
  * that hits it, before halving and resistances (Deflect Missiles).
  */
 export type ModifierIncomingDamageAuthored =
@@ -820,9 +710,8 @@ export type ModifierIncomingDamageAuthored =
     }
   | {
       incomingDamageKind: 'REDUCE'
-      count?: number
-      faces?: (typeof ROLLED_DIE_FACES)[number]
-      bonuses: HealBonusAuthored[]
+      diceConfig?: string
+      bonuses: OutcomeBonusAuthored<'DAMAGE_REDUCTION'>[]
     }
 
 export type ModifierPayloadFor<V extends ValueDomainCode, K extends ModifierKind> =
@@ -851,52 +740,42 @@ export type ModifierPayloadFor<V extends ValueDomainCode, K extends ModifierKind
               : ModifierLengthAuthored
             : ModifierLengthAuthored
           : K extends 'SET_VALUE' | 'CAP_VALUE'
-            ? V extends 'DURATION'
-              ?
-                  | { durationKind: Extract<DurationKind, 'INSTANTANEOUS'> }
-                  | { durationKind: Exclude<DurationKind, 'INSTANTANEOUS'>; amount: number }
-              : V extends 'ARMOR_CLASS'
-                ? // An armor class formula: the amount plus each listed ability modifier.
-                  { amount: number; abilities: string[] }
+            ? V extends 'ARMOR_CLASS'
+              ? // An armor class formula: the amount plus each listed ability modifier.
+                { amount: number; abilities: string[] }
+              : V extends 'WEAPON_DAMAGE_DIE'
+                ? { diceConfig: string }
                 : { amount: number }
             : ModifierScalarValueAuthored
         : K extends 'ABILITY_MODIFIER_BONUS'
           ? { ability: string; multiplier?: number; min?: number; max?: number }
-          : K extends 'MODIFY_CHARGE_LIMIT'
-            ? ChargeLimitPayload
-            : K extends 'MINIMUM_ROLL' | 'MINIMUM_VALUE'
-              ? { amount: number }
-              : K extends 'ADD_BONUS_DIE'
-                ? V extends 'DAMAGE'
-                  ? ModifierDamageDieAuthored
-                  : ModifierRolledDieAuthored
-                : K extends 'REPLACE_DAMAGE_TYPE'
-                  ? { damageTypeId: string } // consider renaming to REPLACE_DAMAGE_TYPE
-                  : K extends 'SAVE_SUCCESS_DAMAGE'
-                    ? { amountKind: 'HALF' }
-                    : K extends 'REPLACE_RANGE_KIND'
-                      ?
-                          | { rangeKind: Exclude<RangeKind, 'DISTANCE'> }
-                          | ({ rangeKind: 'DISTANCE' } & ModifierLengthAuthored)
-                      : K extends 'REPLACE_DURATION_KIND'
-                        ? { durationKind: DurationKind }
-                        : K extends 'REPLACE_SHAPE_KIND'
-                          ? { shapeKind: ShapeKind }
-                          : K extends 'REPLACE_CHARGE_RESET_KIND'
-                            ? { resetKind: OffTurnChargeResetKind }
-                            : K extends 'ROLL_INFLUENCE' | 'SUPPRESS_ROLL_INFLUENCE'
-                              ? { influence: string }
-                              : K extends 'ENABLE'
-                                ? undefined
-                                : K extends 'OPTIONAL_ABILITY_MODIFIER_BONUS'
-                                  ? {
-                                      abilities: string[]
-                                      min?: number
-                                      max?: number
-                                    }
-                                  : // option-like operations must be domain-supported
-                                    K extends 'ADD_OPTION' | 'REMOVE_OPTION' | 'REPLACE_OPTION'
-                                    ? V extends keyof ValueDomainOptionPayloadByDomain
-                                      ? ValueDomainOptionPayloadByDomain[V]
-                                      : never
-                                    : never
+          : K extends 'MINIMUM_ROLL' | 'MINIMUM_VALUE'
+            ? { amount: number }
+            : K extends 'ADD_BONUS_DIE'
+              ? V extends 'DAMAGE'
+                ? ModifierDamageDieAuthored
+                : ModifierRolledDieAuthored
+              : K extends 'SAVE_SUCCESS_DAMAGE'
+                ? { amountKind: 'HALF' }
+                : K extends 'REPLACE_RANGE_KIND'
+                  ?
+                      | { rangeKind: Exclude<RangeKind, 'DISTANCE'> }
+                      | ({ rangeKind: 'DISTANCE' } & ModifierLengthAuthored)
+                  : K extends 'REPLACE_CHARGE_RESET_KIND'
+                    ? { resetKind: OffTurnChargeResetKind }
+                    : K extends 'ROLL_INFLUENCE' | 'SUPPRESS_ROLL_INFLUENCE'
+                      ? { influence: string }
+                      : K extends 'ENABLE'
+                        ? undefined
+                        : K extends 'OPTIONAL_ABILITY_MODIFIER_BONUS'
+                          ? {
+                              abilities: string[]
+                              min?: number
+                              max?: number
+                            }
+                          : // option-like operations must be domain-supported
+                            K extends 'ADD_OPTION' | 'REMOVE_OPTION' | 'REPLACE_OPTION'
+                            ? V extends keyof ValueDomainOptionPayloadByDomain
+                              ? ValueDomainOptionPayloadByDomain[V]
+                              : never
+                            : never

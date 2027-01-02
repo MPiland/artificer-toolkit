@@ -952,8 +952,8 @@ export const SRD_CHALLENGE_RATINGS = [
     code: 'CR_0',
     label: '0',
     short: 'CR 0',
-    description: '0 XP',
-    xp: 0,
+    description: '0 or 10 XP',
+    xpChoices: [0, 10],
     proficiencyBonus: 2,
     rank: 0,
     value: 0
@@ -964,7 +964,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '1/8',
     short: 'CR 1/8',
     description: '25 XP',
-    xp: 25,
+    xpChoices: [25],
     proficiencyBonus: 2,
     rank: 1,
     value: 0.125
@@ -975,7 +975,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '1/4',
     short: 'CR 1/4',
     description: '50 XP',
-    xp: 50,
+    xpChoices: [50],
     proficiencyBonus: 2,
     rank: 2,
     value: 0.25
@@ -986,7 +986,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '1/2',
     short: 'CR 1/2',
     description: '100 XP',
-    xp: 100,
+    xpChoices: [100],
     proficiencyBonus: 2,
     rank: 3,
     value: 0.5
@@ -997,7 +997,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '1',
     short: 'CR 1',
     description: '200 XP',
-    xp: 200,
+    xpChoices: [200],
     proficiencyBonus: 2,
     rank: 4,
     value: 1
@@ -1008,7 +1008,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '2',
     short: 'CR 2',
     description: '450 XP',
-    xp: 450,
+    xpChoices: [450],
     proficiencyBonus: 2,
     rank: 5,
     value: 2
@@ -1019,7 +1019,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '3',
     short: 'CR 3',
     description: '700 XP',
-    xp: 700,
+    xpChoices: [700],
     proficiencyBonus: 2,
     rank: 6,
     value: 3
@@ -1030,7 +1030,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '4',
     short: 'CR 4',
     description: '1100 XP',
-    xp: 1100,
+    xpChoices: [1100],
     proficiencyBonus: 2,
     rank: 7,
     value: 4
@@ -1041,7 +1041,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '5',
     short: 'CR 5',
     description: '1800 XP',
-    xp: 1800,
+    xpChoices: [1800],
     proficiencyBonus: 3,
     rank: 8,
     value: 5
@@ -1052,7 +1052,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '6',
     short: 'CR 6',
     description: '2300 XP',
-    xp: 2300,
+    xpChoices: [2300],
     proficiencyBonus: 3,
     rank: 9,
     value: 6
@@ -1063,7 +1063,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '7',
     short: 'CR 7',
     description: '2900 XP',
-    xp: 2900,
+    xpChoices: [2900],
     proficiencyBonus: 3,
     rank: 10,
     value: 7
@@ -1074,7 +1074,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '8',
     short: 'CR 8',
     description: '3900 XP',
-    xp: 3900,
+    xpChoices: [3900],
     proficiencyBonus: 3,
     rank: 11,
     value: 8
@@ -1085,7 +1085,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '9',
     short: 'CR 9',
     description: '5000 XP',
-    xp: 5000,
+    xpChoices: [5000],
     proficiencyBonus: 4,
     rank: 12,
     value: 9
@@ -1096,7 +1096,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '10',
     short: 'CR 10',
     description: '5900 XP',
-    xp: 5900,
+    xpChoices: [5900],
     proficiencyBonus: 4,
     rank: 13,
     value: 10
@@ -1107,7 +1107,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '11',
     short: 'CR 11',
     description: '7200 XP',
-    xp: 7200,
+    xpChoices: [7200],
     proficiencyBonus: 4,
     rank: 14,
     value: 11
@@ -1118,7 +1118,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '12',
     short: 'CR 12',
     description: '8400 XP',
-    xp: 8400,
+    xpChoices: [8400],
     proficiencyBonus: 4,
     rank: 15,
     value: 12
@@ -1129,7 +1129,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '13',
     short: 'CR 13',
     description: '10000 XP',
-    xp: 10000,
+    xpChoices: [10000],
     proficiencyBonus: 5,
     rank: 16,
     value: 13
@@ -1140,7 +1140,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '14',
     short: 'CR 14',
     description: '11500 XP',
-    xp: 11500,
+    xpChoices: [11500],
     proficiencyBonus: 5,
     rank: 17,
     value: 14
@@ -1151,7 +1151,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '15',
     short: 'CR 15',
     description: '13000 XP',
-    xp: 13000,
+    xpChoices: [13000],
     proficiencyBonus: 5,
     rank: 18,
     value: 15
@@ -1162,7 +1162,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '16',
     short: 'CR 16',
     description: '15000 XP',
-    xp: 15000,
+    xpChoices: [15000],
     proficiencyBonus: 5,
     rank: 19,
     value: 16
@@ -1173,7 +1173,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '17',
     short: 'CR 17',
     description: '18000 XP',
-    xp: 18000,
+    xpChoices: [18000],
     proficiencyBonus: 6,
     rank: 20,
     value: 17
@@ -1184,7 +1184,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '18',
     short: 'CR 18',
     description: '20000 XP',
-    xp: 20000,
+    xpChoices: [20000],
     proficiencyBonus: 6,
     rank: 21,
     value: 18
@@ -1195,7 +1195,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '19',
     short: 'CR 19',
     description: '22000 XP',
-    xp: 22000,
+    xpChoices: [22000],
     proficiencyBonus: 6,
     rank: 22,
     value: 19
@@ -1206,7 +1206,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '20',
     short: 'CR 20',
     description: '25000 XP',
-    xp: 25000,
+    xpChoices: [25000],
     proficiencyBonus: 6,
     rank: 23,
     value: 20
@@ -1217,7 +1217,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '21',
     short: 'CR 21',
     description: '33000 XP',
-    xp: 33000,
+    xpChoices: [33000],
     proficiencyBonus: 7,
     rank: 24,
     value: 21
@@ -1228,7 +1228,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '22',
     short: 'CR 22',
     description: '41000 XP',
-    xp: 41000,
+    xpChoices: [41000],
     proficiencyBonus: 7,
     rank: 25,
     value: 22
@@ -1239,7 +1239,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '23',
     short: 'CR 23',
     description: '50000 XP',
-    xp: 50000,
+    xpChoices: [50000],
     proficiencyBonus: 7,
     rank: 26,
     value: 23
@@ -1250,7 +1250,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '24',
     short: 'CR 24',
     description: '62000 XP',
-    xp: 62000,
+    xpChoices: [62000],
     proficiencyBonus: 7,
     rank: 27,
     value: 24
@@ -1261,7 +1261,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '25',
     short: 'CR 25',
     description: '75000 XP',
-    xp: 75000,
+    xpChoices: [75000],
     proficiencyBonus: 8,
     rank: 28,
     value: 25
@@ -1272,7 +1272,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '26',
     short: 'CR 26',
     description: '90000 XP',
-    xp: 90000,
+    xpChoices: [90000],
     proficiencyBonus: 8,
     rank: 29,
     value: 26
@@ -1283,7 +1283,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '27',
     short: 'CR 27',
     description: '105000 XP',
-    xp: 105000,
+    xpChoices: [105000],
     proficiencyBonus: 8,
     rank: 30,
     value: 27
@@ -1294,7 +1294,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '28',
     short: 'CR 28',
     description: '120000 XP',
-    xp: 120000,
+    xpChoices: [120000],
     proficiencyBonus: 8,
     rank: 31,
     value: 28
@@ -1305,7 +1305,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '29',
     short: 'CR 29',
     description: '135000 XP',
-    xp: 135000,
+    xpChoices: [135000],
     proficiencyBonus: 9,
     rank: 32,
     value: 29
@@ -1316,7 +1316,7 @@ export const SRD_CHALLENGE_RATINGS = [
     label: '30',
     short: 'CR 30',
     description: '155000 XP',
-    xp: 155000,
+    xpChoices: [155000],
     proficiencyBonus: 9,
     rank: 33,
     value: 30

@@ -11,7 +11,8 @@ import {
   encounterRunStateSchema,
   encounterSourceProjectionFactsSchema
 } from '@artificer-toolkit/schema/projections/encounterRunState'
-import type { JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/projections/identity'
+import { systemVocabularySnapshotSchema } from '@artificer-toolkit/schema/projections/systemVocabulary'
 import { activeRuleEffectLifecycleDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
 import { activeRuleEffectDefinitionDtoSchema } from '@artificer-toolkit/schema/shared/activeRuleEffects'
 import { reusableDefinitionDocumentDtoSchema } from '@artificer-toolkit/schema/shared/reusableDefinitions'
@@ -50,7 +51,9 @@ import {
   keptCastingActivations,
   restatedCastingTimes,
   removedRuleRecords,
+  removedValues,
   unmappedDefenses,
+  withRatingXpChoices,
   type DefenseText
 } from './pathResultsConversion'
 import { parsePublicationDocument } from './publicationDocumentRead'
@@ -63,7 +66,12 @@ import { readSystem } from './systemDocuments'
  * conversion states a spell's casting time as the book prints it (RULES-8, ADR 0044), and the report
  * lists each spell it restated. It also makes a stat block's defenses
  * modifiers (RULES-9, D245), and the report lists each one stored as text that names no type. No
- * field names an internal rule record after it, and the report lists each record it removed.
+ * field names an internal rule record after it, and the report lists each record it removed. A
+ * creature states no XP its challenge rating decides (RULES-10), and the report lists each amount
+ * that differed. A modifier of a domain or kind nothing applied goes the same way, and a row with a
+ * condition nothing checked is refused. An earlier System vocabulary snapshot states the XP amounts of
+ * its challenge ratings (RULES-10.T5): the seed replaces a System and appends a snapshot, and keeps
+ * the ones before it.
  *
  * `run` first reads every store and writes nothing; it then writes only when that pass refused no row. Each row is either already in the new shape, converted
  * with its checksums, counted as unconverted (a row nothing parses again) or refused by table, id
@@ -271,6 +279,9 @@ function convertedDefinition(ctx: MigrationCtx, documentJson: string) {
   }
 }
 
+const blueprintSetup = (row: Doc<'encounterBlueprints'>) =>
+  JSON.parse(row.setupJson) as { enemies: JsonValue; snapshots: JsonValue[] }
+
 /** What a store hands the run's report from a row, before its conversion. */
 type Report = {
   /** Takes the document or draft of a row an author wrote. */
@@ -279,15 +290,21 @@ type Report = {
   removals: (stored: JsonValue, systemId?: string) => void
 }
 
+/**
+ * `stepsOf` splits a row whose conversion does not fit one mutation: `plan` is then called once a
+ * transaction for each step, each of which leaves the row readable, so a run that stops between two
+ * is resumed like any other. Such a store reads one row a page.
+ */
 function store<Name extends Table>(
   table: Name,
   pageSize: number,
-  plan: (ctx: MigrationCtx, row: Doc<Name>, report: Report) => Plan | Promise<Plan>
+  plan: (ctx: MigrationCtx, row: Doc<Name>, report: Report, step: number) => Plan | Promise<Plan>,
+  stepsOf: (row: Doc<Name>) => number = () => 1
 ) {
   return {
     table,
-    async page(ctx: MigrationCtx, cursor: string | null, write: boolean) {
-      const rows = await ctx.db.query(table).paginate({ cursor, numItems: pageSize })
+    async page(ctx: MigrationCtx, at: Infer<typeof pagePosition>, write: boolean) {
+      const rows = await ctx.db.query(table).paginate({ cursor: at.cursor, numItems: pageSize })
       const result: Infer<typeof pageResult> = {
         current: 0,
         converted: 0,
@@ -297,7 +314,8 @@ function store<Name extends Table>(
         keptActivations: [],
         unmappedDefenses: [],
         removedRuleRecords: [],
-        cursor: rows.isDone ? null : rows.continueCursor
+        removedValues: [],
+        next: rows.isDone ? null : { cursor: rows.continueCursor, step: 0, converted: false }
       }
       for (const row of rows.page) {
         const id = 'id' in row && typeof row.id === 'string' ? row.id : row._id
@@ -326,7 +344,7 @@ function store<Name extends Table>(
               )
             )
           }
-          const planned = await plan(ctx, row, {
+          const reported: Report = {
             castingTimes,
             removals: (stored, systemId) => {
               result.unmappedDefenses.push(
@@ -337,14 +355,20 @@ function store<Name extends Table>(
               result.removedRuleRecords.push(
                 ...removedRuleRecords(stored).map((removed) => ({ table, id, ...removed }))
               )
+              result.removedValues.push(
+                ...removedValues(stored).map((removed) => ({ table, id, ...removed }))
+              )
             }
-          })
-          if (planned === undefined) result.current += 1
-          else if (planned === 'UNCONVERTED') result.unconverted += 1
-          else {
-            if (write) await planned()
-            result.converted += 1
           }
+          const planned = await plan(ctx, row, reported, at.step)
+          const converts = typeof planned === 'function'
+          if (converts && write) await planned()
+          const converted = at.converted || converts
+          if (at.step + 1 < stepsOf(row))
+            result.next = { cursor: at.cursor, step: at.step + 1, converted }
+          else if (converted) result.converted += 1
+          else if (planned === 'UNCONVERTED') result.unconverted += 1
+          else result.current += 1
         } catch (error) {
           const reason = error instanceof Error ? error.message : String(error)
           if (write) throw new Error(`${table} ${id}: ${reason}`, { cause: error })
@@ -406,22 +430,31 @@ const stores = [
     const patch = convertedDefinition(ctx, row.documentJson)
     return patch && (() => ctx.db.patch(row._id, patch))
   }),
-  store('encounterBlueprints', 1, async (ctx, row, report) => {
-    const stored: JsonValue = JSON.parse(row.setupJson)
-    report.removals(stored)
-    if (!isRecord(stored) || !Array.isArray(stored.snapshots))
-      throw new Error('Stored Encounter Blueprint setup is not readable.')
-    const snapshots = []
-    for (const snapshot of stored.snapshots) snapshots.push(await convertedSnapshot(ctx, snapshot))
-    const converted = { ...stored, snapshots }
-    if (same(converted, stored)) return undefined
-    const patch = {
-      setupJson: JSON.stringify(converted),
-      setupChecksum: checksumCanonicalJson({ name: row.name, ...converted })
-    }
-    readBlueprint({ ...row, ...patch })
-    return () => ctx.db.patch(row._id, patch)
-  }),
+  // A Blueprint holds up to 100 Creatures. Converting 42 of them at once took longer than the 1 s one
+  // mutation has, so each is a step, after one that reads the row as the product does.
+  store(
+    'encounterBlueprints',
+    1,
+    async (ctx, row, report, step) => {
+      if (step === 0) {
+        readBlueprint(row)
+        return undefined
+      }
+      const { enemies, snapshots } = blueprintSetup(row)
+      const index = step - 1
+      const stored = snapshots[index]!
+      report.removals(stored)
+      const snapshot = await convertedSnapshot(ctx, stored)
+      if (same(snapshot, stored)) return undefined
+      const setup = { enemies, snapshots: snapshots.with(index, snapshot) }
+      return () =>
+        ctx.db.patch(row._id, {
+          setupJson: JSON.stringify(setup),
+          setupChecksum: checksumCanonicalJson({ name: row.name, ...setup })
+        })
+    },
+    (row) => 1 + blueprintSetup(row).snapshots.length
+  ),
   store('characterInventoryItems', 1, async (ctx, row, report) => {
     const retainedRulesJson = await convertedRetainedRules(ctx, row.value.retainedRulesJson, report)
     if (!retainedRulesJson) return undefined
@@ -525,6 +558,18 @@ const stores = [
     return undefined
   }),
   store('systems', 1, (_ctx, row) => scanned(JSON.stringify(row.document))),
+  store('systemVocabularySnapshots', 1, (ctx, row) => {
+    const { _id, _creationTime, checksum: _checksum, ...snapshot } = row
+    const stored = jsonValueSchema.parse(snapshot.document)
+    const document = withRatingXpChoices(stored)
+    if (same(document, stored)) return undefined
+    const converted = { ...snapshot, document }
+    const patch = systemVocabularySnapshotSchema.parse({
+      ...converted,
+      checksum: checksumCanonicalJson(converted)
+    })
+    return () => ctx.db.patch(_id, patch)
+  }),
   store('campaignEvents', 20, (_ctx, row) => scanned(row.payloadJson)),
   store('campaignCharacterStates', 1, (_ctx, row) => scanned(row.documentJson)),
   store('encounterRunActors', 1, (_ctx, row) => scanned(row.stateJson)),
@@ -635,6 +680,7 @@ const stores = [
           ? { equipmentOptions: { ...root.equipmentOptions, checksum } }
           : {})
       })
+      // Facts of an older derivation are left to `content/sourceMigrations`, which re-derives them.
       const facts = await readStoredSourceFacts(ctx, root)
       if (facts) await writeSourceFacts(ctx, root.id, { ...facts, checksum })
       if (root.catalogue)
@@ -710,12 +756,31 @@ const removedRuleRecord = v.object({
   kind: v.union(v.literal('HELD_CAPABILITY'), v.literal('MOVEMENT_REACTION_RULE')),
   text: v.string()
 })
+/** An authored value the conversion removes because the format no longer holds it (RULES-10). */
+const removedValue = v.object({
+  table: v.string(),
+  id: v.string(),
+  label: v.string(),
+  kind: v.union(
+    v.literal('TYPED_XP'),
+    v.literal('RETIRED_MODIFIER'),
+    v.literal('UNREAD_RESTRICTIONS'),
+    v.literal('UNREAD_GRANTS')
+  ),
+  text: v.string()
+})
 const defenseType = v.object({
   systemId: v.string(),
   kind: v.union(v.literal('DAMAGE_TYPE'), v.literal('CONDITION_TYPE')),
   id: v.string(),
   code: v.string(),
   label: v.string()
+})
+/** Where a page starts: `step` within the row at `cursor`, and whether an earlier step converted it. */
+const pagePosition = v.object({
+  cursor: v.union(v.string(), v.null()),
+  step: v.number(),
+  converted: v.boolean()
 })
 const pageResult = v.object({
   current: v.number(),
@@ -726,7 +791,8 @@ const pageResult = v.object({
   keptActivations: v.array(keptActivation),
   unmappedDefenses: v.array(unmappedDefense),
   removedRuleRecords: v.array(removedRuleRecord),
-  cursor: v.union(v.string(), v.null())
+  removedValues: v.array(removedValue),
+  next: v.union(pagePosition, v.null())
 })
 const report = v.object({
   /** Whether this run wrote: false for a dry run and whenever a row was refused. */
@@ -753,17 +819,20 @@ const report = v.object({
   unmappedDefenses: v.array(unmappedDefense),
   removedRuleRecordCount: v.number(),
   /** The first removed rule records; `removedRuleRecordCount` counts them all. */
-  removedRuleRecords: v.array(removedRuleRecord)
+  removedRuleRecords: v.array(removedRuleRecord),
+  removedValueCount: v.number(),
+  /** The first removed values; `removedValueCount` counts them all. */
+  removedValues: v.array(removedValue)
 })
 
 const MAX_REPORTED_REFUSALS = 100
 const MAX_REPORTED_CHANGES = 1000
 
-/** One page of one store: plans each row, and writes its conversion when `write` is set. */
+/** One page of one store, or one step of a row: plans each row, and writes its conversion when `write` is set. */
 export const page = internalMutation({
   args: () => ({
     store: v.number(),
-    cursor: v.union(v.string(), v.null()),
+    at: pagePosition,
     write: v.boolean(),
     defenseTypes: v.array(defenseType)
   }),
@@ -771,7 +840,7 @@ export const page = internalMutation({
   handler: async (ctx, args): Promise<Infer<typeof pageResult>> => {
     const target = stores[args.store]
     if (!target) throw new Error('Unknown path-results store.')
-    return target.page({ ...ctx, defenseTypes: args.defenseTypes }, args.cursor, args.write)
+    return target.page({ ...ctx, defenseTypes: args.defenseTypes }, args.at, args.write)
   }
 })
 
@@ -829,7 +898,7 @@ const pageReference = makeFunctionReference<
   'mutation',
   {
     store: number
-    cursor: string | null
+    at: Infer<typeof pagePosition>
     write: boolean
     defenseTypes: Infer<typeof defenseType>[]
   },
@@ -848,15 +917,17 @@ async function pass(ctx: ActionCtx, write: boolean, defenseTypes: Infer<typeof d
     unmappedDefenseCount: 0,
     unmappedDefenses: [],
     removedRuleRecordCount: 0,
-    removedRuleRecords: []
+    removedRuleRecords: [],
+    removedValueCount: 0,
+    removedValues: []
   }
   for (const [index, { table }] of stores.entries()) {
     const count = { table, current: 0, converted: 0, unconverted: 0 }
-    let cursor: string | null = null
-    do {
+    let at: Infer<typeof pagePosition> | null = { cursor: null, step: 0, converted: false }
+    while (at) {
       const rows: Infer<typeof pageResult> = await ctx.runMutation(pageReference, {
         store: index,
-        cursor,
+        at,
         write,
         defenseTypes
       })
@@ -883,8 +954,12 @@ async function pass(ctx: ActionCtx, write: boolean, defenseTypes: Infer<typeof d
       result.removedRuleRecords.push(
         ...rows.removedRuleRecords.slice(0, MAX_REPORTED_CHANGES - result.removedRuleRecords.length)
       )
-      cursor = rows.cursor
-    } while (cursor !== null)
+      result.removedValueCount += rows.removedValues.length
+      result.removedValues.push(
+        ...rows.removedValues.slice(0, MAX_REPORTED_CHANGES - result.removedValues.length)
+      )
+      at = rows.next
+    }
     result.stores.push(count)
   }
   return result

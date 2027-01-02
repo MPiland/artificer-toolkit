@@ -21,11 +21,7 @@ export const blinkDog: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   senses: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 4
-  },
+  hitDice: '4d8 + 4',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillProficiency(48, 1, 'PERCEPTION', 'STEALTH'),
@@ -33,7 +29,6 @@ export const blinkDog: CreatureAuthored = {
   ],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(48, 1),
@@ -46,9 +41,6 @@ export const blinkDog: CreatureAuthored = {
       id: S.featureId(48, 2),
       label: 'Language Limitation',
       description: "understands Sylvan but can't speak it",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(48, 3, 'SYLVAN')]
-      },
       order: 2
     },
     {
@@ -102,7 +94,7 @@ export const blinkDog: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(48, 6),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

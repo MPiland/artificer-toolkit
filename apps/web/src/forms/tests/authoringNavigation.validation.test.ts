@@ -268,7 +268,7 @@ describe('authoring group row labels', () => {
     {
       node: createArrayNode('facetContext', 'Contexts', 'facet-context'),
       row: { subject: 'CHARACTER' },
-      expected: 'Character'
+      expected: 'Character context'
     }
   ])('builds $expected from authored mechanics', ({ node, row, expected }) => {
     expect(getCollectionRowLabel(node, row, 0)).toBe(expected)

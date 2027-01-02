@@ -16,7 +16,6 @@ import { DND5E_SUBTRACT_FROM_TRIGGERING_ROLL_PROPOSAL_OPERATION_KEY } from './su
 import { DND5E_IMPOSE_ROLL_MODE_ON_TRIGGERING_ROLL_PROPOSAL_OPERATION_KEY } from './imposeRollModeOnTriggeringRoll.js'
 import { DND5E_END_EFFECTS_PROPOSAL_OPERATION_KEY } from './endEffects.js'
 import {
-  DND5E_ACTOR_LINK_PROPOSAL_OPERATION_KEY,
   DND5E_CONCEAL_PROPOSAL_OPERATION_KEY,
   DND5E_PLAY_ABSENCE_PROPOSAL_OPERATION_KEY,
   DND5E_CONDITION_APPLY_PROPOSAL_OPERATION_KEY,
@@ -245,10 +244,6 @@ export const DND5E_EFFECT_OUTCOMES: { [Kind in Dnd5eRegisteredOutcome['kind']]: 
       pathGated: false,
       changesTargetState: false
     }),
-    ACTOR_LINK: targetOnly(DND5E_ACTOR_LINK_PROPOSAL_OPERATION_KEY, {
-      pathGated: false,
-      changesTargetState: false
-    }),
     CREATURE_FORM: targetOnly(DND5E_CREATURE_FORM_PROPOSAL_OPERATION_KEY, {
       pathGated: false,
       changesTargetState: false
@@ -367,16 +362,8 @@ export function dnd5eTargetOnlyOutcome(outcome: Dnd5eAuthoredOutcome): Extract<
 /** The outcome an active-effect plan owns, which a test graph never proposes. */
 function activeEffectPlanOutcomeKind(
   outcome: Dnd5eAuthoredOutcome
-):
-  | 'MODIFIER_GRANT'
-  | 'ACTOR_LINK'
-  | 'CREATURE_FORM'
-  | 'CONCEAL'
-  | 'PLAY_ABSENCE'
-  | 'DETECT_CONCEALED'
-  | null {
+): 'MODIFIER_GRANT' | 'CREATURE_FORM' | 'CONCEAL' | 'PLAY_ABSENCE' | 'DETECT_CONCEALED' | null {
   if (outcome.effectKind === 'APPLY_GRANT') return 'MODIFIER_GRANT'
-  if (outcome.effectKind === 'TELEPATHIC_LINK') return 'ACTOR_LINK'
   if (outcome.effectKind === 'MANIFEST' && outcome.manifestKind === 'CREATURE')
     return 'CREATURE_FORM'
   if (outcome.effectKind === 'CONCEAL_FROM_OBSERVERS') return 'CONCEAL'

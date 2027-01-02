@@ -20,11 +20,7 @@ export const troll: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 84,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 40
-  },
+  hitDice: '8d10 + 40',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(274, 1, 'PERCEPTION'),
@@ -33,7 +29,6 @@ export const troll: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(274, 1),
@@ -156,7 +151,7 @@ export const troll: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(274, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -222,7 +217,7 @@ export const troll: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(274, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

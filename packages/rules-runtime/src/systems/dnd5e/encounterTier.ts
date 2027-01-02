@@ -13,6 +13,7 @@ export {
   dnd5eRechargeRollAdapter as rechargeRoll
 } from './encounterLifecyclePolicy.js'
 export { dnd5eExecutionOutcomeCapabilityAdapter as executionOutcome } from './executionOutcomes.js'
+export { dnd5eFailedSavePublicationAdapter as failedSavePublication } from './failedSaveSuccessPublication.js'
 export { dnd5eInitiativeFactAdapter as initiative } from './initiativeFactAdapter.js'
 export { dnd5eModifierScopeCapabilityAdapter as modifierScope } from './modifierScopeAdapter.js'
 export { dnd5eContestCheckCapabilityAdapter as contestCheck } from './optionalCombatContestGraph.js'

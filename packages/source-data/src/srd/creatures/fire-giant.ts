@@ -21,11 +21,7 @@ export const fireGiant: CreatureAuthored = {
   hitPoints: 162,
   details: [],
   senses: [],
-  hitDice: {
-    count: 13,
-    die: 12,
-    modifier: 78
-  },
+  hitDice: '13d12 + 78',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(102, 1, 'DEXTERITY', 'CONSTITUTION', 'CHARISMA'),
@@ -34,7 +30,6 @@ export const fireGiant: CreatureAuthored = {
   ],
   passivePerception: 16,
   challengeRatingId: S.CR.CR_9,
-  xp: 5000,
   features: [
     {
       id: S.featureId(102, 1),
@@ -98,7 +93,7 @@ export const fireGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(102, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -165,7 +160,7 @@ export const fireGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(102, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

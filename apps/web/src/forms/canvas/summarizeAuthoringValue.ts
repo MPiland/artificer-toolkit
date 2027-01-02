@@ -331,7 +331,7 @@ export function summarizeFirstRow(
  * "{min..max}" reads two bounds as one range and needs only one of them. Lines separated by "|" are
  * tried in turn. A line that does not name every one of `mustName` is passed over, so that it never
  * hides a value. A bracketed part is also left out where `isSaid` holds for a value it names, which
- * the line is then read beside. A plus before a number below zero reads as a minus.
+ * the line is then read beside.
  */
 function fillSummaryPattern(
   pattern: string,
@@ -369,10 +369,7 @@ function fillSummaryPattern(
       isWhole &&= isPartWhole
       return text
     })
-    if (isWhole && mustName.every((entry) => named.has(entry))) {
-      // Adding a number below zero reads as taking it away: "1d4 - 1".
-      return filled.join('').replace(/\+ -(?=\d)/g, '- ')
-    }
+    if (isWhole && mustName.every((entry) => named.has(entry))) return filled.join('')
   }
   return ''
 }

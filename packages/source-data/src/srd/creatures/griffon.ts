@@ -20,17 +20,12 @@ export const griffon: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 59,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 10,
-    modifier: 21
-  },
+  hitDice: '7d10 + 21',
   speeds: [...S.walk(30), ...S.fly(80)],
   proficiencies: [S.grantedSkillExpertise(10153, 1, 'PERCEPTION')],
   senses: [S.darkvision(60)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(153, 1),
@@ -106,7 +101,7 @@ export const griffon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(153, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -172,7 +167,7 @@ export const griffon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(153, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

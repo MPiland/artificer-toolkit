@@ -8,6 +8,9 @@ import {
 } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { compactNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
+import { featureDtoSchema } from '@artificer-toolkit/schema/features/feature'
+import { defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
+import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { getFunctionName } from 'convex/server'
 import { api } from '@artificer-toolkit/apis/convex/api'
 import type { AuthSessionUserDto } from '@artificer-toolkit/schema/api/auth'
@@ -24,6 +27,7 @@ import {
 } from '#test/nodeRuntimeResolver'
 import '#test/phoneWidth'
 import { TestRouterProvider } from '#test/TestRouterProvider'
+import { playedFeatureLabels, playedVehicleFeature } from '#test/playedVehicleFeature'
 import { AuthoringLayout, AuthoringLayoutContent } from '../layout/AuthoringLayout'
 import { AuthoringFormProvider } from '../layout/AuthoringFormProvider'
 import { useAuthoringActions } from '../layout/AuthoringFormContext'
@@ -193,7 +197,7 @@ describe('non-character authored domain layout coverage', () => {
     await open('Effects')
     const effects = await canvas().findAllByRole('button', { name: 'Saving Throw' })
     await user.click(effects.at(-1)!)
-    await expectFields(['Kind', 'Trigger', 'Action used', 'Targeting'])
+    await expectFields(['Kind', 'Trigger', 'Action Cost', 'Targeting'])
     const [kind, trigger] = ['Kind', 'Trigger'].map(
       (label) => canvas().getAllByText(label, { selector: 'label' })[0]!
     )
@@ -714,19 +718,19 @@ describe('non-character authored domain layout coverage', () => {
 
     await user.click(components)
     await user.keyboard('{Backspace}')
-    const confirmation = await screen.findByRole('dialog', { name: /clear hidden values/i })
+    const confirmation = await screen.findByRole('dialog', { name: /clear these values/i })
     expect(screen.getByText('Material Description')).toBeInTheDocument()
 
     await user.click(within(confirmation).getByRole('button', { name: /^cancel$/i }))
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /clear hidden values/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: /clear these values/i })).not.toBeInTheDocument()
     })
     expect(screen.getAllByText('a tiny ball of bat guano and sulfur').length).toBeGreaterThan(0)
 
     await user.click(components)
     await user.keyboard('{Backspace}')
     await user.click(
-      within(await screen.findByRole('dialog', { name: /clear hidden values/i })).getByRole(
+      within(await screen.findByRole('dialog', { name: /clear these values/i })).getByRole(
         'button',
         { name: /clear and continue/i }
       )
@@ -768,7 +772,7 @@ describe('non-character authored domain layout coverage', () => {
     await user.keyboard('{Backspace}')
 
     await waitFor(() => {
-      expect(screen.queryByRole('dialog', { name: /clear hidden values/i })).not.toBeInTheDocument()
+      expect(screen.queryByRole('dialog', { name: /clear these values/i })).not.toBeInTheDocument()
       expect(screen.queryByText('Material Description')).not.toBeInTheDocument()
     })
   })
@@ -888,6 +892,181 @@ describe('non-character authored domain layout coverage', () => {
     })
   }, 20_000)
 
+  it('fills in the XP of its challenge rating, and asks for it where the rating has a choice', async () => {
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const openStats = async (code: string) => {
+      const challengeRatingId = srdSystemRecord.challengeRatings.find(
+        (rating) => rating.code === code
+      )!.id
+      const view = render(
+        <TestRouterProvider>
+          <AuthoringLayout
+            data={{
+              ...authoringData,
+              response: {
+                ...authoringData.response,
+                item: { ...creature, challengeRatingId, xp: undefined }
+              }
+            }}
+            domain='creature'
+            mode='edit'
+          />
+        </TestRouterProvider>
+      )
+      await user.click(await screen.findByRole('button', { name: 'Stats' }))
+      return view
+    }
+
+    const decided = await openStats('CR_5')
+    const filledIn = await screen.findByRole('textbox', { name: 'XP' })
+    expect(filledIn).toHaveValue('1,800')
+    await user.clear(filledIn)
+    expect(filledIn).toHaveValue('')
+    await user.type(filledIn, '18005')
+    expect(filledIn).toHaveValue('18,005')
+    await user.clear(filledIn)
+    await user.tab()
+    expect(filledIn).toHaveValue('1,800')
+    decided.unmount()
+
+    await openStats('CR_0')
+    const choice = await screen.findByRole('combobox', { name: /^XP/ })
+    expect(choice).toHaveValue('')
+    await user.click(choice)
+    await user.click(await screen.findByRole('option', { name: '10' }))
+    expect(choice).toHaveValue('10')
+    await user.clear(choice)
+    await user.type(choice, '25')
+    expect(choice).toHaveValue('25')
+  }, 20_000)
+
+  it('asks before a new challenge rating clears the XP its author chose', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const [unrated, rated] = ['CR_0', 'CR_5'].map((code) =>
+      srdSystemRecord.challengeRatings.find((rating) => rating.code === code)!
+    )
+    render(
+      <TestRouterProvider>
+        <AuthoringLayout
+          data={{
+            ...authoringData,
+            response: {
+              ...authoringData.response,
+              item: { ...creature, challengeRatingId: unrated!.id, xp: 10 }
+            }
+          }}
+          domain='creature'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+    await user.click(await screen.findByRole('button', { name: 'Stats' }))
+    const rating = await screen.findByRole('combobox', { name: /^challenge rating/i })
+    const chooseRated = async () => {
+      await user.click(rating)
+      await user.click(await screen.findByRole('option', { name: rated!.label }))
+      return screen.findByRole('dialog', { name: 'Clear these values?' })
+    }
+
+    const refused = await chooseRated()
+    expect(refused).toHaveTextContent('Changing Challenge Rating will clear XP.')
+    await user.click(within(refused).getByRole('button', { name: 'Cancel' }))
+    await waitFor(() => expect(refused).not.toBeInTheDocument())
+    expect(rating).toHaveValue(unrated!.label)
+    expect(screen.getByRole('combobox', { name: /^XP/ })).toHaveValue('10')
+
+    await user.click(
+      within(await chooseRated()).getByRole('button', { name: 'Clear and continue' })
+    )
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'XP' })).toHaveValue('1,800'))
+    expect(rating).toHaveValue(rated!.label)
+
+    await saveDraft(user)
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    const saved = convexMocks.mutation.mock.calls.at(-1)?.[1]
+    expect(saved).toHaveProperty('payload.challengeRatingId', rated!.id)
+    expect(saved).toHaveProperty('payload.xp', undefined)
+  }, 20_000)
+
+  it('restricts a creature immunity to attacks without an attack trait', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const { authoringData } = authoredEditRouteLoaderData.creature
+    const creature = authoringData.response.item
+    if (!creature) throw new Error('Expected the owned Creature fixture.')
+    const { id: bludgeoning } = srdSystemRecord.damageTypes.find(
+      ({ code }) => code === 'BLUDGEONING'
+    )!
+    const hide = featureDtoSchema.parse({
+      ...defensesFeature(creature.id, 1, {
+        damageDefenses: [{ kind: 'IMMUNITY', damageTypeIds: [bludgeoning] }]
+      }),
+      label: 'Moonstone Hide'
+    })
+    render(
+      <TestRouterProvider>
+        <AuthoringLayout
+          data={{
+            ...authoringData,
+            response: {
+              ...authoringData.response,
+              item: { ...creature, features: [hide] }
+            }
+          }}
+          domain='creature'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+    // Each edit resolves the form again before the next control shows.
+    const press = async (name: string | RegExp) =>
+      user.click(await screen.findByRole('button', { name }, { timeout: 5_000 }))
+    const choose = async (field: RegExp, option: string) => {
+      await user.click(await screen.findByRole('combobox', { name: field }, { timeout: 5_000 }))
+      await user.click(await screen.findByRole('option', { name: option }))
+    }
+    await press('Open Features')
+    await press('Open Moonstone Hide')
+    await press('Open Grants')
+    await press(/^Open .*Immunity/i)
+    await press('Add restrictions')
+    await press('Open Option 1')
+    await press(/^Open Context/)
+    await choose(/^Context/, 'Creature')
+    await press('Add requirement')
+    await choose(/^Match/, 'Must Not Match')
+    await choose(/^Property/, 'Attack Trait')
+    await choose(/^Which ones/, 'Only these')
+    await choose(/^Attack Traits/, 'Magical')
+    await saveDraft(user)
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toHaveProperty(
+      'payload.features.0.grants.modifiers.0.restrictions.groups.0.contexts',
+      [
+        expect.objectContaining({
+          subject: 'CREATURE',
+          conditions: [
+            expect.objectContaining({
+              kind: 'PREDICATE',
+              constraint: 'EXCLUDE',
+              predicateCode: 'SOURCE_TRAIT',
+              authoringModeKind: 'SELECTED',
+              traits: ['MAGICAL']
+            })
+          ]
+        })
+      ]
+    )
+  }, 60_000)
+
   it('restates the order of the rows that stay after a row is removed', async () => {
     const user = userEvent.setup()
     useFixtureNodeRuntimeResolver()
@@ -929,6 +1108,46 @@ describe('non-character authored domain layout coverage', () => {
           { id: 'detail-3', order: 2 }
         ]
       }
+    })
+  }, 20_000)
+
+  it('offers nothing a Vehicle feature does in play, and saves what one already holds (D250)', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+    const { authoringData } = authoredEditRouteLoaderData.vehicle
+    const vehicle = authoringData.response.item
+    if (!vehicle) throw new Error('Expected the owned Vehicle fixture.')
+    render(
+      <TestRouterProvider user={createAdvancedAuthoringUser()}>
+        <AuthoringLayout
+          data={{
+            ...authoringData,
+            response: {
+              ...authoringData.response,
+              item: { ...vehicle, features: [playedVehicleFeature] }
+            }
+          }}
+          domain='vehicle'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+
+    await user.click(await screen.findByRole('button', { name: 'Open Features' }))
+    await user.click(
+      await screen.findByRole('button', { name: `Open ${playedVehicleFeature.label}` })
+    )
+    const feature = within(await screen.findByRole('region', { name: playedVehicleFeature.label }))
+    const name = await feature.findByRole('textbox', { name: /^name/i })
+    for (const label of playedFeatureLabels)
+      expect(screen.queryAllByText(label), label).toHaveLength(0)
+    await user.clear(name)
+    await user.type(name, 'Healing Figurehead')
+    await saveDraft(user)
+
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
+    expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toMatchObject({
+      payload: { features: [{ ...playedVehicleFeature, label: 'Healing Figurehead' }] }
     })
   }, 20_000)
 

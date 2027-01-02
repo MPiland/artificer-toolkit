@@ -773,6 +773,9 @@ key press, since the offer waits. The SRD Hunter's Giant Killer (SPELLS-31.T4k1c
 its `ATTACK_RESOLVED_ON_SELF` trigger is authored data, the offer has one option per wielded weapon, and it
 adds no pending record, timer or rule of its own.
 
+An area may settle several outcomes on one Character. Their Sheet pool charges (interceptions, and uses that turned
+a failed save into a success) come back latest first across all of them, and the conditions any of them added go.
+
 Undo and void of a reacted action. One undo rule: a receipt belongs to the occurrence that recorded it, so
 `REVERT_LAST_ACTION` groups a root with the REACTION children raised against it and inverts them as one
 step, attributing each receipt by occurrence instead of by a version range (`actionRevert.ts`). The group
@@ -1214,7 +1217,10 @@ over every store, then a writing pass only when nothing was refused (`dryRun` st
 by table, id and reason, an unfinished Run, a live table and an open import job, and deletes nothing. A user-owned
 version is rewritten in place and keeps its `versionId`, `version` and creation time; canonical content is left to
 the seed, so the migration runs before the seed. `pathResultColumns` classifies every stored column that can hold
-free JSON, and `pathResultsMigration.test.ts` fails when the schema gains one that is not listed. The module and
+free JSON, and `pathResultsMigration.test.ts` fails when the schema gains one that is not listed. An Encounter Blueprint
+is converted one creature a mutation, because a full one does not fit the 1 s limit; the row is readable between two.
+The run also gives the challenge ratings of an earlier `systemVocabularySnapshots` version their `xpChoices`, with a new
+checksum: nothing resolves an earlier version, but the validated deploy checks every stored row. The module and
 the conversion are deleted once staging has migrated; the ADR holds the deploy order and the rollback rule.
 
 The same run states a spell casting time stored in rounds as the book prints it (RULES-8, [ADR 0044](../adr/0044-spell-casting-time-stated-once.md)): the
@@ -1224,6 +1230,16 @@ activation and inherits it; one that states another keeps it and is listed in th
 Compiled projections and Run snapshots keep the activation each effect runs with. The runner also rewrites `authoredRoots.catalogue.spell.castingTime` from the converted current
 version, for canonical roots too. Removing `ROUND` narrows `authoredRoots.catalogue` and
 `authoredSpellClasses.entry`, so the deploy that carries it is a two-deploy narrowing migration.
+
+The same run writes every outcome bonus row in its one shape (RULES-10.T2): `ABILITY_BONUS` with an ability code on
+charges and save DCs, and a derived DC's flat rows added to its base DC. It refuses a fixed DC that holds rows and an
+ability it cannot name.
+
+The same run writes every authored distance as an amount in a unit and every authored dice as text (RULES-10.T4). Feet
+stored as a bare number keep their value: `targetWithinFeet: 60` is `targetWithin: { amount: 60, unit: 'FEET' }`. A
+Creature's `hitDice`, a Feature roll's `expression`, and a modifier's `count` and `faces` are `diceConfig` text such as
+`2d6 + 3`; a weapon die's `amount: 8` is `1d8`. Dice a roll recorded keep `count` and `faces`, and runtime event
+subscriptions keep feet. It refuses, by name, a Creature's Skill or Class Level bonus: a Creature has neither.
 
 The same run makes a stat block's defenses modifiers (RULES-9, D245) in every store. A creature's former lists
 (`damageResistances`, `damageImmunities`, `damageVulnerabilities`, `qualifiedDamageDefenses`, or the later
@@ -1242,6 +1258,26 @@ effect) `capabilitySuppressions`, which nothing read. The report's `removedRuleR
 movement reaction that named a graph other than the System's, by table, id, record, kind and text. A saving throw modifier that
 named the Concentration rule gets a `CONCENTRATION_SAVE` restriction; one that named any other rule is refused, because dropping it
 would widen the modifier to every save. A condition's own capability suppressions are kept: the runtime reads them.
+
+A creature stores XP only where it differs from what its challenge rating fills in (RULES-10, D246): the run takes an equal
+amount off every stored creature and keeps any other. An amount on a creature with no rating goes too, and the report's
+`removedValues` lists it by table, id, creature, kind and text. The same list holds each modifier the run
+removes because its value domain or kind left the format: publication always refused it and nothing applied it. A row with
+a restriction on a condition that left the format is refused, since dropping the condition would widen what it limits; its
+author removes the condition. Nothing evaluated these: charge limit or reset kind, creature category, mount, companion,
+vehicle category or size, condition type, armor class, range, duration, spellcasting, spellcasting ability, saving throw
+ability and saving throw DC. Two were read only for Builder options: skill score, which was never compared with a score, and
+saving throw bonus. What a restriction asks in a place that never read it (a Class on a modifier, a spell filter's damage
+type) is refused too, by the name of its record and its place, from the registry publication reads (`facetPlaceIssues`), as is a
+context that says nothing without a condition. A Creature's feature, option and On Use restrictions, and every restriction on a
+Vehicle's features, are refused by the record and the feature (`unreadFeatureParts`), and a manifest behavior's by the record that
+holds it. A Creature context loses its `ALL` mode and a Subclass or Resource one its `SELECTED` mode, which were the only ones
+that meant anything; a Creature context that named some, and a Subclass or Resource one on all, are refused. An Ability Score condition names one ability and loses its `SELECTED`
+mode; one on every ability, which was never met, is refused, in a feat's prerequisites as well. The two proficiency toggles of
+an ability check modifier become its one `proficiency`; a modifier with both on, which covered no check, is refused. The
+Restrictions of a proficiency, sense or feat grant are removed instead and listed as `UNREAD_RESTRICTIONS`: nothing read
+them, so the grant applied without them and still does. A Creature feature's proficiencies, senses and feats, a Creature option's
+grants and a Vehicle feature's or option's grants are removed and listed as `UNREAD_GRANTS`: nothing applied them.
 
 **Equipment projection.** `authoredRoots.equipmentOptions.builder` is an optional checksum-bound projection of
 the Equipment selector fields. Builder reads preserve the complete authorized set and validate the parent graph;

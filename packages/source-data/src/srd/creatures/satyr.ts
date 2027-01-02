@@ -21,11 +21,7 @@ export const satyr: CreatureAuthored = {
   hitPoints: 31,
   details: [],
   senses: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '7d8',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(245, 3, 'PERFORMANCE'),
@@ -34,7 +30,6 @@ export const satyr: CreatureAuthored = {
   ],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(245, 1),
@@ -94,7 +89,7 @@ export const satyr: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(245, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -160,7 +155,7 @@ export const satyr: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(245, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -227,7 +222,7 @@ export const satyr: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(245, 12),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

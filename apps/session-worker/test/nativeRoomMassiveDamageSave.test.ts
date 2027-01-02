@@ -6,7 +6,7 @@ import { resistance } from '@artificer-toolkit/source-data/srd/spells/resistance
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
-import { plainWolf } from '../src/testing/movementPlannerFixture.js'
+import { legendaryWolf, plainWolf } from '../src/testing/movementPlannerFixture.js'
 import { actionRoom, biteWolf } from './actionRoomFixture.js'
 import { heldSaveDieEffect, seedModifierGrant } from './grantSeed.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
@@ -30,13 +30,14 @@ afterEach(() => {
 async function bitingRoom(
   damage: number,
   massiveDamage = true,
-  seed?: Parameters<typeof actionRoom>[0]['seed']
+  seed?: Parameters<typeof actionRoom>[0]['seed'],
+  holder: typeof plainWolf = plainWolf
 ) {
   const attacker = biteWolf('ATTACK', { damage })
   return actionRoom({
     actors: [
       srdCreatureActor({ id: ATTACKER_ID, creature: attacker }),
-      srdCreatureActor({ id: HOLDER_ID, creature: plainWolf })
+      srdCreatureActor({ id: HOLDER_ID, creature: holder })
     ],
     ownerFeatureId: creatureFeature(attacker, 'Bite').id,
     optionalCombatKinds: massiveDamage ? ['MASSIVE_DAMAGE'] : [],
@@ -155,7 +156,7 @@ describe('room massive-damage save', () => {
 })
 
 describe('room massive-damage save with a die the holder keeps for after the d20 (SPELLS-31.T4c1b)', () => {
-  const heldDieRoom = () =>
+  const heldDieRoom = (holder = plainWolf) =>
     bitingRoom(
       6,
       true,
@@ -165,7 +166,8 @@ describe('room massive-damage save with a die the holder keeps for after the d20
         lifecycle: {},
         effect: heldSaveDieEffect(),
         sourceLabel: resistance.label
-      })
+      }),
+      holder
     )
 
   /** A natural 10 and the +1 Constitution modifier make 11, four short of the DC 15. */
@@ -188,14 +190,44 @@ describe('room massive-damage save with a die the holder keeps for after the d20
 
   const useDie = (
     room: Awaited<ReturnType<typeof heldDieRoom>>,
-    opened: Awaited<ReturnType<typeof openWindow>>
+    opened: Awaited<ReturnType<typeof openWindow>>,
+    face = 4
   ) =>
     room.resolve(opened.decision, {
       kind: 'ROLL_WINDOW_USE',
       requestId: opened.pending.requestId,
       optionId: opened.pending.options[0]!.optionId,
-      faces: [4]
+      faces: [face]
     })
+
+  it('may still become a success once the die is added and it fails (RULES-9.T11)', async () => {
+    const room = await heldDieRoom(legendaryWolf)
+    const before = await readRoomHistory(room.room.base.stub)
+    const rolled = await useDie(room, await openWindow(room), 1)
+    expect(rolled.type, JSON.stringify(rolled)).toBe('COMMAND_COMMITTED')
+    const held = await room.pendingDecision()
+    if (held.pending.kind !== 'FAILED_SAVE_CHOICE')
+      throw new Error(`Expected the failed-save choice, got ${held.pending.kind}.`)
+    expect(held.pending).toMatchObject({ targetActorId: HOLDER_ID, options: [{ remaining: 3 }] })
+    expect(massiveDamageSaves(await readRoomHistory(room.room.base.stub))).toEqual([])
+
+    const settled = await room.resolve(held, {
+      kind: 'OPTION',
+      optionId: held.pending.options[0]!.optionId
+    })
+    expect(settled.type, JSON.stringify(settled)).toBe('COMMAND_COMMITTED')
+    const after = await readRoomHistory(room.room.base.stub)
+    expect(massiveDamageSaves(after)).toMatchObject([
+      {
+        outcome: 'SAVE_SUCCESS',
+        d20: { selectedNatural: 10, total: 12, dc: 15 },
+        failedSaveChoice: { spent: { beforeUsed: 0, afterUsed: 1 } }
+      }
+    ])
+    // The die is spent, and the save that failed on its roll owes no System Shock.
+    expect(after.activeEffects).toHaveLength(before.activeEffects.length - 1)
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+  })
 
   it('saves with the die and owes no System Shock', async () => {
     const room = await heldDieRoom()

@@ -20,17 +20,12 @@ export const phaseSpider: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 32,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 10,
-    modifier: 5
-  },
+  hitDice: '5d10 + 5',
   speeds: [...S.walk(30), ...S.climb(30)],
   proficiencies: [S.grantedSkillExpertise(10218, 1, 'STEALTH')],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(218, 1),
@@ -103,7 +98,7 @@ export const phaseSpider: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(218, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

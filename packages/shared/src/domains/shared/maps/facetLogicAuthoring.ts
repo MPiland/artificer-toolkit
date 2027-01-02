@@ -5,13 +5,13 @@ import {
 import { AUTHORING_MODE_KIND_REGISTRY } from '#core'
 
 export const LOGIC_OPTION_AUTHORING = {
-  description: 'Adds another way to qualify. Only one restriction has to be met.',
+  description: 'Adds another way to qualify. Only one option has to be met.',
   authoring: {
     collection: {
       actions: [
         {
           type: 'collection.add',
-          label: 'Add restriction',
+          label: 'Add option',
           presentation: {
             default: actionAppearancePresets.text,
             compact: {
@@ -23,13 +23,13 @@ export const LOGIC_OPTION_AUTHORING = {
         },
         {
           type: 'collection.remove',
-          label: 'Remove restriction',
+          label: 'Remove option',
           presentation: actionPresentationPresets.icon
         }
       ],
       ordering: { mode: 'derived' },
-      itemLabel: 'restriction',
-      emptyLabel: 'No restrictions added yet.',
+      itemLabel: 'option',
+      emptyLabel: 'No restriction options added yet.',
       showHeading: false,
       join: 'OR',
       rowLayout: 'card',
@@ -46,7 +46,7 @@ export const LOGIC_CONTEXT_AUTHORING = {
       actions: [
         {
           type: 'collection.add',
-          label: 'Add subject',
+          label: 'Add context',
           presentation: {
             default: actionAppearancePresets.text,
             compact: {
@@ -58,19 +58,19 @@ export const LOGIC_CONTEXT_AUTHORING = {
         },
         {
           type: 'collection.remove',
-          label: 'Remove subject',
+          label: 'Remove context',
           presentation: actionPresentationPresets.text
         }
       ],
       ordering: { mode: 'derived' },
-      itemLabel: 'subject',
-      emptyLabel: 'No conditions added yet.',
+      itemLabel: 'context',
+      emptyLabel: 'No contexts added yet.',
       showHeading: false,
       join: 'AND',
-      oneEachOf: 'subject',
       rowLayout: 'flat',
       rowExpansion: 'expanded',
-      rowSummary: 'facet-context'
+      rowSummary: 'facet-context',
+      oneEachOf: 'subject'
     }
   }
 } as const
@@ -82,19 +82,18 @@ export const LOGIC_CONDITION_AUTHORING = {
       actions: [
         {
           type: 'collection.add',
-          label: 'Add condition',
+          label: 'Add requirement',
           presentation: actionPresentationPresets.text
         },
         {
           type: 'collection.remove',
-          label: 'Remove condition',
-          presentation: actionPresentationPresets.icon
+          label: 'Remove requirement',
+          presentation: actionPresentationPresets.text
         }
       ],
       ordering: { mode: 'derived' },
-      itemLabel: 'condition',
-      emptyLabel: 'This condition has not been configured yet.',
-      showHeading: false,
+      itemLabel: 'requirement',
+      emptyLabel: 'No requirements added yet.',
       join: 'AND',
       rowLayout: 'compact',
       rowExpansion: 'expanded',

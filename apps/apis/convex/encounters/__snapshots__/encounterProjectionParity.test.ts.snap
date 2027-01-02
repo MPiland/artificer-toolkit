@@ -5,6 +5,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
   "result": {
     "characterStreamVersion": null,
     "endedGrants": [],
+    "failedSavePoolConsumptions": [],
     "itemDegradationTransition": null,
     "itemDrawTransition": null,
     "itemReleaseTransition": null,
@@ -168,11 +169,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:17>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -182,11 +179,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
               ],
             },
           ],
-          "hitDice": {
-            "count": 2,
-            "die": 8,
-            "modifier": 2,
-          },
+          "hitDice": "2d8 + 2",
           "hitPoints": 11,
           "id": "<uuid:5>",
           "label": "Wolf",
@@ -219,7 +212,6 @@ exports[`Encounter projections built on read > applies an action mechanics batch
           ],
           "systemId": "<uuid:22>",
           "userId": "<uuid:23>",
-          "xp": 50,
         },
         "ruleFacts": {
           "abilityScores": {
@@ -254,6 +246,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
           "gameSystemId": "<uuid:22>",
           "initiativeAbilityDefinitionId": "<uuid:25>",
           "modifiers": [],
+          "proficiencyBonus": 2,
           "resourceAbilityScores": {
             "CHARISMA": 6,
             "CONSTITUTION": 12,
@@ -320,11 +313,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:17>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -446,11 +435,7 @@ exports[`Encounter projections built on read > applies an action mechanics batch
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:17>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -797,6 +782,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
 {
   "result": {
     "evidenceRoll": null,
+    "failedSaveUseGone": null,
     "occurrence": null,
     "projection": {
       "actors": [
@@ -835,11 +821,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:4>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -961,11 +943,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:4>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -1121,11 +1099,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:4>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -1247,11 +1221,7 @@ exports[`Encounter projections built on read > corrects the current turn 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:4>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -1637,11 +1607,7 @@ exports[`Encounter projections built on read > records turn movement 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:4>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -1763,11 +1729,7 @@ exports[`Encounter projections built on read > records turn movement 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:4>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -2114,6 +2076,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
 {
   "result": {
     "evidenceRoll": null,
+    "failedSaveUseGone": null,
     "occurrence": null,
     "projection": {
       "actors": [
@@ -2152,11 +2115,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:4>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -2278,11 +2237,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
               "rollDefinitions": [
                 {
                   "chargeCost": null,
-                  "expression": {
-                    "count": 1,
-                    "die": 20,
-                    "modifier": 4,
-                  },
+                  "diceConfig": "1d20 + 4",
                   "id": "<uuid:4>",
                   "kind": "ATTACK",
                   "label": "Bite attack",
@@ -2402,11 +2357,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:4>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -2528,11 +2479,7 @@ exports[`Encounter projections built on read > removes an actor 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:4>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -2803,6 +2750,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
     "kind": "COMPLETE",
     "result": {
       "evidenceRoll": null,
+      "failedSaveUseGone": null,
       "occurrence": {
         "occurrenceId": "<uuid:0>",
         "occurrenceVersion": 1,
@@ -2857,11 +2805,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:6>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -2994,11 +2938,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:6>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -3166,11 +3106,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:6>",
                     "kind": "ATTACK",
                     "label": "Bite attack",
@@ -3303,11 +3239,7 @@ exports[`Encounter projections built on read > voids a paused action 1`] = `
                 "rollDefinitions": [
                   {
                     "chargeCost": null,
-                    "expression": {
-                      "count": 1,
-                      "die": 20,
-                      "modifier": 4,
-                    },
+                    "diceConfig": "1d20 + 4",
                     "id": "<uuid:6>",
                     "kind": "ATTACK",
                     "label": "Bite attack",

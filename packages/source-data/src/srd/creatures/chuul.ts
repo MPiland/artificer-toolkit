@@ -22,17 +22,12 @@ export const chuul: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 93,
   details: [],
-  hitDice: {
-    count: 11,
-    die: 10,
-    modifier: 33
-  },
+  hitDice: '11d10 + 33',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillExpertise(63, 3, 'PERCEPTION')],
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(63, 1),
@@ -51,9 +46,6 @@ export const chuul: CreatureAuthored = {
       id: S.featureId(63, 3),
       label: 'Language Limitation',
       description: "understands Deep Speech but can't speak",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(63, 2, 'DEEP_SPEECH')]
-      },
       order: 3
     },
     {

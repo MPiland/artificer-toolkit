@@ -59,13 +59,8 @@ describe('Authoring canvas summaries', () => {
     )
   })
 
-  it('reads adding a number below zero as taking it away', async () => {
+  it('reads hit dice as they are written', async () => {
     expect(await read('creature', '', 'hitDice')).toBe('17d12 + 85')
-    expect(
-      await read('creature', '', 'hitDice', (creature) => {
-        creature.hitDice = { count: 1, die: 4, modifier: -1 }
-      })
-    ).toBe('1d4 - 1')
   })
 
   it("passes over a group's line that would leave a set value unsaid", async () => {
@@ -178,7 +173,7 @@ describe('Authoring canvas summaries', () => {
     }
     expect(grantsOf('Defenses')).toEqual([
       ['Damage Resistance', 'Necrotic'],
-      ['Damage Resistance', 'Bludgeoning, Piercing, Slashing, Source Trait: not Magical']
+      ['Damage Resistance', 'Bludgeoning, Piercing, Slashing, Attack Trait: not Magical']
     ])
     // Its box is titled by both, so that two boxes of one kind are told apart.
     const boxTitlesOf = (label: string) => {
@@ -190,7 +185,7 @@ describe('Authoring canvas summaries', () => {
     }
     expect(boxTitlesOf('Defenses')).toEqual([
       'Damage Resistance: Necrotic',
-      'Damage Resistance: Bludgeoning, Piercing, Slashing, Source Trait: not Magical'
+      'Damage Resistance: Bludgeoning, Piercing, Slashing, Attack Trait: not Magical'
     ])
     // A title that already holds all its row says is not said twice.
     expect(boxTitlesOf('Legendary Resistance (3/Day)')).toEqual([
@@ -250,7 +245,6 @@ describe('Authoring canvas summaries', () => {
       'Grants',
       'Extra Text',
       'Rolls',
-      'Restrictions',
       'Attack Slots',
       'Effects',
       'Choices',
@@ -260,9 +254,6 @@ describe('Authoring canvas summaries', () => {
       'Damage Resistance',
       'Damage Resistance',
       'Modifier Grant',
-      'Feat Grants',
-      'Proficiency Grants',
-      'Sense Grants',
       'Spell Grants'
     ])
     const tiers = (await boxes(drow)).filter((node) => node.title.startsWith('Failed by'))

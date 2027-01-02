@@ -28,7 +28,6 @@ export function restrictedTo(seed: number, predicateCode: 'FREE_HAND' | 'CAN_ACT
           id: id(index, 2),
           order: 1,
           subject,
-          ...(subject === 'CREATURE' ? { authoringModeKind: 'ALL' as const } : {}),
           conditions: [
             { id: id(index, 3), order: 1, kind: 'PREDICATE', constraint: 'INCLUDE', predicateCode }
           ]

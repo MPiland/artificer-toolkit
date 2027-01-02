@@ -8,7 +8,6 @@ import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/char
 import { compileModifierGrant } from '@artificer-toolkit/shared/compilers'
 
 import type { CreatureArmorClassEquipment } from '../../armorClassCapability.js'
-import { normalizeCharacterGrantRestrictions } from '../../character/characterGrantFoldRestrictionFacts.js'
 import {
   buildActiveEffectGrantFoldSources,
   buildCharacterGrantFoldModifierFacts,
@@ -95,7 +94,7 @@ export function foldDnd5eCreatureFeatureGrants(
           sourceId: createCharacterMechanicSourceKey(mechanicSource),
           mechanicSource,
           sourceState: null,
-          restrictions: normalizeCharacterGrantRestrictions(feature.restrictions),
+          restrictions: [],
           proficiencies: [],
           senses: [],
           modifiers: buildCharacterGrantFoldModifierFacts(

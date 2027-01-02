@@ -114,6 +114,7 @@ export const AuthoringCanvasFields = withForm({
             parentValues={block.context.parentValues}
             ancestors={block.context.ancestors}
             renderAllSteps
+            removesGroups={false}
             resolveModel={false}
             systemId={systemId}
             structuralChangeGuard={guard}
@@ -177,10 +178,7 @@ export const AuthoringCanvasFields = withForm({
                   }
                   {...hiddenUnder([fieldName])}
                   onRemove={
-                    !readOnly &&
-                    !isAbsent &&
-                    isObject &&
-                    canRemoveObjectGroup(fieldNode, block.fieldPathPrefix)
+                    !readOnly && !isAbsent && isObject && canRemoveObjectGroup(fieldNode)
                       ? () => onRemove({ fieldName, label: fieldNode.label })
                       : undefined
                   }

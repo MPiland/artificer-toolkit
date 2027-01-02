@@ -22,16 +22,11 @@ export const wolf: CreatureAuthored = {
   hitPoints: 11,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(296, 1, 'PERCEPTION', 'STEALTH')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(296, 1),

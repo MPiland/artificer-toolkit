@@ -22,16 +22,11 @@ export const swarmOfRavens: CreatureAuthored = {
   hitPoints: 24,
   details: [],
   senses: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: -7
-  },
+  hitDice: '7d8 - 7',
   speeds: [...S.walk(10), ...S.fly(50)],
   proficiencies: [S.grantedSkillExpertise(317, 1, 'PERCEPTION')],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(317, 1),

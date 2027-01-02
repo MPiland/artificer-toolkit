@@ -1,4 +1,4 @@
-import { addsFullProficiency } from '@artificer-toolkit/schema/api/characterSheet'
+import type { CharacterProficiencyLevelDto } from '@artificer-toolkit/schema/api/characterSheet'
 import type { CharacterSheetResponseDto } from '@artificer-toolkit/schema/api/characterSheetData'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type {
@@ -28,7 +28,7 @@ type ResolvedRoll = {
   /** The ability a check or saving throw is made with: the dice its carried effects add key on it. */
   abilityCode?: string
   /** Whether a skill check adds the Character's full proficiency bonus or more. */
-  proficient?: boolean
+  proficiencyLevel?: CharacterProficiencyLevelDto
   /**
    * The dice the Character's active grants add to an attack roll (Bless) or to its damage (Divine
    * Favor), as its Sheet row shows them.
@@ -119,7 +119,7 @@ function structuredRolls(sheet: CharacterSheetResponseDto): ResolvedRoll[] {
       expression: withModifier('1d20', skill.total),
       rollMode: skill.rollMode,
       abilityCode: skill.ability,
-      proficient: addsFullProficiency(skill.proficiency),
+      proficiencyLevel: skill.proficiency,
       source: { kind: 'SKILL_CHECK' as const, label: `${skill.label} check` }
     })),
     {
@@ -245,7 +245,7 @@ export function carriedTestDice(
       effects: activeEffects,
       character,
       abilityCode,
-      proficient: resolved.proficient === true
+      proficiencyLevel: resolved.proficiencyLevel
     }),
     afterRollOffers: activeAfterRollAbilityCheckDice(activeEffects, abilityCode)
   }

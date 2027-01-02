@@ -21,16 +21,11 @@ export const giantHyena: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   senses: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '6d10 + 12',
   speeds: [...S.walk(50)],
   proficiencies: [S.grantedSkillProficiency(126, 1, 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(126, 1),

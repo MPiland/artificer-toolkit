@@ -25,11 +25,7 @@ export const weretiger: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 120,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 8,
-    modifier: 48
-  },
+  hitDice: '16d8 + 48',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(290, 3, 'PERCEPTION'),
@@ -38,7 +34,6 @@ export const weretiger: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 15,
   challengeRatingId: S.CR.CR_4,
-  xp: 1100,
   features: [
     {
       id: S.featureId(290, 1),
@@ -87,9 +82,6 @@ export const weretiger: CreatureAuthored = {
       id: S.featureId(290, 4),
       label: 'Speech Limitation',
       description: "Common (can't speak in tiger form)",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(290, 2, 'COMMON')]
-      },
       order: 4
     },
     {

@@ -22,11 +22,7 @@ export const adultBrassDragon: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 172,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 12,
-    modifier: 75
-  },
+  hitDice: '15d12 + 75',
   speeds: [...S.walk(40), ...S.burrow(30), ...S.fly(80)],
   proficiencies: [
     S.grantedSkillExpertise(5, 4, 'PERCEPTION'),
@@ -37,7 +33,6 @@ export const adultBrassDragon: CreatureAuthored = {
   senses: [S.blindsight(60), S.darkvision(120)],
   passivePerception: 21,
   challengeRatingId: S.CR.CR_13,
-  xp: 10000,
   features: [
     {
       id: S.featureId(5, 1),
@@ -126,7 +121,7 @@ export const adultBrassDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -189,7 +184,7 @@ export const adultBrassDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5, 19),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -252,7 +247,7 @@ export const adultBrassDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5, 23),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

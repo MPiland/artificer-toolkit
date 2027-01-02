@@ -21,16 +21,11 @@ export const cultist: CreatureAuthored = {
   hitPoints: 9,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '2d8',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(75, 1, 'DECEPTION', 'RELIGION')],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(75, 1),
@@ -44,9 +39,6 @@ export const cultist: CreatureAuthored = {
       id: S.featureId(75, 2),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(75, 2, 'COMMON')]
-      },
       order: 2
     },
     {
@@ -97,7 +89,7 @@ export const cultist: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(75, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

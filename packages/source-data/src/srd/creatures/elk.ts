@@ -23,15 +23,10 @@ export const elk: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 10,
-    modifier: 2
-  },
+  hitDice: '2d10 + 2',
   speeds: [...S.walk(50)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(97, 1),
@@ -91,7 +86,7 @@ export const elk: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(97, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -160,7 +155,7 @@ export const elk: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(97, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

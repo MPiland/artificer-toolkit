@@ -21,11 +21,7 @@ export const minotaur: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 76,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 27
-  },
+  hitDice: '9d10 + 27',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(198, 3, 'PERCEPTION'),
@@ -34,7 +30,6 @@ export const minotaur: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 17,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(198, 1),
@@ -110,7 +105,7 @@ export const minotaur: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(198, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -176,7 +171,7 @@ export const minotaur: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(198, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

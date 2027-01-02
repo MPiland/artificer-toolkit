@@ -11,7 +11,7 @@ import { isWeaponAttackEffect } from '../../effects/maps/weaponAttackEffect.js'
 import {
   CHARGE_NODE_MAP,
   EFFECT_NODE_MAP,
-  CHARACTER_FACET_NODE_MAP,
+  FACET_PLACE_NODE_MAPS,
   FEATURE_NODE_MAP,
   MODIFIER_GRANT_NODE_MAP
 } from '#maps'
@@ -21,7 +21,6 @@ import type {
   CostAuthored,
   EquipmentAuthored,
   EquipmentEffectAuthored,
-  FacetAuthored,
   FeatureAuthored,
   EquipmentVariantAuthored,
   ItemCapacityAuthored,
@@ -161,27 +160,29 @@ const EQUIPMENT_EFFECT_NODE_MAP = equipmentEffect.define(
       )
       .set(
         'requirements',
-        nodes.groupObject(['requirements'], 'Requirements', () => EQUIPMENT_RESTRICTIONS_NODE_MAP, {
-          presentation: 'inline',
-          authoring: {
-            actions: [
-              {
-                type: 'collection.add',
-                label: 'Add',
-                presentation: AUTHORING_ACTION_PRESENTATIONS.button
-              }
-            ]
+        nodes.groupObject(
+          ['requirements'],
+          'Requirements',
+          () => FACET_PLACE_NODE_MAPS.ITEM_EFFECT,
+          {
+            presentation: 'inline',
+            authoring: {
+              actions: [
+                {
+                  type: 'collection.add',
+                  label: 'Add',
+                  presentation: AUTHORING_ACTION_PRESENTATIONS.button
+                }
+              ]
+            }
           }
-        })
+        )
       )
   },
   EFFECT_NODE_MAP.authoring
 )
 
 export const EQUIPMENT_FEATURE_NODE_MAP = FEATURE_NODE_MAP as NodeMap<FeatureAuthored<'EQUIPMENT'>>
-export const EQUIPMENT_RESTRICTIONS_NODE_MAP = CHARACTER_FACET_NODE_MAP as NodeMap<
-  FacetAuthored<'CHARACTER'>
->
 export const EQUIPMENT_CHARGE_NODE_MAP = CHARGE_NODE_MAP as NodeMap<
   NonNullable<EquipmentAuthored['charges']>
 >
@@ -361,7 +362,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
       )
       .set(
         'maxStack',
-        number(['maxStack'], 'Max Stack', {
+        number(['maxStack'], 'Maximum Stack', {
           section: EQUIPMENT_SECTIONS.properties,
           order: 40,
           showIf: logic.and([isBaseEquipment, local.field(['attributes']).contains(['STACKABLE'])]),
@@ -440,7 +441,7 @@ export const EQUIPMENT_NODE_MAP = equipment.define(
       )
       .set(
         'restrictions',
-        groupObject(['restrictions'], 'Restrictions', () => EQUIPMENT_RESTRICTIONS_NODE_MAP, {
+        groupObject(['restrictions'], 'Restrictions', () => FACET_PLACE_NODE_MAPS.ITEM, {
           presentation: 'inline',
           section: EQUIPMENT_SECTIONS.basics,
           order: 50,

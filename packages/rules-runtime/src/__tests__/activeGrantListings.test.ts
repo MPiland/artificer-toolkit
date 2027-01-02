@@ -348,12 +348,12 @@ describe('grant polarity (VTT_UI-1.2)', () => {
       'DAMAGE_IMMUNITY',
       'CONDITION',
       'CONDITION_IMMUNITY',
-      'MOVEMENT_MODE'
+      'MOVEMENT_PASSAGE'
     ])
       expect(polarityOf([{ domain, kind: 'ADD_OPTION' }])).toBe('BENEFICIAL')
     for (const domain of ['DAMAGE_VULNERABILITY'])
       expect(polarityOf([{ domain, kind: 'ADD_OPTION' }])).toBe('HARMFUL')
-    expect(polarityOf([{ domain: 'ATTRIBUTE', kind: 'ADD_OPTION' }])).toBe('NEUTRAL')
+    expect(polarityOf([{ domain: 'ARMOR_CLASS', kind: 'ADD_OPTION' }])).toBe('NEUTRAL')
   })
 
   it('inverts removed options and keeps a neutral one neutral', () => {
@@ -361,16 +361,11 @@ describe('grant polarity (VTT_UI-1.2)', () => {
     expect(polarityOf([{ domain: 'DAMAGE_VULNERABILITY', kind: 'REMOVE_OPTION' }])).toBe(
       'BENEFICIAL'
     )
-    expect(polarityOf([{ domain: 'ATTRIBUTE', kind: 'REMOVE_OPTION' }])).toBe('NEUTRAL')
+    expect(polarityOf([{ domain: 'ARMOR_CLASS', kind: 'REMOVE_OPTION' }])).toBe('NEUTRAL')
   })
 
   it('reads every other kind as neutral', () => {
-    for (const kind of [
-      'SET_VALUE',
-      'REPLACE_DAMAGE_TYPE',
-      'REPLACE_RANGE_KIND',
-      'MODIFY_CHARGE_LIMIT'
-    ])
+    for (const kind of ['SET_VALUE', 'REPLACE_RANGE_KIND', 'REPLACE_CHARGE_RESET_KIND'])
       expect(polarityOf([{ domain: 'HIT_POINTS_MAX', kind }])).toBe('NEUTRAL')
   })
 
@@ -401,7 +396,7 @@ describe('grant polarity (VTT_UI-1.2)', () => {
     const rolledDie = (sign: string) => ({
       domain: 'ATTACK_ROLL',
       kind: 'ADD_BONUS_DIE',
-      payload: { count: 1, faces: 4, sign }
+      payload: { diceConfig: '1d4', sign }
     })
     expect(polarityOf([rolledDie('ADD')])).toBe('BENEFICIAL')
     expect(polarityOf([rolledDie('SUBTRACT')])).toBe('HARMFUL')

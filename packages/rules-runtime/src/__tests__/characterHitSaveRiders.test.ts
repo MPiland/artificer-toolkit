@@ -78,11 +78,12 @@ const proneSave = (seed: number, repeats = false) => ({
     abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH,
     baseDc: 8,
     bonuses: [
-      { id: testUuid(seed + 3), bonusKind: 'PROFICIENCY_BONUS' as const },
+      { id: testUuid(seed + 3), bonusKind: 'PROFICIENCY_BONUS' as const, order: 1 },
       {
         id: testUuid(seed + 4),
-        bonusKind: 'ABILITY_MODIFIER' as const,
-        abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH
+        bonusKind: 'ABILITY_BONUS' as const,
+        ability: 'STRENGTH',
+        order: 2
       }
     ]
   }
@@ -156,7 +157,6 @@ function trippingStrike(): FeatureAuthored {
                       id: testUuid(0xe123),
                       order: 1,
                       subject: 'CREATURE',
-                      authoringModeKind: 'ALL',
                       conditions: [
                         {
                           id: testUuid(0xe124),
@@ -682,7 +682,6 @@ describe('a Character’s save spell whose failed result names its targets (RULE
                             id: testUuid(0xe1a3),
                             order: 1,
                             subject: 'CREATURE' as const,
-                            authoringModeKind: 'ALL' as const,
                             conditions: [
                               {
                                 id: testUuid(0xe1a4),

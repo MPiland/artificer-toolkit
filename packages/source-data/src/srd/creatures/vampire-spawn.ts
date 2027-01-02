@@ -21,11 +21,7 @@ export const vampireSpawn: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 82,
   details: [],
-  hitDice: {
-    count: 11,
-    die: 8,
-    modifier: 33
-  },
+  hitDice: '11d8 + 33',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(1668, 2, 'DEXTERITY', 'WISDOM'),
@@ -34,7 +30,6 @@ export const vampireSpawn: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_5,
-  xp: 1800,
   features: [
     {
       id: S.featureId(278, 1),

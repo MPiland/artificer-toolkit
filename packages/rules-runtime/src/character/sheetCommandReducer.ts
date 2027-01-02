@@ -1,3 +1,4 @@
+import { unspentHitDice } from './creatureHitDice.js'
 import { applyConditionMaximum, type ConditionMaximum } from '../hitPointMaximumFraction.js'
 import {
   createCharacterResourceOwnerKey,
@@ -381,10 +382,7 @@ export function applyCharacterSheetCommand(
     /** The System Creatures a CAST_SPELL's picked summon form may be, by Creature id. */
     summonFormCreatures?: ReadonlyMap<string, SheetSummonFormCreature>
     extraDefaults?: {
-      creatures: ReadonlyMap<
-        string,
-        { hitPoints: number; hitDice?: { count: number; die: number } }
-      >
+      creatures: ReadonlyMap<string, { hitPoints: number; hitDice?: string }>
       vehicles: ReadonlyMap<string, { hitPoints?: number }>
     }
   } = {}
@@ -505,9 +503,7 @@ export function applyCharacterSheetCommand(
           originKind: command.extra.originKind,
           isActive: true,
           currentHitPoints: maximumHitPoints,
-          hitDice: creature?.hitDice
-            ? [{ die: creature.hitDice.die, total: creature.hitDice.count, used: 0 }]
-            : undefined
+          hitDice: creature?.hitDice ? unspentHitDice(creature.hitDice) : undefined
         }
       ]
       return clearEmptyStateArrays(next)

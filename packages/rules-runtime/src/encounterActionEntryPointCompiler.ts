@@ -235,7 +235,6 @@ function assertDescriptorAlignment(input: {
 const PER_CAST_CONTRIBUTIONS = [
   'chosenItem',
   'concealmentContribution',
-  'actorLinkContribution',
   'creatureFormContribution',
   'actorRelationshipContribution',
   'playAbsenceContribution',
@@ -309,7 +308,7 @@ function compileActionPlans(
         }
         if (PER_CAST_CONTRIBUTIONS.some((key) => outcome.filter((plan) => plan[key]).length > 1)) {
           throw new CharacterRuleActionUnsupportedCompilationError(
-            'One outcome holds at most one chosen item, concealment, link, form, relationship, removal from play or object.'
+            'One outcome holds at most one chosen item, concealment, form, relationship, removal from play or object.'
           )
         }
         // Each plan makes one effect, and each of its riders one more.

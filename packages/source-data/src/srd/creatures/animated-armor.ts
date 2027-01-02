@@ -21,16 +21,11 @@ export const animatedArmor: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '6d8 + 6',
   speeds: [...S.walk(25)],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 6,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(25, 1),
@@ -108,7 +103,7 @@ export const animatedArmor: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(25, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

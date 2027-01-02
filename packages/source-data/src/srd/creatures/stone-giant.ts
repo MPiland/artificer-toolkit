@@ -20,11 +20,7 @@ export const stoneGiant: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 126,
   details: [],
-  hitDice: {
-    count: 11,
-    die: 12,
-    modifier: 55
-  },
+  hitDice: '11d12 + 55',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedLanguageProficiency(3307, 4, 'GIANT'),
@@ -35,7 +31,6 @@ export const stoneGiant: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_7,
-  xp: 2900,
   features: [
     {
       id: S.featureId(264, 1),

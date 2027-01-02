@@ -704,6 +704,7 @@ describe('Legendary Action turn window', () => {
       updatedAt: '2026-09-26T00:00:01.000Z',
       actors: input.actors,
       readCampaignClockMinute: input.readCampaignClockMinute ?? (async () => null),
+      discoverFailedSave: async () => null,
       discoverWindows: ({ outgoingActorId, actors }) =>
         discoverWindows({
           actors,

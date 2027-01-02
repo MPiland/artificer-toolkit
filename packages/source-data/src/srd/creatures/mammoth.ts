@@ -23,15 +23,10 @@ export const mammoth: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 11,
-    die: 12,
-    modifier: 55
-  },
+  hitDice: '11d12 + 55',
   speeds: [...S.walk(40)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_6,
-  xp: 2300,
   features: [
     {
       id: S.featureId(190, 1),

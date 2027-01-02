@@ -795,7 +795,13 @@ describe('a held d20 floor on ability checks', () => {
     abilityCode: string | null,
     character: Parameters<typeof abilityCheckMinimumRoll>[0]['character'] = null,
     proficient = false
-  ) => abilityCheckMinimumRoll({ effects, character, abilityCode, proficient })
+  ) =>
+    abilityCheckMinimumRoll({
+      effects,
+      character,
+      abilityCode,
+      proficiencyLevel: proficient ? 'FULL' : 'HALF'
+    })
 
   it('floors only the checks of the ability the grant names', () => {
     const held = [glibnessHeld(EFFECT_ID)]
@@ -812,6 +818,31 @@ describe('a held d20 floor on ability checks', () => {
   it('reduces several floors to the highest', () => {
     const held = [glibnessHeld(EFFECT_ID), glibnessHeld(OTHER_EFFECT_ID, 17)]
     expect(floorOf(held, CHARISMA)).toMatchObject({ amount: 17, sourceId: OTHER_EFFECT_ID })
+  })
+
+  it('covers only the checks that add the proficiency the grant names (RULES-10)', () => {
+    const levels = ['NONE', 'HALF', 'FULL', 'DOUBLE'] as const
+    const floored = (proficiency?: 'PROFICIENT' | 'NOT_PROFICIENT') => {
+      const held = plannedGrantEffect({
+        id: EFFECT_ID,
+        holderActorId: HOLDER_ID,
+        effect: withGrantModifiers(spellEffectsAsCast(glibness)[0], {
+          domain: proficiency ? { proficiency } : {}
+        }),
+        sourceLabel: glibness.label
+      })
+      return levels.filter((proficiencyLevel) =>
+        abilityCheckMinimumRoll({
+          effects: [held],
+          character: null,
+          abilityCode: CHARISMA,
+          proficiencyLevel
+        })
+      )
+    }
+    expect(floored()).toEqual(levels)
+    expect(floored('PROFICIENT')).toEqual(['FULL', 'DOUBLE'])
+    expect(floored('NOT_PROFICIENT')).toEqual(['NONE'])
   })
 
   it('breaks a tie by the lowest effect id', () => {

@@ -21,17 +21,12 @@ export const magmin: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 9,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 6,
-    modifier: 2
-  },
+  hitDice: '2d6 + 2',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(3713, 1, 'IGNAN')],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(189, 1),

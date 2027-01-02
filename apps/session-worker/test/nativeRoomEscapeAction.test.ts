@@ -542,7 +542,7 @@ describe('a die the holder holds for after the d20, in the Escape room (SPELLS-3
   it('offers a homebrew die authored differently (two dice, Strength only) through the same path', async () => {
     const room = await escapeRoom({
       autoRoll: false,
-      heldDie: heldDieEffect({ count: 2, ability: 'STRENGTH' })
+      heldDie: heldDieEffect({ diceConfig: '2d4', ability: 'STRENGTH' })
     })
     const { decision, pending } = await openWindow(room)
     expect(pending.options).toMatchObject([{ count: 2, faces: 4 }])

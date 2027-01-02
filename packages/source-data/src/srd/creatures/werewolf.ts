@@ -24,11 +24,7 @@ export const werewolf: CreatureAuthored = {
   hitPoints: 58,
   details: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '9d8 + 18',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(291, 3, 'PERCEPTION'),
@@ -36,7 +32,6 @@ export const werewolf: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(291, 1),
@@ -69,9 +64,6 @@ export const werewolf: CreatureAuthored = {
       id: S.featureId(291, 3),
       label: 'Speech Limitation',
       description: "Common (can't speak in wolf form)",
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(291, 2, 'COMMON')]
-      },
       order: 3
     },
     {
@@ -204,7 +196,7 @@ export const werewolf: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(291, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -270,7 +262,7 @@ export const werewolf: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(291, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -327,7 +319,7 @@ export const werewolf: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(291, 20),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -385,7 +377,7 @@ export const werewolf: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(291, 24),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

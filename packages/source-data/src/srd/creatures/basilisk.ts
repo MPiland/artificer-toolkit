@@ -21,16 +21,11 @@ export const basilisk: CreatureAuthored = {
   hitPoints: 52,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 16
-  },
+  hitDice: '8d8 + 16',
   speeds: [...S.walk(20)],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(40, 1),
@@ -90,7 +85,7 @@ export const basilisk: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(40, 5),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -24,16 +24,11 @@ export const noble: CreatureAuthored = {
   hitPoints: 9,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '2d8',
   speeds: walk(30),
   proficiencies: [S.grantedSkillProficiency(206, 1, 'DECEPTION', 'INSIGHT', 'PERSUASION')],
   passivePerception: 12,
   challengeRatingId: CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(206, 1),
@@ -83,7 +78,7 @@ export const noble: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(206, 960),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

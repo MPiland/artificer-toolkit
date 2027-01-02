@@ -86,6 +86,7 @@ import {
 } from './encounterMovementPassagePolicy.js'
 import type { PinnedConditionRuleStateDefinitionDto } from '@artificer-toolkit/schema/shared/ruleState'
 import type { EncounterConditionMechanic } from './encounterConditionMechanics.js'
+import type { HeldFailedSaveSuccess } from './encounterFailedSaveSuccesses.js'
 
 export type CharacterMovementFacts = {
   active: { id: string; checksum: string; play: { streamVersion: number } }
@@ -190,6 +191,12 @@ export type MovementTarget<
    * effect's source admits.
    */
   sourceSaves: readonly EncounterSourceSave[]
+  /**
+   * The actor's grants that turn a failed save into a success and hold now, set by
+   * `withEncounterHolderDefense`; empty until a flow applies it. A failed save offers those its
+   * effect's source admits and whose uses are not spent.
+   */
+  failedSaveSuccesses: readonly HeldFailedSaveSuccess[]
   /**
    * What the actor could do when `withEncounterHolderDefense` applied its grants, which a rebuilt
    * turn target re-applies them with; absent when it had none.
@@ -622,6 +629,7 @@ export function buildMovementTarget<
       sourceSightSaves: [],
       sourceConditionImmunities: [],
       sourceSaves: [],
+      failedSaveSuccesses: [],
       conditionDefinitions: [],
       conditionMechanics: []
     }
@@ -669,7 +677,7 @@ export function buildMovementTarget<
         const score = snapshotAbilityScore(actor, ability)
         return score === null ? null : abilityModifier(score)
       },
-      proficiencyBonus: null,
+      proficiencyBonus: creatureFacts?.proficiencyBonus ?? null,
       classLevel: () => null
     }
   )
@@ -728,6 +736,9 @@ export function buildMovementTarget<
       ...(creatureFacts?.challengeRatingValue !== undefined
         ? { challengeRatingValue: creatureFacts.challengeRatingValue }
         : {}),
+      ...(creatureFacts?.proficiencyBonus !== undefined
+        ? { proficiencyBonus: creatureFacts.proficiencyBonus }
+        : {}),
       statBlock: creatureStatBlock && {
         ...creatureStatBlock,
         armorClass: withCreatureActiveGrantArmorClass(creatureStatBlock.armorClass, activeEffects),
@@ -744,6 +755,7 @@ export function buildMovementTarget<
     sourceSightSaves: [],
     sourceConditionImmunities: [],
     sourceSaves: [],
+    failedSaveSuccesses: [],
     conditionDefinitions: [],
     conditionMechanics: []
   }

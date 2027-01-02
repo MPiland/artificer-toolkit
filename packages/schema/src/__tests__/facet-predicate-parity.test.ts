@@ -1,8 +1,10 @@
 import {
+  CONTEXT_SELECTION,
   NODE_SUBJECT,
   PREDICATE_REGISTRY,
   RELATIONS,
   RELATION_CODES,
+  type NodeSubjectCode,
   type SubjectWithRelations
 } from '@artificer-toolkit/shared/core'
 import { describe, expect, it } from 'vitest'
@@ -20,16 +22,8 @@ describe('facet predicate contract parity', () => {
     expect(new Set(predicateCodeSchema.options)).toEqual(new Set(Object.keys(PREDICATE_REGISTRY)))
   })
 
-  it('parses every creature and vehicle predicate payload', () => {
+  it('parses every creature predicate payload', () => {
     const cases = [
-      [
-        'CREATURE',
-        {
-          predicateCode: 'CREATURE_CATEGORY',
-          authoringModeKind: 'SELECTED',
-          categories: ['MONSTER']
-        }
-      ],
       [
         'CREATURE',
         {
@@ -60,24 +54,6 @@ describe('facet predicate contract parity', () => {
           predicateCode: 'CREATURE_SIZE',
           authoringModeKind: 'SELECTED',
           sizes: ['MEDIUM']
-        }
-      ],
-      ['CREATURE', { predicateCode: 'CREATURE_IS_MOUNT' }],
-      ['CREATURE', { predicateCode: 'CREATURE_IS_COMPANION' }],
-      [
-        'VEHICLE',
-        {
-          predicateCode: 'VEHICLE_CATEGORY',
-          authoringModeKind: 'SELECTED',
-          categories: ['LAND']
-        }
-      ],
-      [
-        'VEHICLE',
-        {
-          predicateCode: 'VEHICLE_SIZE',
-          authoringModeKind: 'SELECTED',
-          sizes: ['LARGE']
         }
       ]
     ] as const
@@ -115,7 +91,7 @@ describe('facet predicate contract parity', () => {
   })
 
   it('accepts exactly the relations the shared RELATIONS table defines for each subject', () => {
-    const facetFor = (subject: string, relationCode: string) => ({
+    const facetFor = (subject: NodeSubjectCode, relationCode: string) => ({
       id: 'relation-facet',
       groups: [
         {
@@ -126,7 +102,9 @@ describe('facet predicate contract parity', () => {
               id: 'context-1',
               order: 1,
               subject,
-              ...(subject === 'CHARACTER' ? {} : { authoringModeKind: 'ALL' }),
+              ...(CONTEXT_SELECTION[subject] === 'ALL_OR_NAMED' && { authoringModeKind: 'ALL' }),
+              ...(subject === 'SUBCLASS' && { subclassIds: ['subclass-1'] }),
+              ...(subject === 'RESOURCE' && { resourceIds: ['resource-1'] }),
               conditions: [
                 {
                   id: 'condition-1',

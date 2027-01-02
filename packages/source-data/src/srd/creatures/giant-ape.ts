@@ -21,16 +21,11 @@ export const giantApe: CreatureAuthored = {
   hitPoints: 157,
   details: [],
   senses: [],
-  hitDice: {
-    count: 15,
-    die: 12,
-    modifier: 60
-  },
+  hitDice: '15d12 + 60',
   speeds: [...S.walk(40), ...S.climb(40)],
   proficiencies: [S.grantedSkillProficiency(113, 1, 'ATHLETICS', 'PERCEPTION')],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_7,
-  xp: 2900,
   features: [
     {
       id: S.featureId(113, 1),

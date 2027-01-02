@@ -21,16 +21,11 @@ export const constrictorSnake: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 2,
-    die: 10,
-    modifier: 2
-  },
+  hitDice: '2d10 + 2',
   speeds: [...S.walk(30), ...S.swim(30)],
   senses: [S.blindsight(10)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(69, 1),

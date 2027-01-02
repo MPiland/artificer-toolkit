@@ -388,7 +388,10 @@ describe('the reaction offer of an action that damaged its holder (RULES-8)', ()
         ...effect,
         invocation: {
           ...effect.invocation,
-          reactionTrigger: { kind: 'DAMAGED_BY_CREATURE' as const, damagerWithinFeet: 10 }
+          reactionTrigger: {
+            kind: 'DAMAGED_BY_CREATURE' as const,
+            damagerWithin: { amount: 10, unit: 'FEET' }
+          }
         }
       })) as SpellAuthored['effects']
     }

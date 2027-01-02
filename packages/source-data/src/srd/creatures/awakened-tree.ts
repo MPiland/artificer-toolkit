@@ -22,15 +22,10 @@ export const awakenedTree: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 7,
-    die: 12,
-    modifier: 14
-  },
+  hitDice: '7d12 + 14',
   speeds: [...S.walk(20)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(31, 1),

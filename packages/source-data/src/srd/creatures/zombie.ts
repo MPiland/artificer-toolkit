@@ -21,17 +21,12 @@ export const zombie: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 9
-  },
+  hitDice: '3d8 + 9',
   speeds: [...S.walk(20)],
   proficiencies: [S.grantedSaveProficiency(311, 1, 'WISDOM')],
   senses: [S.darkvision(60)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(311, 1),
@@ -107,7 +102,7 @@ export const zombie: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(311, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -20,17 +20,12 @@ export const killerWhale: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 90,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 12,
-    modifier: 12
-  },
+  hitDice: '12d12 + 12',
   speeds: [...S.walk(0), ...S.swim(60)],
   proficiencies: [S.grantedSkillProficiency(177, 1, 'PERCEPTION')],
   senses: [S.blindsight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_3,
-  xp: 700,
   features: [
     {
       id: S.featureId(177, 1),

@@ -30,11 +30,7 @@ export const balor: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 262,
   details: [],
-  hitDice: {
-    count: 21,
-    die: 12,
-    modifier: 126
-  },
+  hitDice: '21d12 + 126',
   speeds: [...S.walk(40), ...S.fly(80)],
   proficiencies: [
     S.grantedSaveProficiency(2128, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
@@ -43,7 +39,6 @@ export const balor: CreatureAuthored = {
   senses: [S.truesight(120)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_19,
-  xp: 22000,
   features: [
     {
       id: S.featureId(36, 1),
@@ -308,7 +303,7 @@ export const balor: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(2128, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -389,7 +384,7 @@ export const balor: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(2128, 9),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -161,7 +161,6 @@ export function settledForcedMovementCollision(
   const { savingThrow } = collision
   if (
     savingThrow.dcMethod !== 'FIXED_DC' ||
-    savingThrow.bonuses?.length ||
     !Number.isSafeInteger(savingThrow.baseDc) ||
     !COLLISION_DICE_CONFIG.test(collision.diceConfig) ||
     !UUID.test(collision.damageTypeId) ||

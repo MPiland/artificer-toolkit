@@ -22,11 +22,7 @@ export const commoner: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '1d8',
   speeds: [...S.walk(30)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,
@@ -36,9 +32,6 @@ export const commoner: CreatureAuthored = {
       id: S.featureId(68, 1),
       label: 'Language Knowledge',
       description: 'any one language (usually Common)',
-      grants: {
-        proficiencies: [S.grantedLanguageProficiency(68, 1, 'COMMON')]
-      },
       order: 1
     },
     {

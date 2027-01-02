@@ -13,9 +13,8 @@ import type {
   StartingEquipmentOptionDto,
   StartingEquipmentSetDto
 } from '@artificer-toolkit/schema/shared/startingEquipment'
-import type { ChargeBonusDto, ChargeDto } from '@artificer-toolkit/schema/shared/charge'
+import type { ChargeDto } from '@artificer-toolkit/schema/shared/charge'
 import type { DetailDto } from '@artificer-toolkit/schema/shared/detail'
-import type { DiceExpressionDto } from '@artificer-toolkit/schema/shared/dice'
 import type {
   CapacityDto,
   ClassHitpointDto,
@@ -58,9 +57,7 @@ import type {
   CastingTimeAuthored,
   CheckAuthored,
   CheckChoiceAuthored,
-  ChargeLimitPayload,
   DamageBreakpointProgressionLevel,
-  DamageBonusAuthored,
   DegradeEquipmentDestroyWhenAuthored,
   DurationAuthored,
   EndEffectsSelectorAuthored,
@@ -125,7 +122,7 @@ import type {
   SavingThrowAuthored,
   SizeRangeAuthored,
   SparesCreaturesAuthored,
-  SavingThrowDcBonusAuthored,
+  OutcomeBonusAuthored,
   ScalarReductionAuthored,
   SenseGrantAuthored,
   ShapeAuthored,
@@ -135,14 +132,14 @@ import type {
   SummonAttackAuthored,
   SummonStatBlockAuthored,
   TargetingAuthored,
-  TargetRequirementAuthored,
-  TelepathicLinkAbilityFloorAuthored
+  TargetAbilityFloorAuthored,
+  TargetRequirementAuthored
 } from '@artificer-toolkit/shared/authored'
 import type {
   NodeRuntimeArrayGroupNodeDto,
   NodeRuntimeObjectGroupNodeDto
 } from '@artificer-toolkit/schema/api/nodeRuntime'
-import { getAuthoringDefaultKind } from './authoringNodeDefaultRegistry'
+import { getAuthoringDefaultKind, getSoleFacetSubject } from './authoringNodeDefaultRegistry'
 import {
   createEmptyStartingEquipment,
   createEmptyStartingEquipmentItem
@@ -234,8 +231,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<FeatureGrantedSpellCastAuthored>
     case 'featureWeaponAttack':
       return {} satisfies FeatureWeaponAttackAuthored
-    case 'chargeBonus':
-      return createChargeBonus(order)
     case 'chargeLevelScaling':
       return {} satisfies Unfinished<
         Partial<Extract<ChargeDto, { levels: unknown }>['levels'][number]>
@@ -311,8 +306,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
         attuned: false,
         actionFeatureIds: []
       } satisfies Unfinished<CreatureEquipmentLoadoutEntryDto>
-    case 'creatureHitDice':
-      return {} satisfies Unfinished<DiceExpressionDto>
     case 'creatureSense':
       return { senseDefinitionId: '' } satisfies Unfinished<Partial<CreatureSenseDto>>
     case 'creatureMountProfile':
@@ -356,13 +349,11 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return { id: crypto.randomUUID(), order, value: {} } satisfies Unfinished<
         BreakpointOf<AreaContentsTargeting['hitPointPoolScaling']>
       >
-    case 'diceExpression':
-      return {} satisfies Unfinished<DiceExpressionDto>
     case 'facet':
       return {
         id: crypto.randomUUID(),
-        groups: [createFacetGroup(1)]
-      } satisfies Unfinished<FacetAuthored>
+        groups: [createFacetGroup(1, childMapId)]
+      } satisfies Unfinished<Omit<FacetAuthored, 'groups'>> & { groups: object[] }
     case 'facetBody':
       return {
         authoringModeKind: 'ALL',
@@ -373,23 +364,24 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
     case 'facetCondition':
       return createFacetCondition(order)
     case 'facetContext':
-      return createFacetContext(order)
+      return createFacetContext(order, childMapId)
     case 'facetExists':
       return {
         id: crypto.randomUUID(),
         order,
         kind: 'EXISTS',
         authoringModeKind: 'ALL'
-      } satisfies Unfinished<Partial<Extract<ExistsConditionAuthored, { relationCode: 'FEATURE' }>>>
+      } satisfies Unfinished<
+        Partial<Extract<ExistsConditionAuthored, { relationCode: 'CREATURE' }>>
+      >
     case 'facetGroup':
-      return createFacetGroup(order)
+      return createFacetGroup(order, childMapId)
     case 'feature':
       return createFeatureLike(order)
     case 'featureRollDefinition':
       return {
         id: crypto.randomUUID(),
         label: '',
-        expression: {},
         chargeCost: null,
         order
       } satisfies Unfinished<FeatureRollDefinitionDto>
@@ -411,10 +403,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return { id: crypto.randomUUID() } satisfies Unfinished<
         ModifierAttackDecoysAuthored['thresholds'][number]
       >
-    case 'modifierChargeLimitLevel':
-      return { id: crypto.randomUUID() } satisfies Unfinished<
-        Extract<ChargeLimitPayload, { scalingKind: 'PER_LEVEL' }>['levels'][number]
-      >
     case 'damageInterceptionExcludes':
       return {
         damageTypeIds: [],
@@ -430,8 +418,8 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return { plusDamageTaken: false } satisfies Unfinished<
         NonNullable<ModifierDamageInterceptionAuthored['save']>['dc']
       >
-    case 'telepathicLinkAbilityFloor':
-      return { ability: '' } satisfies Unfinished<TelepathicLinkAbilityFloorAuthored>
+    case 'targetAbilityFloor':
+      return { ability: '' } satisfies Unfinished<TargetAbilityFloorAuthored>
     case 'incomingGateSuccessImmunity':
       return { duration: { id: crypto.randomUUID() } } satisfies Unfinished<
         NonNullable<ModifierIncomingAttackGateAuthored['successImmunity']>
@@ -546,7 +534,7 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<OutcomeBreakpoint['value']>
     case 'outcomeBonus':
       return { id: crypto.randomUUID(), order } satisfies Unfinished<
-        Extract<DamageBonusAuthored, { bonusKind: 'PROFICIENCY_BONUS' }>
+        OutcomeBonusAuthored<'SAVE_DC'>
       >
     case 'forcedMovement':
       return {
@@ -723,10 +711,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return { breakpoints: [] } satisfies Unfinished<BreakpointScalingAuthored>
     case 'savingThrow':
       return createSavingThrow()
-    case 'savingThrowDcBonus':
-      return { id: crypto.randomUUID() } satisfies Unfinished<
-        Extract<SavingThrowDcBonusAuthored, { bonusKind: 'PROFICIENCY_BONUS' }>
-      >
     case 'scalarReductionAmount':
       return {} satisfies Unfinished<ScalarReductionAuthored['amount']>
     case 'senseGrant':
@@ -803,13 +787,13 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<
         NonNullable<ModifierDamageDieAuthored['countPerCastLevelAbove']>
       >
-    case 'rolledDieFacesScaling':
+    case 'rolledDiceScaling':
       return { classId: '', levels: [] } satisfies Unfinished<
-        NonNullable<ModifierRolledDieAuthored['facesScaling']>
+        NonNullable<ModifierRolledDieAuthored['diceScaling']>
       >
-    case 'rolledDieFacesScalingLevel':
+    case 'rolledDiceScalingLevel':
       return {} satisfies Unfinished<
-        NonNullable<ModifierRolledDieAuthored['facesScaling']>['levels'][number]
+        NonNullable<ModifierRolledDieAuthored['diceScaling']>['levels'][number]
       >
     case 'damageLevelScalingEntry':
       return { id: crypto.randomUUID(), order }
@@ -861,12 +845,6 @@ function createDefaultPath(order: number) {
     ...PLAIN_PATH_SHAPE,
     results: [createEmptyResultBlock(1)]
   }
-}
-
-function createChargeBonus(order: number) {
-  return { id: crypto.randomUUID(), order } satisfies Unfinished<
-    Extract<ChargeBonusDto, { bonusKind: 'PROFICIENCY_BONUS' }>
-  >
 }
 
 function createChargeRules() {
@@ -974,30 +952,31 @@ function createRecurrenceOutcome() {
 }
 
 function createSavingThrow() {
-  return { id: crypto.randomUUID(), abilityDefinitionId: '', bonuses: [] } satisfies Unfinished<
+  return { id: crypto.randomUUID(), abilityDefinitionId: '' } satisfies Unfinished<
     Extract<SavingThrowAuthored, { dcMethod: 'FIXED_DC' }>
   >
 }
 
 // A restriction says nothing until it has a subject with a condition, so each level starts with
 // its first entry.
-function createFacetGroup(order: number) {
+function createFacetGroup(order: number, facetMapId: string) {
   return {
     id: crypto.randomUUID(),
     order,
-    contexts: [createFacetContext(1)]
-  } satisfies Unfinished<FacetGroupAuthored>
+    contexts: [createFacetContext(1, facetMapId)]
+  } satisfies Unfinished<Omit<FacetGroupAuthored, 'contexts'>> & { contexts: object[] }
 }
 
-function createFacetContext(order: number) {
+function createFacetContext(order: number, facetMapId: string) {
+  // A context to be chosen has no conditions yet; the form shows them once it is.
+  const subject = getSoleFacetSubject(facetMapId)
   return {
     id: crypto.randomUUID(),
     order,
-    // The character context map offers no other subject.
-    subject: 'CHARACTER',
-    conditions: [createFacetCondition(1)]
+    ...(subject ? { subject } : {}),
+    conditions: subject ? [createFacetCondition(1)] : []
   } satisfies Unfinished<
-    Partial<Omit<FacetContextAuthored<'CHARACTER'>, 'conditions'>> & {
+    Partial<Pick<FacetContextAuthored, 'id' | 'order' | 'subject'>> & {
       conditions: object[]
     }
   >

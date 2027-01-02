@@ -1,6 +1,6 @@
 import type { SCALING, ScalingAmountKind } from '#core'
+import type { OutcomeBonusAuthored } from '../../shared/authored/outcomeBonus.js'
 import {
-  DAMAGE_BONUS_KIND,
   DAMAGE_VALUE_KIND,
   EFFECT_KIND,
   SCALABLE_SCALING_KIND,
@@ -29,34 +29,6 @@ export type DamageBreakpointProgression<TPayload extends object = object> = {
     breakpoints: DamageBreakpointProgressionLevel<TPayload>[]
   } & ScalingSourcePayload[S]
 }[ScalingSource]
-
-export type DamageBonusAuthored =
-  | {
-      id: string
-      bonusKind: typeof DAMAGE_BONUS_KIND.ABILITY_BONUS
-      ability: string
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-  | {
-      id: string
-      bonusKind: typeof DAMAGE_BONUS_KIND.SKILL_BONUS
-      skillId: string
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-  | {
-      id: string
-      bonusKind: typeof DAMAGE_BONUS_KIND.PROFICIENCY_BONUS
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
 
 export type DamageFixedPayload =
   | {
@@ -125,7 +97,7 @@ export type DamageTypeAuthored =
 export type DamageAuthored = {
   id: string
   effectKind: typeof EFFECT_KIND.DAMAGE
-  bonuses?: DamageBonusAuthored[]
+  bonuses?: OutcomeBonusAuthored<'DAMAGE'>[]
   amountKind?: ScalingAmountKind
   multiplier?: number
 } & DamageTypeAuthored &

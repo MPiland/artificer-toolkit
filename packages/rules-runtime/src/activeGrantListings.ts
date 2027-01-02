@@ -28,7 +28,6 @@ const OPTION_DOMAIN_POLARITY: Readonly<Partial<Record<ValueDomainCode, GrantPola
   CONDITION_IMMUNITY: 'BENEFICIAL',
   SPELL_SCHOOL_IMMUNITY: 'BENEFICIAL',
   CHECKS_AGAINST_HOLDER: 'BENEFICIAL',
-  MOVEMENT_MODE: 'BENEFICIAL',
   MOVEMENT_PASSAGE: 'BENEFICIAL',
   GRANTED_ACTION_OPTION: 'BENEFICIAL',
   CONDITION: 'BENEFICIAL',
@@ -126,7 +125,9 @@ function modifierPolarity(
     case 'ENABLE':
       return ENABLE_DOMAIN_POLARITY[domain] ?? 'NEUTRAL'
     case 'SET_VALUE': {
-      if (payload === undefined || !('amount' in payload)) return 'NEUTRAL'
+      if (payload === undefined) return 'NEUTRAL'
+      if ('diceConfig' in payload) return SET_VALUE_DOMAIN_POLARITY[domain]?.positive ?? 'NEUTRAL'
+      if (!('amount' in payload)) return 'NEUTRAL'
       const { amount } = payload
       const byValue = SET_VALUE_DOMAIN_POLARITY[domain]
       return (

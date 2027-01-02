@@ -73,7 +73,9 @@ export function seedModifierGrant(input: {
 }
 
 /** A held-die effect: the real Guidance grant, authored to be offered after the d20 is seen. */
-export function heldDieEffect(change: { count?: number; ability?: 'WISDOM' | 'STRENGTH' } = {}) {
+export function heldDieEffect(
+  change: { diceConfig?: string; ability?: 'WISDOM' | 'STRENGTH' } = {}
+) {
   const effect = structuredClone(spellEffectsAsCast(guidance)[0]!)
   for (const path of effect.paths)
     if (path.selectionKind === 'FIXED')
@@ -83,7 +85,7 @@ export function heldDieEffect(change: { count?: number; ability?: 'WISDOM' | 'ST
             if (modifier.modifierKind !== 'ADD_BONUS_DIE') continue
             modifier.payload = {
               ...modifier.payload,
-              ...(change.count === undefined ? {} : { count: change.count }),
+              ...(change.diceConfig === undefined ? {} : { diceConfig: change.diceConfig }),
               timing: 'AFTER_ROLL'
             }
             if (change.ability) modifier.domain = { ability: change.ability }
@@ -92,7 +94,7 @@ export function heldDieEffect(change: { count?: number; ability?: 'WISDOM' | 'ST
 }
 
 /** A held saving-throw die: the real Resistance grant, authored to be offered after the d20 is seen. */
-export function heldSaveDieEffect(change: { count?: number } = {}) {
+export function heldSaveDieEffect(change: { diceConfig?: string } = {}) {
   const effect = structuredClone(spellEffectsAsCast(resistance)[0]!)
   for (const path of effect.paths)
     if (path.selectionKind === 'FIXED')
@@ -102,7 +104,7 @@ export function heldSaveDieEffect(change: { count?: number } = {}) {
             if (modifier.modifierKind !== 'ADD_BONUS_DIE') continue
             modifier.payload = {
               ...modifier.payload,
-              ...(change.count === undefined ? {} : { count: change.count }),
+              ...(change.diceConfig === undefined ? {} : { diceConfig: change.diceConfig }),
               timing: 'AFTER_ROLL'
             }
           }

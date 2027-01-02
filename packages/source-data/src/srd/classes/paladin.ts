@@ -4,7 +4,7 @@ import {
   AUTHORING_SELECTION_DUPLICATE_POLICY,
   AUTHORING_SELECTION_KIND,
   CLASS_ATTRIBUTE,
-  CHARGE_BONUS_KIND,
+  OUTCOME_BONUS_KIND,
   CLASS_CATEGORY,
   EFFECT_KIND,
   EQUIPMENT_CATEGORY_CODE,
@@ -197,7 +197,6 @@ function undeadOrFiendTarget(feature: number): FacetAuthored {
             id: smiteId(0x65, feature, 2),
             order: 0,
             subject: 'CREATURE',
-            authoringModeKind: AUTHORING_MODE_KIND.ALL,
             conditions: [
               {
                 id: smiteId(0x65, feature, 3),
@@ -469,7 +468,7 @@ export const paladin: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd10'
+    dieConfig: '1d10'
   },
 
   startingGold: {
@@ -809,7 +808,7 @@ export const paladin: ClassAuthored = {
         bonuses: [
           {
             id: classRowId(P, 0x67, 1),
-            bonusKind: CHARGE_BONUS_KIND.ABILITY_MODIFIER,
+            bonusKind: OUTCOME_BONUS_KIND.ABILITY_BONUS,
             ability: ABILITY_CODE.CHARISMA,
             order: 0
           }

@@ -73,7 +73,7 @@ export function pendingDecisionActorIds(
 function decisionActorIds(decision: PendingEncounterRuleOccurrenceSummaryDto): (string | null)[] {
   switch (decision.kind) {
     case 'AREA_SAVES':
-      return [...decision.saves, ...decision.windows, ...decision.legendaryResistance].map(
+      return [...decision.saves, ...decision.windows, ...decision.failedSaveChoice].map(
         ({ actorId }) => actorId
       )
     case 'D20_EVIDENCE':
@@ -89,7 +89,7 @@ function decisionActorIds(decision: PendingEncounterRuleOccurrenceSummaryDto): (
       return [decision.sourceActorId]
     case 'LEGENDARY_ACTION_CHOICE':
       return [decision.ownerActorId]
-    case 'LEGENDARY_RESISTANCE_CHOICE':
+    case 'FAILED_SAVE_CHOICE':
     case 'REACTION_CHOICE':
       return [decision.targetActorId]
     case 'ON_HIT_CHOICE':

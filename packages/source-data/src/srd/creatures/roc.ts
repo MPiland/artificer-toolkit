@@ -21,11 +21,7 @@ export const roc: CreatureAuthored = {
   hitPoints: 248,
   details: [],
   senses: [],
-  hitDice: {
-    count: 16,
-    die: 20,
-    modifier: 80
-  },
+  hitDice: '16d20 + 80',
   speeds: [...S.walk(20), ...S.fly(120)],
   proficiencies: [
     S.grantedSaveProficiency(238, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),
@@ -33,7 +29,6 @@ export const roc: CreatureAuthored = {
   ],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(238, 1),

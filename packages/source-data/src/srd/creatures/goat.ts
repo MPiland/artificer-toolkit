@@ -22,11 +22,7 @@ export const goat: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '1d8',
   speeds: [...S.walk(40)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,
@@ -97,7 +93,7 @@ export const goat: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(145, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

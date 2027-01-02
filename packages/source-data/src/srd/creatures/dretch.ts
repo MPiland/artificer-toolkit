@@ -24,17 +24,12 @@ export const dretch: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 18,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 6,
-    modifier: 4
-  },
+  hitDice: '4d6 + 4',
   speeds: [...S.walk(20)],
   proficiencies: [S.grantedLanguageProficiency(86, 1, 'ABYSSAL')],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(86, 1),

@@ -21,16 +21,11 @@ export const skeleton: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 4
-  },
+  hitDice: '2d8 + 4',
   speeds: [...S.walk(30)],
   senses: [S.darkvision(60)],
   passivePerception: 9,
   challengeRatingId: S.CR.CR_1_4,
-  xp: 50,
   features: [
     {
       id: S.featureId(255, 1),
@@ -89,7 +84,7 @@ export const skeleton: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(255, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -156,7 +151,7 @@ export const skeleton: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(255, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

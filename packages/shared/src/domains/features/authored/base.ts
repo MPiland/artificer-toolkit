@@ -7,16 +7,9 @@ import type {
   SpellGrantAuthored,
   SpellSlotTableAuthored,
   ChargeAuthored,
-  DetailAuthored,
-  FacetAuthored
+  DetailAuthored
 } from '#authored'
-import type {
-  DiceExpression,
-  EquipmentGrip,
-  EquipmentPropertyCode,
-  FeatureAttribute,
-  NodeSubjectCode
-} from '#core'
+import type { EquipmentGrip, EquipmentPropertyCode, FeatureAttribute, NodeSubjectCode } from '#core'
 
 /** The spell an action casts: the level it is cast at (D136). */
 export interface FeatureSpellCastAuthored {
@@ -56,7 +49,8 @@ export interface FeatureRollDefinitionAuthored {
   id: string
   label: string
   kind: 'ATTACK' | 'DAMAGE' | 'HEALING' | 'ABILITY_CHECK' | 'SAVING_THROW'
-  expression: DiceExpression
+  /** The dice and flat bonus: `1d20 + 4` for an attack roll. */
+  diceConfig: string
   /** A code from the System's roll-mode vocabulary. */
   rollMode?: string
   chargeCost?: number | null
@@ -73,13 +67,12 @@ export interface FeatureBaseAuthored<N extends NodeSubjectCode = NodeSubjectCode
   rollDefinitions?: FeatureRollDefinitionAuthored[]
   charges?: ChargeAuthored<true>
   grants?: {
-    feats?: FeatGrantAuthored<N>[]
+    feats?: FeatGrantAuthored[]
     modifiers?: ModifierGrantAuthored<N>[]
-    proficiencies?: ProficiencyGrantAuthored<N>[]
-    senses?: SenseGrantAuthored<N>[]
+    proficiencies?: ProficiencyGrantAuthored[]
+    senses?: SenseGrantAuthored[]
     spells?: SpellGrantAuthored<N>[]
     spellSlots?: SpellSlotTableAuthored
   }
-  restrictions?: FacetAuthored
   order: number // int
 }

@@ -22,16 +22,11 @@ export const swarmOfInsects: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '5d8',
   speeds: [...S.walk(20), ...S.climb(20)],
   senses: [S.blindsight(10)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(313, 1),

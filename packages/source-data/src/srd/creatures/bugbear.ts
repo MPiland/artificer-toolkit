@@ -21,11 +21,7 @@ export const bugbear: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 27,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 5
-  },
+  hitDice: '5d8 + 5',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(56, 3, 'STEALTH'),
@@ -35,7 +31,6 @@ export const bugbear: CreatureAuthored = {
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(56, 1),
@@ -102,7 +97,7 @@ export const bugbear: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(56, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -168,7 +163,7 @@ export const bugbear: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(56, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -226,7 +221,7 @@ export const bugbear: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(56, 12),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

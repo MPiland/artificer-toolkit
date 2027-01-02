@@ -27,6 +27,7 @@ import {
   openEncounterSealedChoice,
   settleEncounterSealedChoice
 } from './encounterSealedChoice.js'
+import { replayRolledDice, rolledDice } from './encounterRolledDice.js'
 import type { RulesRuntimeService } from './rulesRuntimeService.js'
 
 /**
@@ -192,29 +193,18 @@ export async function replayEncounterDamageRollWindow(input: {
   rerolled: EncounterDamageRerollAnswer['rerolled']
 }): Promise<ServerCompletedRuleExecutionDto> {
   const frozen = input.window.damage.execution
-  const values = new Map(
-    frozen.evidence.trace.flatMap(({ evidence }) =>
-      evidence ? [[evidence.requestId, evidence.value] as const] : []
-    )
-  )
-  for (const { requestId, value } of input.rerolled) values.set(requestId, value)
-  let result = await input.runtime.executeResolved({
-    command: {
-      definitionId: input.published.id,
-      occurrenceId: input.occurrenceId,
-      facts: input.facts
-    },
-    published: input.published
+  const result = await replayRolledDice({
+    result: await input.runtime.executeResolved({
+      command: {
+        definitionId: input.published.id,
+        occurrenceId: input.occurrenceId,
+        facts: input.facts
+      },
+      published: input.published
+    }),
+    dice: [...rolledDice(frozen.evidence), ...input.rerolled],
+    resume: (step) => input.runtime.resume(step)
   })
-  while (result.status === 'PAUSED') {
-    const { requestId } = result.continuation.request
-    const value = values.get(requestId)
-    if (value === undefined) throw new Error('The damage roll window evidence is stale.')
-    result = await input.runtime.resume({
-      continuation: result.continuation,
-      response: { requestId, value }
-    })
-  }
   if (
     result.status !== 'COMPLETE' ||
     checksumRuleDocument(result.evidence.source) !== checksumRuleDocument(frozen.evidence.source) ||

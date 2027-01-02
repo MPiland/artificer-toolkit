@@ -22,17 +22,12 @@ export const ettercap: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 44,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 8
-  },
+  hitDice: '8d8 + 8',
   speeds: [...S.walk(30), ...S.climb(30)],
   proficiencies: [S.grantedSkillProficiency(99, 1, 'PERCEPTION', 'STEALTH', 'SURVIVAL')],
   senses: [S.darkvision(60)],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_2,
-  xp: 450,
   features: [
     {
       id: S.featureId(99, 1),

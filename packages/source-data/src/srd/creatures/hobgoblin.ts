@@ -21,17 +21,12 @@ export const hobgoblin: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 11,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedLanguageProficiency(165, 1, 'COMMON', 'GOBLIN')],
   senses: [S.darkvision(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(165, 1),
@@ -88,7 +83,7 @@ export const hobgoblin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(165, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -152,7 +147,7 @@ export const hobgoblin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(165, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

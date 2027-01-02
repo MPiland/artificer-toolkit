@@ -21,16 +21,11 @@ export const brownBear: CreatureAuthored = {
   hitPoints: 34,
   details: [],
   senses: [],
-  hitDice: {
-    count: 4,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '4d10 + 12',
   speeds: [...S.walk(40), ...S.climb(30)],
   proficiencies: [S.grantedSkillProficiency(55, 1, 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1,
-  xp: 200,
   features: [
     {
       id: S.featureId(55, 1),

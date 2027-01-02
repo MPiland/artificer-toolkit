@@ -22,16 +22,11 @@ export const ape: CreatureAuthored = {
   hitPoints: 19,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '3d8 + 6',
   speeds: [...S.walk(30), ...S.climb(30)],
   proficiencies: [S.grantedSkillProficiency(27, 1, 'ATHLETICS', 'PERCEPTION')],
   passivePerception: 13,
   challengeRatingId: S.CR.CR_1_2,
-  xp: 100,
   features: [
     {
       id: S.featureId(27, 1),

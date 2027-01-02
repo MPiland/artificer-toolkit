@@ -1,5 +1,5 @@
 import { z, lazySchema } from '../zod.js'
-import type { FacetDto } from '../shared/facet.js'
+import { facetAt, facetDtoSchema, type FacetDto } from '../shared/facet.js'
 
 import { staticGrantBaseDtoSchema } from './grant.js'
 import {
@@ -15,29 +15,30 @@ import { savingThrowDtoSchema } from '../shared/savingThrow.js'
 import { postgresUuidSchema } from '../shared/postgresUuid.js'
 import { systemCoreCodeSchema } from '../shared/systemCoreCode.js'
 import { rolledDieShape } from '../shared/d20AddedDice.js'
+import { diceTextSchema } from '../shared/dice.js'
+import {
+  readBoundedDice,
+  ROLLED_DICE_LIMITS,
+  WEAPON_DIE_LIMITS
+} from '@artificer-toolkit/shared/rolls'
 import {
   MAX_ROLLED_DIE_COUNT,
-  MODIFIER_ROUNDING,
   ROLLED_DIE_FACES,
-  UNPUBLISHABLE_MODIFIER_KINDS,
-  UNPUBLISHABLE_VALUE_DOMAINS
+  ROUNDING_CODE,
+  CHECK_PROFICIENCY_CODES
 } from '@artificer-toolkit/shared/core'
-import { amountBonusDtoSchema } from '../effects/heal.js'
+import { outcomeBonusDtoSchemas } from '../shared/outcomeBonus.js'
 import { installedModifierGrantKinds } from '../systems/installedSystemSchemas.js'
 import {
-  chargeLimitKindSchema,
   offTurnChargeResetKindSchema,
   damageDefenseBypassCodeSchema,
-  durationKindSchema,
   attackDomainCodeSchema,
   attackOccasionCodeSchema,
   modifierKindSchema,
   modifierScopeKindSchema,
   modifierValueKindSchema,
   rangeKindSchema,
-  scalingAmountKindSchema,
-  scalingKindSchema,
-  shapeKindSchema
+  scalingAmountKindSchema
 } from '../shared/enums.js'
 
 const emptyDomainDtoSchema = lazySchema(() => z.strictObject({}))
@@ -103,24 +104,13 @@ const optionalAbilityParamDtoSchema = lazySchema(() =>
 )
 
 /**
- * A d20 floor's ability checks: one ability's or every ability's, and only those adding the
- * holder's full proficiency bonus or more when `proficientOnly` (Reliable Talent).
+ * The ability checks a d20 floor or a bonus covers: one ability's or every ability's, and only those
+ * adding full proficiency (Reliable Talent) or none (Jack of All Trades) when it names one.
  */
-const abilityCheckFloorParamDtoSchema = lazySchema(() =>
+const abilityCheckProficiencyParamDtoSchema = lazySchema(() =>
   z.object({
     ability: z.optional(systemCoreCodeSchema),
-    proficientOnly: z.optional(z.boolean())
-  })
-)
-
-/**
- * A bonus's ability checks: one ability's or every ability's, and only those adding none of the
- * holder's proficiency bonus when `unproficientOnly` (Jack of All Trades).
- */
-const abilityCheckBonusParamDtoSchema = lazySchema(() =>
-  z.object({
-    ability: z.optional(systemCoreCodeSchema),
-    unproficientOnly: z.optional(z.boolean())
+    proficiency: z.optional(z.enum(CHECK_PROFICIENCY_CODES))
   })
 )
 
@@ -169,12 +159,6 @@ const healingDealtParamDtoSchema = lazySchema(() =>
   })
 )
 
-const spellLevelParamDtoSchema = lazySchema(() =>
-  z.object({
-    spellLevel: z.number().check(z.int())
-  })
-)
-
 /** The pool of uses a Concentration capacity bonus spends one of each time it makes room. */
 const concentrationCapacityParamDtoSchema = lazySchema(() =>
   z.object({
@@ -191,7 +175,7 @@ const modifierScalarValueDtoSchema = lazySchema(() =>
     z.object({
       valueKind: z.literal(modifierValueKindSchema._zod.def.entries.PROFICIENCY_BONUS),
       multiplier: z.optional(z.number()),
-      rounding: z.optional(z.enum([MODIFIER_ROUNDING.DOWN, MODIFIER_ROUNDING.UP]))
+      rounding: z.optional(z.enum([ROUNDING_CODE.DOWN, ROUNDING_CODE.UP]))
     }),
     z.object({
       valueKind: z.literal(modifierValueKindSchema._zod.def.entries.ABILITY_MODIFIER),
@@ -239,62 +223,6 @@ const optionalAbilityModifierBonusPayloadDtoSchema = lazySchema(() =>
   })
 )
 
-const chargeLimitLevelDtoSchema = lazySchema(() =>
-  z.object({
-    id: authoredIdentifierSchema,
-    level: z.number().check(z.int()),
-    amount: z.number()
-  })
-)
-
-const modifyChargeLimitPayloadDtoSchema = lazySchema(() =>
-  z.union([
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.CHARACTER_LEVEL),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      multiplier: z.optional(z.number()),
-      min: z.optional(z.number()),
-      max: z.optional(z.number())
-    }),
-    z.object({
-      limitKind: z.enum([
-        chargeLimitKindSchema._zod.def.entries.PARENT_CLASS_LEVEL,
-        chargeLimitKindSchema._zod.def.entries.SPELL_CAST_LEVEL
-      ]),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      multiplier: z.optional(z.number()),
-      min: z.optional(z.number()),
-      max: z.optional(z.number())
-    }),
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.CLASS_LEVEL),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      classId: authoredIdentifierSchema,
-      multiplier: z.optional(z.number()),
-      min: z.optional(z.number()),
-      max: z.optional(z.number())
-    }),
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.ABILITY_MODIFIER),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      ability: systemCoreCodeSchema,
-      multiplier: z.optional(z.number()),
-      min: z.optional(z.number()),
-      max: z.optional(z.number())
-    }),
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.FIXED_AMOUNT),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.NONE),
-      amount: z.number()
-    }),
-    z.object({
-      limitKind: z.literal(chargeLimitKindSchema._zod.def.entries.FIXED_AMOUNT),
-      scalingKind: z.literal(scalingKindSchema._zod.def.entries.PER_LEVEL),
-      levels: authoredNestedCollectionSchema(chargeLimitLevelDtoSchema)
-    })
-  ])
-)
-
 const amountPayloadDtoSchema = lazySchema(() => z.strictObject({ amount: z.number() }))
 
 /** The d20 face a test treats a lower roll as (Glibness's 15): above 1, within a d20. */
@@ -302,10 +230,10 @@ const minimumRollPayloadDtoSchema = lazySchema(() =>
   z.strictObject({ amount: z.number().check(z.int()).check(z.gte(2)).check(z.lte(20)) })
 )
 
-/** A weapon damage die by its faces: a d4 through a d12. */
+/** The one die a weapon rolls: a d4 through a d12. */
 const weaponDamageDiePayloadDtoSchema = lazySchema(() =>
   z.strictObject({
-    amount: z.union([z.literal(4), z.literal(6), z.literal(8), z.literal(10), z.literal(12)])
+    diceConfig: diceTextSchema(WEAPON_DIE_LIMITS)
   })
 )
 
@@ -417,19 +345,11 @@ export const incomingDamagePayloadDtoSchema = lazySchema(() =>
   z.union([
     z.strictObject({ incomingDamageKind: z.literal('HALVE') }),
     incomingSaveForHalfPayloadDtoSchema,
-    z
-      .strictObject({
-        incomingDamageKind: z.literal('REDUCE'),
-        count: z.optional(incomingDamageDieShape().count),
-        faces: z.optional(incomingDamageDieShape().faces),
-        bonuses: authoredNestedCollectionSchema(amountBonusDtoSchema)
-      })
-      .check(
-        z.refine(
-          ({ count, faces }) => (count === undefined) === (faces === undefined),
-          'A reduction die names both its count and its faces.'
-        )
-      )
+    z.strictObject({
+      incomingDamageKind: z.literal('REDUCE'),
+      diceConfig: z.optional(diceTextSchema(ROLLED_DICE_LIMITS)),
+      bonuses: authoredNestedCollectionSchema(outcomeBonusDtoSchemas.DAMAGE_REDUCTION)
+    })
   ])
 )
 export type IncomingDamagePayloadDto = z.infer<typeof incomingDamagePayloadDtoSchema>
@@ -480,33 +400,52 @@ export const rollInfluencePayloadDtoSchema = lazySchema(() =>
   z.strictObject({ influence: systemCoreCodeSchema })
 )
 
+/** The dice a modifier rolls and whether they add or subtract; a request states them as count and faces. */
+const modifierDiceShape = () => ({
+  diceConfig: diceTextSchema(ROLLED_DICE_LIMITS),
+  sign: rolledDieShape().sign
+})
+
 /**
  * Dice rolled with a d20 test and added to or subtracted from its total (Bless, Bane). An
  * `AFTER_ROLL` die is offered in the roll's window once the d20 is seen, never rolled with it.
  */
 export const rolledDiePayloadDtoSchema = lazySchema(() =>
-  z.strictObject({
-    ...rolledDieShape(),
-    timing: z.optional(z.literal('AFTER_ROLL')),
-    facesScaling: z.optional(
-      z.strictObject({
-        classId: authoredIdentifierSchema,
-        levels: z
-          .array(
-            z.strictObject({
-              level: z.number().check(z.int()).check(z.gte(1)).check(z.lte(20)),
-              faces: z.literal(ROLLED_DIE_FACES)
+  z
+    .strictObject({
+      ...modifierDiceShape(),
+      timing: z.optional(z.literal('AFTER_ROLL')),
+      diceScaling: z.optional(
+        z.strictObject({
+          classId: authoredIdentifierSchema,
+          levels: z
+            .array(
+              z.strictObject({
+                level: z.number().check(z.int()).check(z.gte(1)).check(z.lte(20)),
+                diceConfig: diceTextSchema(ROLLED_DICE_LIMITS)
+              })
+            )
+            .check(z.minLength(1))
+            .check(z.maxLength(20))
+        })
+      )
+    })
+    .check(
+      z.superRefine(({ diceConfig, diceScaling }, context) => {
+        const countOf = (dice: string) => {
+          const read = readBoundedDice(dice)
+          return read.ok ? read.dice.term.count : null
+        }
+        diceScaling?.levels.forEach((row, index) => {
+          if (countOf(row.diceConfig) !== countOf(diceConfig))
+            context.addIssue({
+              code: 'custom',
+              path: ['diceScaling', 'levels', index, 'diceConfig'],
+              message: 'A larger die keeps the number of dice.'
             })
-          )
-          .check(z.minLength(1))
-          .check(z.maxLength(20))
+        })
       })
     )
-  })
-)
-
-const damageTypePayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ damageTypeId: authoredIdentifierSchema })
 )
 
 const saveSuccessDamagePayloadDtoSchema = lazySchema(() =>
@@ -514,7 +453,7 @@ const saveSuccessDamagePayloadDtoSchema = lazySchema(() =>
 )
 
 const damageDieShape = () => ({
-  ...rolledDieShape(),
+  ...modifierDiceShape(),
   recipient: z.enum(['HOLDER_DEALS', 'SOURCE_DEALS_TO_HOLDER']),
   countPerCastLevelAbove: z.optional(
     z.strictObject({
@@ -576,14 +515,6 @@ const skillPayloadDtoSchema = lazySchema(() =>
   z.strictObject({ skillId: authoredIdentifierSchema })
 )
 
-const attributePayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ attributeId: authoredIdentifierSchema })
-)
-
-const movementModePayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ movementModeId: authoredIdentifierSchema })
-)
-
 /**
  * A sibling passive Effect of the same Feature whose ON_HIT paths the holder may choose on each
  * attack the named granted action makes.
@@ -626,34 +557,6 @@ const rangeReplacementPayloadDtoSchema = lazySchema(() =>
   ])
 )
 
-const durationSetValuePayloadDtoSchema = lazySchema(() =>
-  z.union([
-    z.strictObject({
-      durationKind: z.literal(durationKindSchema._zod.def.entries.INSTANTANEOUS)
-    }),
-    z.strictObject({
-      durationKind: z.enum([
-        durationKindSchema._zod.def.entries.UNTIL_DISPELLED,
-        durationKindSchema._zod.def.entries.TURN,
-        durationKindSchema._zod.def.entries.ROUND,
-        durationKindSchema._zod.def.entries.MINUTE,
-        durationKindSchema._zod.def.entries.HOUR,
-        durationKindSchema._zod.def.entries.DAY,
-        durationKindSchema._zod.def.entries.WEEK,
-        durationKindSchema._zod.def.entries.MONTH,
-        durationKindSchema._zod.def.entries.YEAR
-      ]),
-      amount: z.number()
-    })
-  ])
-)
-
-const durationKindPayloadDtoSchema = lazySchema(() =>
-  z.strictObject({ durationKind: durationKindSchema })
-)
-
-const shapeKindPayloadDtoSchema = lazySchema(() => z.strictObject({ shapeKind: shapeKindSchema }))
-
 const chargeResetKindPayloadDtoSchema = lazySchema(() =>
   z.strictObject({ resetKind: offTurnChargeResetKindSchema })
 )
@@ -668,13 +571,11 @@ export const modifierDomainParamsDtoSchema = lazySchema(() =>
       ...attacksAgainstParamDtoSchema.shape,
       ...attackRollRollModeParamDtoSchema.shape,
       ...attackTraitParamDtoSchema.shape,
-      ...abilityCheckFloorParamDtoSchema.shape,
-      ...abilityCheckBonusParamDtoSchema.shape,
+      ...abilityCheckProficiencyParamDtoSchema.shape,
       ...savingThrowParamDtoSchema.shape,
       ...skillParamDtoSchema.shape,
       ...speedParamDtoSchema.shape,
       ...senseParamDtoSchema.shape,
-      ...spellLevelParamDtoSchema.shape,
       ...healingDealtParamDtoSchema.shape,
       ...grantedActionOptionParamDtoSchema.shape,
       ...concentrationCapacityParamDtoSchema.shape
@@ -690,11 +591,11 @@ export const modifierDomainParamsDtoSchema = lazySchema(() =>
 export const modifierPayloadDtoSchema = lazySchema(() =>
   z.union([
     modifierScalarValueDtoSchema,
-    modifyChargeLimitPayloadDtoSchema,
     authoredLengthSchema,
     speedEqualsPayloadSchema,
     authoredFractionSchema,
     amountPayloadDtoSchema,
+    weaponDamageDiePayloadDtoSchema,
     armorClassFormulaPayloadDtoSchema,
     attackDecoysPayloadDtoSchema,
     damageInterceptionPayloadDtoSchema,
@@ -707,22 +608,16 @@ export const modifierPayloadDtoSchema = lazySchema(() =>
     rollInfluencePayloadDtoSchema,
     rolledDiePayloadDtoSchema,
     damageDiePayloadDtoSchema,
-    damageTypePayloadDtoSchema,
     damageResistancePayloadDtoSchema,
     damageImmunityPayloadDtoSchema,
     conditionImmunityPayloadDtoSchema,
     conditionTypePayloadDtoSchema,
     magicSchoolPayloadDtoSchema,
     skillPayloadDtoSchema,
-    attributePayloadDtoSchema,
-    movementModePayloadDtoSchema,
     movementPassagePayloadDtoSchema,
     grantedActionOptionPayloadDtoSchema,
     rangeReplacementPayloadDtoSchema,
     saveSuccessDamagePayloadDtoSchema,
-    durationSetValuePayloadDtoSchema,
-    durationKindPayloadDtoSchema,
-    shapeKindPayloadDtoSchema,
     chargeResetKindPayloadDtoSchema
   ])
 )
@@ -732,6 +627,7 @@ export type ModifierPayloadDto = z.infer<typeof modifierPayloadDtoSchema>
 
 const modifierGrantBaseDtoSchema = lazySchema(() =>
   z.extend(staticGrantBaseDtoSchema, {
+    restrictions: z.optional(facetAt('MODIFIER_GRANT', facetDtoSchema)),
     grantKind: z.literal('MODIFIER_GRANT'),
     scope: modifierScopeKindSchema,
     selectionKind: z.literal('GRANTED'),
@@ -865,7 +761,7 @@ const buildModifierGrantVariants = () =>
     buildModifierGrantVariant(
       'ABILITY_CHECK',
       'BONUS',
-      abilityCheckBonusParamDtoSchema,
+      abilityCheckProficiencyParamDtoSchema,
       modifierScalarValueDtoSchema
     ),
     buildModifierGrantVariant(
@@ -877,7 +773,7 @@ const buildModifierGrantVariants = () =>
     buildModifierGrantVariant(
       'ABILITY_CHECK',
       'MINIMUM_ROLL',
-      abilityCheckFloorParamDtoSchema,
+      abilityCheckProficiencyParamDtoSchema,
       minimumRollPayloadDtoSchema
     ),
     buildModifierGrantVariant(
@@ -1094,18 +990,6 @@ const buildModifierGrantVariants = () =>
       amountPayloadDtoSchema
     ),
     buildModifierGrantVariant(
-      'PROFICIENCY_BONUS',
-      'BONUS',
-      emptyDomainDtoSchema,
-      modifierScalarValueDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'PROFICIENCY_BONUS',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
       'DAMAGE',
       'BONUS',
       attackDomainParamDtoSchema,
@@ -1134,12 +1018,6 @@ const buildModifierGrantVariants = () =>
       'ADD_BONUS_DIE',
       optionalAttackDomainParamDtoSchema,
       damageDiePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'DAMAGE',
-      'REPLACE_DAMAGE_TYPE',
-      attackDomainParamDtoSchema,
-      damageTypePayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'DAMAGE',
@@ -1198,18 +1076,6 @@ const buildModifierGrantVariants = () =>
       authoredFractionSchema
     ),
     buildModifierGrantVariant(
-      'MOVEMENT_MODE',
-      'ADD_OPTION',
-      emptyDomainDtoSchema,
-      movementModePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'MOVEMENT_MODE',
-      'REMOVE_OPTION',
-      emptyDomainDtoSchema,
-      movementModePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
       'MOVEMENT_PASSAGE',
       'ADD_OPTION',
       emptyDomainDtoSchema,
@@ -1227,66 +1093,6 @@ const buildModifierGrantVariants = () =>
       'REPLACE_RANGE_KIND',
       emptyDomainDtoSchema,
       rangeReplacementPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'DURATION',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      durationSetValuePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'DURATION',
-      'REPLACE_DURATION_KIND',
-      emptyDomainDtoSchema,
-      durationKindPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SHAPE',
-      'REPLACE_SHAPE_KIND',
-      emptyDomainDtoSchema,
-      shapeKindPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELL_SLOT_COUNT',
-      'BONUS',
-      spellLevelParamDtoSchema,
-      modifierScalarValueDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELL_SLOT_COUNT',
-      'SET_VALUE',
-      spellLevelParamDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELL_SLOT_LEVEL_MAX',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELLS_KNOWN',
-      'BONUS',
-      emptyDomainDtoSchema,
-      modifierScalarValueDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELLS_KNOWN',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELLS_PREPARED',
-      'BONUS',
-      emptyDomainDtoSchema,
-      modifierScalarValueDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'SPELLS_PREPARED',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
     ),
     buildModifierGrantVariant(
       'ACTION_COUNT',
@@ -1343,18 +1149,6 @@ const buildModifierGrantVariants = () =>
       modifierScalarValueDtoSchema
     ),
     buildModifierGrantVariant(
-      'CHARGE_LIMIT',
-      'MODIFY_CHARGE_LIMIT',
-      emptyDomainDtoSchema,
-      modifyChargeLimitPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'CHARGE_LIMIT',
-      'SET_VALUE',
-      emptyDomainDtoSchema,
-      amountPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
       'CHARGE_RESET',
       'REPLACE_CHARGE_RESET_KIND',
       emptyDomainDtoSchema,
@@ -1407,18 +1201,6 @@ const buildModifierGrantVariants = () =>
       'REMOVE_OPTION',
       emptyDomainDtoSchema,
       skillPayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'ATTRIBUTE',
-      'ADD_OPTION',
-      emptyDomainDtoSchema,
-      attributePayloadDtoSchema
-    ),
-    buildModifierGrantVariant(
-      'ATTRIBUTE',
-      'REMOVE_OPTION',
-      emptyDomainDtoSchema,
-      attributePayloadDtoSchema
     ),
     ...installedModifierGrantKinds.map(({ valueDomainCode, modifierKind }) =>
       buildModifierGrantVariant(valueDomainCode, modifierKind, emptyDomainDtoSchema)
@@ -1487,8 +1269,6 @@ const UNSUPPORTED_MODIFIERS = new Set([
   'REACTION_COUNT BONUS'
 ])
 
-const isListed = (codes: readonly string[], code: string) => codes.includes(code)
-
 function unsupportedModifierMessage(value: {
   valueDomainCode: string
   modifierKind: string
@@ -1501,8 +1281,6 @@ function unsupportedModifierMessage(value: {
     return `${label} modifiers are not supported yet; use a bonus or penalty.`
   if (
     UNSUPPORTED_MODIFIERS.has(label) ||
-    isListed(UNPUBLISHABLE_VALUE_DOMAINS, value.valueDomainCode) ||
-    isListed(UNPUBLISHABLE_MODIFIER_KINDS, value.modifierKind) ||
     (value.valueDomainCode === 'CONDITION' && value.modifierKind === 'REMOVE_OPTION')
   )
     return `${label} modifiers are not supported yet.`

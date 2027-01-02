@@ -657,55 +657,6 @@ describe('encounter Grappled outcome held at once', () => {
   })
 })
 
-describe('encounter actor link plan (SPELLS-28)', () => {
-  const bondPlan = (memberActorIds: readonly string[]) => {
-    const effect = spellEffectsAsCast(telepathicBond)[0]
-    if (!effect) throw new Error('Telepathic Bond has no effect.')
-    const action = characterActionDescriptor(compileEffect({ ...effect, id: ACTION_EFFECT_ID }))
-    const published = dnd5eCharacterRuleActionSystemAdapter.compile({ action })
-    const [plan] = dnd5eCharacterRuleActionSystemAdapter.activeEffectPlans!({ action, published })
-    return prepareEncounterActionEffectPlans({
-      encounterId: ids.encounter,
-      occurrenceId: ids.occurrence,
-      commandId: ids.command,
-      sourceActorId: ids.source,
-      sourceLabel: null,
-      sourceHidden: false,
-      currentActorId: null,
-      target: {
-        actorId: ids.target,
-        conditionIds: [],
-        effectiveSize: 'MEDIUM',
-        lifetimeScope: 'ENCOUNTER',
-        activeEffects: []
-      },
-      activeEffectsByActorId: new Map(),
-      activeEffectPlan: plan ?? null,
-      link: { memberActorIds },
-      published,
-      execution: execution(),
-      d20: null,
-      applications: []
-    }).recurringEffect
-  }
-
-  it('freezes every bonded creature, sorted, into the bond each target holds', () => {
-    const definition = bondPlan([ids.target, ids.source, ids.occurrence])?.definition
-    if (!definition) throw new Error('Expected state contributions.')
-    expect(definition.stateContributions).toEqual([
-      expect.objectContaining({
-        kind: 'ACTOR_LINK',
-        linkKind: 'TELEPATHIC',
-        memberActorIds: [ids.target, ids.source, ids.occurrence].sort()
-      })
-    ])
-  })
-
-  it('leaves no bond when fewer than two creatures were reached', () => {
-    expect(bondPlan([ids.target])).toBeNull()
-  })
-})
-
 describe('plan-owned outcomes on a test result path (RULES-2.T6d)', () => {
   type SpellEffect = ReturnType<typeof spellEffectsAsCast>[number]
   const CONSTITUTION = SRD_ABILITIES.find(({ code }) => code === 'CONSTITUTION')!.id
@@ -777,7 +728,6 @@ describe('plan-owned outcomes on a test result path (RULES-2.T6d)', () => {
       },
       activeEffectsByActorId: new Map(),
       activeEffectPlan: compiled.plan,
-      link: { memberActorIds: [ids.source, ids.target] },
       sealedReachFeet: 5,
       form: {
         creatureId: compiled.plan.creatureFormContribution?.forms[0]?.creatureId ?? ids.target
@@ -804,13 +754,13 @@ describe('plan-owned outcomes on a test result path (RULES-2.T6d)', () => {
   const stateKinds = (effect: ReturnType<typeof madeOn>) =>
     effect?.definition.stateContributions.map(({ kind }) => kind) ?? null
 
-  it('bonds a creature that fails the save, and no creature that makes it', () => {
+  it('holds a timed ruling on a creature that fails the save, and on no creature that makes it', () => {
     const compiled = savePlan(asSave(spellEffectsAsCast(telepathicBond)[0], PATH_CODE.ON_SAVE_FAIL))
     expect(compiled.plan).toMatchObject({
       resultGate: { paths: ['ON_SAVE_FAIL'] },
-      actorLinkContribution: { linkKind: 'TELEPATHIC' }
+      rulingContribution: { label: 'Telepathic Link' }
     })
-    expect(stateKinds(madeOn(compiled, 'ON_SAVE_FAIL'))).toEqual(['ACTOR_LINK'])
+    expect(stateKinds(madeOn(compiled, 'ON_SAVE_FAIL'))).toEqual(['GM_RULING'])
     expect(madeOn(compiled, 'ON_SAVE_SUCCESS')).toBeNull()
   })
 

@@ -20,6 +20,7 @@ import {
 } from '@artificer-toolkit/shared/rules/checksum'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import {
+  SRD_ABILITY_DEFINITION_IDS,
   SRD_CONDITION_TYPES,
   srdSystemRecord
 } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -35,10 +36,12 @@ import {
   convertStoredPathResults,
   keptCastingActivations,
   removedRuleRecords,
+  removedValues,
   restatedCastingTimes,
   convertPrintedStatBlock,
   unmappedDefenses,
-  type StoredDefenseType
+  type StoredDefenseType,
+  isRecord
 } from './pathResultsConversion'
 
 // Four SRD spells as they were stored before ADR 0043, one per selection kind plus the repeat
@@ -1293,5 +1296,836 @@ describe('fields that named an internal rule record (RULES-9.T8, D245)', () => {
         convertPathResults(modifier({ ability: 'WISDOM', ruleDefinitionId: OTHER }))
       ).toThrow('no restriction states')
     })
+  })
+})
+
+describe('the XP a creature stated (RULES-10)', () => {
+  const ratingId = (code: string) =>
+    srdSystemRecord.challengeRatings.find((rating) => rating.code === code)!.id
+  const creature = (code: string | undefined, xp?: number): JsonValue => ({
+    label: 'Ash Hound',
+    abilityScores: { STRENGTH: 10 },
+    ...(code && { challengeRatingId: ratingId(code) }),
+    ...(xp !== undefined && { xp })
+  })
+
+  it('goes without a word when it is what the challenge rating gives', () => {
+    expect(convertPathResults(creature('CR_5', 1800))).toEqual(creature('CR_5'))
+    expect(removedValues(creature('CR_5', 1800))).toEqual([])
+  })
+
+  it.each([
+    ['CR_5', 2000],
+    ['CR_0', 25],
+    ['CR_0', 0],
+    ['CR_0', 10]
+  ])('stays where challenge rating %s does not fill in %d', (code, xp) => {
+    expect(convertPathResults(creature(code, xp))).toEqual(creature(code, xp))
+    expect(removedValues(creature(code, xp))).toEqual([])
+  })
+
+  it('goes and is reported where there is no challenge rating', () => {
+    expect(convertPathResults(creature(undefined, 25))).toEqual(creature(undefined))
+    expect(removedValues(creature(undefined, 25))).toEqual([
+      { label: 'Ash Hound', kind: 'TYPED_XP', text: '25 XP; it has no challenge rating' }
+    ])
+  })
+
+  it('is not read from a System challenge rating, which also held one', () => {
+    const rating = { id: ratingId('CR_5'), label: '5', xp: 1800 }
+    expect(convertPathResults([rating])).toEqual([rating])
+    expect(removedValues([rating])).toEqual([])
+  })
+})
+
+describe('modifiers and conditions nothing read (RULES-10)', () => {
+  const modifier = (valueDomainCode: string, modifierKind: string) => ({
+    id: `${valueDomainCode}-${modifierKind}`,
+    grantKind: 'MODIFIER_GRANT',
+    valueDomainCode,
+    modifierKind
+  })
+  const armor = modifier('ARMOR_CLASS', 'BONUS')
+  const feature = (...modifiers: JsonValue[]): JsonValue => ({
+    label: 'Arcane Reserve',
+    grants: { modifiers }
+  })
+
+  it('takes each such modifier off its feature, and reports it', () => {
+    const stored = feature(
+      modifier('SPELL_SLOT_COUNT', 'BONUS'),
+      armor,
+      modifier('DAMAGE', 'REPLACE_DAMAGE_TYPE'),
+      // A draft's modifier whose kind was never chosen.
+      { id: 'unfinished', grantKind: 'MODIFIER_GRANT', valueDomainCode: 'SHAPE' }
+    )
+    const converted = convertPathResults(stored)
+    expect(converted).toEqual(feature(armor))
+    expect(convertPathResults(converted)).toEqual(converted)
+    expect(removedValues(stored)).toEqual(
+      ['SPELL_SLOT_COUNT BONUS', 'DAMAGE REPLACE_DAMAGE_TYPE', 'SHAPE no kind'].map((text) => ({
+        label: 'Arcane Reserve',
+        kind: 'RETIRED_MODIFIER',
+        text
+      }))
+    )
+    expect(removedValues(converted)).toEqual([])
+  })
+
+  it('leaves the same words alone where another field holds them', () => {
+    const kept = feature(modifier('RANGE', 'BONUS'), {
+      ...armor,
+      payload: { valueKind: 'PROFICIENCY_BONUS' },
+      restrictions: {
+        groups: [
+          { contexts: [{ subject: 'SPELL', conditions: [{ predicateCode: 'DAMAGE_TYPE' }] }] }
+        ]
+      }
+    })
+    expect(convertPathResults(kept)).toEqual(kept)
+    expect(removedValues(kept)).toEqual([])
+  })
+
+  it.each([
+    'ARMOR_CLASS',
+    'CONDITION_TYPE',
+    'CREATURE_IS_MOUNT',
+    'DURATION',
+    'RANGE',
+    'SAVING_THROW_ABILITY',
+    'SAVING_THROW_ABILITY_BONUS',
+    'SAVING_THROW_DC',
+    'SKILL_SCORE',
+    'SPELLCASTING',
+    'SPELLCASTING_ABILITY'
+  ])('refuses a %s condition it cannot drop without widening what it limits', (predicateCode) => {
+    expect(() =>
+      convertPathResults(
+        feature({
+          ...armor,
+          restrictions: { groups: [{ conditions: [{ predicateCode }] }] }
+        })
+      )
+    ).toThrow(`${predicateCode}, which is no longer a condition`)
+  })
+
+  const asks = (subject: string, predicateCode?: string): JsonValue => ({
+    groups: [{ contexts: [{ subject, conditions: predicateCode ? [{ predicateCode }] : [] }] }]
+  })
+
+  it('refuses a Feature option restricted by what Builder never read', () => {
+    const restrictedTo = (subject: string): JsonValue => ({
+      label: 'Invocations',
+      options: [{ label: 'Armored Mind', restrictions: asks(subject) }]
+    })
+    expect(() => convertPathResults(restrictedTo('EQUIPMENT'))).toThrow(
+      `"Armored Mind": Equipment cannot be used in a feature option's Restrictions.`
+    )
+    expect(() => convertPathResults(restrictedTo('CHARACTER'))).toThrow(
+      `"Armored Mind": Character needs a requirement in a feature option's Restrictions.`
+    )
+    const levelled: JsonValue = {
+      label: 'Invocations',
+      options: [{ label: 'Armored Mind', restrictions: asks('CHARACTER', 'CHARACTER_LEVEL') }]
+    }
+    expect(convertPathResults(levelled)).toEqual(levelled)
+  })
+
+  const path = (pathCode: string, restrictions: JsonValue): JsonValue => ({
+    label: 'Arcane Reserve',
+    effects: [{ paths: [{ pathCode, restrictions }] }]
+  })
+  it.each<[string, JsonValue, string]>([
+    [
+      'a modifier',
+      feature({ ...armor, restrictions: asks('CLASS') }),
+      `"Arcane Reserve": CLASS cannot be used in a modifier's Restrictions.`
+    ],
+    [
+      'a spell filter',
+      feature({ grantKind: 'SPELL_GRANT', filters: asks('SPELL', 'DAMAGE_TYPE') }),
+      `"Arcane Reserve": Damage Type cannot be used in a spell grant's Filters.`
+    ],
+    [
+      'a spell grant',
+      feature({ grantKind: 'SPELL_GRANT', restrictions: asks('CHARACTER') }),
+      `"Arcane Reserve": Character cannot be used in a spell grant's Restrictions.`
+    ],
+    [
+      'a feature',
+      { label: 'Arcane Reserve', restrictions: asks('CHARACTER', 'CAN_ACT') },
+      `cannot be used in a feature's Restrictions.`
+    ],
+    [
+      'an item',
+      { label: 'Keen Blade', category: 'WEAPON', restrictions: asks('SUBCLASS') },
+      `"Keen Blade": Subclass cannot be used in an item's Restrictions.`
+    ],
+    [
+      'an item effect',
+      { label: 'Keen Blade', effects: [{ requirements: asks('CHARACTER', 'CAN_ACT') }] },
+      `cannot be used in an item effect's Requirements.`
+    ],
+    [
+      'starting equipment',
+      { label: 'Sage', options: [{ eligibility: asks('CHARACTER', 'SIZE') }] },
+      `"Sage": Size cannot be used in a starting equipment option's Eligibility.`
+    ],
+    ['an On Use path', path('ON_USE', asks('EQUIPMENT')), 'cannot be used in On Use restrictions.'],
+    [
+      'an On Hit path',
+      path('ON_HIT', asks('EQUIPMENT', 'TARGET_HAS_NOT_TAKEN_TURN')),
+      'cannot be used in On Hit and On Crit restrictions.'
+    ],
+    [
+      'a failed save path',
+      path('ON_SAVE_FAIL', asks('EQUIPMENT')),
+      'cannot be used in saving throw result restrictions.'
+    ],
+    [
+      'a basic action',
+      { kind: 'BASIC_ACTION', label: 'Dash', restrictions: asks('SPELL') },
+      `"Dash": Spell cannot be used in a basic action's restrictions.`
+    ]
+  ])('refuses what %s asks and never read, by its record and place', (_where, stored, message) => {
+    expect(() => convertPathResults(stored)).toThrow(message)
+  })
+
+  it('refuses a Creature’s own restrictions and its On Use ones, by the Creature and the feature', () => {
+    const rat = (feature: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Rat',
+      abilityScores: { STRENGTH: 2 },
+      features: [{ label: 'Keen Smell', ...feature }]
+    })
+    const own = "Restrictions cannot be used on a Creature's feature or option."
+    expect(() => convertPathResults(rat({ restrictions: asks('CHARACTER') }))).toThrow(
+      `"Rat": "Keen Smell": ${own}`
+    )
+    expect(() =>
+      convertPathResults(rat({ options: [{ label: 'Sniff', restrictions: asks('CHARACTER') }] }))
+    ).toThrow(`"Rat": "Sniff": ${own}`)
+    expect(() =>
+      convertPathResults(
+        rat({
+          effects: [{ paths: [{ pathCode: 'ON_USE', restrictions: asks('CHARACTER', 'CAN_ACT') }] }]
+        })
+      )
+    ).toThrow(`"Keen Smell": On Use restrictions cannot be used on a Creature's action.`)
+    const read = rat({
+      effects: [
+        { paths: [{ pathCode: 'ON_HIT', restrictions: asks('CREATURE', 'CREATURE_SIZE') }] }
+      ]
+    })
+    expect(convertPathResults(read)).toEqual(read)
+  })
+
+  it('takes the mode off an Ability Score condition, and refuses one on every ability', () => {
+    const strength = (authoringModeKind?: string): JsonValue => ({
+      label: 'Grappler',
+      prerequisites: {
+        groups: [
+          {
+            contexts: [
+              {
+                subject: 'CHARACTER',
+                conditions: [
+                  {
+                    predicateCode: 'ABILITY_SCORE',
+                    min: 13,
+                    ...(authoringModeKind && { authoringModeKind })
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    expect(convertPathResults(strength('SELECTED'))).toEqual(strength())
+    expect(convertPathResults(strength())).toEqual(strength())
+    expect(() => convertPathResults(strength('ALL'))).toThrow(
+      '"Grappler": an Ability Score condition on every ability was never met.'
+    )
+  })
+
+  it('turns the two proficiency toggles of a check modifier into one choice, and refuses both', () => {
+    const checks = (domain: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Reliable Talent',
+      grants: {
+        modifiers: [{ valueDomainCode: 'ABILITY_CHECK', modifierKind: 'BONUS', domain }]
+      }
+    })
+    const converted = (domain: { [key: string]: JsonValue }) => convertPathResults(checks(domain))
+    expect(converted({ ability: 'STRENGTH', proficientOnly: true })).toEqual(
+      checks({ ability: 'STRENGTH', proficiency: 'PROFICIENT' })
+    )
+    expect(converted({ proficientOnly: false, unproficientOnly: true })).toEqual(
+      checks({ proficiency: 'NOT_PROFICIENT' })
+    )
+    expect(converted({ proficientOnly: false })).toEqual(checks({}))
+    expect(converted({ proficiency: 'PROFICIENT' })).toEqual(checks({ proficiency: 'PROFICIENT' }))
+    expect(() => converted({ proficientOnly: true, unproficientOnly: true })).toThrow(
+      '"Reliable Talent": a modifier on checks that both add proficiency and add none covers no check.'
+    )
+  })
+
+  it('refuses a related subject, which nothing looked up', () => {
+    const restrictions = {
+      groups: [
+        {
+          contexts: [
+            { subject: 'CHARACTER', conditions: [{ kind: 'EXISTS', relationCode: 'FEATURE' }] }
+          ]
+        }
+      ]
+    }
+    expect(() => convertPathResults({ label: 'Arcane Reserve', restrictions })).toThrow(
+      `"Arcane Reserve": Related Subject cannot be used in a feature's Restrictions.`
+    )
+    // A feat's prerequisites keep it.
+    const feat = { label: 'Grappler', prerequisites: restrictions }
+    expect(convertPathResults(feat)).toEqual(feat)
+  })
+
+  it('takes the Restrictions off a grant that never read them, and reports each', () => {
+    const grants = (restricted: boolean): JsonValue => ({
+      label: 'Keen Senses',
+      grants: Object.fromEntries(
+        ['PROFICIENCY_GRANT', 'SENSE_GRANT', 'FEAT_GRANT'].map((grantKind) => [
+          grantKind,
+          [
+            {
+              id: `${grantKind}-id`,
+              grantKind,
+              ...(restricted && { restrictions: asks('CHARACTER', 'CHARACTER_LEVEL') })
+            }
+          ]
+        ])
+      )
+    })
+    expect(convertPathResults(grants(true))).toEqual(grants(false))
+    expect(removedValues(grants(true))).toEqual(
+      ['PROFICIENCY_GRANT', 'SENSE_GRANT', 'FEAT_GRANT'].map((grantKind) => ({
+        label: 'Keen Senses',
+        kind: 'UNREAD_RESTRICTIONS',
+        text: `${grantKind} ${grantKind}-id`
+      }))
+    )
+    expect(removedValues(grants(false))).toEqual([])
+  })
+
+  it('takes the grants nothing read off a Creature or a Vehicle, and reports each', () => {
+    const grant = (id: string) => [{ id }]
+    const creature = (unread: boolean): JsonValue => ({
+      label: 'Hell Hound',
+      abilityScores: { STRENGTH: 17 },
+      features: [
+        {
+          label: 'Language Limitation',
+          ...(unread && { grants: { proficiencies: grant('infernal') } })
+        },
+        {
+          label: 'Pack Tactics',
+          grants: { modifiers: grant('advantage'), ...(unread && { senses: grant('scent') }) },
+          options: [{ label: 'Howl', ...(unread && { grants: { modifiers: grant('fear') } }) }]
+        }
+      ]
+    })
+    expect(convertPathResults(creature(true))).toEqual(creature(false))
+    expect(removedValues(creature(true))).toEqual(
+      [
+        'Language Limitation: proficiencies infernal',
+        'Pack Tactics: senses scent',
+        'Howl: modifiers fear'
+      ].map((text) => ({ label: 'Hell Hound', kind: 'UNREAD_GRANTS', text }))
+    )
+    expect(removedValues(creature(false))).toEqual([])
+
+    const vehicle = (feature: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Warship',
+      category: 'WATER',
+      features: [{ label: 'Ram', ...feature }]
+    })
+    expect(convertPathResults(vehicle({ grants: { modifiers: grant('hull') } }))).toEqual(
+      vehicle({})
+    )
+    expect(() =>
+      convertPathResults(vehicle({ restrictions: asks('CHARACTER', 'CAN_ACT') }))
+    ).toThrow(`"Warship": "Ram": Restrictions cannot be used on a Vehicle's feature or option.`)
+  })
+
+  it('leaves a Creature or Subclass context no mode, and refuses the one that meant nothing', () => {
+    const size = (context: { [key: string]: JsonValue }) =>
+      path('ON_HIT', {
+        groups: [
+          {
+            contexts: [{ ...context, conditions: [{ predicateCode: 'CREATURE_SIZE', sizes: [] }] }]
+          }
+        ]
+      })
+    expect(convertPathResults(size({ subject: 'CREATURE', authoringModeKind: 'ALL' }))).toEqual(
+      size({ subject: 'CREATURE' })
+    )
+    expect(convertPathResults(size({ subject: 'CREATURE' }))).toEqual(size({ subject: 'CREATURE' }))
+    expect(() =>
+      convertPathResults(size({ subject: 'CREATURE', authoringModeKind: 'SELECTED' }))
+    ).toThrow('a Creature context cannot name which ones')
+
+    const specialized = (context: { [key: string]: JsonValue }): JsonValue => ({
+      label: 'Circle Spells',
+      restrictions: {
+        groups: [
+          {
+            contexts: [
+              {
+                subject: 'SUBCLASS',
+                ...context,
+                conditions: [{ predicateCode: 'SUBCLASS_SPECIALIZATION' }]
+              }
+            ]
+          }
+        ]
+      }
+    })
+    expect(
+      convertPathResults(specialized({ authoringModeKind: 'SELECTED', subclassIds: ['land'] }))
+    ).toEqual(specialized({ subclassIds: ['land'] }))
+    expect(() => convertPathResults(specialized({ authoringModeKind: 'ALL' }))).toThrow(
+      '"Circle Spells": a Subclass context must name which ones'
+    )
+  })
+
+  it('refuses the restrictions of a manifest’s behavior, by the record that holds it', () => {
+    const wall = (restricted: boolean): JsonValue => ({
+      label: 'Wall of Fire',
+      components: [
+        {
+          behaviors: [
+            {
+              paths: [
+                {
+                  pathCode: 'ON_USE',
+                  ...(restricted && { restrictions: asks('CHARACTER', 'CAN_ACT') })
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    })
+    expect(convertPathResults(wall(false))).toEqual(wall(false))
+    expect(() => convertPathResults(wall(true))).toThrow(
+      `"Wall of Fire": Restrictions cannot be used on a manifest's behavior.`
+    )
+  })
+})
+
+describe('links that became GM rulings (RULES-10.T6)', () => {
+  const srdSpell = (label: string) =>
+    srdBaselineContent.subjects.spells.find((spell) => spell.label === label)!
+  /** An SRD spell as it was stored before its one outcome became a ruling. */
+  const stored = (
+    label: string,
+    outcome: { [key: string]: JsonValue },
+    targeting?: { [key: string]: JsonValue }
+  ) => {
+    const spell = JSON.parse(JSON.stringify(srdSpell(label)))
+    const [effect] = spell.effects
+    const [block] = effect.paths[0].results
+    block.outcomes = [{ id: block.outcomes[0].id, ...outcome }]
+    delete effect.invocation.targeting
+    if (targeting) effect.invocation.targeting = targeting
+    return jsonValueSchema.parse(spell)
+  }
+  const link = {
+    effectKind: 'TELEPATHIC_LINK',
+    maximumCreatures: 8,
+    excludesAbilityAtOrBelow: { ability: 'INTELLIGENCE', score: 2 },
+    anyDistance: true,
+    crossesPlanes: false,
+    requiresSharedLanguage: false
+  }
+  const portal = {
+    effectKind: 'PLANT_PORTAL',
+    minimumPlantSize: 'LARGE',
+    requiresInanimatePlant: true,
+    samePlaneOnly: true,
+    destinationMustBeSeenOrTouched: true,
+    movementCost: { amount: 5, unit: 'FEET' }
+  }
+  const chosen = { selectionKind: 'CHOSEN_CREATURES', dispositionKind: 'WILLING', maxTargets: 8 }
+  const effectOf = (value: JsonValue) => spellAuthoredDtoSchema.parse(value).effects![0]!
+
+  it('moves the ability score a telepathic link left out to its action’s targeting', () => {
+    const converted = convertPathResults(stored('Telepathic Bond', link, chosen))
+    const effect = effectOf(converted)
+    expect(effect.invocation.targeting).toEqual(
+      srdSpell('Telepathic Bond').effects![0]!.invocation.targeting
+    )
+    expect(effect.paths![0]).toMatchObject({
+      results: [
+        {
+          outcomes: [
+            {
+              effectKind: 'MANUAL_ADJUDICATION',
+              label: 'Telepathic Link',
+              instructions:
+                "Each creature is psychically linked to all the others. Until this ends, they can communicate telepathically whether or not they have a common language. The communication is possible over any distance. It can't extend to other planes of existence."
+            }
+          ]
+        }
+      ]
+    })
+    expect(convertPathResults(converted)).toEqual(converted)
+  })
+
+  it('says what a plant portal stated', () => {
+    const converted = convertPathResults(stored('Transport via Plants', portal))
+    expect(effectOf(converted).paths![0]).toMatchObject({
+      results: [
+        {
+          outcomes: [
+            {
+              effectKind: 'MANUAL_ADJUDICATION',
+              label: 'Link Two Plants',
+              instructions:
+                'This creates a magical link between a plant of large size or larger within range and another plant on the same plane of existence, at any distance. The plant must be inanimate. You must have seen or touched the destination plant at least once before. Until this ends, any creature can step into the target plant and exit from the destination plant by using 5 feet of movement.'
+            }
+          ]
+        }
+      ]
+    })
+  })
+
+  it('refuses, by name, a link that leaves out creatures its action never chooses', () => {
+    expect(() =>
+      convertPathResults(
+        stored('Telepathic Bond', link, { selectionKind: 'AREA_CONTENTS', dispositionKind: 'ANY' })
+      )
+    ).toThrow('"Telepathic Bond": its telepathic link leaves out creatures by ability score')
+  })
+
+  it('keeps a bond a Character holds as a ruling', () => {
+    expect(
+      convertStoredPathResults({
+        stateContributions: [
+          {
+            kind: 'ACTOR_LINK',
+            linkOutcomeId: 'o',
+            linkKind: 'TELEPATHIC',
+            memberActorIds: ['a', 'b']
+          }
+        ]
+      })
+    ).toEqual({
+      stateContributions: [
+        {
+          kind: 'GM_RULING',
+          rulingOutcomeId: 'o',
+          label: 'Telepathic Link',
+          instructions: expect.stringContaining('communicate telepathically')
+        }
+      ]
+    })
+  })
+})
+
+describe('bonuses in the one row every amount takes (RULES-10.T2)', () => {
+  const monk = srdBaselineContent.subjects.classes.find(({ label }) => label === 'Monk')!
+  /** Every saving throw with a derived DC in `value`. */
+  const derivedSaves = (value: JsonValue | undefined): { [key: string]: JsonValue }[] => {
+    if (Array.isArray(value)) return value.flatMap(derivedSaves)
+    if (!isRecord(value)) return []
+    return [
+      ...(value.dcMethod === 'DERIVED_DC' ? [value] : []),
+      ...Object.values(value).flatMap(derivedSaves)
+    ]
+  }
+  const savingThrow = (fields: { [key: string]: JsonValue }) => ({
+    id: 'save',
+    abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
+    baseDc: 8,
+    ...fields
+  })
+
+  it('restores the SRD Monk from its stored save DC rows', () => {
+    const current = jsonValueSchema.parse(JSON.parse(JSON.stringify(monk)))
+    const stored = jsonValueSchema.parse(JSON.parse(JSON.stringify(monk)))
+    const saves = derivedSaves(stored)
+    expect(saves.length).toBeGreaterThan(0)
+    for (const save of saves)
+      save.bonuses = (Array.isArray(save.bonuses) ? save.bonuses : []).map((row) => {
+        if (!isRecord(row)) return row
+        const { ability, order: _order, ...kept } = row
+        return ability === undefined
+          ? kept
+          : {
+              ...kept,
+              bonusKind: 'ABILITY_MODIFIER',
+              abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM
+            }
+      })
+    expect(convertPathResults(stored)).toEqual(current)
+    expect(convertPathResults(current)).toEqual(current)
+  })
+
+  it('adds the static bonuses of a derived DC to its base', () => {
+    expect(
+      convertPathResults(
+        savingThrow({
+          dcMethod: 'DERIVED_DC',
+          bonuses: [
+            { id: 'a', bonusKind: 'STATIC_BONUS', amount: 2 },
+            { id: 'b', bonusKind: 'PROFICIENCY_BONUS' }
+          ]
+        })
+      )
+    ).toEqual(
+      savingThrow({
+        dcMethod: 'DERIVED_DC',
+        baseDc: 10,
+        bonuses: [{ id: 'b', bonusKind: 'PROFICIENCY_BONUS', order: 1 }]
+      })
+    )
+  })
+
+  it('refuses on a Creature a bonus its amount never added', () => {
+    const creature = (bonusKind: string) => ({
+      label: 'Ogre Chief',
+      abilityScores: { STRENGTH: 18 },
+      features: [
+        {
+          id: 'f',
+          label: 'War Cry',
+          charges: { limitKind: 'FIXED_AMOUNT', bonuses: [{ id: 'b', bonusKind, order: 1 }] }
+        }
+      ]
+    })
+    expect(() => convertPathResults(creature('CLASS_LEVEL'))).toThrow(
+      '"Ogre Chief": "War Cry": A Creature has no skill total or class level to add.'
+    )
+    expect(convertPathResults(creature('PROFICIENCY_BONUS'))).toEqual(creature('PROFICIENCY_BONUS'))
+  })
+
+  it('refuses by name what it cannot carry over', () => {
+    const named = (fields: { [key: string]: JsonValue }) => ({
+      label: 'Foul Breath',
+      savingThrow: savingThrow(fields)
+    })
+    expect(() =>
+      convertPathResults(
+        named({ dcMethod: 'FIXED_DC', bonuses: [{ id: 'b', bonusKind: 'PROFICIENCY_BONUS' }] })
+      )
+    ).toThrow('"Foul Breath": its saving throw has a fixed DC')
+    expect(() =>
+      convertPathResults(
+        named({
+          dcMethod: 'DERIVED_DC',
+          bonuses: [{ id: 'a', bonusKind: 'ABILITY_MODIFIER', abilityDefinitionId: 'luck' }]
+        })
+      )
+    ).toThrow('"Foul Breath": a bonus of its save DC reads an ability no System names (luck)')
+    expect(convertPathResults(named({ dcMethod: 'FIXED_DC', bonuses: [] }))).toEqual(
+      named({ dcMethod: 'FIXED_DC' })
+    )
+  })
+
+  it('names an ability bonus of a charge as every other row does', () => {
+    const row = { id: 'a', ability: 'CHARISMA', min: 1, order: 1 }
+    expect(
+      convertPathResults({
+        limitKind: 'ABILITY_MODIFIER',
+        bonuses: [{ ...row, bonusKind: 'ABILITY_MODIFIER' }]
+      })
+    ).toEqual({
+      limitKind: 'ABILITY_MODIFIER',
+      bonuses: [{ ...row, bonusKind: 'ABILITY_BONUS' }]
+    })
+  })
+})
+
+describe('distances as an amount in a unit (RULES-10.T4)', () => {
+  const FEET_KEY: Record<string, Record<string, string>> = {
+    ATTACK_ON_OTHER: { targetWithin: 'targetWithinFeet' },
+    ATTACK_RESOLVED_ON_SELF: { attackerWithin: 'attackerWithinFeet' },
+    DAMAGED_BY_CREATURE: { damagerWithin: 'damagerWithinFeet' },
+    SEPARATED: { beyond: 'beyondFeet' },
+    ENEMY_NEAR_TARGET: { distance: 'feet' },
+    MOVED_TOWARD_TARGET: { distance: 'minFeet' },
+    TURN_MOVEMENT: { distance: 'maxFeet' }
+  }
+  const found = new Set<string>()
+  /** `value` with each of these distances as the bare feet it was stored as. */
+  const storedInFeet = (value: JsonValue): JsonValue => {
+    if (Array.isArray(value)) return value.map(storedInFeet)
+    if (!isRecord(value)) return value
+    const code = [value.kind, value.event, value.predicateCode].find(
+      (candidate) => typeof candidate === 'string' && candidate in FEET_KEY
+    )
+    const keys =
+      typeof code === 'string'
+        ? FEET_KEY[code]!
+        : 'attackBonus' in value
+          ? { reach: 'reachFeet' }
+          : {}
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => {
+        const former = Object.entries(keys).find(([measured]) => measured === key)?.[1]
+        if (!former || !isRecord(child)) return [key, storedInFeet(child)]
+        found.add(former)
+        return [former, child.amount!]
+      })
+    )
+  }
+
+  it('restores every SRD record that stored feet', () => {
+    const current = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
+    expect(convertPathResults(storedInFeet(current))).toEqual(convertPathResults(current))
+    expect([...found].sort()).toEqual(
+      [
+        'attackerWithinFeet',
+        'beyondFeet',
+        'damagerWithinFeet',
+        'feet',
+        'minFeet',
+        'reachFeet',
+        'targetWithinFeet'
+      ].sort()
+    )
+  })
+
+  it('keeps a movement limit of zero, and leaves a blank distance blank', () => {
+    expect(convertPathResults({ predicateCode: 'TURN_MOVEMENT', maxFeet: 0 })).toEqual({
+      predicateCode: 'TURN_MOVEMENT',
+      distance: { amount: 0, unit: 'FEET' }
+    })
+    expect(convertPathResults({ event: 'SEPARATED', from: 'SOURCE', beyondFeet: null })).toEqual({
+      event: 'SEPARATED',
+      from: 'SOURCE'
+    })
+  })
+
+  it('leaves the feet a compiled target policy holds', () => {
+    const policy = { kind: 'SELF', reachFeet: 30 }
+    expect(convertPathResults(policy)).toEqual(policy)
+  })
+})
+
+describe('dice as text (RULES-10.T4)', () => {
+  const found = new Set<string>()
+  const numbersOf = (text: JsonValue | undefined) => {
+    const [, count, die, sign, bonus] = /^(\d+)d(\d+)(?: ([+-]) (\d+))?$/.exec(String(text))!
+    return {
+      count: Number(count),
+      die: Number(die),
+      modifier: Number(`${sign ?? ''}${bonus ?? 0}`)
+    }
+  }
+  const storedDice = ({ diceConfig, diceScaling, ...rest }: { [key: string]: JsonValue }) => {
+    const { count, die } = numbersOf(diceConfig)
+    return {
+      ...rest,
+      count,
+      faces: die,
+      ...(isRecord(diceScaling) && {
+        facesScaling: {
+          ...diceScaling,
+          levels: (diceScaling.levels as { [key: string]: JsonValue }[]).map(
+            ({ diceConfig: row, ...level }) => ({ ...level, faces: numbersOf(row).die })
+          )
+        }
+      })
+    }
+  }
+  /** `value` with each of these dice as the numbers it was stored as. */
+  const storedAsNumbers = (value: JsonValue): JsonValue => {
+    if (Array.isArray(value)) return value.map(storedAsNumbers)
+    if (!isRecord(value)) return value
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]): [string, JsonValue] => {
+        const place = (name: string, former: [string, JsonValue]) => {
+          found.add(name)
+          return former
+        }
+        if (key === 'hitDice') return place('hit dice', [key, numbersOf(child)])
+        if (key === 'diceConfig' && 'chargeCost' in value)
+          return place('roll', ['expression', numbersOf(child)])
+        if (key === 'dieConfig' && 'hitPointsAt1stLevel' in value) return [key, child]
+        if (isRecord(child) && 'diceConfig' in child) {
+          if (key === 'die') return place('reaction die', [key, storedDice(child)])
+          if (key === 'payload' && value.valueDomainCode === 'WEAPON_DAMAGE_DIE')
+            return place('weapon die', [key, { amount: numbersOf(child.diceConfig).die }])
+          if (key === 'payload' && 'modifierKind' in value)
+            return place(child.incomingDamageKind === 'REDUCE' ? 'reduction' : 'modifier dice', [
+              key,
+              storedAsNumbers(storedDice(child))
+            ])
+        }
+        return [key, storedAsNumbers(child)]
+      })
+    )
+  }
+
+  it('restores every SRD record that stored its dice as numbers', () => {
+    const current = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
+    expect(convertPathResults(storedAsNumbers(current))).toEqual(convertPathResults(current))
+    expect([...found].sort()).toEqual(
+      ['hit dice', 'modifier dice', 'reaction die', 'reduction', 'roll', 'weapon die'].sort()
+    )
+  })
+
+  it('states a penalty, a lone die and what an unfinished draft holds', () => {
+    expect(convertPathResults({ hitDice: { count: 1, die: 4, modifier: -1 } })).toEqual({
+      hitDice: '1d4 - 1'
+    })
+    expect(convertPathResults({ hitpoint: { dieConfig: 'd8' } })).toEqual({
+      hitpoint: { dieConfig: '1d8' }
+    })
+    expect(convertPathResults({ chargeCost: null, expression: {} })).toEqual({ chargeCost: null })
+    expect(convertPathResults({ chargeCost: null, expression: { die: 20 } })).toEqual({
+      chargeCost: null,
+      diceConfig: 'd20'
+    })
+  })
+
+  it("states the die of an action's published outcome", () => {
+    expect(
+      convertStoredPathResults({
+        outcomes: [
+          {
+            kind: 'EFFECT',
+            effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+            rolledDie: { count: 1, faces: 6, sign: 'SUBTRACT' }
+          }
+        ]
+      })
+    ).toEqual({
+      outcomes: [
+        {
+          kind: 'EFFECT',
+          effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+          rolledDie: { diceConfig: '1d6', sign: 'SUBTRACT' }
+        }
+      ]
+    })
+  })
+
+  it('leaves the dice a roll recorded and the hit dice a Character spent', () => {
+    const recorded: JsonValue = {
+      addedDice: [{ label: 'Bless', count: 1, faces: 4, sign: 'ADD', rolledFaces: [3] }],
+      reactionChildren: [
+        {
+          rolledDie: {
+            label: 'Cutting Words',
+            count: 1,
+            faces: 6,
+            sign: 'SUBTRACT',
+            rolledFaces: [2]
+          }
+        }
+      ],
+      hitDice: [{ die: 8, total: 2, used: 1 }]
+    }
+    expect(convertStoredPathResults(recorded)).toEqual(recorded)
   })
 })

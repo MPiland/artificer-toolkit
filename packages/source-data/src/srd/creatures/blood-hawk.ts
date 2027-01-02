@@ -21,16 +21,11 @@ export const bloodHawk: CreatureAuthored = {
   hitPoints: 7,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '2d6',
   speeds: [...S.walk(10), ...S.fly(60)],
   proficiencies: [S.grantedSkillProficiency(49, 1, 'PERCEPTION')],
   passivePerception: 14,
   challengeRatingId: S.CR.CR_1_8,
-  xp: 25,
   features: [
     {
       id: S.featureId(49, 1),
@@ -97,7 +92,7 @@ export const bloodHawk: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(49, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

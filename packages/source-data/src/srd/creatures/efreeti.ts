@@ -21,11 +21,7 @@ export const efreeti: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 200,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 10,
-    modifier: 112
-  },
+  hitDice: '16d10 + 112',
   speeds: [...S.walk(40), ...S.fly(60)],
   proficiencies: [
     S.grantedSaveProficiency(95, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),
@@ -34,7 +30,6 @@ export const efreeti: CreatureAuthored = {
   senses: [S.darkvision(120)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_11,
-  xp: 7200,
   features: [
     {
       id: S.featureId(95, 1),
