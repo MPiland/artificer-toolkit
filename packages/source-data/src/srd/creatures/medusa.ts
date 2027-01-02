@@ -210,7 +210,7 @@ export const medusa: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(194, 980),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -281,7 +281,7 @@ export const medusa: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(194, 990),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -348,7 +348,7 @@ export const medusa: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(194, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

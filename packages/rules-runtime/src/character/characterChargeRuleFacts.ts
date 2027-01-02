@@ -78,7 +78,7 @@ function bonusFacts(charge: CompiledCharge): ChargeCalculation['bonuses'] {
     }
 
     switch (bonus.bonusKind) {
-      case 'ABILITY_MODIFIER':
+      case 'ABILITY_BONUS':
         return { ...common, kind: bonus.bonusKind, abilityId: bonus.ability }
       case 'SKILL_BONUS':
         return { ...common, kind: bonus.bonusKind, skillId: bonus.skillId }

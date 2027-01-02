@@ -67,6 +67,7 @@ import {
   type EncounterRelationshipD20Contributor
 } from './encounterRelationshipActionFacts.js'
 import { lengthInUnit, speedAfterFractions, widestLengthByKey } from './modifierLength.js'
+import { outcomeBonusAmount } from './outcomeBonusAmount.js'
 import {
   attackProfileCapabilityRegistry,
   modifierScopeCapabilityRegistry
@@ -368,8 +369,7 @@ export function incomingDamageProfile(
               ? holder.classLevel(bonus.classId)
               : holder.proficiencyBonus
         if (value === null) return sum
-        const scaled = value * (bonus.multiplier ?? 1)
-        return sum + Math.min(bonus.max ?? scaled, Math.max(bonus.min ?? scaled, scaled))
+        return sum + outcomeBonusAmount(value, bonus)
       }, 0)
       const { count, faces } = payload
       return [

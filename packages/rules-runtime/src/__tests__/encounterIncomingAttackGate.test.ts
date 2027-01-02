@@ -1,3 +1,4 @@
+import { SRD_ABILITY_DEFINITION_IDS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import { spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
 import { sanctuary } from '@artificer-toolkit/source-data/srd/spells/sanctuary.js'
@@ -166,7 +167,7 @@ describe('holder-owned incoming attack gate', () => {
 })
 
 describe('incoming gate save DC', () => {
-  const ability = testUuid(0xe020)
+  const ability = SRD_ABILITY_DEFINITION_IDS.WISDOM
   const owner = {
     effectiveRulePolicyOutput: {
       derivedStats: {
@@ -184,7 +185,22 @@ describe('incoming gate save DC', () => {
     ).toBe(15)
   })
 
-  it('adds the owner’s ability modifier, proficiency bonus and static bonus to a derived DC', () => {
+  it('adds the owner’s ability modifier and proficiency bonus to a derived DC, each scaled and bounded', () => {
+    expect(
+      incomingGateSaveDc(
+        DND5E_SYSTEM_ID,
+        {
+          ...base,
+          dcMethod: 'DERIVED_DC',
+          baseDc: 9,
+          bonuses: [
+            { id: 'a', bonusKind: 'ABILITY_BONUS', ability: 'WISDOM', order: 1 },
+            { id: 'p', bonusKind: 'PROFICIENCY_BONUS', order: 2 }
+          ]
+        },
+        owner
+      )
+    ).toBe(9 + 4 + 4)
     expect(
       incomingGateSaveDc(
         DND5E_SYSTEM_ID,
@@ -193,14 +209,13 @@ describe('incoming gate save DC', () => {
           dcMethod: 'DERIVED_DC',
           baseDc: 8,
           bonuses: [
-            { id: 'a', bonusKind: 'ABILITY_MODIFIER', abilityDefinitionId: ability },
-            { id: 'p', bonusKind: 'PROFICIENCY_BONUS' },
-            { id: 's', bonusKind: 'STATIC_BONUS', amount: 1 }
+            { id: 'a', bonusKind: 'ABILITY_BONUS', ability: 'WISDOM', max: 3, order: 1 },
+            { id: 'p', bonusKind: 'PROFICIENCY_BONUS', multiplier: 2, order: 2 }
           ]
         },
         owner
       )
-    ).toBe(8 + 4 + 4 + 1)
+    ).toBe(8 + 3 + 8)
   })
 
   it('has no DC when the owner lacks the ability the DC reads', () => {
@@ -211,9 +226,7 @@ describe('incoming gate save DC', () => {
           ...base,
           dcMethod: 'DERIVED_DC',
           baseDc: 8,
-          bonuses: [
-            { id: 'a', bonusKind: 'ABILITY_MODIFIER', abilityDefinitionId: testUuid(0xe021) }
-          ]
+          bonuses: [{ id: 'a', bonusKind: 'ABILITY_BONUS', ability: 'CHARISMA', order: 1 }]
         },
         owner
       )

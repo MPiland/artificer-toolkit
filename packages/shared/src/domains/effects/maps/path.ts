@@ -78,7 +78,7 @@ import { MODIFIER_GRANT_NODE_MAP } from '../../grants/maps/modifier.js'
 import { PROFICIENCY_NODE_MAP } from '../../grants/maps/proficiency.js'
 import { SENSE_GRANT_NODE_MAP } from '../../grants/maps/sense.js'
 import { ACTIVATION_NODE_MAP, CHARGE_SELECT_SOURCE, INVOCATION_NODE_MAP } from './invocation.js'
-import { OUTCOME_BONUS_NODE_MAP } from './outcomeBonus.js'
+import { OUTCOME_BONUS_NODE_MAPS } from '../../shared/maps/outcomeBonus.js'
 import { ATTACK_SLOT_CONDITION_NODE_MAP } from '../../features/maps/attackSlots.js'
 import { ACTOR_RELATIONSHIP_MODULE_NODE_MAP } from './actorRelationshipModule.js'
 import { ACTOR_RELATIONSHIP_RECURRENCE_NODE_MAP } from './actorRelationshipRecurrence.js'
@@ -455,10 +455,9 @@ function registerOutcomeFields(
   const { and, or, not } = logic
   const local = cond.local()
   const valueKind = local.field(['valueKind'])
-  const damageOrHeal = or([
-    local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-    local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
-  ])
+  const isDamage = local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+  const isHeal = local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
+  const damageOrHeal = or([isDamage, isHeal])
   const manifestsOther = and([
     local.field(['effectKind']).eq(EFFECT_KIND.MANIFEST),
     not(local.field(['manifestKind']).eq(MANIFEST_KIND.CREATURE))
@@ -640,22 +639,29 @@ function registerOutcomeFields(
       })
     )
     .set(
-      'bonuses',
-      groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAP, {
+      'damageBonuses',
+      groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAPS.DAMAGE, {
         presentation: 'inline',
-        showIf: damageOrHeal
+        showIf: isDamage
+      })
+    )
+    .set(
+      'healBonuses',
+      groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAPS.HEALING, {
+        presentation: 'inline',
+        showIf: isHeal
       })
     )
     .set(
       'temporary',
       toggle(['temporary'], 'Temporary', {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.HEAL)
+        showIf: isHeal
       })
     )
     .set(
       'usesTriggeringWeaponDamageType',
       toggle(['usesTriggeringWeaponDamageType'], "Use the triggering weapon's damage type", {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+        showIf: isDamage
       })
     )
     .set(
@@ -671,13 +677,10 @@ function registerOutcomeFields(
         },
         {
           requiredIf: and([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+            isDamage,
             not(local.field(['usesTriggeringWeaponDamageType']).eq(true))
           ]),
-          showIf: and([
-            local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
-            not(local.field(['usesTriggeringWeaponDamageType']).eq(true))
-          ])
+          showIf: and([isDamage, not(local.field(['usesTriggeringWeaponDamageType']).eq(true))])
         }
       )
     )
@@ -685,7 +688,7 @@ function registerOutcomeFields(
       'valueKind',
       selectSingle(['valueKind'], 'Amount type', inlineOptions(DAMAGE_VALUE_OPTIONS), {
         requiredIf: true,
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+        showIf: isDamage
       })
     )
     .set(
@@ -708,7 +711,7 @@ function registerOutcomeFields(
     .set(
       'amountKind',
       selectSingle(['amountKind'], 'On this result, deal', inlineOptions(SCALING_AMOUNT_OPTIONS), {
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+        showIf: isDamage
       })
     )
     .set(
@@ -719,7 +722,7 @@ function registerOutcomeFields(
           and([local.field(['valueKind']).eq('POOL'), local.field(['scalingKind']).eq('PER_LEVEL')])
         ),
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+          isDamage,
           or([
             and([
               local.field(['scalingKind']).eq('NONE'),
@@ -741,7 +744,7 @@ function registerOutcomeFields(
         ),
         showIf: or([
           and([
-            local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
+            isHeal,
             or([
               and([
                 local.field(['scalingKind']).eq('NONE'),
@@ -757,16 +760,13 @@ function registerOutcomeFields(
       'damageMultiplier',
       number(['multiplier'], 'Multiplier', {
         constraints: { minimum: 0 },
-        showIf: local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE)
+        showIf: isDamage
       })
     )
     .set(
       'multiplier',
       number(['multiplier'], 'Multiplier', {
-        showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
-          local.field(['valueKind']).eq('POOL')
-        ])
+        showIf: and([isHeal, local.field(['valueKind']).eq('POOL')])
       })
     )
     .set(
@@ -774,7 +774,7 @@ function registerOutcomeFields(
       number(['min'], 'Minimum', {
         constraints: { minimum: 0 },
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+          isDamage,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           local.field(['valueKind']).eq('POOL')
         ])
@@ -784,7 +784,7 @@ function registerOutcomeFields(
       'min',
       number(['min'], 'Minimum', {
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
+          isHeal,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           local.field(['valueKind']).eq('POOL')
         ])
@@ -795,7 +795,7 @@ function registerOutcomeFields(
       number(['max'], 'Maximum', {
         constraints: { minimum: 0 },
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.DAMAGE),
+          isDamage,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           local.field(['valueKind']).eq('POOL')
         ])
@@ -805,7 +805,7 @@ function registerOutcomeFields(
       'max',
       number(['max'], 'Maximum', {
         showIf: and([
-          local.field(['effectKind']).eq(EFFECT_KIND.HEAL),
+          isHeal,
           local.field(['scalingKind']).eq('PER_LEVEL'),
           local.field(['valueKind']).eq('POOL')
         ])

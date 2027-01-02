@@ -124,7 +124,7 @@ export const ancientRedDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(21, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -202,7 +202,7 @@ export const ancientRedDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(21, 21),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -265,7 +265,7 @@ export const ancientRedDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(21, 25),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -238,12 +238,14 @@ export const pathOfTheBerserker: ClassAuthored = {
               bonuses: [
                 {
                   id: classRowId(B, 26, 1),
-                  bonusKind: 'ABILITY_MODIFIER',
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CHARISMA
+                  bonusKind: 'ABILITY_BONUS',
+                  ability: 'CHARISMA',
+                  order: 1
                 },
                 {
                   id: classRowId(B, 26, 2),
-                  bonusKind: 'PROFICIENCY_BONUS'
+                  bonusKind: 'PROFICIENCY_BONUS',
+                  order: 2
                 }
               ]
             },

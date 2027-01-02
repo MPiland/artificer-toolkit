@@ -4,7 +4,10 @@ import { jsonValueSchema, type JsonValue } from '@artificer-toolkit/schema/proje
 import { damageDefenseBypassCodeSchema } from '@artificer-toolkit/schema/shared/enums'
 import { sourceTraitRestriction } from '@artificer-toolkit/source-data/srd/classes/mechanics.js'
 import { defenseGrants, defensesFeature } from '@artificer-toolkit/source-data/srd/defenseGrants.js'
-import { SRD_CHALLENGE_RATINGS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_ABILITY_DEFINITION_IDS,
+  SRD_CHALLENGE_RATINGS
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
   canonicalizeRuleDocument,
   checksumCanonicalRuleDocument
@@ -1414,6 +1417,54 @@ function withLinkRulings(value: JsonValue, label = ''): JsonValue {
   }
 }
 
+const ABILITY_BY_DEFINITION_ID = new Map<string, string>(
+  Object.entries(SRD_ABILITY_DEFINITION_IDS).map(([ability, id]) => [id, ability])
+)
+
+/** A derived DC's bonuses as the one row every amount takes; its static ones go into the base DC. */
+function derivedDcParts(savingThrow: { [key: string]: JsonValue }, label: string) {
+  const rows = recordsOf(savingThrow.bonuses)
+  const statics = rows.filter(({ bonusKind }) => bonusKind === 'STATIC_BONUS')
+  const added = statics.reduce((sum, { amount }) => sum + Number(amount ?? 0), 0)
+  return {
+    ...(added !== 0 && { baseDc: Number(savingThrow.baseDc ?? 0) + added }),
+    bonuses: rows
+      .filter((row) => !statics.includes(row))
+      .map(({ abilityDefinitionId, ...row }, index) => {
+        const ability = ABILITY_BY_DEFINITION_ID.get(text(abilityDefinitionId)?.toLowerCase() ?? '')
+        if (abilityDefinitionId && !ability)
+          throw new Error(
+            `"${label}": a bonus of its save DC reads an ability no System names (${String(abilityDefinitionId)}). Choose its ability again first.`
+          )
+        return { ...row, ...(ability && { ability }), order: row.order ?? index + 1 }
+      })
+  }
+}
+
+/**
+ * `value` with the bonuses of every charge and save DC as the one row an amount takes (RULES-10.T2):
+ * an ability is named by its code, and a DC's static bonus is part of its base. A fixed DC never added
+ * its bonuses, so one that holds any is refused by name.
+ */
+function withOutcomeBonusRows(value: JsonValue, label = ''): JsonValue {
+  if (Array.isArray(value)) return value.map((item) => withOutcomeBonusRows(item, label))
+  if (!isRecord(value)) return value
+  const holder = typeof value.label === 'string' ? value.label : label
+  const result = Object.fromEntries(
+    Object.entries(value).map(([key, child]) => [key, withOutcomeBonusRows(child, holder)])
+  )
+  if (result.bonusKind === 'ABILITY_MODIFIER') return { ...result, bonusKind: 'ABILITY_BONUS' }
+  if (!Array.isArray(result.bonuses)) return result
+  if (result.dcMethod === 'DERIVED_DC') return { ...result, ...derivedDcParts(result, holder) }
+  if (result.dcMethod !== 'FIXED_DC') return result
+  if (result.bonuses.length > 0)
+    throw new Error(
+      `"${holder}": its saving throw has a fixed DC, which never added the DC bonuses it holds. Change Save DC to Derived DC, or remove them first.`
+    )
+  const { bonuses: _bonuses, ...fixed } = result
+  return fixed
+}
+
 /** The shape every store's paths, casting times, turn resets, rule records, XP and defenses take. */
 function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
   return withDefenseModifiers(
@@ -1422,7 +1473,9 @@ function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
         withoutRuleRecords(
           withStatedFeatureRules(
             withStatedCastingTimes(
-              withFailedByRows(mergeRepeatedPaths(withLinkRulings(converted(value, false))))
+              withFailedByRows(
+                mergeRepeatedPaths(withOutcomeBonusRows(withLinkRulings(converted(value, false))))
+              )
             )
           )
         )
@@ -1454,7 +1507,8 @@ function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
  * A Feature then states what the rule records it named did (D245, see `withStatedFeatureRules`), and
  * no other field names one (`withoutRuleRecords`).
  *
- * A telepathic link or a plant portal becomes a GM ruling (see `withLinkRulings`).
+ * A telepathic link or a plant portal becomes a GM ruling (see `withLinkRulings`), and the bonuses of a
+ * charge or a save DC take the row every amount does (see `withOutcomeBonusRows`).
  *
  * Last, a stat block's defenses become modifiers (D245, see `withDefenseModifiers`), and a defense
  * modifier lists its types and states the attacks it leaves out as a restriction. Text that names a

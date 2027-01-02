@@ -121,7 +121,7 @@ export const iceDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(8846, 14),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -199,7 +199,7 @@ export const iceDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(8846, 19),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -277,7 +277,7 @@ export const iceDevil: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(8846, 9),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

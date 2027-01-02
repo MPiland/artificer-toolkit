@@ -48,6 +48,10 @@ Every group declares structural presentation explicitly. Object groups support `
 
 A focused leaf renders its descendants inside the same editor; drawers never stack. The renderer does not infer these modes from map IDs, paths, or child shape.
 
+### Outcome bonus rows
+
+One row adds to an amount: an ability modifier, the proficiency bonus, a skill's total bonus or a class level, each with an optional minimum, maximum and multiplier (`core/outcomeBonus.ts`). Damage, healing, damage reduction, charges and a save DC share the row's contract, node map and compile. `OUTCOME_BONUS_PLACES` lists the kinds each place's readers know, and the form offers and the contract accepts exactly those. A flat number is never a row: it belongs to the amount itself, so a derived save DC adds it to its base DC. A fixed DC takes no rows.
+
 ### Authoring semantics
 
 Authoring metadata carries product intent, never platform implementation:

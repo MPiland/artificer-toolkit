@@ -3,6 +3,7 @@ import type {
   CharacterActionModelOutput
 } from '@artificer-toolkit/schema/api/characterActionRules'
 
+import { outcomeBonusAmount } from '../../outcomeBonusAmount.js'
 import { formatAmount, rangeLabel } from '../../rangeLabel.js'
 import { selectScalingRow } from '../../scalingRowSelection.js'
 import { resolveSavingThrowDc } from './savingThrowDc.js'
@@ -588,12 +589,8 @@ export function resolveDnd5eActionMechanic(
       dc: resolveSavingThrowDc(savingThrow, {
         spellSaveDc: context.spellcasting?.saveDc ?? null,
         proficiencyBonus: input.proficiencyBonus,
-        abilityModifier: (abilityDefinitionId) => {
-          const bonusAbility = abilityFromDefinitionId(input, abilityDefinitionId)
-          return bonusAbility === null
-            ? null
-            : abilityModifier(input, bonusAbility, context.spellcasting)
-        }
+        abilityModifier: (bonusAbility) =>
+          abilityModifier(input, bonusAbility, context.spellcasting)
       })
     }
   }
@@ -644,9 +641,7 @@ export function resolveDnd5eActionMechanic(
               : entry.bonusKind === 'CLASS_LEVEL'
                 ? classLevel(input, entry.classId)
                 : input.proficiencyBonus
-        return (
-          sum + (value === null ? 0 : clamp(value * (entry.multiplier ?? 1), entry.min, entry.max))
-        )
+        return sum + (value === null ? 0 : outcomeBonusAmount(value, entry))
       },
       outcome.kind === 'DAMAGE'
         ? context.spellDamageBonus +

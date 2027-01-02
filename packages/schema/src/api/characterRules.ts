@@ -586,7 +586,7 @@ const characterChargeBaseSchema = lazySchema(() =>
 const characterChargeBonusSchema = lazySchema(() =>
   z.discriminatedUnion('kind', [
     z.extend(characterChargeScaledBaseSchema, {
-      kind: z.literal('ABILITY_MODIFIER'),
+      kind: z.literal('ABILITY_BONUS'),
       sourceId: boundedIdentitySchema,
       abilityId: boundedIdentitySchema
     }),

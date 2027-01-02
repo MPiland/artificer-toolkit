@@ -90,7 +90,7 @@ export const elk: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(97, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -159,7 +159,7 @@ export const elk: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(97, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

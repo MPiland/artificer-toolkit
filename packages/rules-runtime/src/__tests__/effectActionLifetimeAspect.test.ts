@@ -364,15 +364,15 @@ describe('a save repeated against a derived DC, 8 + bonuses (RULES-7)', () => {
     id: testUuid(seed),
     dcMethod: 'DERIVED_DC',
     abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS[ability],
-    baseDc: 8,
+    baseDc: more ? 10 : 8,
     bonuses: [
-      { id: testUuid(seed + 1), bonusKind: 'PROFICIENCY_BONUS' },
+      { id: testUuid(seed + 1), bonusKind: 'PROFICIENCY_BONUS', order: 1 },
       {
         id: testUuid(seed + 2),
-        bonusKind: 'ABILITY_MODIFIER',
-        abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.CONSTITUTION
-      },
-      ...(more ? [{ id: testUuid(seed + 3), bonusKind: 'STATIC_BONUS', amount: 2 }] : [])
+        bonusKind: 'ABILITY_BONUS',
+        ability: 'CONSTITUTION',
+        order: 2
+      }
     ]
   })
   const DERIVED_SAVING_THROW = {

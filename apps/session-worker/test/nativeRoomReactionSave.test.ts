@@ -72,7 +72,7 @@ const unnerve: ClassFeature = {
           dcMethod: 'DERIVED_DC',
           abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM,
           baseDc: 8,
-          bonuses: [{ id: testUuid(0x8aa), bonusKind: 'PROFICIENCY_BONUS' }]
+          bonuses: [{ id: testUuid(0x8aa), bonusKind: 'PROFICIENCY_BONUS', order: 1 }]
         },
         activation: { code: ACTIVATION_CODE.REACTION, amount: 1 },
         reactionTrigger: { kind: 'ATTACK_ON_OTHER', requiresSight: true, targetWithinFeet: 5 },

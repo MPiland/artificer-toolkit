@@ -128,7 +128,7 @@ export const ancientCopperDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5710, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -194,7 +194,7 @@ export const ancientCopperDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5710, 20),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -260,7 +260,7 @@ export const ancientCopperDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5710, 24),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

@@ -1,9 +1,5 @@
-import type { SavingThrowDcFacts } from '../../savingThrowCapability.js'
-
-type SavingThrowDcBonus =
-  | { bonusKind: 'STATIC_BONUS'; amount: number }
-  | { bonusKind: 'PROFICIENCY_BONUS' }
-  | { bonusKind: 'ABILITY_MODIFIER'; abilityDefinitionId: string }
+import { outcomeBonusAmount } from '../../outcomeBonusAmount.js'
+import type { SavingThrowDcBonus, SavingThrowDcFacts } from '../../savingThrowCapability.js'
 
 /**
  * The DC of an authored saving throw: the owner's spell save DC, a fixed DC, or `baseDc` plus its bonuses.
@@ -18,17 +14,15 @@ export function resolveSavingThrowDc(
   facts: SavingThrowDcFacts
 ): number | null {
   if (savingThrow.dcMethod === 'SOURCE_SAVE_DC') return facts.spellSaveDc
-  if (savingThrow.dcMethod === 'FIXED_DC') return savingThrow.baseDc ?? null
-  let dc = savingThrow.baseDc ?? 0
+  let dc = savingThrow.baseDc ?? null
+  if (dc === null || savingThrow.dcMethod === 'FIXED_DC') return dc
   for (const bonus of savingThrow.bonuses ?? []) {
-    const amount =
-      bonus.bonusKind === 'STATIC_BONUS'
-        ? bonus.amount
-        : bonus.bonusKind === 'PROFICIENCY_BONUS'
-          ? facts.proficiencyBonus
-          : facts.abilityModifier(bonus.abilityDefinitionId)
-    if (amount === null) return null
-    dc += amount
+    const value =
+      bonus.bonusKind === 'PROFICIENCY_BONUS'
+        ? facts.proficiencyBonus
+        : facts.abilityModifier(bonus.ability)
+    if (value === null) return null
+    dc += Math.floor(outcomeBonusAmount(value, bonus))
   }
   return dc
 }

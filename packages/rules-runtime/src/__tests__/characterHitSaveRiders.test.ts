@@ -78,11 +78,12 @@ const proneSave = (seed: number, repeats = false) => ({
     abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH,
     baseDc: 8,
     bonuses: [
-      { id: testUuid(seed + 3), bonusKind: 'PROFICIENCY_BONUS' as const },
+      { id: testUuid(seed + 3), bonusKind: 'PROFICIENCY_BONUS' as const, order: 1 },
       {
         id: testUuid(seed + 4),
-        bonusKind: 'ABILITY_MODIFIER' as const,
-        abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.STRENGTH
+        bonusKind: 'ABILITY_BONUS' as const,
+        ability: 'STRENGTH',
+        order: 2
       }
     ]
   }

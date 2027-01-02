@@ -6,34 +6,7 @@ import {
   type ScalingSource,
   type ScalingSourcePayload
 } from '#core'
-
-export type HealBonusAuthored =
-  | {
-      id: string
-      bonusKind: 'ABILITY_BONUS'
-      ability: string
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-  | {
-      id: string
-      bonusKind: 'PROFICIENCY_BONUS'
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-  | {
-      id: string
-      bonusKind: 'CLASS_LEVEL'
-      classId: string
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
+import type { OutcomeBonusAuthored } from '../../shared/authored/outcomeBonus.js'
 
 export type HealingProgressionLevel<TPayload extends object = object> = {
   id: string
@@ -150,5 +123,5 @@ export type HealAuthored = {
   id: string
   effectKind: typeof EFFECT_KIND.HEAL
   temporary?: boolean
-  bonuses?: HealBonusAuthored[]
+  bonuses?: OutcomeBonusAuthored<'HEALING'>[]
 } & HealPayload

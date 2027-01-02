@@ -15,7 +15,7 @@ import {
   SCALING_AMOUNT_OPTIONS,
   VALUE_DOMAIN_OPTIONS
 } from '#core'
-import { OUTCOME_BONUS_NODE_MAP } from '../../effects/maps/outcomeBonus.js'
+import { OUTCOME_BONUS_NODE_MAPS } from '../../shared/maps/outcomeBonus.js'
 import { EFFECT_ID_NODE_MAP, EFFECT_SELECT_SOURCE } from '../../shared/maps/effectId.js'
 import { FACET_PLACE_NODE_MAPS } from '../../shared/maps/facet.js'
 import { SAVING_THROW_NODE_MAP } from '../../shared/maps/savingThrow.js'
@@ -917,11 +917,16 @@ const MODIFIER_GRANT_PAYLOAD_NODE_MAP = modifierPayload.define(
       )
       .set(
         'bonuses',
-        groupArray(['bonuses'], 'Reduction Bonuses', () => OUTCOME_BONUS_NODE_MAP, {
-          presentation: 'inline',
-          requiredIf: true,
-          showIf: isIncomingReduction
-        })
+        groupArray(
+          ['bonuses'],
+          'Reduction Bonuses',
+          () => OUTCOME_BONUS_NODE_MAPS.DAMAGE_REDUCTION,
+          {
+            presentation: 'inline',
+            requiredIf: true,
+            showIf: isIncomingReduction
+          }
+        )
       )
       .set(
         'savingThrow',

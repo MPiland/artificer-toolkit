@@ -197,7 +197,7 @@ describe('standing effects (SPELLS-31.2)', () => {
       abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM,
       baseDc: 8,
       bonuses: [
-        { bonusKind: 'ABILITY_MODIFIER', abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM },
+        { bonusKind: 'ABILITY_BONUS', ability: 'WISDOM' },
         { bonusKind: 'PROFICIENCY_BONUS' }
       ]
     })

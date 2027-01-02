@@ -19,9 +19,9 @@ import { raceAuthoredDtoSchema } from '../subjects/race.js'
 import { spellAuthoredDtoSchema } from '../subjects/spell.js'
 import { vehicleAuthoredDtoSchema } from '../subjects/vehicle.js'
 import { facetDtoSchema } from '../shared/facet.js'
-import { chargeBonusDtoSchema } from '../shared/charge.js'
+import { outcomeBonusDtoSchemas } from '../shared/outcomeBonus.js'
 import { savingThrowDtoSchema } from '../shared/savingThrow.js'
-import { damageBonusDtoSchema, damageDtoSchema } from '../effects/damage.js'
+import { damageDtoSchema } from '../effects/damage.js'
 import { healDtoSchema } from '../effects/heal.js'
 import { modifierGrantDtoSchema } from '../grants/modifier.js'
 
@@ -323,8 +323,8 @@ describe('authored nonnegative magnitudes', () => {
         bonusKind: 'PROFICIENCY_BONUS',
         order: 1
       }
-      expect(damageBonusDtoSchema.safeParse({ ...base, [field]: -1 }).success).toBe(false)
-      expect(damageBonusDtoSchema.safeParse({ ...base, [field]: 0 }).success).toBe(true)
+      expect(outcomeBonusDtoSchemas.DAMAGE.safeParse({ ...base, [field]: -1 }).success).toBe(false)
+      expect(outcomeBonusDtoSchemas.DAMAGE.safeParse({ ...base, [field]: 0 }).success).toBe(true)
     }
   )
 
@@ -379,21 +379,22 @@ describe('authored nonnegative magnitudes', () => {
 
       expect(healDtoSchema.safeParse(healPayload(-1)).success).toBe(false)
       expect(healDtoSchema.safeParse(healPayload(0)).success).toBe(true)
-      expect(chargeBonusDtoSchema.safeParse(chargePayload(-1)).success).toBe(false)
-      expect(chargeBonusDtoSchema.safeParse(chargePayload(0)).success).toBe(true)
+      expect(outcomeBonusDtoSchemas.CHARGES.safeParse(chargePayload(-1)).success).toBe(false)
+      expect(outcomeBonusDtoSchemas.CHARGES.safeParse(chargePayload(0)).success).toBe(true)
     }
   )
 
-  it('rejects negative static saving-throw bonuses', () => {
-    const payload = (amount: number) => ({
+  it('takes saving throw DC bonuses on a derived DC only, and no negative ones', () => {
+    const payload = (dcMethod: string, min: number) => ({
       id: 'save-1',
-      dcMethod: 'FIXED_DC',
+      dcMethod,
       abilityDefinitionId: '00000000-0000-0000-0011-000200000000',
       baseDc: 10,
-      bonuses: [{ id: 'save-bonus-1', bonusKind: 'STATIC_BONUS', amount }]
+      bonuses: [{ id: 'save-bonus-1', bonusKind: 'PROFICIENCY_BONUS', min, order: 1 }]
     })
-    expect(savingThrowDtoSchema.safeParse(payload(-1)).success).toBe(false)
-    expect(savingThrowDtoSchema.safeParse(payload(0)).success).toBe(true)
+    expect(savingThrowDtoSchema.safeParse(payload('DERIVED_DC', -1)).success).toBe(false)
+    expect(savingThrowDtoSchema.safeParse(payload('DERIVED_DC', 0)).success).toBe(true)
+    expect(savingThrowDtoSchema.safeParse(payload('FIXED_DC', 0)).success).toBe(false)
   })
 
   it('rejects negative bonus magnitudes while preserving signed penalties', () => {

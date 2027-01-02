@@ -103,7 +103,7 @@ export const banditCaptain: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(38, 107),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }
@@ -176,7 +176,7 @@ export const banditCaptain: CreatureAuthored = {
                         bonuses: [
                           {
                             id: S.actionId(38, 112 + index * 4),
-                            bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                            bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                             ability: S.ABILITY_CODE.DEXTERITY,
                             order: 1
                           }

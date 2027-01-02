@@ -1,20 +1,5 @@
-import type { SAVING_THROW_DC_BONUS_KIND, SAVING_THROW_DC_METHOD } from '#core'
-
-export type SavingThrowDcBonusAuthored =
-  | {
-      id: string
-      bonusKind: typeof SAVING_THROW_DC_BONUS_KIND.ABILITY_MODIFIER
-      abilityDefinitionId: string
-    }
-  | {
-      id: string
-      bonusKind: typeof SAVING_THROW_DC_BONUS_KIND.PROFICIENCY_BONUS
-    }
-  | {
-      id: string
-      bonusKind: typeof SAVING_THROW_DC_BONUS_KIND.STATIC_BONUS
-      amount: number
-    }
+import type { SAVING_THROW_DC_METHOD } from '#core'
+import type { OutcomeBonusAuthored } from './outcomeBonus.js'
 
 export type SavingThrowAuthored =
   | {
@@ -27,12 +12,11 @@ export type SavingThrowAuthored =
       abilityDefinitionId: string
       dcMethod: typeof SAVING_THROW_DC_METHOD.FIXED_DC
       baseDc: number
-      bonuses?: SavingThrowDcBonusAuthored[]
     }
   | {
       id: string
       abilityDefinitionId: string
       dcMethod: typeof SAVING_THROW_DC_METHOD.DERIVED_DC
       baseDc: number
-      bonuses: SavingThrowDcBonusAuthored[]
+      bonuses: OutcomeBonusAuthored<'SAVE_DC'>[]
     }

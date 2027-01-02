@@ -180,7 +180,7 @@ export const rakshasa: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(230, 980),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

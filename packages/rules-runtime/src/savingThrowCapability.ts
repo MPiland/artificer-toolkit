@@ -6,9 +6,16 @@ import type { MovementTarget } from './encounterMovementTargets.js'
 export type SavingThrowDcFacts = {
   spellSaveDc: number | null
   proficiencyBonus: number | null
-  /** The owner's modifier for an ability definition, or null when the owner lacks that ability. */
-  abilityModifier: (abilityDefinitionId: string) => number | null
+  /** The owner's modifier for an ability code, or null when the owner lacks that ability. */
+  abilityModifier: (ability: string) => number | null
 }
+
+/** One bonus row of a derived DC. */
+export type SavingThrowDcBonus = {
+  min?: number | null
+  max?: number | null
+  multiplier?: number | null
+} & ({ bonusKind: 'PROFICIENCY_BONUS' } | { bonusKind: 'ABILITY_BONUS'; ability: string })
 
 /** One saving throw a creature rolls from, with the modifier and d20 contributors it carries. */
 export type SavingThrowRow = {
@@ -28,11 +35,7 @@ export interface SavingThrowCapabilityAdapter {
     savingThrow: {
       dcMethod: string
       baseDc?: number | null
-      bonuses?: readonly (
-        | { bonusKind: 'STATIC_BONUS'; amount: number }
-        | { bonusKind: 'PROFICIENCY_BONUS' }
-        | { bonusKind: 'ABILITY_MODIFIER'; abilityDefinitionId: string }
-      )[]
+      bonuses?: readonly SavingThrowDcBonus[]
     },
     facts: SavingThrowDcFacts
   ): number | null

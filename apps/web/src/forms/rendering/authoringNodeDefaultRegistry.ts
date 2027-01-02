@@ -2,6 +2,8 @@ import {
   FACET_PLACE_CODES,
   facetPlaceSubjects,
   facetPlaceMapIds,
+  OUTCOME_BONUS_PLACE_CODES,
+  outcomeBonusMapId,
   type NodeSubjectCode
 } from '@artificer-toolkit/shared/core'
 
@@ -14,7 +16,6 @@ type AuthoringDefaultKind =
   | 'actorRelationshipRecurrence'
   | 'actorRelationshipRecurrenceOutcome'
   | 'capacity'
-  | 'chargeBonus'
   | 'check'
   | 'checkChoice'
   | 'checkDc'
@@ -157,7 +158,6 @@ type AuthoringDefaultKind =
   | 'rollTableRerollValue'
   | 'savingThrow'
   | 'sparesCreatures'
-  | 'savingThrowDcBonus'
   | 'scalarReductionAmount'
   | 'senseGrant'
   | 'senseGrantLevel'
@@ -206,7 +206,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   actorRelationshipRecurrence: ['actorRelationshipRecurrence'],
   actorRelationshipRecurrenceOutcome: ['actorRelationshipRecurrenceOutcome'],
   capacity: ['capacity', 'creatureCapacity'],
-  chargeBonus: ['chargeBonus'],
   check: ['check'],
   checkChoice: ['checkChoice'],
   checkDc: ['checkDc', 'escapeDc'],
@@ -328,7 +327,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   outcome: ['failedSaveOutcome', 'nonManifestOutcome', 'outcome'],
   outcomeBreakpoint: ['outcomeBreakpoint'],
   outcomeBreakpointValue: ['outcomeBreakpointValue'],
-  outcomeBonus: ['outcomeBonus'],
+  outcomeBonus: OUTCOME_BONUS_PLACE_CODES.map(outcomeBonusMapId),
   pathChoiceOption: ['choiceOption', 'nonManifestChoiceOption'],
   pathChoiceOptionRequiredRule: ['choiceOptionRequiredRule'],
   pathChosenItem: ['pathChosenItem'],
@@ -372,7 +371,6 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   rollTableRerollValue: ['rollTableRerollValue'],
   savingThrow: ['savingThrow'],
   sparesCreatures: ['sparesCreatures'],
-  savingThrowDcBonus: ['savingThrowDcBonus'],
   scalarReductionAmount: ['scalarReductionAmount'],
   senseGrant: ['senseGrant'],
   senseGrantLevel: ['senseGrantLevel'],

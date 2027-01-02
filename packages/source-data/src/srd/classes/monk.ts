@@ -884,10 +884,11 @@ export const monk: ClassAuthored = {
                         bonuses: [
                           {
                             id: classRowId(M, 0x85, 40),
-                            bonusKind: 'ABILITY_MODIFIER',
-                            abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM
+                            bonusKind: 'ABILITY_BONUS',
+                            ability: 'WISDOM',
+                            order: 1
                           },
-                          { id: classRowId(M, 0x85, 41), bonusKind: 'PROFICIENCY_BONUS' }
+                          { id: classRowId(M, 0x85, 41), bonusKind: 'PROFICIENCY_BONUS', order: 2 }
                         ]
                       },
                       attempts: { kind: 'ONCE' },
