@@ -481,6 +481,77 @@ describe('the canvas inside the authoring layout', () => {
     expect(canvas.queryAllByRole('button', { name: /^(add|remove) /i })).toEqual([])
   }, 120_000)
 
+  it('says on a phone that a record is locked, and offers its copy where Activate would be', async () => {
+    const matchMedia = window.matchMedia
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...matchMedia(query),
+      matches: query === media.mobile || query === AUTHORING_COMPACT_WORKSPACE_QUERY
+    }))
+    const user = userEvent.setup()
+    render(
+      <TestRouterProvider initialPath='/spells' user={author}>
+        <AuthoringLayout
+          data={createEditLoaderData('spell', 'masterLocked').authoringData}
+          domain='spell'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+    const box = await screen.findByRole('region', { name: 'Fireball' }, { timeout: 20_000 })
+
+    // The bar says it, so no notice takes the room over the record.
+    expect(screen.getByText('Locked spell')).toBeVisible()
+    expect(screen.queryByText(/locked for direct editing/i)).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Activate' })).toBeNull()
+    expect(screen.getAllByRole('button', { name: 'Duplicate to edit' })).toHaveLength(1)
+
+    // The same on a box further in.
+    await user.click(within(box).getByRole('button', { name: /^Open Saving Throw/ }))
+    await screen.findByRole('region', { name: /^Saving Throw/ })
+    expect(screen.getByText('Locked spell')).toBeVisible()
+    expect(screen.getAllByRole('button', { name: 'Duplicate to edit' })).toHaveLength(1)
+
+    // The copy is offered once: the list of the other actions leaves it out.
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      'Show preview'
+    ])
+    await user.keyboard('{Escape}')
+
+    convexMocks.mutation.mockClear()
+    await user.click(screen.getByRole('button', { name: 'Duplicate to edit' }))
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalledTimes(1))
+  }, 120_000)
+
+  it('offers no copy of a locked record that may not be copied', async () => {
+    const matchMedia = window.matchMedia
+    vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
+      ...matchMedia(query),
+      matches: query === media.mobile || query === AUTHORING_COMPACT_WORKSPACE_QUERY
+    }))
+    const locked = createEditLoaderData('spell', 'masterLocked').authoringData
+    render(
+      <TestRouterProvider initialPath='/spells' user={author}>
+        <AuthoringLayout
+          data={{
+            ...locked,
+            response: {
+              ...locked.response!,
+              permissions: { ...locked.response!.permissions!, canCopy: false }
+            }
+          }}
+          domain='spell'
+          mode='edit'
+        />
+      </TestRouterProvider>
+    )
+    await screen.findByRole('region', { name: 'Fireball' }, { timeout: 20_000 })
+
+    expect(screen.getByText('Locked spell')).toBeVisible()
+    expect(screen.queryByRole('button', { name: /duplicate/i })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Activate' })).toBeNull()
+  }, 60_000)
+
   it('says so while its tools load, and offers a retry when they do not', async () => {
     const user = userEvent.setup()
     const failure = new Error('Resolution failed.')

@@ -21,7 +21,7 @@ import {
   VisuallyHidden
 } from '@mantine/core'
 import { Background, BackgroundVariant, Controls, ReactFlow } from '@xyflow/react'
-import { Ellipsis, Redo2, Undo2 } from 'lucide-react'
+import { Ellipsis, Lock, Redo2, Undo2 } from 'lucide-react'
 import '@xyflow/react/style.css'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
@@ -32,7 +32,7 @@ import {
   useAuthoringSession,
   type AuthoringSubmitGate
 } from '../layout/AuthoringFormContext'
-import { ActivateAction, AuthoringMenuItems } from '../layout/Actions/Actions'
+import { ActivateAction, AuthoringMenuItems, DuplicateAction } from '../layout/Actions/Actions'
 import { SaveState } from '../layout/Header/SaveState'
 import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
 import { AuthoringCanvasIssues } from './AuthoringCanvasIssues'
@@ -951,7 +951,14 @@ const AuthoringCanvasTree = withForm({
                     <AuthoringCanvasText text={graph[0]?.title ?? ''} />
                   </h1>
                   <span className={styles.phoneBarState}>
-                    {rootKindLabel}
+                    {readOnly ? (
+                      <>
+                        <Lock size={12} aria-hidden='true' />
+                        Locked {rootKindLabel.toLowerCase()}
+                      </>
+                    ) : (
+                      rootKindLabel
+                    )}
                     {standalone ? null : <SaveState />}
                   </span>
                 </div>
@@ -985,7 +992,16 @@ const AuthoringCanvasTree = withForm({
                     </Menu.Dropdown>
                   </Menu>
                 )}
-                {standalone ? readOnly ? null : activateButton : <ActivateAction />}
+                {standalone ? (
+                  readOnly ? null : (
+                    activateButton
+                  )
+                ) : (
+                  <>
+                    <ActivateAction />
+                    <DuplicateAction />
+                  </>
+                )}
               </div>
             ) : readOnly ? null : (
               // Nothing is undone or activated on a locked record.

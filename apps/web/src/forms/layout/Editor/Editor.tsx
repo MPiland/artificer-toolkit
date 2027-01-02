@@ -44,9 +44,10 @@ export function Editor({
         data-testid='authoring-form-content'
       >
         <div className={styles.stage} data-fill-stage={showStepNavigation ? undefined : 'true'}>
-          {readOnly ? (
+          {/* Where the content draws the header, it says there that the record is locked. */}
+          {readOnly && !ownsHeader ? (
             <Alert className={styles.alertSlot} color='orange'>
-              <Group align='center' gap='md'>
+              <Group align='center' gap='md' justify='space-between' wrap='nowrap'>
                 <span>{`This ${subjectKindLabel.toLowerCase()} is locked for direct editing. Duplicate it to make your own draft.`}</span>
                 {canCopy ? (
                   <Button type='button' variant='filled' onClick={() => void copy()}>
