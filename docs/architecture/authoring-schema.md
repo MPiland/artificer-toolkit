@@ -56,7 +56,7 @@ One row adds to an amount: an ability modifier, the proficiency bonus, a skill's
 
 Authoring metadata carries product intent, never platform implementation:
 
-- `actions` is an ordered list of closed `collection.add`, `collection.edit`, `collection.duplicate`, and `collection.remove` commands. Object groups accept only add/remove. Duplicate command types in one scope are invalid.
+- `actions` is an ordered list of closed `collection.add`, `collection.edit`, `collection.duplicate`, and `collection.remove` commands. Object groups accept only add/remove, and a map states only the one it words differently: the other keeps its default, so an optional group that can be added can be removed. Duplicate command types in one scope are invalid.
 - Every action has a label and complete `default` appearance, with optional complete `compact` and `wide` overrides. Appearance uses typed display, emphasis, density, and width semantics; clients map them to controls.
 - `ordering.mode: 'derived'` keeps resolver order and exposes no reorder control. `manual` requires a stable one-segment `identityPath`, optionally renumbers `orderPath`, and enables accessible drag/keyboard ordering.
 - Collection semantics own item/empty labels, AND/OR joins, heading visibility, row layout/expansion, and a closed row-summary vocabulary.
