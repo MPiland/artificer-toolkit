@@ -6862,9 +6862,9 @@
         {
           "id": "RULES-9",
           "title": "Special rules are authored with the building blocks authors already use",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/web/tests/live-backend/encounterFailedSave.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
           ],
@@ -6902,8 +6902,19 @@
             {
               "id": "RULES-9.3",
               "text": "A limited-use modifier can turn a failed saving throw into a success, and SRD Legendary Resistance uses it.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/web/tests/live-backend/encounterFailedSave.ts",
+                "packages/authoring/src/nodeRuntime/failedSaveSuccessAuthoringParity.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterFailedSaveSuccesses.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterActionFailedSaveChoice.test.ts",
+                "apps/session-worker/test/nativeRoomCharacterFailedSave.test.ts",
+                "apps/session-worker/test/nativeRoomFailedSaveJourney.test.ts",
+                "apps/session-worker/test/nativeRoomTurnFailedSave.test.ts",
+                "apps/web/src/domains/campaigns/vtt/CampaignTabletopDecisionModal.test.tsx",
+                "Merged m991 (347b1b0a9)",
+                "Merged m993 (eff18e284)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D245): \"ALL of those rules should have a place already. We shouldnt have some type of rules dropdown. The idea is to reuse the building blocks we already have\"."
               ]
@@ -7028,7 +7039,7 @@
             },
             {
               "id": "RULES-9.T4",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.3"],
               "wsjf": {
                 "bv": 5,
@@ -7112,7 +7123,7 @@
             },
             {
               "id": "RULES-9.T11",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-9.3"],
               "wsjf": {
                 "bv": 5,
