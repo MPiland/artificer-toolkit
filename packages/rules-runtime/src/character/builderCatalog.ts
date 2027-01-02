@@ -176,10 +176,10 @@ export function toCharacterBuilderEquipmentCatalogRecord(
     requiresAttunement: equipment.requiresAttunement ?? false
   }
 }
-export type CharacterBuilderFeatCatalogRecord = {
-  id: string
-  label: string
-}
+export type CharacterBuilderFeatCatalogRecord = Pick<
+  ContentSnapshotIndexEntry<'FEAT'>,
+  'id' | 'label' | 'prerequisites'
+>
 
 export type CharacterBuilderSpellCatalogRecord = Pick<
   SpellAuthored,
@@ -341,7 +341,7 @@ export function createCharacterBuilderCatalog({
       ]
     }),
     equipment: equipment.map(toCharacterBuilderEquipmentCatalogRecord),
-    feats: feats.map(({ id, label }) => ({ id, label })),
+    feats: feats.map(({ id, label, prerequisites }) => ({ id, label, prerequisites })),
     spells
   }
 }

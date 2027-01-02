@@ -1,4 +1,8 @@
-import { RACE_CATEGORY_CODE, type CharacterBuildSnapshot } from '@artificer-toolkit/shared/core'
+import {
+  GRANT_KIND,
+  RACE_CATEGORY_CODE,
+  type CharacterBuildSnapshot
+} from '@artificer-toolkit/shared/core'
 import type { CharacterRulePolicyOutput } from '@artificer-toolkit/schema/api/characterRules'
 import type {
   CharacterAuthored,
@@ -36,6 +40,7 @@ import { getCharacterChosenGrantChoiceRegistry } from './builderResolution.js'
 import type { CharacterBuilderContext } from './builderTypes.js'
 import { resolveCharacterChosenGrantChoices } from './chosenGrantChoiceResolver.js'
 import type { CharacterRulePolicyFactsInput } from './characterRulePolicyFacts.js'
+import { compileFeatPrerequisiteRuleFacts, disableUnmetFeatOptions } from './featPrerequisites.js'
 
 export async function reconcileCharacterBuilderCharacter(params: {
   character: CharacterAuthored
@@ -112,6 +117,18 @@ export async function reconcileCharacterBuilderCharacter(params: {
     let changed = featureAcquisitions.length !== nextCharacter.intent.featureAcquisitions.length
     nextCharacter.intent.featureAcquisitions = featureAcquisitions
     grantedFeatures = collectCharacterBuilderFeatures(nextCharacter, registry, structuralFeatures)
+    const resolveGrantChoices = () =>
+      resolveCharacterChosenGrantChoices(
+        nextCharacter,
+        getCharacterChosenGrantChoiceRegistry(context),
+        getCharacterChosenGrantOwners(
+          nextCharacter,
+          classSelections,
+          selectedBackground,
+          grantedFeatures,
+          registry.feats ?? []
+        )
+      )
     finalRuleState = await resolveFeatureOptionEligibility({
       character: nextCharacter,
       grantedFeatures,
@@ -120,33 +137,42 @@ export async function reconcileCharacterBuilderCharacter(params: {
           eligibilityFacets,
           hitPointProgression: hitPointProgression.facts
         }),
-      additionalEligibilityFacets: startingEquipmentEligibilityFacets,
+      additionalEligibilityFacets: [
+        ...startingEquipmentEligibilityFacets,
+        ...compileFeatPrerequisiteRuleFacts(context.catalog.feats, resolveGrantChoices())
+      ],
       requireEvaluation: true
     })
     changed ||= finalRuleState.character !== nextCharacter
     nextCharacter.intent.featureAcquisitions = finalRuleState.character.intent.featureAcquisitions
 
-    const chosenGrantChoices = resolveCharacterChosenGrantChoices(
-      nextCharacter,
-      getCharacterChosenGrantChoiceRegistry(context),
-      getCharacterChosenGrantOwners(
-        nextCharacter,
-        classSelections,
-        selectedBackground,
-        grantedFeatures,
-        registry.feats ?? []
-      )
+    const chosenGrantChoices = disableUnmetFeatOptions(
+      resolveGrantChoices(),
+      finalRuleState.eligibilityById,
+      context
     )
-    const chosenGrantSelections = (nextCharacter.intent.chosenGrantSelections ?? []).filter(
-      (selection) =>
-        chosenGrantChoices.some(
-          (choice) =>
-            choice.grantId === selection.grantId &&
-            choice.progressionLevel === selection.progressionLevel &&
-            isSameCharacterProvenanceIdentity(choice.source, selection.source)
+    // A selection whose choice is gone is dropped, as is a feat whose prerequisite is unmet.
+    let droppedFeat = false
+    const chosenGrantSelections = (nextCharacter.intent.chosenGrantSelections ?? []).flatMap(
+      (selection) => {
+        const choice = chosenGrantChoices.find(
+          (candidate) =>
+            candidate.grantId === selection.grantId &&
+            candidate.progressionLevel === selection.progressionLevel &&
+            isSameCharacterProvenanceIdentity(candidate.source, selection.source)
         )
+        if (!choice) return []
+        if (choice.grantKind !== GRANT_KIND.FEAT_GRANT) return [selection]
+        const targetIds = selection.targetIds.filter(
+          (targetId) => !choice.options.some((option) => option.id === targetId && option.disabled)
+        )
+        if (targetIds.length === selection.targetIds.length) return [selection]
+        droppedFeat = true
+        return targetIds.length ? [{ ...selection, targetIds }] : []
+      }
     )
     changed ||=
+      droppedFeat ||
       chosenGrantSelections.length !== (nextCharacter.intent.chosenGrantSelections?.length ?? 0)
     nextCharacter.intent.chosenGrantSelections = chosenGrantSelections.length
       ? chosenGrantSelections

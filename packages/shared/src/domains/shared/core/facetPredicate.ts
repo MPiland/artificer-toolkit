@@ -215,7 +215,8 @@ const BUILT_CHARACTER = [
   'FEATURE',
   'FEATURE_OPTION',
   'ITEM',
-  'STARTING_EQUIPMENT'
+  'STARTING_EQUIPMENT',
+  'FEAT_PREREQUISITE'
 ] as const satisfies PredicatePlaces
 
 /** What only the grant fold reads: the holder's size and the state of the item that grants. */

@@ -208,7 +208,7 @@ export function createSnapshotReaders(
     readClasses: async () => [...index.CLASS.values()],
     readBackgrounds: async () => [...index.BACKGROUND.values()],
     readEquipment: async () => ({ entries: [...index.EQUIPMENT.values()] }),
-    readFeats: async () => [...index.FEAT.values()].map(({ id, label }) => ({ id, label }))
+    readFeats: async () => [...index.FEAT.values()]
   }
 }
 

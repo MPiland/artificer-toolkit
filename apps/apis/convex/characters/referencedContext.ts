@@ -140,7 +140,8 @@ export async function loadCharacterReferencedContext(
         systemId,
         userId,
         sources,
-        sourceIdentities
+        sourceIdentities,
+        context.publications
       ),
     findSubclass: async (classId) => {
       await assertClassRelationshipsIndexed(ctx, systemId)
@@ -181,7 +182,8 @@ export async function loadCharacterReferencedContext(
           systemId,
           userId,
           sources,
-          sourceIdentities
+          sourceIdentities,
+          context.publications
         )
         if (record && matches(record)) return record
       }

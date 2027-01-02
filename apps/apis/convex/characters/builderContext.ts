@@ -132,7 +132,8 @@ export async function loadCharacterBuilderContext(
           character.systemId,
           userId,
           sources,
-          context.sourceIdentities
+          context.sourceIdentities,
+          context.publications
         )
     }
   })
@@ -184,14 +185,17 @@ export async function readCharacterFeatCatalogue(
   systemId: string,
   userId: string,
   sources: Awaited<ReturnType<typeof readCharacterSources>>,
-  sourceIdentities: Awaited<ReturnType<typeof loadCharacterRuleContext>>['sourceIdentities']
+  sourceIdentities: Awaited<ReturnType<typeof loadCharacterRuleContext>>['sourceIdentities'],
+  publications: Awaited<ReturnType<typeof loadCharacterRuleContext>>['publications']
 ): Promise<CharacterBuilderFeatCatalogRecord[]> {
   const records: CharacterBuilderFeatCatalogRecord[] = []
   for (const root of roots) {
     if (root.subjectKind !== 'FEAT' || root.systemId !== systemId)
       throw new Error('Stored Character source System mismatch.')
-    if (await canReadCharacterRoot(ctx, root, systemId, userId, sources, sourceIdentities))
-      records.push({ id: root.id, label: root.label })
+    const published =
+      publications.get(root.id) ??
+      (await readCharacterPublication(ctx, root, systemId, userId, sources, sourceIdentities))
+    if (published?.subjectKind === 'FEAT') records.push(toContentSnapshotIndexEntry(published))
   }
   return records
 }

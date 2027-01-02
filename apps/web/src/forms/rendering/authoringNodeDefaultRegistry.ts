@@ -55,11 +55,8 @@ type AuthoringDefaultKind =
   | 'effectPath'
   | 'equipmentEffect'
   | 'facet'
-  | 'facetBody'
-  | 'facetBodyGroup'
   | 'facetCondition'
   | 'facetContext'
-  | 'facetExists'
   | 'facetGroup'
   | 'feature'
   | 'featureRollDefinition'
@@ -251,17 +248,10 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   effect: ['effect', 'featureEffect', 'spellEffect', 'vehicleEffect'],
   effectPath: ['effectPath', 'creatureEffectPath', 'vehicleEffectPath', 'manifestBehaviorPath'],
   equipmentEffect: ['equipmentEffect'],
-  facet: ['characterFacet', ...facetMapIds.map(({ facet }) => facet)],
-  facetBody: ['facetBody'],
-  facetBodyGroup: ['facetBodyGroup'],
-  facetCondition: [
-    'characterFacetCondition',
-    'facetBodyCondition',
-    ...facetMapIds.map(({ condition }) => condition)
-  ],
-  facetContext: ['characterFacetContext', ...facetMapIds.map(({ context }) => context)],
-  facetExists: ['facetExists'],
-  facetGroup: ['characterFacetGroup', ...facetMapIds.map(({ group }) => group)],
+  facet: facetMapIds.map(({ facet }) => facet),
+  facetCondition: facetMapIds.map(({ condition }) => condition),
+  facetContext: facetMapIds.map(({ context }) => context),
+  facetGroup: facetMapIds.map(({ group }) => group),
   feature: ['feature', 'featureBasics', 'creatureFeature', 'vehicleFeature'],
   featureRollDefinition: ['featureRollDefinition'],
   option: ['option', 'creatureOption', 'vehicleOption'],
@@ -422,7 +412,6 @@ export function getAuthoringDefaultKind(mapId: string): AuthoringDefaultKind {
 }
 
 const soleSubjectByContextMapId = new Map<string, NodeSubjectCode>([
-  ['characterFacetContext', 'CHARACTER'],
   ...FACET_PLACE_CODES.flatMap((place): [string, NodeSubjectCode][] => {
     const [subject, ...others] = facetPlaceSubjects(place)
     return others.length === 0 ? [[facetPlaceMapIds(place).context, subject]] : []

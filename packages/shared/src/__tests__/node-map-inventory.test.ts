@@ -203,10 +203,10 @@ describe('node map inventory', () => {
     }
   })
 
-  it('keeps both facet condition branches and generic subject selection reachable', () => {
+  it('keeps facet predicates and generic subject selection reachable', () => {
     const registry = collectNodeMaps(activeRootMaps)
     const contextMap = registry.get(facetPlaceMapIds('MODIFIER_GRANT').context)
-    const conditionMap = registry.get('characterFacetCondition')
+    const conditionMap = registry.get(facetPlaceMapIds('FEAT_PREREQUISITE').condition)
 
     expect(contextMap?.nodes).toMatchObject({
       subject: { type: 'SELECT_SINGLE' },
@@ -216,12 +216,12 @@ describe('node map inventory', () => {
       spellIds: { type: 'SELECT_MULTI' }
     })
     expect(conditionMap?.nodes).toMatchObject({
-      kind: { type: 'SELECT_SINGLE' },
       constraint: { type: 'SELECT_SINGLE' },
-      existsRelationCode: { type: 'SELECT_SINGLE', hiddenBehavior: 'CLEAR' },
       predicatePredicateCode: { type: 'SELECT_SINGLE', hiddenBehavior: 'CLEAR' },
-      predicateSizes: { type: 'SELECT_MULTI', hiddenBehavior: 'CLEAR' }
+      predicateSkillIds: { type: 'SELECT_MULTI', hiddenBehavior: 'CLEAR' }
     })
+    // Nothing reads a related subject, so no form offers one.
+    expect(conditionMap?.nodes).not.toHaveProperty('existsRelationCode')
 
     const prerequisitesNode = FEAT_NODE_MAP.nodes.prerequisites
     expect(prerequisitesNode.kind).toBe('GROUP')
@@ -230,7 +230,7 @@ describe('node map inventory', () => {
         typeof prerequisitesNode.nodes === 'function'
           ? prerequisitesNode.nodes()
           : prerequisitesNode.nodes
-      expect(prerequisiteMap.mapId).toBe('characterFacet')
+      expect(prerequisiteMap.mapId).toBe(facetPlaceMapIds('FEAT_PREREQUISITE').facet)
     }
   })
 })

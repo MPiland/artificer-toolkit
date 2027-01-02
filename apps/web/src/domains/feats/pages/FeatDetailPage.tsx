@@ -2,7 +2,7 @@ import { Alert, Button, Stack } from '@mantine/core'
 import { useNavigate } from '@tanstack/react-router'
 import { useConvex } from 'convex/react'
 import { featAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/feat'
-import type { FacetDto } from '@artificer-toolkit/schema/shared/facet'
+import { describePrerequisiteGroups } from '@artificer-toolkit/shared/core'
 import { type AuthoredDraftDto, type FeatResponseDto } from '@artificer-toolkit/schema/api/content'
 import { type FeatAuthoredDto } from '@artificer-toolkit/schema/subjects/feat'
 import {
@@ -14,7 +14,6 @@ import {
   compactAuthoredDetailActions,
   compactAuthoredDetailSections,
   escapeHtml,
-  formatEnumLabel,
   hasDetailText,
   resolveAuthoredDetailState,
   toDetailItems,
@@ -288,72 +287,9 @@ function getFeatSections(feat: FeatAuthoredDto): AuthoredDetailSectionModel[] {
   ])
 }
 
-function formatPrerequisiteHtml(prerequisites: FacetDto | undefined): string {
-  const groups = readArray(prerequisites, 'groups')
-    .map((group) =>
-      readArray(group, 'contexts')
-        .flatMap((context) => readArray(context, 'conditions').map(formatPrerequisiteCondition))
-        .filter((line): line is string => Boolean(line))
-    )
-    .filter((lines) => lines.length)
-    .map((lines) => lines.join(' and '))
-
+function formatPrerequisiteHtml(prerequisites: FeatAuthoredDto['prerequisites']): string {
+  const groups = describePrerequisiteGroups(prerequisites)
   if (!groups.length) return ''
 
   return `<ul>${groups.map((group) => `<li>${escapeHtml(group)}</li>`).join('')}</ul>`
-}
-
-function formatPrerequisiteCondition(condition: unknown): string | null {
-  if (!isRecord(condition) || condition.kind !== 'PREDICATE') return null
-
-  const predicateCode = readString(condition, 'predicateCode')
-  const min = readNumber(condition, 'min')
-
-  switch (predicateCode) {
-    case 'ABILITY_SCORE': {
-      const abilities = readStringList(condition, 'abilities').map(formatEnumLabel)
-      if (!abilities.length || min == null) return null
-      return `${formatOrList(abilities)} ${min} or higher`
-    }
-    case 'CHARACTER_LEVEL':
-      return min == null ? null : `Character level ${min} or higher`
-    case 'CLASS_LEVEL':
-      return min == null ? null : `Class level ${min} or higher`
-    default:
-      return null
-  }
-}
-
-function readString(record: Record<string, unknown>, key: string): string | null {
-  const value = record[key]
-  return typeof value === 'string' ? value : null
-}
-
-function readArray(value: unknown, key: string): unknown[] {
-  if (!isRecord(value)) return []
-  const arrayValue = value[key]
-  return Array.isArray(arrayValue) ? arrayValue : []
-}
-
-function readStringList(record: Record<string, unknown>, key: string): string[] {
-  const value = record[key]
-  if (typeof value === 'string') return [value]
-  return Array.isArray(value)
-    ? value.filter((entry): entry is string => typeof entry === 'string')
-    : []
-}
-
-function readNumber(record: Record<string, unknown>, key: string): number | null {
-  const value = record[key]
-  return typeof value === 'number' ? value : null
-}
-
-function formatOrList(values: string[]): string {
-  if (values.length <= 1) return values[0] ?? ''
-  if (values.length === 2) return `${values[0]} or ${values[1]}`
-  return `${values.slice(0, -1).join(', ')}, or ${values[values.length - 1]}`
-}
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null
 }
