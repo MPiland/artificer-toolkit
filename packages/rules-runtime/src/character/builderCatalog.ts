@@ -5,7 +5,8 @@ import {
   PROFICIENCY_KIND,
   RACE_CATEGORY_CODE,
   type EquipmentCategoryCode,
-  type EquipmentPropertyCode
+  type EquipmentPropertyCode,
+  type FacetAuthored
 } from '@artificer-toolkit/shared/core'
 import type { ClassAuthored, SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { ModifierGrantAuthored } from '@artificer-toolkit/shared/authored'
@@ -178,8 +179,8 @@ export function toCharacterBuilderEquipmentCatalogRecord(
 }
 export type CharacterBuilderFeatCatalogRecord = Pick<
   ContentSnapshotIndexEntry<'FEAT'>,
-  'id' | 'label' | 'prerequisites'
->
+  'id' | 'label'
+> & { prerequisites?: FacetAuthored<'CHARACTER'> | undefined }
 
 export type CharacterBuilderSpellCatalogRecord = Pick<
   SpellAuthored,
