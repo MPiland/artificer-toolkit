@@ -16,17 +16,18 @@ export async function publishFeatChoiceBackground(label: string, featureLabel: s
     subjectId: acolyte.id
   })
   const source = backgroundAuthoredDtoSchema.parse(copy.payload)
+  const features = source.features ?? []
   const background = backgroundAuthoredDtoSchema.parse({
     ...source,
     label,
     features: [
-      ...source.features,
+      ...features,
       {
         id: crypto.randomUUID(),
         label: featureLabel,
         description: 'Choose a feat.',
         availableAtLevel: 1,
-        order: source.features.length,
+        order: features.length,
         grants: {
           feats: [
             {

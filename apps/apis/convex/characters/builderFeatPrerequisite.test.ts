@@ -47,9 +47,11 @@ it('offers Grappler blocked with its reason below Strength 13, and commits it on
         characterBuilderResolveInputSchema.parse(candidate)
       )
     ).resolve()
-  const strengthScores = character.intent.abilities.assignments!
+  const { abilities } = character.intent
+  if (abilities.method !== 'STANDARD_ARRAY') throw new Error('Expected a standard array.')
+  const strengthScores = abilities.assignments
   const setStrength = (strength: '15' | '8') => {
-    character.intent.abilities.assignments = strengthScores.map((assignment) =>
+    abilities.assignments = strengthScores.map((assignment) =>
       assignment.ability === 'STRENGTH'
         ? { ...assignment, option: strength }
         : assignment.ability === 'CHARISMA'
