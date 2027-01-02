@@ -416,7 +416,9 @@ export async function verifyNativeAuthoring(input: {
       await expect(activate).toBeEnabled({ timeout: 30000 })
       await activate.click()
       await expect(page).toHaveURL(publishedRoute, { timeout: 30000 })
-      await expect(page.getByRole('heading', { name: nextLabel, exact: true })).toBeVisible()
+      await expect(
+        page.getByRole('heading', { name: nextLabel, exact: true, level: 1 })
+      ).toBeVisible()
       await input.verifyPublished(nextLabel)
       if (input.domain === 'feat') {
         await expect(page.getByText(guidedFeatureName).first()).toBeVisible()
@@ -428,7 +430,9 @@ export async function verifyNativeAuthoring(input: {
       stage = `reload published ${domainLabel}`
       authenticatedSessionObserved = false
       await page.reload({ waitUntil: 'domcontentloaded', timeout: 90000 })
-      await expect(page.getByRole('heading', { name: nextLabel, exact: true })).toBeVisible({
+      await expect(
+        page.getByRole('heading', { name: nextLabel, exact: true, level: 1 })
+      ).toBeVisible({
         timeout: 30000
       })
       // Wait for this document's client subscription before screenshots or JS-only actions.
@@ -437,7 +441,9 @@ export async function verifyNativeAuthoring(input: {
         path: `${input.evidenceDirectory}/${input.domain}-published-desktop.png`
       })
       await page.setViewportSize({ width: 390, height: 844 })
-      await expect(page.getByRole('heading', { name: nextLabel, exact: true })).toBeVisible()
+      await expect(
+        page.getByRole('heading', { name: nextLabel, exact: true, level: 1 })
+      ).toBeVisible()
       await page.screenshot({
         path: `${input.evidenceDirectory}/${input.domain}-published-mobile.png`
       })
@@ -486,7 +492,9 @@ export async function verifyNativeAuthoring(input: {
       await expect(activate).toBeEnabled({ timeout: 30000 })
       await activate.click()
       await expect(page).toHaveURL(publishedRoute, { timeout: 30000 })
-      await expect(page.getByRole('heading', { name: replacementLabel, exact: true })).toBeVisible()
+      await expect(
+        page.getByRole('heading', { name: replacementLabel, exact: true, level: 1 })
+      ).toBeVisible()
       await input.verifyPublished(replacementLabel)
       console.log(
         `Browser ${domainLabel} activation, published reload, working-edit isolation and replacement passed.`
@@ -565,7 +573,7 @@ export async function verifyNativeAuthoring(input: {
         authenticatedSessionObserved = false
         await page.goto(activeDetailUrl, { waitUntil: 'domcontentloaded', timeout: 90000 })
         await expect(
-          page.getByRole('heading', { name: replacementLabel, exact: true })
+          page.getByRole('heading', { name: replacementLabel, exact: true, level: 1 })
         ).toBeVisible({
           timeout: 30000
         })
@@ -591,7 +599,7 @@ export async function verifyNativeAuthoring(input: {
         ).toBeVisible()
         await page.getByRole('button', { name: `Open ${retainedDraftLabel}`, exact: true }).click()
         await expect(
-          page.getByRole('heading', { name: retainedDraftLabel, exact: true })
+          page.getByRole('heading', { name: retainedDraftLabel, exact: true, level: 1 })
         ).toBeVisible({
           timeout: 30000
         })
