@@ -10,6 +10,7 @@ import { characterBuilderResolveInputSchema } from '@artificer-toolkit/schema/ap
 import { evaluateBuilderCandidate } from '../../tests/fixtures/builderEvaluation'
 import { importedSubject, importSeededSubjects } from '../../tests/fixtures/publication'
 import { fixture, input } from '../../tests/fixtures/characters'
+import { featTraining } from '../../tests/fixtures/grantedFeats'
 import { readyCharacterFixture } from '../../tests/fixtures/readyCharacter'
 import { api } from '../_generated/api'
 
@@ -141,9 +142,11 @@ describe('native Character Builder choices', () => {
         proficiencies: [],
         startingEquipment: { id: crypto.randomUUID(), sets: [] }
       }
+      const featId = crypto.randomUUID()
       const background = {
         ...acolyte,
-        features: [],
+        // A Feat belongs to the Character only while something grants it.
+        features: sourceKind === 'FEAT' ? [featTraining(featId)] : [],
         proficiencies: [],
         startingEquipment: undefined
       }
@@ -158,7 +161,7 @@ describe('native Character Builder choices', () => {
             : race.features
       }
       const feat = {
-        id: crypto.randomUUID(),
+        id: featId,
         label: 'Training feat',
         description: '',
         userId: human.userId,

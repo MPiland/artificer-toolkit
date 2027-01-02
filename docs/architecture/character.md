@@ -516,9 +516,10 @@ baseline, even when the active document has advanced since the draft opened.
 the backend supplies a trusted context and evaluator. Chosen-grant ownership is evaluated against
 the feature options remaining after eligibility pruning, not a stale pre-pruning selection copy.
 Option provenance requires the exact parent acquisition to retain the selected option under its
-`options` key (`ID` or `IDS`). Reconciliation repeats removal-only passes over acquisitions,
-policy-invalid options, chosen grants, spell selections and resource grants until they settle;
-later removals cannot leave an earlier dependent selection alive. The final policy evaluation sees
+`options` key (`ID` or `IDS`). Each reconciliation pass first derives the held Feats (below), then
+only removes acquisitions, policy-invalid options, chosen grants, spell selections and resource
+grants. Passes repeat until they settle, so a later removal cannot leave an earlier dependent
+selection or Feat alive. The final policy evaluation sees
 that settled intent, and required class resources are then merged using the existing rule.
 `characterRuleEvaluation` composes trusted current facts and invokes the installed System policy;
 the transitional functions adapter alone retains legacy revision checks.
@@ -619,7 +620,16 @@ replacement and current-source preparation; commit repeats this work rather than
 preview. Missing acquired features, Feat sources, selected Spells and inventory Equipment block
 readiness. Explicit currently authorized feature acquisitions use the same option eligibility,
 count and replacement rules as structural grants, including dependent-option removal.
-An explicit Feat-root acquisition (`featureId === source.featId`) contributes its unlocked child
+`rules-runtime/character/grantedFeats` owns which Feats a Character holds. Every Feat its sources
+grant, automatically or through a pick, has one root acquisition, however many sources grant it;
+reconciliation adds it and removes it, its child acquisitions and its chosen selections when nothing
+grants the Feat any more. A new root's id is `feat:<featId>`, so play state keyed by it survives a
+rebuild; an existing acquisition keeps its id. Feats are followed outward from the other sources, so a
+Feat can grant a Feat and Feats that only grant each other hold nothing. A picked Feat's
+prerequisite is judged without that Feat, so it cannot meet its own; an unmet pick is removed.
+Automatic grants are not checked against prerequisites. Equipment and active effects are not Builder
+grant owners and give no Feat root.
+A Feat-root acquisition (`featureId === source.featId`) contributes its unlocked child
 features through the shared structural collector used by Builder and snapshot assembly. Matching
 explicit child acquisitions retain their identity and selections without duplicating automatic
 instances; a child-only acquisition does not implicitly acquire sibling features. Future acquisition
@@ -635,9 +645,9 @@ Repeated acquisition semantics remain unresolved: the current implementation blo
 markers, but repeated child records can still produce multiple mechanics instances while Builder
 choices address only feature and provenance. This is an open correctness gap, not an accepted repeat
 policy; either duplicates must be rejected or Builder choices must become instance-aware.
-These paths have local native-commit and shared fact/resource/action regressions. The existing
-Builder view DTO still lacks Feat-specific controls, so this is not complete browser support or
-P02/P03 acceptance.
+These paths have local native-commit and shared fact/resource/action regressions. The Builder view's
+`feats` lists each held Feat with its features and the choices it asks for. The web Builder does not
+render them yet (BUILDER-9.T1), so a held Feat with a required choice cannot be activated there.
 
 The existing starting-equipment materializer now lives in `rules-runtime/character`. First activation
 ignores proposed `applied` flags and grants the reconciled decisions into empty initial inventory and
@@ -680,7 +690,9 @@ the stored-stat evaluation reuse the same caches and context, so a commit reads 
   readers ignore it. A feature missing from the selected roots is read from the root its
   acquisition's provenance names (`OPTION` follows its parent acquisition). A `MANUAL`, `FEATURE`
   or `ANCESTRY` acquisition needs a `{featureId, rootId}` hint; the server reads the hinted root and
-  requires the feature in it, never trusting the hint alone.
+  requires the feature in it, never trusting the hint alone. A Feat granted automatically is named by
+  no selection, so the loader reads it by id once the source that grants it is loaded, within the
+  same 500-source limit.
 - **Catalogue.** `assembleCharacterReferencedBuilderContext` (`rules-runtime/character/contextPreparation`)
   builds the catalogue from the registry's Races, Classes and Backgrounds, the referenced Equipment
   (with parents), Feats and Spells, plus witnesses: one readable subclass for a class row due a
@@ -690,7 +702,8 @@ the stored-stat evaluation reuse the same caches and context, so a commit reads 
   in both pools, so each validation equals the complete pool's.
 - **Fail closed.** A selected or held reference that is not readable content of its kind throws
   `ConvexError` data `{code: 'SOURCE_UNAVAILABLE', subjectId, message}`
-  (`characterBuilderCommitErrorDataSchema`). Held Equipment with retained rules, Creatures and
+  (`characterBuilderCommitErrorDataSchema`). An unreadable Feat that is only granted automatically is
+  not held instead, as in the preview and the Sheet. Held Equipment with retained rules, Creatures and
   Vehicles keep their existing source-loss handling.
 
 The implementation plan

@@ -7,18 +7,24 @@ import type { CharacterBuilderContext } from './builderTypes.js'
 
 const evaluationIdOf = (featId: string) => `feat-prerequisite:${featId}`
 
-/** One eligibility facet per feat with a prerequisite, for the feats these choices offer. */
-export function compileFeatPrerequisiteRuleFacts(
-  feats: readonly CharacterBuilderFeatCatalogRecord[],
+/** The feats these choices offer. */
+export function offeredFeatIds(
   choices: readonly CharacterBuilderChosenGrantChoice[]
-): CharacterRulePolicyInput['eligibilityFacets'] {
-  const offered = new Set(
+): ReadonlySet<string> {
+  return new Set(
     choices.flatMap((choice) =>
       choice.grantKind === GRANT_KIND.FEAT_GRANT ? choice.options.map(({ id }) => id) : []
     )
   )
+}
+
+/** One eligibility facet for each of `featIds` that has a prerequisite. */
+export function compileFeatPrerequisiteRuleFacts(
+  feats: readonly CharacterBuilderFeatCatalogRecord[],
+  featIds: ReadonlySet<string>
+): CharacterRulePolicyInput['eligibilityFacets'] {
   return feats.flatMap((feat) =>
-    feat.prerequisites && offered.has(feat.id)
+    feat.prerequisites && featIds.has(feat.id)
       ? [
           compileCharacterEligibilityRuleFacts({
             evaluationId: evaluationIdOf(feat.id),
@@ -27,6 +33,14 @@ export function compileFeatPrerequisiteRuleFacts(
         ]
       : []
   )
+}
+
+/** Whether an evaluation of `compileFeatPrerequisiteRuleFacts` found the feat's prerequisite met. */
+export function meetsFeatPrerequisite(
+  featId: string,
+  eligibilityById: ReadonlyMap<string, boolean>
+): boolean {
+  return eligibilityById.get(evaluationIdOf(featId)) === true
 }
 
 /** A feat whose prerequisite the Character does not meet stays listed, disabled with the reason. */

@@ -390,6 +390,7 @@ export const characterBuilderPayloadFixture = {
         }
       ]
     },
+    feats: [],
     background: {
       grantChoices: [],
       backgroundOptions: [{ id: 'background-sage', label: 'Sage' }],

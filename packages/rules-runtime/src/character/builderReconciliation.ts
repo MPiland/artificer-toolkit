@@ -40,7 +40,12 @@ import { getCharacterChosenGrantChoiceRegistry } from './builderResolution.js'
 import type { CharacterBuilderContext } from './builderTypes.js'
 import { resolveCharacterChosenGrantChoices } from './chosenGrantChoiceResolver.js'
 import type { CharacterRulePolicyFactsInput } from './characterRulePolicyFacts.js'
-import { compileFeatPrerequisiteRuleFacts, disableUnmetFeatOptions } from './featPrerequisites.js'
+import {
+  compileFeatPrerequisiteRuleFacts,
+  disableUnmetFeatOptions,
+  offeredFeatIds
+} from './featPrerequisites.js'
+import { settleGrantedFeats, withoutFeatPicks } from './grantedFeats.js'
 
 export async function reconcileCharacterBuilderCharacter(params: {
   character: CharacterAuthored
@@ -76,11 +81,10 @@ export async function reconcileCharacterBuilderCharacter(params: {
   nextCharacter.intent.ancestrySelections =
     ancestrySelections.length > 0 ? ancestrySelections : undefined
 
-  const {
-    classSelections,
-    grantedFeatures: structuralFeatures,
-    selectedBackground
-  } = collectGrantedFeaturesForCharacter(nextCharacter, registry)
+  const { classSelections, selectedBackground } = collectGrantedFeaturesForCharacter(
+    nextCharacter,
+    registry
+  )
 
   const primaryClass = classSelections[0]?.baseClass
   const requiredResourceGrants = getRequiredClassResourceGrants(classSelections)
@@ -102,8 +106,19 @@ export async function reconcileCharacterBuilderCharacter(params: {
     existingCharacter
   )
   let finalRuleState: FeatureOptionEligibility<Awaited<ReturnType<typeof params.evaluate>>>
-  // Each changing pass only removes selections; dependent options and grants must settle together.
+  // Each pass first derives the held feats from the selections, then only removes selections;
+  // dependent feats, options and grants must settle together.
   while (true) {
+    const settled = await settleGrantedFeats(
+      nextCharacter,
+      context,
+      (candidate, eligibilityFacets) => params.evaluate(candidate, { eligibilityFacets })
+    )
+    nextCharacter.intent = withoutFeatPicks(settled.character, settled.unmetPicks).intent
+    const { grantedFeatures: structuralFeatures } = collectGrantedFeaturesForCharacter(
+      nextCharacter,
+      registry
+    )
     let grantedFeatures = collectCharacterBuilderFeatures(
       nextCharacter,
       registry,
@@ -139,7 +154,10 @@ export async function reconcileCharacterBuilderCharacter(params: {
         }),
       additionalEligibilityFacets: [
         ...startingEquipmentEligibilityFacets,
-        ...compileFeatPrerequisiteRuleFacts(context.catalog.feats, resolveGrantChoices())
+        ...compileFeatPrerequisiteRuleFacts(
+          context.catalog.feats,
+          offeredFeatIds(resolveGrantChoices())
+        )
       ],
       requireEvaluation: true
     })

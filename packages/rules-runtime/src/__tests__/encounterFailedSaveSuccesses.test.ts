@@ -86,6 +86,27 @@ const feat: FeatAuthored = {
   grants: { modifiers: [failedSaveSuccessGrant(testUuid(0xfe02))] }
 }
 
+/** Gives its holder the feat. */
+const featTraining: FeatureAuthored = {
+  id: testUuid(0xf502),
+  label: 'Feat Training',
+  description: 'Homebrew: you gain a feat.',
+  order: 0,
+  grants: {
+    feats: [
+      {
+        id: testUuid(0xf501),
+        grantKind: 'FEAT_GRANT',
+        selectionKind: 'GRANTED',
+        scalingKind: 'NONE',
+        authoringModeKind: 'SELECTED',
+        featIds: [feat.id],
+        order: 0
+      }
+    ]
+  }
+}
+
 const OPTION_ID = testUuid(0xf020)
 const chooser: FeatureAuthored = {
   id: testUuid(0xf010),
@@ -124,7 +145,13 @@ async function heldBy(setup: Setup) {
     ...fixture.documents,
     CLASS: [{ ...fighter!, features: [...(setup.classFeatures ?? [])] }],
     RACE: [{ ...human, features: [...(setup.raceFeatures ?? [])] }],
-    BACKGROUND: [{ ...acolyte, ...background, features: [...(setup.backgroundFeatures ?? [])] }],
+    BACKGROUND: [
+      {
+        ...acolyte,
+        ...background,
+        features: [...(setup.backgroundFeatures ?? []), ...(setup.feat ? [featTraining] : [])]
+      }
+    ],
     FEAT: [feat],
     EQUIPMENT: [...fixture.documents.EQUIPMENT, ...(setup.item ? [setup.item] : [])]
   }
@@ -154,16 +181,6 @@ async function heldBy(setup: Setup) {
             selections: [
               { selectionKey: 'options', values: [{ kind: 'IDS' as const, ids: [OPTION_ID] }] }
             ]
-          }
-        ]
-      : []),
-    ...(setup.feat
-      ? [
-          {
-            id: testUuid(0xf501),
-            featureId: feat.id,
-            source: { kind: 'FEAT' as const, featId: feat.id },
-            timing: { kind: 'IMMEDIATE' as const }
           }
         ]
       : [])

@@ -35,6 +35,7 @@ import { srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.j
 import { fixture, input } from '../../tests/fixtures/characters'
 import { evaluateBuilderCandidate } from '../../tests/fixtures/builderEvaluation'
 import { createBrowserReaders } from '../../tests/fixtures/contentSnapshotReaders'
+import { featTraining, mentorFeat } from '../../tests/fixtures/grantedFeats'
 import {
   importedSubject,
   importSeededSubjects,
@@ -180,6 +181,12 @@ const standardArray = {
 describe('Builder resolution from content snapshots', () => {
   it('matches the full pool over SRD, Homebrew and lost sources, and round-trips every root', async () => {
     const { t, owner, other } = await fixture()
+    const mentor = mentorFeat(acolyte.userId, grappler.id)
+    const mentorBackground = {
+      ...acolyte,
+      id: crypto.randomUUID(),
+      features: [featTraining(mentor.id)]
+    }
     await importSrd(t, [
       ...srdRaces.map((document) =>
         importedSubject({ subjectKind: 'RACE', ...document, document })
@@ -188,6 +195,12 @@ describe('Builder resolution from content snapshots', () => {
         importedSubject({ subjectKind: 'CLASS', ...document, document })
       ),
       importedSubject({ subjectKind: 'BACKGROUND', ...acolyte, document: acolyte }),
+      importedSubject({
+        subjectKind: 'BACKGROUND',
+        ...mentorBackground,
+        document: mentorBackground
+      }),
+      importedSubject({ subjectKind: 'FEAT', ...mentor, document: mentor }),
       importedSubject({ subjectKind: 'FEAT', ...grappler, document: grappler }),
       ...srdEquipment.map((document) =>
         importedSubject({ subjectKind: 'EQUIPMENT', ...document, document })
@@ -250,6 +263,12 @@ describe('Builder resolution from content snapshots', () => {
           }
         ]
       },
+      // A Feat that a Background grants automatically, which grants another and asks for a Tool.
+      {
+        race: { raceId: human.id },
+        background: { backgroundId: mentorBackground.id },
+        classes: [{ classId: fighter.id, classLevel: 1 }]
+      },
       // Homebrew parent and child.
       {
         race: { raceId: homebrewParent, subraceId: homebrewChild },
@@ -282,7 +301,7 @@ describe('Builder resolution from content snapshots', () => {
 
     const results = []
     for (const intent of scenarios) results.push(await expectParity(intent))
-    const [fighterResult, wizardResult, , , homebrewResult, lossResult] = results
+    const [fighterResult, wizardResult, , , mentorResult, homebrewResult, lossResult] = results
     // Documents load per kind as evaluation reads them: a Fighter never fetches Spells or Creatures, and reads the System's Unarmed Strike Equipment.
     expect(new Set(fighterResult!.loadedKinds)).toEqual(
       new Set(['RACE', 'CLASS', 'BACKGROUND', 'EQUIPMENT'])
@@ -298,6 +317,10 @@ describe('Builder resolution from content snapshots', () => {
       (spell) => spell.level === 0 && spell.classIds?.includes(wizard.id)
     )
     expect(JSON.stringify(wizardResult!.fullPool.view)).toContain(cantrip!.label)
+    expect(mentorResult!.fullPool.view.feats).toMatchObject([
+      { featId: mentor.id, grantChoices: [{ requiredCount: 1 }] },
+      { featId: grappler.id, grantChoices: [] }
+    ])
     expect(homebrewResult!.fullPool.resolution.summary.selectedRace).toMatchObject({
       raceLabel: 'Moon Elf',
       subraceLabel: 'Moon Scholar'

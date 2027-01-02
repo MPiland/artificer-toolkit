@@ -34,7 +34,10 @@ import type {
 import { systemCoreCodeRegistry } from '../platformSystemCoreCodes.js'
 import type { CharacterBuilderRegistry, CharacterBuilderValidation } from './builderTypes.js'
 import { compileCharacterEligibilityRuleFacts } from './characterEligibilityRuleFacts.js'
+import type { CharacterRuleRegistry } from './characterRuleContext.js'
 import {
+  collectCharacterBuilderFeatures,
+  collectGrantedFeaturesForCharacter,
   getCharacterRaceSelection,
   findCurrentCharacterFeatureAcquisition,
   isCharacterAcquisitionTimingAvailable,
@@ -335,6 +338,22 @@ function isSameRequiredResourceGrantSource(
   }
 
   return isSameCharacterProvenanceIdentity(left, right)
+}
+
+/** Everything the Character currently has that can grant it something, feats it holds included. */
+export function collectCharacterGrantOwners(
+  character: CharacterAuthored,
+  registry: CharacterRuleRegistry
+): CharacterChosenGrantOwner[] {
+  const { classSelections, selectedBackground, grantedFeatures } =
+    collectGrantedFeaturesForCharacter(character, registry)
+  return getCharacterChosenGrantOwners(
+    character,
+    classSelections,
+    selectedBackground,
+    collectCharacterBuilderFeatures(character, registry, grantedFeatures),
+    registry.feats ?? []
+  )
 }
 
 export function getCharacterChosenGrantOwners(
@@ -714,6 +733,7 @@ export function filterRegistryFeatureOptions(
     backgrounds: registry.backgrounds.map((background) => ({
       ...background,
       features: mapFeatures(background.features)
-    }))
+    })),
+    feats: registry.feats?.map((feat) => ({ ...feat, features: mapFeatures(feat.features) }))
   }
 }
