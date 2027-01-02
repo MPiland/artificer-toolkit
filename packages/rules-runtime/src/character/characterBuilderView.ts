@@ -30,6 +30,7 @@ import { startingEquipmentDtoSchema } from '@artificer-toolkit/schema/shared/sta
 import type {
   CharacterBuilderChoiceOptionDto,
   CharacterBuilderChosenGrantChoiceViewDto,
+  CharacterBuilderFeatViewDto,
   CharacterBuilderFeatureChoiceViewDto,
   CharacterBuilderGrantSummaryItemDto,
   CharacterBuilderIntentCacheDto,
@@ -384,6 +385,11 @@ function getSourceLabel(
         resolution.registry.backgrounds.find((record) => record.id === source.backgroundId)
           ?.label ?? 'another source'
       )
+    case 'FEAT':
+      return (
+        resolution.registry.feats?.find((record) => record.id === source.featId)?.label ??
+        'another source'
+      )
     default:
       return 'another source'
   }
@@ -438,6 +444,45 @@ function getGrantedFeatureViews(params: {
   return params.resolution.grants.features
     .filter((grant) => params.includeSource(grant.source))
     .map((grant) => withGrantProse(params.presentation, grant, 'FEATURE'))
+}
+
+/** Each feat the Character holds, with the choices the feat, its features and their options ask for. */
+function getHeldFeatViews(
+  character: CharacterAuthored,
+  resolution: CharacterBuilderResolution,
+  presentation: CharacterPresentationLookup
+): CharacterBuilderFeatViewDto[] {
+  const { featureAcquisitions } = character.intent
+  const heldIds = new Set(
+    featureAcquisitions.flatMap(({ source }) => (source.kind === 'FEAT' ? [source.featId] : []))
+  )
+  return (
+    (resolution.registry.feats ?? [])
+      .filter((feat) => heldIds.has(feat.id))
+      // The registry lists feats as they were read, which changes once they are stored.
+      .sort((left, right) => left.label.localeCompare(right.label))
+      .map((feat) => {
+        const isOwn = (source: CharacterProvenance) =>
+          source.kind === 'FEAT' && source.featId === feat.id
+        const acquisitionIds = new Set(
+          featureAcquisitions.filter(({ source }) => isOwn(source)).map(({ id }) => id)
+        )
+        const shared = { character, resolution, presentation, includeSource: isOwn }
+        return {
+          featId: feat.id,
+          label: feat.label,
+          description: presentation.feats[feat.id]?.description,
+          features: getGrantedFeatureViews(shared),
+          grantChoices: getChosenGrantChoiceViews({
+            ...shared,
+            includeSource: (source) =>
+              isOwn(source) ||
+              (source.kind === 'OPTION' && acquisitionIds.has(source.acquiredParentId))
+          }),
+          featureChoices: getFeatureChoiceViews(shared)
+        }
+      })
+  )
 }
 
 function getGrantedClassContentViews(params: {
@@ -514,7 +559,8 @@ function findGrantedFeature(
       ...(race.ancestry?.options.flatMap((option) => option.features ?? []) ?? [])
     ]),
     ...resolution.registry.classes.flatMap((classRecord) => classRecord.features ?? []),
-    ...resolution.registry.backgrounds.flatMap((background) => background.features ?? [])
+    ...resolution.registry.backgrounds.flatMap((background) => background.features ?? []),
+    ...(resolution.registry.feats ?? []).flatMap((feat) => feat.features ?? [])
   ].find((feature) => feature.id === featureId)
 }
 
@@ -927,6 +973,7 @@ function buildCharacterBuilderView(
         includeSource: (source) => source.kind === 'BACKGROUND'
       })
     },
+    feats: getHeldFeatViews(character, resolution, presentation),
     equipment: {
       classStartingEquipmentRequired,
       backgroundStartingEquipmentRequired,

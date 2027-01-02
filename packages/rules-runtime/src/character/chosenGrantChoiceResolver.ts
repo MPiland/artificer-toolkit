@@ -222,6 +222,45 @@ function flattenOwnerGrants(owner: CharacterChosenGrantOwner): ChoiceGrant[] {
   ]
 }
 
+/** The Feats these owners grant: automatic ones from the level that grants them, picked ones as picked. */
+export function collectGrantedFeatIds(
+  character: CharacterAuthored,
+  owners: readonly CharacterChosenGrantOwner[]
+): Set<string> {
+  return new Set(
+    owners.flatMap((owner) =>
+      (owner.grants.feats ?? []).flatMap((grant) => {
+        if (grant.selectionKind === AUTHORING_SELECTION_KIND.CHOSEN)
+          return choiceSlots(grant, owner.activeLevel).flatMap(
+            ({ progressionLevel, candidateIds }) =>
+              (
+                findChosenGrantSelection(character, grant.id, owner.source, progressionLevel)
+                  ?.targetIds ?? []
+              ).filter((featId) => candidateIds === null || candidateIds.includes(featId))
+          )
+        if (grant.scalingKind === SCALING.NONE) return listedIds(grant, 'featIds') ?? []
+        return grant.levels
+          .filter((entry) => entry.level <= owner.activeLevel)
+          .flatMap((entry) => listedIds(entry, 'featIds') ?? [])
+      })
+    )
+  )
+}
+
+function findChosenGrantSelection(
+  character: CharacterAuthored,
+  grantId: string,
+  source: CharacterProvenance,
+  progressionLevel: number | undefined
+) {
+  return character.intent.chosenGrantSelections?.find(
+    (record) =>
+      record.grantId === grantId &&
+      record.progressionLevel === progressionLevel &&
+      isSameCharacterProvenanceIdentity(record.source, source)
+  )
+}
+
 /** The selections a chosen grant asks for at the owner's active level; a granted grant asks none. */
 function choiceSlots(grant: ChoiceGrant, activeLevel: number): ChoiceSlot[] {
   if (grant.selectionKind !== AUTHORING_SELECTION_KIND.CHOSEN) return []
@@ -303,12 +342,7 @@ function createChoice(
   slot: ChoiceSlot
 ): CharacterBuilderChosenGrantChoice {
   const { progressionLevel } = slot
-  const selection = character.intent.chosenGrantSelections?.find(
-    (record) =>
-      record.grantId === grant.id &&
-      record.progressionLevel === progressionLevel &&
-      isSameCharacterProvenanceIdentity(record.source, owner.source)
-  )
+  const selection = findChosenGrantSelection(character, grant.id, owner.source, progressionLevel)
   const proficiency = grant.grantKind === GRANT_KIND.PROFICIENCY_GRANT ? grant : undefined
 
   return {

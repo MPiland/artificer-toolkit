@@ -25,10 +25,7 @@ import { compileStartingEquipmentEligibilityRuleFacts } from '../character/build
 import { compileCharacterEligibilityRuleFacts } from '../character/characterEligibilityRuleFacts.js'
 import { normalizeCharacterGrantRestrictions } from '../character/characterGrantFoldRestrictionFacts.js'
 import { buildCharacterSpellRuleFacts } from '../character/characterSpellRuleFacts.js'
-import {
-  matchesSpellFilter,
-  type CharacterBuilderChosenGrantChoice
-} from '../character/chosenGrantChoiceResolver.js'
+import { matchesSpellFilter } from '../character/chosenGrantChoiceResolver.js'
 import { compileFeatPrerequisiteRuleFacts } from '../character/featPrerequisites.js'
 import { creatureFeatureAttackContributors } from '../encounterActiveGrants.js'
 import { encounterActionRequirementsHold } from '../encounterActionRequirements.js'
@@ -420,9 +417,7 @@ function featAllowed(facet: FacetAuthored, world: World) {
   const prerequisites = facet as FacetAuthored<'CHARACTER'>
   const eligibilityFacets = compileFeatPrerequisiteRuleFacts(
     [{ id: 'feat', label: 'Feat', prerequisites }],
-    [
-      { grantKind: 'FEAT_GRANT', options: [{ id: 'feat' }] }
-    ] as unknown as CharacterBuilderChosenGrantChoice[]
+    new Set(['feat'])
   )
   return evaluateDnd5e2014CharacterPolicy({ ...CHARACTERS[world].facts, eligibilityFacets })
     .eligibilityFacets[0]!.passed

@@ -7,6 +7,7 @@ import {
   characterBuilderPreviewOutputSchema,
   type CharacterBuilderPreviewOutput
 } from '@artificer-toolkit/schema/api/characterBuilderQueries'
+import type { CharacterRulePolicyInput } from '@artificer-toolkit/schema/api/characterRules'
 import type { CampaignContentMaturity } from '@artificer-toolkit/shared/campaign/textPolicy'
 import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
 
@@ -21,6 +22,7 @@ import {
   toCharacterBuilderPayload
 } from './characterBuilderView.js'
 import { evaluateCharacterRules } from './characterRuleEvaluation.js'
+import { settleGrantedFeats } from './grantedFeats.js'
 
 /**
  * The Builder payload for a candidate Character over an assembled Builder context, whether that
@@ -38,25 +40,28 @@ export async function resolveCharacterBuilderPayload(
     contentMaturity: CampaignContentMaturity | null
   }
 ): Promise<CharacterBuilderPayloadDto> {
+  const evaluate = async (
+    candidate: CharacterAuthored,
+    eligibilityFacets: CharacterRulePolicyInput['eligibilityFacets']
+  ) =>
+    evaluateCharacterRules({
+      character: candidate,
+      context,
+      eligibilityFacets,
+      spellsById: context.spellsById
+    })
+  // The view includes the feats the player's choices grant; the values the player edits stay as
+  // entered, and reconciliation stores the feats when the Character is saved.
+  const held = (await settleGrantedFeats(character, context, evaluate)).character
   const resolution = await resolveCharacterBuilder({
-    character,
+    character: held,
     mode: input.mode,
     context,
     previousCharacter: input.previousCharacter,
-    resolveFeatureOptions: (options) =>
-      resolveFeatureOptionEligibility({
-        ...options,
-        evaluate: async (character, eligibilityFacets) =>
-          evaluateCharacterRules({
-            character,
-            context,
-            eligibilityFacets,
-            spellsById: context.spellsById
-          })
-      })
+    resolveFeatureOptions: (options) => resolveFeatureOptionEligibility({ ...options, evaluate })
   })
   const payload = toCharacterBuilderPayload(
-    character,
+    held,
     resolution,
     context.presentation,
     input.builderIntent,
@@ -65,6 +70,7 @@ export async function resolveCharacterBuilderPayload(
   )
   return characterBuilderPayloadDtoSchema.parse({
     ...payload,
+    character,
     ...presentCampaignCharacterText(
       { resolution: payload.resolution, references: payload.references, view: payload.view },
       input.contentMaturity,

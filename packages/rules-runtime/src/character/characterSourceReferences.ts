@@ -9,35 +9,21 @@ import {
   isSameCharacterProvenanceIdentity,
   type CharacterAuthored
 } from '@artificer-toolkit/shared/subjects/authored'
-import { getCharacterChosenGrantOwners } from './builderEligibility.js'
+import { collectCharacterGrantOwners } from './builderEligibility.js'
 import type { CharacterBuilderContext } from './builderTypes.js'
-import {
-  collectCharacterBuilderFeatures,
-  collectGrantedFeaturesForCharacter
-} from './characterBuilderSelections.js'
+import { withGrantedFeatAcquisitions } from './grantedFeats.js'
 
 /** Authored targets are qualified by grant identity; System vocabulary is not an authored root. */
 export function getCharacterAuthoredChoiceKinds(
   character: CharacterAuthored,
   context: Pick<CharacterBuilderContext, 'registry'>
 ): ReadonlyMap<string, AuthoredSubjectKind> {
-  const {
-    classSelections,
-    selectedBackground,
-    grantedFeatures: structuralFeatures
-  } = collectGrantedFeaturesForCharacter(character, context.registry)
-  const grantedFeatures = collectCharacterBuilderFeatures(
+  // Stored feats own their choices until reconciled; a draft can also name choices of feats its
+  // picks grant before it stores those feats.
+  const owners = [
     character,
-    context.registry,
-    structuralFeatures
-  )
-  const owners = getCharacterChosenGrantOwners(
-    character,
-    classSelections,
-    selectedBackground,
-    grantedFeatures,
-    context.registry.feats ?? []
-  )
+    withGrantedFeatAcquisitions(character, context.registry).character
+  ].flatMap((holder) => collectCharacterGrantOwners(holder, context.registry))
   const kinds = new Map<string, AuthoredSubjectKind>()
   for (const selection of character.intent.chosenGrantSelections ?? []) {
     const grant = owners

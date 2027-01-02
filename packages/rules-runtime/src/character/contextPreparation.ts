@@ -50,13 +50,10 @@ import {
   type CharacterClassSpellLists
 } from './characterContextSpells.js'
 import type { CharacterPresentationLookup, CharacterRuleContext } from './characterRuleContext.js'
-import { getCharacterChosenGrantOwners } from './builderEligibility.js'
-import {
-  collectCharacterBuilderFeatures,
-  collectGrantedFeaturesForCharacter
-} from './characterBuilderSelections.js'
+import { collectCharacterGrantOwners } from './builderEligibility.js'
 import { getChosenGrantWitnessQuestions } from './chosenGrantChoiceResolver.js'
 import { publicationFeatures } from './featureSourceHints.js'
+import { withGrantedFeatAcquisitions } from './grantedFeats.js'
 import {
   createCharacterBuilderCatalog,
   joinRaceCatalogSource,
@@ -278,6 +275,9 @@ export function collectCharacterReferencedSpellIds(
   ])
 }
 
+const MAXIMUM_SELECTED_SOURCES = 500
+const SELECTED_SOURCES_EXCEEDED = 'Character selected sources exceed the bounded catalogue limit.'
+
 /**
  * Shared by source batching and context assembly so their required roots cannot diverge.
  * `naturalWeaponId` is read for rules only; the Builder's referenced catalogue never lists it.
@@ -325,8 +325,7 @@ function collectCharacterRuleSourceSelections(
     'VEHICLE',
     (character.state.vehicles ?? []).map((instance) => instance.vehicleId)
   )
-  if (selected.size > 500)
-    throw new Error('Character selected sources exceed the bounded catalogue limit.')
+  if (selected.size > MAXIMUM_SELECTED_SOURCES) throw new Error(SELECTED_SOURCES_EXCEEDED)
 
   return selected
 }
@@ -531,6 +530,34 @@ export async function prepareCharacterRuleContext(
   }
   addFeatures(retainedFeatures)
 
+  // No selection names a Feat that another source grants automatically, and it can grant more.
+  const grantRegistry = {
+    system,
+    races,
+    classes,
+    backgrounds,
+    equipment,
+    feats,
+    features: [...features.values()]
+  }
+  const readFeatIds = new Set<string>()
+  while (true) {
+    const unread = withGrantedFeatAcquisitions(character, grantRegistry).missingFeatIds.filter(
+      (id) => !readFeatIds.has(id)
+    )
+    if (unread.length === 0) break
+    for (const id of unread) {
+      readFeatIds.add(id)
+      if (selected.size + readFeatIds.size > MAXIMUM_SELECTED_SOURCES)
+        throw new Error(SELECTED_SOURCES_EXCEEDED)
+      const published = await readers.readPublication(id)
+      if (published?.subjectKind !== 'FEAT') continue
+      requireCharacterSystem(character, published)
+      read.push(published)
+      feats.push(hydrateStoredCompilation('FEAT', published, published.compilation))
+    }
+  }
+
   const pinnedEquipment = [...retainedEquipmentById.values()].filter(
     ({ equipment: pinned }) => !equipment.some((record) => record.id === pinned.id)
   )
@@ -573,7 +600,9 @@ export async function prepareCharacterRuleContext(
     catalog: { spells: [] as CharacterRuleContext['catalog']['spells'] },
     vocabularySnapshot: { document: system }
   } satisfies CharacterRuleContext
-  const needsSpellCatalog = needsCharacterSpellCatalog(character, context.registry)
+  // The Spells of a Feat the Character is granted are read before the Builder stores the Feat.
+  const held = withGrantedFeatAcquisitions(character, context.registry).character
+  const needsSpellCatalog = needsCharacterSpellCatalog(held, context.registry)
   const currentSpellsById =
     needsSpellCatalog && previousSpellCatalogue
       ? new Map(previousSpellCatalogue.currentSpellsById)
@@ -581,7 +610,7 @@ export async function prepareCharacterRuleContext(
   let spellCatalogueEntries: readonly ContentSnapshotIndexEntry<'SPELL'>[] = []
   if (needsSpellCatalog) {
     if (previousSpellCatalogue) spellCatalogueEntries = previousSpellCatalogue.spellCatalogueEntries
-    const referencedSpellIds = collectCharacterReferencedSpellIds(character, context)
+    const referencedSpellIds = collectCharacterReferencedSpellIds(held, context)
     if (
       !previousSpellCatalogue ||
       spellCatalogueEntries.some(
@@ -914,24 +943,16 @@ export async function assembleCharacterReferencedBuilderContext<
   }
 
   const restricted = createCatalog()
-  const { classSelections, selectedBackground, grantedFeatures } =
-    collectGrantedFeaturesForCharacter(character, registry)
-  const owners = getCharacterChosenGrantOwners(
-    character,
-    classSelections,
-    selectedBackground,
-    collectCharacterBuilderFeatures(character, registry, grantedFeatures),
-    registry.feats ?? []
-  )
+  const { character: held } = withGrantedFeatAcquisitions(character, registry)
   const questions = getChosenGrantWitnessQuestions(
-    character,
+    held,
     {
       system: registry.system,
       equipment: restricted.equipment,
       spells: restricted.spells,
       feats: restricted.feats
     },
-    owners
+    collectCharacterGrantOwners(held, registry)
   )
   for (const question of questions) {
     switch (question.kind) {

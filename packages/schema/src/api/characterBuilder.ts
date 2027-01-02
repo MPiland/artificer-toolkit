@@ -543,6 +543,18 @@ export const characterBuilderBackgroundViewDtoSchema = lazySchema(() =>
   })
 )
 
+/** A feat the Character holds, with the choices the feat itself asks for. */
+export const characterBuilderFeatViewDtoSchema = lazySchema(() =>
+  z.object({
+    featId: stringSchema,
+    label: stringSchema,
+    description: z.optional(stringSchema),
+    features: z.array(characterBuilderGrantSummaryItemDtoSchema),
+    grantChoices: z.array(characterBuilderChosenGrantChoiceViewDtoSchema),
+    featureChoices: z.array(characterBuilderFeatureChoiceViewDtoSchema)
+  })
+)
+
 export const characterBuilderStartingEquipmentViewDtoSchema = lazySchema(() =>
   z.object({
     source: z.enum(['CLASS', 'BACKGROUND']),
@@ -578,6 +590,7 @@ export const characterBuilderViewDtoSchema: z.ZodMiniType<CharacterBuilderViewDt
       race: characterBuilderRaceViewDtoSchema,
       classes: characterBuilderClassViewDtoSchema,
       background: characterBuilderBackgroundViewDtoSchema,
+      feats: z.array(characterBuilderFeatViewDtoSchema),
       equipment: characterBuilderEquipmentViewDtoSchema,
       review: characterBuilderReviewViewDtoSchema
     })
@@ -768,6 +781,7 @@ export type CharacterBuilderClassViewDto = z.infer<typeof characterBuilderClassV
 export type CharacterBuilderBackgroundViewDto = z.infer<
   typeof characterBuilderBackgroundViewDtoSchema
 >
+export type CharacterBuilderFeatViewDto = z.infer<typeof characterBuilderFeatViewDtoSchema>
 export type CharacterBuilderStartingEquipmentViewDto = z.infer<
   typeof characterBuilderStartingEquipmentViewDtoSchema
 >
@@ -779,6 +793,7 @@ export type CharacterBuilderViewDto = {
   race: CharacterBuilderRaceViewDto
   classes: CharacterBuilderClassViewDto
   background: CharacterBuilderBackgroundViewDto
+  feats: CharacterBuilderFeatViewDto[]
   equipment: CharacterBuilderEquipmentViewDto
   review: CharacterBuilderReviewViewDto
 }

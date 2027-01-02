@@ -1,4 +1,5 @@
 import { assembleCharacterReferencedBuilderContext } from '@artificer-toolkit/rules-runtime/character/contextPreparation'
+import { withGrantedFeatAcquisitions } from '@artificer-toolkit/rules-runtime/character/grantedFeats'
 import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { Doc } from '../_generated/dataModel'
 import type { QueryCtx } from '../_generated/server'
@@ -206,7 +207,13 @@ function requireReferencedSources(
   const heldWithoutRules = new Set(
     inventory.filter((item) => !item.retainedRulesJson).map((item) => item.equipmentId)
   )
+  // A Feat another source grants automatically is not held while it cannot be read, as the preview
+  // and the Sheet resolve it; a picked Feat still fails closed.
+  const picked = new Set((intent.chosenGrantSelections ?? []).flatMap((row) => row.targetIds))
   const exempt = new Set([
+    ...withGrantedFeatAcquisitions(character, context.registry).missingFeatIds.filter(
+      (id) => !picked.has(id)
+    ),
     ...inventory.map((item) => item.equipmentId).filter((id) => !heldWithoutRules.has(id)),
     ...(state.creatures ?? []).map((instance) => instance.creatureId),
     ...(state.vehicles ?? []).map((instance) => instance.vehicleId)

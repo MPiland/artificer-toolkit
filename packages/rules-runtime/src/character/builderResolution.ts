@@ -52,7 +52,11 @@ import {
   createReadiness,
   resolveRecommendedCharacterBuilderSection
 } from './builderPresentation.js'
-import { compileFeatPrerequisiteRuleFacts, disableUnmetFeatOptions } from './featPrerequisites.js'
+import {
+  compileFeatPrerequisiteRuleFacts,
+  disableUnmetFeatOptions,
+  offeredFeatIds
+} from './featPrerequisites.js'
 import {
   appendManualHitpointValidationIssues,
   isCharacterHitpointProgressionValid
@@ -334,7 +338,7 @@ export async function resolveCharacterBuilder({
     grantedFeatures,
     additionalEligibilityFacets: [
       ...startingEquipmentEligibilityFacets,
-      ...compileFeatPrerequisiteRuleFacts(catalog.feats, offeredGrantChoices)
+      ...compileFeatPrerequisiteRuleFacts(catalog.feats, offeredFeatIds(offeredGrantChoices))
     ]
   })
   const chosenGrantChoices = disableUnmetFeatOptions(

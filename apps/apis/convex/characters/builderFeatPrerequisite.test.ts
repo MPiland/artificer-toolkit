@@ -88,4 +88,8 @@ it('offers Grappler blocked with its reason below Strength 13, and commits it on
   expect(committed.character.intent.chosenGrantSelections).toEqual(
     character.intent.chosenGrantSelections
   )
+  // The picked feat is held, not only named.
+  expect(committed.character.intent.featureAcquisitions).toMatchObject([
+    { featureId: grappler.id, source: { kind: 'FEAT', featId: grappler.id } }
+  ])
 }, 15_000)

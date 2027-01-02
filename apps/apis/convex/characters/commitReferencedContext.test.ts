@@ -25,6 +25,7 @@ import { srdRaces } from '@artificer-toolkit/source-data/srd/races/index.js'
 import { srdSpells } from '@artificer-toolkit/source-data/srd/spells/index.js'
 import { fixture, input } from '../../tests/fixtures/characters'
 import { createBrowserReaders, readScopeObjects } from '../../tests/fixtures/contentSnapshotReaders'
+import { featTraining, mentorFeat } from '../../tests/fixtures/grantedFeats'
 import { importedSubject, importSeededSubjects } from '../../tests/fixtures/publication'
 import { api } from '../_generated/api'
 import { prepareCharacterBuilder } from './builderPreparation'
@@ -65,7 +66,7 @@ async function importSubjects(t: Test, subjects: SourceImportSubjectDto[]) {
 
 async function publishDuplicate(
   caller: Caller,
-  subjectKind: 'RACE' | 'BACKGROUND',
+  subjectKind: 'RACE' | 'BACKGROUND' | 'FEAT',
   subjectId: string,
   label: string
 ) {
@@ -169,6 +170,14 @@ describe('commit validation from referenced content', () => {
     const [brewers, ...listedTools] =
       toolGrant && 'equipmentIds' in toolGrant ? (toolGrant.equipmentIds ?? []) : []
     if (!brewers || listedTools.length === 0) throw new Error('Expected the Dwarf Tool grant.')
+    const mentor = mentorFeat(acolyte.userId, grappler.id)
+    const backgroundGranting = (featId: string) => ({
+      ...acolyte,
+      id: crypto.randomUUID(),
+      proficiencies: [],
+      features: [featTraining(featId)]
+    })
+    const mentorBackground = backgroundGranting(mentor.id)
     await importSubjects(t, [
       ...srdRaces.map((document) =>
         importedSubject({ subjectKind: 'RACE', ...document, document })
@@ -178,6 +187,12 @@ describe('commit validation from referenced content', () => {
       ),
       importedSubject({ subjectKind: 'BACKGROUND', ...acolyte, document: acolyte }),
       importedSubject({ subjectKind: 'FEAT', ...grappler, document: grappler }),
+      importedSubject({ subjectKind: 'FEAT', ...mentor, document: mentor }),
+      importedSubject({
+        subjectKind: 'BACKGROUND',
+        ...mentorBackground,
+        document: mentorBackground
+      }),
       ...srdEquipment
         .filter((document) => document.id !== brewers)
         .map((document) => importedSubject({ subjectKind: 'EQUIPMENT', ...document, document })),
@@ -192,6 +207,16 @@ describe('commit validation from referenced content', () => {
       acolyte.id,
       'Private acolyte'
     )
+    const lostFeatBackground = backgroundGranting(
+      await publishDuplicate(other.caller, 'FEAT', grappler.id, 'Private feat')
+    )
+    await importSubjects(t, [
+      importedSubject({
+        subjectKind: 'BACKGROUND',
+        ...lostFeatBackground,
+        document: lostFeatBackground
+      })
+    ])
     const featFeature = grappler.features?.[0]
     const standaloneFeature = wizard.features?.[0]
     if (!featFeature || !standaloneFeature) throw new Error('Expected SRD feature fixtures.')
@@ -273,6 +298,28 @@ describe('commit validation from referenced content', () => {
       },
       { hints }
     )
+    // A Feat that a Background grants automatically, granting Grappler and choosing from every Tool.
+    const withMentor = await expectEqual({
+      race: { raceId: human.id },
+      background: { backgroundId: mentorBackground.id },
+      classes: [{ classId: fighter.id, classLevel: 1 }]
+    })
+    const codes = JSON.stringify(withMentor)
+    expect(codes).toContain('CHOSEN_GRANT_SELECTION_REQUIRED')
+    expect(codes).not.toContain('CHOSEN_GRANT_OPTIONS_UNAVAILABLE')
+    expect(withMentor).toMatchObject({
+      character: {
+        intent: { featureAcquisitions: [{ featureId: mentor.id }, { featureId: grappler.id }] }
+      }
+    })
+    // An automatic Feat the owner cannot read is not held, and blocks neither path.
+    expect(
+      await expectEqual({
+        race: { raceId: human.id },
+        background: { backgroundId: lostFeatBackground.id },
+        classes: [{ classId: fighter.id, classLevel: 1 }]
+      })
+    ).toMatchObject({ character: { intent: { featureAcquisitions: [] } } })
     await expectEqual({
       race: { raceId: homebrewParent },
       classes: [{ classId: wizard.id, classLevel: 1 }]
