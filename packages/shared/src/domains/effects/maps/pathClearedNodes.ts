@@ -102,7 +102,8 @@ export const PATH_CLEARED_NODES = {
     'properties',
     'proximityRule',
     'destructionCriteria',
-    'suppressionImmunities'
+    'suppressionImmunities',
+    'die'
   ],
   followUpSaveAttempts: ['successesToEnd', 'failuresToResolve', 'consecutive', 'repeatOnFailure'],
   followUpSaveBranch: ['endCurrent', 'resultKind', 'gate', 'outcomes'],

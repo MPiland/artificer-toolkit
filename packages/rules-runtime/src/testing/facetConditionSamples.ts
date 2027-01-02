@@ -23,6 +23,7 @@ export const SAMPLE_EFFECT_ID = testUuid(0xfa01)
 export const SAMPLE_RESOURCE_ID = testUuid(0xfa02)
 export const SAMPLE_DAMAGE_TYPE_ID = testUuid(0xfa03)
 export const SAMPLE_CREATURE_TYPE_ID = testUuid(0xfa04)
+export const SAMPLE_CONDITION_ID = testUuid(0xfa0b)
 export const SAMPLE_SPELL = SRD.spells[0]!
 export const SAMPLE_FEAT = SRD.feats[0]!
 export const SAMPLE_WEAPON = srdByLabel(SRD.equipment, 'Rapier')
@@ -170,6 +171,11 @@ export const FACET_CONDITION_SAMPLES: {
     predicateCode: 'CREATURE_SIZE',
     authoringModeKind: 'SELECTED',
     sizes: ['LARGE']
+  },
+  CREATURE_CONDITION: {
+    predicateCode: 'CREATURE_CONDITION',
+    authoringModeKind: 'SELECTED',
+    conditionIds: [SAMPLE_CONDITION_ID]
   }
 }
 

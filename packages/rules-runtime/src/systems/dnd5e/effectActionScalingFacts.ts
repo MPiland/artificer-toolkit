@@ -34,6 +34,7 @@ import {
   DND5E_SELECTED_OPTIONAL_RIDERS_FACT_KEY,
   DND5E_SPELL_CAST_LEVEL_FACT_KEY,
   DND5E_TARGET_BELOW_MAXIMUM_HIT_POINTS_FACT_KEY,
+  DND5E_TARGET_CONDITIONS_FACT_KEY,
   DND5E_TARGET_CREATURE_TYPE_FACT_KEY,
   DND5E_TARGET_SIZE_FACT_KEY,
   DND5E_TARGET_CURRENT_HIT_POINTS_FACT_KEY,
@@ -57,6 +58,7 @@ export type Dnd5eEffectScalingFacts = Readonly<{
   targetCreatureTypeId?: string
   targetSize?: string
   targetBelowMaximumHitPoints?: boolean
+  targetConditionIds?: readonly string[]
   attackEnemyProximity?: EnemyProximity
   attackMoveToward?: MoveToward
   attackTurnUses?: readonly string[]
@@ -86,9 +88,10 @@ function rolledTableFaces(outputs: Readonly<Record<string, RuleValue>> | undefin
   return Object.keys(faces).length > 0 ? faces : undefined
 }
 
-/** An attack or save TEST's facts about its target: its creature type, its size, and whether it is wounded. */
+/** An attack or save TEST's facts about its target: its creature type, its size, the conditions it holds and whether it is wounded. */
 export function dnd5eTestTargetFacts(
   targetDerivedFacts: Readonly<Record<string, unknown>>,
+  targetConditionIds: readonly string[],
   currentHitPoints: number,
   maximumHitPoints: number
 ): Record<string, RuleValue> {
@@ -98,6 +101,9 @@ export function dnd5eTestTargetFacts(
       ? { [DND5E_TARGET_CREATURE_TYPE_FACT_KEY]: creatureTypeId }
       : {}),
     ...(typeof size === 'string' ? { [DND5E_TARGET_SIZE_FACT_KEY]: size } : {}),
+    ...(targetConditionIds.length > 0
+      ? { [DND5E_TARGET_CONDITIONS_FACT_KEY]: JSON.stringify([...targetConditionIds].sort()) }
+      : {}),
     ...(currentHitPoints < maximumHitPoints
       ? { [DND5E_TARGET_BELOW_MAXIMUM_HIT_POINTS_FACT_KEY]: true }
       : {})
@@ -137,6 +143,7 @@ export function dnd5eEffectScalingFacts(input: {
         : undefined,
     targetBelowMaximumHitPoints:
       facts[DND5E_TARGET_BELOW_MAXIMUM_HIT_POINTS_FACT_KEY] === true ? true : undefined,
+    targetConditionIds: parseTextList(facts[DND5E_TARGET_CONDITIONS_FACT_KEY], 'target conditions'),
     attackEnemyProximity: parseEnemyProximity(facts[DND5E_ATTACK_ENEMY_PROXIMITY_FACT_KEY]),
     attackMoveToward: parseMoveToward(facts[DND5E_ATTACK_MOVE_TOWARD_FACT_KEY]),
     attackTurnUses: parseTextList(facts[DND5E_ATTACK_TURN_USES_FACT_KEY], 'turn uses'),

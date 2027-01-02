@@ -352,29 +352,35 @@ describe('a creature’s hit or failed save whose results end at different times
   })
 })
 
-describe('a failed save’s result that only some creatures take (RULES-7)', () => {
+describe('a hit’s or failed save’s result that only some targets take (RULES-7, RULES-11.1)', () => {
   type TargetCheck =
     | { predicateCode: 'CREATURE_TYPE'; authoringModeKind: 'SELECTED'; creatureTypeIds: string[] }
     | { predicateCode: 'CREATURE_SIZE'; authoringModeKind: 'SELECTED'; sizes: string[] }
     | { predicateCode: 'TARGET_BELOW_MAXIMUM_HIT_POINTS' }
+    | { predicateCode: 'CREATURE_CONDITION'; authoringModeKind: 'SELECTED'; conditionIds: string[] }
 
   /**
-   * The Dread Gaze whose failed save deals its damage to anyone, and frightens for 1 minute only a
-   * creature that meets `check`: the fright is a second failed-save path with that restriction.
+   * The Wolf whose hit or failed save deals its damage to anyone, and frightens for 1 minute only a
+   * creature that meets `check`: the fright is a second path of that kind with the restriction.
    */
-  function selectiveGaze(check: TargetCheck, damages = true) {
-    const wolf = dreadGazeWolf([FRIGHTENED_FOR_A_MINUTE])
+  function selective(
+    wolf: ReturnType<typeof dreadWolf>,
+    label: string,
+    pathCode: 'ON_HIT' | 'ON_SAVE_FAIL',
+    check: TargetCheck,
+    damages: boolean
+  ) {
     return {
       ...wolf,
       features: wolf.features?.map((feature) => ({
         ...feature,
-        ...(feature.label === DREAD_GAZE_LABEL && {
+        ...(feature.label === label && {
           effects: feature.effects?.map((effect) => ({
             ...effect,
             paths: effect.paths?.flatMap((path) => {
-              if (path.pathCode !== 'ON_SAVE_FAIL' || path.selectionKind !== 'FIXED') return [path]
+              if (path.pathCode !== pathCode || path.selectionKind !== 'FIXED') return [path]
               const [damage, ...fright] = path.results ?? []
-              if (!damage) throw new Error('The Dread Gaze deals no damage.')
+              if (!damage) throw new Error(`${label} deals no damage.`)
               return [
                 ...(damages ? [{ ...path, results: [damage] }] : []),
                 {
@@ -415,6 +421,21 @@ describe('a failed save’s result that only some creatures take (RULES-7)', () 
       }))
     }
   }
+  const selectiveGaze = (check: TargetCheck, damages = true) =>
+    selective(
+      dreadGazeWolf([FRIGHTENED_FOR_A_MINUTE]),
+      DREAD_GAZE_LABEL,
+      'ON_SAVE_FAIL',
+      check,
+      damages
+    )
+  const bitesAt = (check: TargetCheck, conditionIds: readonly string[]) =>
+    wolfActs(
+      selective(dreadWolf([FRIGHTENED_FOR_A_MINUTE]), 'Bite', 'ON_HIT', check, true),
+      'Bite',
+      HIT,
+      srdCreatureActor({ id: TARGET_ID, creature: OGRE, conditionIds })
+    )
   const gazesAt = (
     check: TargetCheck,
     target: Parameters<typeof srdCreatureActor>[0]['creature'],
@@ -472,6 +493,30 @@ describe('a failed save’s result that only some creatures take (RULES-7)', () 
       )
     expect(await gazeAt(OGRE)).toMatchObject({ applied: [FRIGHTENED], effects: [A_MINUTE_HELD] })
     expect(await gazeAt(BOAR)).toMatchObject({ applied: [], effects: [] })
+  })
+
+  const POISONED_ONLY = {
+    predicateCode: 'CREATURE_CONDITION' as const,
+    authoringModeKind: 'SELECTED' as const,
+    conditionIds: [POISONED]
+  }
+
+  it('frightens a bitten creature only if it already holds the condition', async () => {
+    expect(await bitesAt(POISONED_ONLY, [POISONED])).toMatchObject(FRIGHTENED_TOO)
+    expect(await bitesAt(POISONED_ONLY, [])).toMatchObject(DAMAGE_ONLY)
+    expect(await bitesAt(POISONED_ONLY, [FRIGHTENED])).toMatchObject({ applied: ['DAMAGE'] })
+  })
+
+  it('frightens a creature that fails its save only if it already holds the condition', async () => {
+    const gazeAt = (conditionIds: readonly string[]) =>
+      wolfActs(
+        selectiveGaze(POISONED_ONLY),
+        DREAD_GAZE_LABEL,
+        FAILED,
+        srdCreatureActor({ id: TARGET_ID, creature: OGRE, conditionIds })
+      )
+    expect(await gazeAt([POISONED])).toMatchObject(FRIGHTENED_TOO)
+    expect(await gazeAt([])).toMatchObject(DAMAGE_ONLY)
   })
 
   it('leaves nothing on a successful save, whatever the creature', async () => {

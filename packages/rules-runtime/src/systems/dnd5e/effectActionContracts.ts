@@ -187,6 +187,8 @@ export const DND5E_WEAPON_DAMAGE_DIE_FACT_KEY = 'dnd5e.weapon-damage-die'
 export const DND5E_TARGET_CREATURE_TYPE_FACT_KEY = 'dnd5e.target-creature-type'
 /** The attacked creature's System size code, which a path restriction reads. */
 export const DND5E_TARGET_SIZE_FACT_KEY = 'dnd5e.target-size'
+/** The conditions the attacked creature holds (a JSON array of ids), which a path restriction reads. */
+export const DND5E_TARGET_CONDITIONS_FACT_KEY = 'dnd5e.target-conditions'
 /** Whether the attacked creature is below its hit point maximum, which a path restriction reads. */
 export const DND5E_TARGET_BELOW_MAXIMUM_HIT_POINTS_FACT_KEY =
   'dnd5e.target-below-maximum-hit-points'

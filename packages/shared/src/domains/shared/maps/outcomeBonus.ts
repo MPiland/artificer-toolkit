@@ -45,21 +45,33 @@ function createOutcomeBonusNodeMap(place: OutcomeBonusPlace): NodeMap<OutcomeBon
           { requiredIf: true }
         )
       )
-      if (kinds.includes('ABILITY_BONUS'))
-        map.set(
-          'ability',
+      if (kinds.includes('ABILITY_BONUS')) {
+        const abilityOf = (
+          source: 'abilities' | 'ability_modifier_references',
+          showIf = isKind('ABILITY_BONUS')
+        ) =>
           selectSingle(
             ['ability'],
             'Ability',
-            {
-              kind: 'DATA',
-              relationship: SPELLCASTING_PLACES.includes(place)
-                ? table('ability_modifier_references', { selectColumns: CODE_COLUMNS })
-                : table('abilities', { selectColumns: CODE_COLUMNS })
-            },
-            { requiredIf: true, showIf: isKind('ABILITY_BONUS'), hiddenBehavior: 'CLEAR' }
+            { kind: 'DATA', relationship: table(source, { selectColumns: CODE_COLUMNS }) },
+            { requiredIf: true, showIf, hiddenBehavior: 'CLEAR' }
           )
-        )
+        if (SPELLCASTING_PLACES.includes(place))
+          // A Creature supplies no spellcasting ability, so its form offers the abilities alone.
+          map
+            .set(
+              'ability',
+              abilityOf(
+                'ability_modifier_references',
+                logic.and([isKind('ABILITY_BONUS'), logic.not(inCreature)])
+              )
+            )
+            .set(
+              'creatureAbility',
+              abilityOf('abilities', logic.and([isKind('ABILITY_BONUS'), inCreature]))
+            )
+        else map.set('ability', abilityOf('abilities'))
+      }
       if (kinds.includes('SKILL_BONUS'))
         map.set(
           'skillId',

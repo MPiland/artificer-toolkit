@@ -815,6 +815,9 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<
         NonNullable<ModifierRolledDieAuthored['diceScaling']>['levels'][number]
       >
+    case 'triggeringRollDie':
+      // The only sign a reaction's die can have.
+      return { sign: 'SUBTRACT' } satisfies Unfinished<ModifierRolledDieAuthored>
     case 'damageLevelScalingEntry':
       return { id: crypto.randomUUID(), order }
     case 'endEffectsSelector':

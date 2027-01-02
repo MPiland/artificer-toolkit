@@ -6,6 +6,7 @@ import { registerRemoveFromPlayOutcomeFields } from './removeFromPlayOutcomeFiel
 import { registerRestoreResourceOutcomeFields } from './restoreResourceOutcomeFields.js'
 import { registerReviveOutcomeFields } from './reviveOutcomeFields.js'
 import { registerSpellSlotExchangeOutcomeFields } from './spellSlotExchangeOutcomeFields.js'
+import { registerTriggeringRollDieOutcomeFields } from './triggeringRollDieOutcomeFields.js'
 import type { OutcomeNodeMapApi } from './path.js'
 
 /** The fields that belong to one outcome effect kind, registered beside the common outcome fields. */
@@ -24,4 +25,5 @@ export function registerOutcomeKindFields(
   registerRemoveFromPlayOutcomeFields(map, nodes, cond)
   registerRestoreResourceOutcomeFields(map, nodes, cond)
   registerSpellSlotExchangeOutcomeFields(map, nodes, cond, logic)
+  registerTriggeringRollDieOutcomeFields(map, nodes, cond)
 }

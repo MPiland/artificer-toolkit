@@ -189,6 +189,7 @@ type AuthoringDefaultKind =
   | 'damageDieCastLevelScaling'
   | 'rolledDiceScaling'
   | 'rolledDiceScalingLevel'
+  | 'triggeringRollDie'
   | 'damageLevelScalingEntry'
   | 'endEffectsSelector'
   | 'weight'
@@ -398,6 +399,7 @@ const AUTHORING_DEFAULT_MAP_IDS: Readonly<Record<AuthoringDefaultKind, readonly 
   damageDieCastLevelScaling: ['damageDieCastLevelScaling'],
   rolledDiceScaling: ['rolledDiceScaling'],
   rolledDiceScalingLevel: ['rolledDiceScalingLevel'],
+  triggeringRollDie: ['triggeringRollDie'],
   damageLevelScalingEntry: ['damageLevelScalingEntry'],
   endEffectsSelector: ['endEffectsSelector'],
   weight: ['weight']

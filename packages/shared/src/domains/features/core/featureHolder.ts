@@ -1,4 +1,5 @@
 import type { FeatureBaseAuthored } from '#authored'
+import { SPELLCASTING_ABILITY_REFERENCE } from '../../core/abilityReference.js'
 import { pathFacetPlace, type FacetPlace } from '../../shared/core/facetPlace.js'
 import {
   CREATURE_BONUS_KINDS,
@@ -106,12 +107,23 @@ export function unreadFeatureParts(
     )
   ]
   const unreadBonuses = bonusKinds
-    ? bonusKindPaths(features)
-        .filter(({ kind }) => !bonusKinds.some((read) => read === kind))
-        .map(({ path }) => ({
-          path,
-          message: `A ${label} has no skill total or class level to add. Choose ${bonusKinds.map((kind) => OUTCOME_BONUS_REGISTRY[kind].label).join(' or ')}.`
-        }))
+    ? bonusRows(features).flatMap(({ path, kind, ability }) => {
+        if (!bonusKinds.some((read) => read === kind))
+          return [
+            {
+              path: [...path, 'bonusKind'],
+              message: `A ${label} has no skill total or class level to add. Choose ${bonusKinds.map((kind) => OUTCOME_BONUS_REGISTRY[kind].label).join(' or ')}.`
+            }
+          ]
+        return ability === SPELLCASTING_ABILITY_REFERENCE
+          ? [
+              {
+                path: [...path, 'ability'],
+                message: `A ${label} has no spellcasting ability to add. Choose an ability.`
+              }
+            ]
+          : []
+      })
     : []
   return features
     .flatMap((feature, featureIndex) => [
@@ -129,15 +141,17 @@ export function unreadFeatureParts(
     .concat(unreadBonuses)
 }
 
-/** Where `value` states the kind of a bonus row, at any depth. */
-function bonusKindPaths(
+/** The bonus rows `value` holds, at any depth, each where it stands. */
+function bonusRows(
   value: unknown,
   path: (string | number)[] = []
-): { path: (string | number)[]; kind: string }[] {
+): { path: (string | number)[]; kind: string; ability: unknown }[] {
   if (typeof value !== 'object' || value === null) return []
   if ('bonusKind' in value && typeof value.bonusKind === 'string')
-    return [{ path: [...path, 'bonusKind'], kind: value.bonusKind }]
+    return [
+      { path, kind: value.bonusKind, ability: 'ability' in value ? value.ability : undefined }
+    ]
   return Array.isArray(value)
-    ? value.flatMap((entry, index) => bonusKindPaths(entry, [...path, index]))
-    : Object.entries(value).flatMap(([key, entry]) => bonusKindPaths(entry, [...path, key]))
+    ? value.flatMap((entry, index) => bonusRows(entry, [...path, index]))
+    : Object.entries(value).flatMap(([key, entry]) => bonusRows(entry, [...path, key]))
 }
