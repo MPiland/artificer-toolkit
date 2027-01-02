@@ -7218,8 +7218,13 @@
             {
               "id": "RULES-10.6",
               "text": "Transport via Plants and Telepathic Bond use general options where those can do the job, and their single-use outcomes are removed.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/session-worker/test/nativeRoomLinkRulings.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterActionRuleWarnings.test.ts",
+                "apps/apis/convex/content/pathResultsConversion.test.ts",
+                "Merged m996 (dca660ec6)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
               ]
@@ -7227,8 +7232,17 @@
             {
               "id": "RULES-10.7",
               "text": "Fields that do nothing and duplicate option lists are removed. Creature NPC, companion and usage notes stay.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/facetPlaceOptions.test.ts",
+                "packages/rules-runtime/src/__tests__/facetPlaceReaders.test.ts",
+                "packages/schema/src/__tests__/restriction-publication.test.ts",
+                "packages/authoring/src/nodeRuntime/unpublishableOptions.test.ts",
+                "apps/web/src/forms/tests/vehicleFeatureActionsOn.test.tsx",
+                "Merged m987 (652f82abb)",
+                "Merged m988 (082f05e33)",
+                "Merged m996 (dca660ec6)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
               ]
@@ -7255,7 +7269,7 @@
             },
             {
               "id": "RULES-10.T2",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-10.2"],
               "wsjf": {
                 "bv": 5,
@@ -7303,7 +7317,7 @@
             },
             {
               "id": "RULES-10.T6",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.6"],
               "wsjf": {
                 "bv": 3,
@@ -7315,7 +7329,7 @@
             },
             {
               "id": "RULES-10.T7",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.7"],
               "wsjf": {
                 "bv": 3,
