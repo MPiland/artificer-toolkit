@@ -1097,6 +1097,9 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
     let authorization: LiveSessionRoomAuthorization
     try {
       authorization = await this.#authorizationBoundary(value)
+      // Commands read the presented Scene from the cache, and discarding it tells no synced client
+      // to reconnect, so the next command rebuilds it.
+      await this.#sceneCache.ensure(value, false)
     } catch (error) {
       this.#rejectRoomFailure(socket, commandId, error)
       return
