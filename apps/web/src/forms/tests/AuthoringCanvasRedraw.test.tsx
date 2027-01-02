@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import type { ComponentProps } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { fireball } from '@artificer-toolkit/source-data/srd/spells/fireball.js'
@@ -53,5 +53,29 @@ describe('what selecting a box draws again', () => {
     await new Promise((resolve) => setTimeout(resolve, 500))
     expect(effect).not.toHaveAttribute('data-selected')
     expect([...drawn].sort()).toEqual(['Fireball', 'Saving Throw'])
+  }, 60_000)
+
+  it('draws no other box again when the list of what a row can hold is opened', async () => {
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness initialValues={fireball as unknown as Record<string, unknown>} />
+      </TestRouterProvider>
+    )
+    const root = await screen.findByRole('group', { name: 'Fireball' }, { timeout: 20_000 })
+    await screen.findAllByRole('group', { name: /^Saving Throw/ }, { timeout: 20_000 })
+    expect(document.querySelectorAll('[data-canvas-node]').length).toBeGreaterThan(3)
+    const add = within(root).getByRole('button', { name: 'Add effect' })
+    // The box is selected before the list is opened, so only the opening is counted.
+    act(() => add.focus())
+    await waitFor(() => expect(root).toHaveAttribute('data-selected', 'true'))
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    drawn.length = 0
+
+    fireEvent.click(add)
+
+    expect(await screen.findByRole('listbox')).toBeInTheDocument()
+    expect(add).toHaveAttribute('aria-expanded', 'true')
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    expect(drawn.filter((title) => title !== 'Fireball')).toEqual([])
   }, 60_000)
 })

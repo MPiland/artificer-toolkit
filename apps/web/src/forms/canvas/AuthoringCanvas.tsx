@@ -54,6 +54,7 @@ import {
   type MissingRequiredField
 } from '../validation/authoringProgress'
 import { AuthoringCanvasAddMenu } from './AuthoringCanvasAddMenu'
+import { CanvasOpenMenu } from './canvasOpenMenu'
 import { AuthoringCanvasZoom } from './AuthoringCanvasZoom'
 import { AuthoringCanvasChoiceMenu } from './AuthoringCanvasChoiceMenu'
 import { AuthoringCanvasFields } from './AuthoringCanvasFields'
@@ -214,6 +215,7 @@ const AuthoringCanvasTree = withForm({
     const setSelectedId = (id: string | undefined) =>
       setSelection(() => (id === undefined ? [] : [id]))
     const [menuId, setMenuId] = useState<string>()
+    const openMenu = useMemo(() => ({ openKey: menuId, setOpenKey: setMenuId }), [menuId])
     const [failedNames, setFailedNames] = useRowStableKeys(values, readValues)
     const refused = useCanvasRefusals(readValues, values)
     const [asksRepeated, setAsksRepeated] = useState(false)
@@ -768,9 +770,8 @@ const AuthoringCanvasTree = withForm({
                       if (isRecord(pasted))
                         void latest.current.add(row, chosen, copied?.kind, pasted)
                     }}
-                    onOpenedChange={(opened) => setMenuId(opened ? menuKey : undefined)}
+                    menuKey={menuKey}
                     onShape={(shape) => void latest.current.addShaped(row, shape)}
-                    opened={menuId === menuKey}
                     shapes={row.result?.shapes}
                     sheetTitle={isMobile ? `Add to ${row.label}` : undefined}
                     slots={[slot]}
@@ -827,7 +828,6 @@ const AuthoringCanvasTree = withForm({
       isBusy,
       isFixed,
       isMobile,
-      menuId,
       missing,
       nodesById,
       readOnly,
@@ -941,146 +941,148 @@ const AuthoringCanvasTree = withForm({
     )
     return (
       <ShortRows value={{ systemId }}>
-        <div ref={containerRef} className={styles.workspace} data-standalone={standalone}>
-          {isMobile ? (
-            <div className={styles.phoneBar}>
-              <div className={styles.phoneBarName}>
-                <h1 className={styles.barTitle}>
-                  <AuthoringCanvasText text={graph[0]?.title ?? ''} />
-                </h1>
-                <span className={styles.phoneBarState}>
-                  {rootKindLabel}
-                  {standalone ? null : <SaveState />}
-                </span>
-              </div>
-              {readOnly ? null : refusal}
-              {readOnly ? null : undoButton}
-              {/* A locked record on its own has nothing to list. */}
-              {readOnly && standalone ? null : (
-                <Menu position='bottom-end' withinPortal>
-                  <Menu.Target>
-                    <ActionIcon
-                      type='button'
-                      variant='subtle'
-                      color='gray'
-                      size={44}
-                      aria-label='More actions'
-                    >
-                      <Ellipsis size={20} aria-hidden='true' />
-                    </ActionIcon>
-                  </Menu.Target>
-                  <Menu.Dropdown>
-                    {readOnly ? null : (
-                      <Menu.Item
-                        disabled={!redo}
-                        leftSection={<Redo2 size={16} aria-hidden='true' />}
-                        onClick={redo}
-                      >
-                        Redo
-                      </Menu.Item>
-                    )}
-                    {standalone ? null : <AuthoringMenuItems onGuided={onGuided} />}
-                  </Menu.Dropdown>
-                </Menu>
-              )}
-              {standalone ? readOnly ? null : activateButton : <ActivateAction />}
-            </div>
-          ) : readOnly ? null : (
-            // Nothing is undone or activated on a locked record.
-            <div className={styles.bar}>
-              {standalone ? (
-                <>
+        <CanvasOpenMenu value={openMenu}>
+          <div ref={containerRef} className={styles.workspace} data-standalone={standalone}>
+            {isMobile ? (
+              <div className={styles.phoneBar}>
+                <div className={styles.phoneBarName}>
                   <h1 className={styles.barTitle}>
                     <AuthoringCanvasText text={graph[0]?.title ?? ''} />
                   </h1>
-                  <span className={styles.barKind}>{rootKindLabel}</span>
-                </>
-              ) : null}
-              {issues}
-              {refusal}
-              {undoButton}
-              <Tooltip label='Redo (Ctrl+Shift+Z)'>
-                <ActionIcon
-                  type='button'
-                  variant='subtle'
-                  color='gray'
-                  size='lg'
-                  className={styles.barAction}
-                  aria-label='Redo'
-                  aria-disabled={!redo}
-                  data-disabled={!redo || undefined}
-                  onClick={redo}
-                >
-                  <Redo2 size={18} aria-hidden='true' />
-                </ActionIcon>
-              </Tooltip>
-              {standalone ? activateButton : null}
-            </div>
-          )}
-          {isMobile ? (
-            <AuthoringCanvasScreen
-              data={flowData.get(screenId ?? '')}
-              onGo={setSelectedId}
-              onScreen={setScreen}
-              path={screenPath}
-            >
-              {/* The path has the line to itself while nothing is left to fill in. */}
-              {readOnly || !issueCount ? null : issues}
-            </AuthoringCanvasScreen>
-          ) : (
-            <div className={styles.canvas} onKeyDown={deselectOnEscape}>
-              <ReactFlow
-                aria-label={`${rootKindLabel} parts`}
-                nodes={flowNodes}
-                edges={flowEdges}
-                nodeTypes={nodeTypes}
-                forceColorMode={colorScheme}
-                onInit={setFlow}
-                onNodesChange={measure}
-                minZoom={0.25}
-                maxZoom={1.5}
-                nodesDraggable={false}
-                nodesConnectable={false}
-                nodesFocusable={false}
-                edgesFocusable={false}
-                elementsSelectable={false}
-                deleteKeyCode={null}
-                onMoveStart={(event) => {
-                  // Only the author's own panning; the view also moves when the tree is rearranged.
-                  if (event) setMenuId(undefined)
-                }}
-                onPaneClick={() => {
-                  setMenuId(undefined)
-                  setSelectedId(undefined)
-                }}
-                // Also what gives the nodes pointer events.
-                onNodeClick={(_, node) => setSelectedId(node.id)}
+                  <span className={styles.phoneBarState}>
+                    {rootKindLabel}
+                    {standalone ? null : <SaveState />}
+                  </span>
+                </div>
+                {readOnly ? null : refusal}
+                {readOnly ? null : undoButton}
+                {/* A locked record on its own has nothing to list. */}
+                {readOnly && standalone ? null : (
+                  <Menu position='bottom-end' withinPortal>
+                    <Menu.Target>
+                      <ActionIcon
+                        type='button'
+                        variant='subtle'
+                        color='gray'
+                        size={44}
+                        aria-label='More actions'
+                      >
+                        <Ellipsis size={20} aria-hidden='true' />
+                      </ActionIcon>
+                    </Menu.Target>
+                    <Menu.Dropdown>
+                      {readOnly ? null : (
+                        <Menu.Item
+                          disabled={!redo}
+                          leftSection={<Redo2 size={16} aria-hidden='true' />}
+                          onClick={redo}
+                        >
+                          Redo
+                        </Menu.Item>
+                      )}
+                      {standalone ? null : <AuthoringMenuItems onGuided={onGuided} />}
+                    </Menu.Dropdown>
+                  </Menu>
+                )}
+                {standalone ? readOnly ? null : activateButton : <ActivateAction />}
+              </div>
+            ) : readOnly ? null : (
+              // Nothing is undone or activated on a locked record.
+              <div className={styles.bar}>
+                {standalone ? (
+                  <>
+                    <h1 className={styles.barTitle}>
+                      <AuthoringCanvasText text={graph[0]?.title ?? ''} />
+                    </h1>
+                    <span className={styles.barKind}>{rootKindLabel}</span>
+                  </>
+                ) : null}
+                {issues}
+                {refusal}
+                {undoButton}
+                <Tooltip label='Redo (Ctrl+Shift+Z)'>
+                  <ActionIcon
+                    type='button'
+                    variant='subtle'
+                    color='gray'
+                    size='lg'
+                    className={styles.barAction}
+                    aria-label='Redo'
+                    aria-disabled={!redo}
+                    data-disabled={!redo || undefined}
+                    onClick={redo}
+                  >
+                    <Redo2 size={18} aria-hidden='true' />
+                  </ActionIcon>
+                </Tooltip>
+                {standalone ? activateButton : null}
+              </div>
+            )}
+            {isMobile ? (
+              <AuthoringCanvasScreen
+                data={flowData.get(screenId ?? '')}
+                onGo={setSelectedId}
+                onScreen={setScreen}
+                path={screenPath}
               >
-                <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
-                <Controls showInteractive={false} />
-                <AuthoringCanvasZoom />
-              </ReactFlow>
-            </div>
-          )}
-          <Modal
-            centered
-            returnFocus={false}
-            opened={removal !== undefined}
-            onClose={cancelRemoval}
-            title={`Remove ${removal?.title}?`}
-          >
-            <Text size='sm'>This discards its values and every part attached to it.</Text>
-            <Group justify='flex-end' mt='md'>
-              <Button type='button' variant='default' onClick={cancelRemoval}>
-                Cancel
-              </Button>
-              <Button type='button' color='red' onClick={confirmRemoval}>
-                Remove
-              </Button>
-            </Group>
-          </Modal>
-          <StructuralChangeConfirmationModal guard={guard} />
-        </div>
+                {/* The path has the line to itself while nothing is left to fill in. */}
+                {readOnly || !issueCount ? null : issues}
+              </AuthoringCanvasScreen>
+            ) : (
+              <div className={styles.canvas} onKeyDown={deselectOnEscape}>
+                <ReactFlow
+                  aria-label={`${rootKindLabel} parts`}
+                  nodes={flowNodes}
+                  edges={flowEdges}
+                  nodeTypes={nodeTypes}
+                  forceColorMode={colorScheme}
+                  onInit={setFlow}
+                  onNodesChange={measure}
+                  minZoom={0.25}
+                  maxZoom={1.5}
+                  nodesDraggable={false}
+                  nodesConnectable={false}
+                  nodesFocusable={false}
+                  edgesFocusable={false}
+                  elementsSelectable={false}
+                  deleteKeyCode={null}
+                  onMoveStart={(event) => {
+                    // Only the author's own panning; the view also moves when the tree is rearranged.
+                    if (event) setMenuId(undefined)
+                  }}
+                  onPaneClick={() => {
+                    setMenuId(undefined)
+                    setSelectedId(undefined)
+                  }}
+                  // Also what gives the nodes pointer events.
+                  onNodeClick={(_, node) => setSelectedId(node.id)}
+                >
+                  <Background variant={BackgroundVariant.Dots} gap={22} size={1.5} />
+                  <Controls showInteractive={false} />
+                  <AuthoringCanvasZoom />
+                </ReactFlow>
+              </div>
+            )}
+            <Modal
+              centered
+              returnFocus={false}
+              opened={removal !== undefined}
+              onClose={cancelRemoval}
+              title={`Remove ${removal?.title}?`}
+            >
+              <Text size='sm'>This discards its values and every part attached to it.</Text>
+              <Group justify='flex-end' mt='md'>
+                <Button type='button' variant='default' onClick={cancelRemoval}>
+                  Cancel
+                </Button>
+                <Button type='button' color='red' onClick={confirmRemoval}>
+                  Remove
+                </Button>
+              </Group>
+            </Modal>
+            <StructuralChangeConfirmationModal guard={guard} />
+          </div>
+        </CanvasOpenMenu>
       </ShortRows>
     )
   }

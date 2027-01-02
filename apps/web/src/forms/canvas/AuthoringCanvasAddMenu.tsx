@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, type ComponentPropsWithRef } from 'react'
+import { useContext, useEffect, useId, useRef, useState, type ComponentPropsWithRef } from 'react'
 import { useQueries } from '@tanstack/react-query'
 import { Combobox, Drawer, Loader, Tooltip, useCombobox, VisuallyHidden } from '@mantine/core'
 import { ClipboardPaste, Plus } from 'lucide-react'
@@ -8,6 +8,7 @@ import * as selectStyles from '#ui/primitives/Select/Select.css'
 import { AddRowButton } from '../rendering/AddRowButton'
 import { isRecord } from '../utils/valueGuards'
 import { findScopeNode, type CanvasShapes, type CanvasSlot } from './authoringCanvasModel'
+import { CanvasOpenMenu } from './canvasOpenMenu'
 import { getCanvasPartIcon } from './canvasPartIcons'
 import { createDefaultCanvasPart } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
@@ -18,11 +19,11 @@ type AuthoringCanvasAddMenuProps = {
   fullReason?: string
   /** Names what the button does, such as "Add to On Hit". */
   label: string
+  /** Names this list among the canvas's lists: the one that is open is told by it. */
+  menuKey: string
   onAdd: (slot: CanvasSlot, kind?: string) => void
-  onOpenedChange: (opened: boolean) => void
   onPaste: (slot: CanvasSlot) => void
   onShape?: (shape: Record<string, string>) => void
-  opened: boolean
   /** The copied entry, given when these slots read entries by its node map. */
   paste?: { title: string; kind?: string }
   /**
@@ -44,11 +45,10 @@ export function AuthoringCanvasAddMenu({
   disabled,
   fullReason,
   label,
+  menuKey,
   onAdd,
-  onOpenedChange,
   onPaste,
   onShape,
-  opened,
   paste,
   rowItem,
   rowName,
@@ -57,6 +57,9 @@ export function AuthoringCanvasAddMenu({
   slots,
   systemId
 }: AuthoringCanvasAddMenuProps) {
+  const { openKey, setOpenKey } = useContext(CanvasOpenMenu)
+  const opened = openKey === menuKey
+  const onOpenedChange = (next: boolean) => setOpenKey(next ? menuKey : undefined)
   const combobox = useCombobox({ opened, onOpenedChange })
   /** The + that opened the menu. Closing takes the search box away, so the focus goes back to it. */
   const opener = useRef<HTMLButtonElement>(null)
