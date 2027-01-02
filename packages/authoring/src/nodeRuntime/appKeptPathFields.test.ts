@@ -13,7 +13,16 @@ describe('path fields the app keeps', () => {
       )
     )
 
-    expect(marks).toHaveLength(4)
+    expect(marks.map(([name]) => name)).toEqual([
+      'creatureEffectPath.groupType',
+      'creatureEffectPath.originKind',
+      'effectPath.groupType',
+      'effectPath.originKind',
+      'manifestBehaviorPath.groupType',
+      'manifestBehaviorPath.originKind',
+      'vehicleEffectPath.groupType',
+      'vehicleEffectPath.originKind'
+    ])
     expect(marks.filter(([, exposure]) => exposure !== 'system')).toEqual([])
   })
 })

@@ -46,7 +46,7 @@ export function AuthoringCanvasIssues({
       closeOnEscape={false}
       trapFocus={false}
       withinPortal={false}
-      shadow='md'
+      shadow='none'
     >
       <Popover.Target>
         <button
