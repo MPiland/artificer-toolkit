@@ -1022,6 +1022,11 @@ export const pathStep = style({
 // The first step follows the back arrow, and nothing it would be set apart from.
 globalStyle(`${pathStepItem}:first-child > svg`, { '@layer': { [app]: { display: 'none' } } })
 
+// The sign for the whole path stands at the middle of its button, level with the text beside it.
+globalStyle(`${pathStep} > svg`, {
+  '@layer': { [app]: { display: 'block', marginInline: 'auto' } }
+})
+
 /** A step in the list of the whole path, which is where the reader is when it is marked. */
 export const pathListStep = style({
   '@layer': {

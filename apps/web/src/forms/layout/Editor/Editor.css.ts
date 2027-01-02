@@ -97,6 +97,8 @@ export const stage = style({
 export const alertSlot = style({
   '@layer': {
     [app]: {
+      // Where the stage is filled, the notice keeps its own height and is not pressed shut.
+      flexShrink: 0,
       borderColor: foundationVars.color.status.warning,
       backgroundColor: foundationVars.color.status.warningSoft,
       color: foundationVars.color.text.primary,
