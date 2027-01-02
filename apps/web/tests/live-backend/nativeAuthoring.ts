@@ -249,7 +249,8 @@ export async function verifyNativeAuthoring(input: {
     ).toBeEnabled({
       timeout: 30000
     })
-    const name = canvas.getByRole('textbox', { name: /name/i }).filter({ visible: true })
+    // The record's own name: a box opened beside it has a Name field of its own.
+    const name = canvas.locator('input[name="label"]').filter({ visible: true })
     await expect(name).toHaveValue(draft.label, { timeout: 30000 })
     await expect.poll(() => nativeResolveObserved).toBe(true)
     await expect(page.locator('vite-error-overlay')).toHaveCount(0)
