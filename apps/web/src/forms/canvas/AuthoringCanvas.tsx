@@ -91,7 +91,7 @@ import { listSelectionLines } from './canvasSelectionLines'
 import { toRowIdKey, toRowPositionKey } from '../utils/rowStableKeys'
 import { clearUntouchedBlanks } from './untouchedBlanks'
 import { useRowStableKeys } from './useRowStableKeys'
-import { createDefaultCanvasPart } from './createCanvasPart'
+import { createDefaultCanvasPart, withoutIds } from './createCanvasPart'
 import { AuthoringCanvasText } from './AuthoringCanvasText'
 import * as styles from './AuthoringCanvas.css'
 
@@ -1129,14 +1129,3 @@ function collectIds(value: unknown, ids = new Set<string>()): ReadonlySet<string
   }
   return ids
 }
-
-/** New ids on every render would make each blank record a new query. */
-function withoutIds(value: Record<string, unknown>): Record<string, unknown> {
-  return Object.fromEntries(
-    Object.entries(value).flatMap(([key, entry]) =>
-      key === 'id' ? [] : [[key, Array.isArray(entry) ? entry.map(strip) : strip(entry)]]
-    )
-  )
-}
-
-const strip = (entry: unknown) => (isRecord(entry) ? withoutIds(entry) : entry)

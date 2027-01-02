@@ -10,7 +10,7 @@ import { isRecord } from '../utils/valueGuards'
 import { findScopeNode, type CanvasShapes, type CanvasSlot } from './authoringCanvasModel'
 import { CanvasOpenMenu } from './canvasOpenMenu'
 import { getCanvasPartIcon } from './canvasPartIcons'
-import { createDefaultCanvasPart } from './createCanvasPart'
+import { createDefaultCanvasPart, withoutIds } from './createCanvasPart'
 import * as styles from './AuthoringCanvas.css'
 
 type AuthoringCanvasAddMenuProps = {
@@ -186,14 +186,14 @@ function AddMenuOptions({
   systemId
 }: Pick<AuthoringCanvasAddMenuProps, 'label' | 'paste' | 'shapes' | 'slots' | 'systemId'>) {
   const [search, setSearch] = useState('')
-  // Kept for as long as the menu is open: a default part has new ids each time it is built.
+  // Without its ids, so that a list opened again reads the answer it was given before.
   const [requests] = useState(() =>
     slots.map((slot) => ({
       slot,
       input: {
         mapId: slot.group.childMapId,
         systemId,
-        values: createDefaultCanvasPart(slot, 0),
+        values: withoutIds(createDefaultCanvasPart(slot, 0)),
         parentValues: slot.context.parentValues,
         ancestors: slot.context.ancestors ? [...slot.context.ancestors] : undefined
       }

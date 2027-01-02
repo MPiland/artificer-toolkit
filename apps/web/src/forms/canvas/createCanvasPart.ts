@@ -57,6 +57,20 @@ export function createDefaultCanvasPart({ group }: CanvasSlot, rowCount: number)
  * Builds a new part of the chosen kind, or takes a pasted one, holding only what the node map allows
  * for it in the place it lands.
  */
+/**
+ * A part as a resolve request reads it. A default part has new ids each time it is built, and with
+ * them every request for the same blank part would be a new one.
+ */
+export function withoutIds(value: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, entry]) =>
+      key === 'id' ? [] : [[key, Array.isArray(entry) ? entry.map(strip) : strip(entry)]]
+    )
+  )
+}
+
+const strip = (entry: unknown) => (isRecord(entry) ? withoutIds(entry) : entry)
+
 export async function createCanvasPart({
   convex,
   kind,

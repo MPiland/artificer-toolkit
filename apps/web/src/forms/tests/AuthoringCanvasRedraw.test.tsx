@@ -11,6 +11,20 @@ vi.mock('convex/react', async (importOriginal) => ({
   useConvex: () => fixtureNodeRuntimeClient
 }))
 
+/** The key of each resolve request, every time one is described. */
+const asked = vi.hoisted((): string[] => [])
+vi.mock('#app/data/nodeRuntime/queries', async (importOriginal) => {
+  const queries = await importOriginal<typeof import('#app/data/nodeRuntime/queries')>()
+  return {
+    ...queries,
+    getNodeRuntimeResolve: (...input: Parameters<typeof queries.getNodeRuntimeResolve>) => {
+      const options = queries.getNodeRuntimeResolve(...input)
+      asked.push(JSON.stringify(options.queryKey))
+      return options
+    }
+  }
+})
+
 /** The title of each box, every time its contents are drawn. */
 const drawn = vi.hoisted((): string[] => [])
 vi.mock('../canvas/AuthoringCanvasBoxBody', async (importOriginal) => {
@@ -77,5 +91,29 @@ describe('what selecting a box draws again', () => {
     expect(add).toHaveAttribute('aria-expanded', 'true')
     await new Promise((resolve) => setTimeout(resolve, 500))
     expect(drawn.filter((title) => title !== 'Fireball')).toEqual([])
+  }, 60_000)
+
+  it('asks for what a row can hold once, however often its list is opened', async () => {
+    render(
+      <TestRouterProvider>
+        <AuthoringCanvasHarness initialValues={fireball as unknown as Record<string, unknown>} />
+      </TestRouterProvider>
+    )
+    const root = await screen.findByRole('group', { name: 'Fireball' }, { timeout: 20_000 })
+    const add = within(root).getByRole('button', { name: 'Add effect' })
+    await new Promise((resolve) => setTimeout(resolve, 500))
+    const described = asked.length
+
+    fireEvent.click(add)
+    expect(await screen.findByRole('option', { name: /^Saving Throw/ })).toBeInTheDocument()
+    // The list did describe its request, whether or not the canvas had asked the same before.
+    expect(asked.length).toBeGreaterThan(described)
+    const known = new Set(asked)
+    fireEvent.click(add)
+    await waitFor(() => expect(screen.queryByRole('listbox')).not.toBeInTheDocument())
+    fireEvent.click(add)
+    expect(await screen.findByRole('option', { name: /^Saving Throw/ })).toBeInTheDocument()
+
+    expect(asked.filter((key) => !known.has(key))).toEqual([])
   }, 60_000)
 })
