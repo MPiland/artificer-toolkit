@@ -1586,8 +1586,8 @@ function withDiceText(value: JsonValue): JsonValue {
         return [[key, withDiceText(modifierPayloadText(value, child))]]
       if (
         (key === 'die' && value.effectKind === 'SUBTRACT_FROM_TRIGGERING_ROLL') ||
-        // The same die in an action's published outcome; the one a roll records carries its faces.
-        (key === 'rolledDie' && value.kind === 'SUBTRACT_FROM_TRIGGERING_ROLL')
+        // The same die in an action's published outcome; one already rolled keeps what it records.
+        (key === 'rolledDie' && !('rolledFaces' in child))
       )
         return [[key, withRolledDiceText(child)]]
       return [[key, withDiceText(child)]]

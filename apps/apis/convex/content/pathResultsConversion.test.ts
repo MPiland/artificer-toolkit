@@ -2088,6 +2088,28 @@ describe('dice as text (RULES-10.T4)', () => {
     })
   })
 
+  it("states the die of an action's published outcome", () => {
+    expect(
+      convertStoredPathResults({
+        outcomes: [
+          {
+            kind: 'EFFECT',
+            effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+            rolledDie: { count: 1, faces: 6, sign: 'SUBTRACT' }
+          }
+        ]
+      })
+    ).toEqual({
+      outcomes: [
+        {
+          kind: 'EFFECT',
+          effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+          rolledDie: { diceConfig: '1d6', sign: 'SUBTRACT' }
+        }
+      ]
+    })
+  })
+
   it('leaves the dice a roll recorded and the hit dice a Character spent', () => {
     const recorded: JsonValue = {
       addedDice: [{ label: 'Bless', count: 1, faces: 4, sign: 'ADD', rolledFaces: [3] }],
