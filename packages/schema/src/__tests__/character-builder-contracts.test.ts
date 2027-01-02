@@ -328,6 +328,7 @@ describe('character builder contracts', () => {
         label: 'Wizard Spellcasting',
         sourceLabel: 'Wizard',
         source: { kind: 'CLASS', classId: 'class-wizard' },
+        timing: { kind: 'CLASS_LEVEL', classId: 'class-wizard', classLevel: 1 },
         cantripLimit: 0,
         learnedSpellLimit: 1,
         spellCollectionLabel: 'Spellbook',
