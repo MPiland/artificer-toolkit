@@ -183,6 +183,25 @@ function createFacetPredicateNodeMap(
         )
       )
       .set(
+        'conditionIds',
+        selectMulti(
+          ['conditionIds'],
+          'Conditions',
+          {
+            kind: 'DATA',
+            relationship: table('condition_types', { selectColumns: CODE_COLUMNS })
+          },
+          {
+            order: 3,
+            requiredIf: true,
+            showIf: and([
+              predicateCode.eq('CREATURE_CONDITION'),
+              local.field(['authoringModeKind']).eq('SELECTED')
+            ])
+          }
+        )
+      )
+      .set(
         'traits',
         selectMulti(
           ['traits'],

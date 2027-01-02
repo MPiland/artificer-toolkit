@@ -7359,9 +7359,9 @@
         {
           "id": "RULES-11",
           "title": "A restriction can ask for a target's condition",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": ["apps/session-worker/test/nativeRoomTargetCondition.test.ts"],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2027-01-01, D247), on a new \"target has condition\" restriction: \"Yes, agreed\"."
           ],
@@ -7369,8 +7369,13 @@
             {
               "id": "RULES-11.1",
               "text": "A restriction can ask that the target of an attack or a saving throw has a chosen condition, so an author can write \"extra damage against a poisoned target\".",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/rules-runtime/src/__tests__/hitLastingResults.test.ts",
+                "packages/authoring/src/nodeRuntime/classFeatureOptionsAuthoringParity.test.ts",
+                "apps/session-worker/test/nativeRoomTargetCondition.test.ts",
+                "Merged m1000 (b07dc4cc9)"
+              ],
               "origin": [
                 "User decision (2027-01-01, D247), on a new \"target has condition\" restriction: \"Yes, agreed\"."
               ]
@@ -7385,7 +7390,7 @@
           "tasks": [
             {
               "id": "RULES-11.T1",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-11.1"],
               "wsjf": {
                 "bv": 5,

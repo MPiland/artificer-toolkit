@@ -20,7 +20,11 @@ import { sorcerer } from '@artificer-toolkit/source-data/srd/classes/sorcerer.js
 import { thiefRoguishArchetype } from '@artificer-toolkit/source-data/srd/classes/thief.js'
 import { warlock } from '@artificer-toolkit/source-data/srd/classes/warlock.js'
 import { wizard } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
-import { SRD_DAMAGE_TYPES, srdSystemRecord } from '@artificer-toolkit/source-data/srd/vocabulary.js'
+import {
+  SRD_CONDITION_TYPES,
+  SRD_DAMAGE_TYPES,
+  srdSystemRecord
+} from '@artificer-toolkit/source-data/srd/vocabulary.js'
 
 import { normalizeNodeRuntimeValues } from './nodeRuntimeService.js'
 import { createSrdNodeRuntimeReader } from '../tests/srdSourceReader.js'
@@ -73,6 +77,7 @@ function option(record: ClassAuthored, parent: string, label: string) {
 }
 
 const fire = SRD_DAMAGE_TYPES.find(({ code }) => code === 'FIRE')!.id
+const poisoned = SRD_CONDITION_TYPES.find(({ code }) => code === 'POISONED')!.id
 
 /** Each SRD feature, and a homebrew variant authored from the same options. */
 const CASES: ReadonlyArray<{
@@ -258,6 +263,30 @@ const CASES: ReadonlyArray<{
         // A homebrew variant that adds two dice, only against a target at its maximum.
         damage.diceConfig = '2d8'
         condition.constraint = 'EXCLUDE'
+      }
+      return record
+    }
+  },
+  {
+    record: hunterConclave,
+    label: 'Colossus Slayer',
+    parent: "Hunter's Prey",
+    variant: () => {
+      const record = structuredClone(hunterConclave)
+      for (const effect of option(record, "Hunter's Prey", 'Colossus Slayer').effects ?? []) {
+        const context = effect.paths[0]?.restrictions?.groups[0]?.contexts[0]
+        if (context?.subject !== 'CREATURE')
+          throw new Error('Colossus Slayer must hold its damage to some creatures.')
+        // A homebrew variant that adds its damage only against a poisoned target (RULES-11.1).
+        context.conditions = (context.conditions ?? []).map(({ id, order }) => ({
+          id,
+          order,
+          kind: 'PREDICATE',
+          constraint: 'INCLUDE',
+          predicateCode: 'CREATURE_CONDITION',
+          authoringModeKind: 'SELECTED',
+          conditionIds: [poisoned]
+        }))
       }
       return record
     }

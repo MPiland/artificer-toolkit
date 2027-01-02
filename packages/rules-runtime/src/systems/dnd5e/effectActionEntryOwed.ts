@@ -31,6 +31,7 @@ export function entryOwed(
     targetCreatureTypeId: facts.targetCreatureTypeId ?? null,
     targetSize: facts.targetSize ?? null,
     targetBelowMaximumHitPoints: facts.targetBelowMaximumHitPoints === true,
+    targetConditionIds: facts.targetConditionIds ?? [],
     attackItemBindingEffectIds: facts.attackItemBindingEffectIds ?? []
   })
 }

@@ -384,6 +384,14 @@ const predicatePayloadSchemas = lazySchemaParts(
         selectableSchema({
           sizes: authoredReferenceCollectionSchema(systemCoreCodeSchema)
         })
+      ),
+      CREATURE_CONDITION: z.intersection(
+        z.object({
+          predicateCode: z.literal(predicateCodeSchema._zod.def.entries.CREATURE_CONDITION)
+        }),
+        selectableSchema({
+          conditionIds: authoredReferenceCollectionSchema(authoredIdentifierSchema)
+        })
       )
     }) satisfies {
       [C in PredicateCode]: z.ZodMiniType<{ predicateCode: C } & PredicatePayloadByCode[C]>

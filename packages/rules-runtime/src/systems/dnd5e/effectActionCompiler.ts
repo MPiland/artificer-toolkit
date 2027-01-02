@@ -101,8 +101,6 @@ import {
   specializedTestOutcome,
   fixedHealAmount,
   healDiceConfiguration,
-  fixedAmountDiceConfiguration,
-  resolvedDiceMatchAuthored,
   positiveFixedAmount,
   isBonusAmountHeal,
   isChosenAmountHeal,
@@ -127,7 +125,6 @@ import {
 } from './effectActionMovementInterruption.js'
 import { compileDnd5eSummonPlacement } from './effectActionSummons.js'
 import { compileDnd5eZonePlacement } from './effectActionZones.js'
-import { selectScalingRow } from '../../scalingRowSelection.js'
 import { dnd5eAttackModifierDomain } from './attackKind.js'
 import { DND5E_SYSTEM_ID } from './characterActionCapabilityDiscovery.js'
 import { DND5E_KEEP_BY_ROLL_MODE, resolveDnd5eRollMode } from './rollModePolicy.js'
@@ -147,6 +144,10 @@ import {
 import { createDnd5eContestGraph } from './optionalCombatContestGraph.js'
 import { createDnd5eCheckDefinition } from './encounterLifecyclePolicy.js'
 import { rolledDamageDice } from './effectActionDamageDice.js'
+import {
+  compiledDiceConfiguration,
+  exactDiceConfiguration
+} from './effectActionDiceConfiguration.js'
 import {
   DND5E_EFFECT_ACTION_FAMILY_KEY,
   DND5E_HEAL_PROPOSAL_OPERATION_KEY,
@@ -269,7 +270,6 @@ import {
   dnd5eEffectScalingFacts,
   dnd5eTestTargetFacts,
   parseBoundedDiceConfiguration,
-  scalingLevel,
   type Dnd5eEffectScalingFacts
 } from './effectActionScalingFacts.js'
 
@@ -1615,74 +1615,6 @@ function compiledOutcomeIdentity(entry: CompiledEffectGroup['entries'][number]):
   return entry.entryId
 }
 
-function compiledDiceConfiguration(entry: CompiledEffectGroup['entries'][number]): string {
-  if (
-    !('outcome' in entry) ||
-    !('diceConfig' in entry.outcome) ||
-    typeof entry.outcome.diceConfig !== 'string'
-  )
-    unsupported('D&D dice configuration is unavailable.')
-  return entry.outcome.diceConfig
-}
-
-function exactDiceConfiguration(
-  outcomes: readonly Partial<
-    Record<
-      | 'effectKind'
-      | 'valueKind'
-      | 'scalingKind'
-      | 'scalingSource'
-      | 'classId'
-      | 'dice'
-      | 'halfHitPointsDice'
-      | 'bonuses'
-      | 'level'
-      | 'order',
-      unknown
-    >
-  >[],
-  facts: Dnd5eEffectScalingFacts,
-  selectedPath: SpecializedPath,
-  outcomeId: string,
-  optionalRider: boolean
-): string {
-  const outcome = outcomes[0]
-  if (!outcome) unsupported('D&D selected outcome has no authored dice value.')
-  if (outcome.valueKind === 'FIXED')
-    return fixedAmountDiceConfiguration(facts, outcomeId, optionalRider)
-  if (outcome.valueKind !== 'DICE') unsupported('D&D outcome is not a supported dice value.')
-  let authored: string
-  if (outcome.scalingKind === 'NONE' && typeof outcome.dice === 'string') {
-    authored = outcome.dice
-  } else {
-    const selected = selectScalingRow(
-      outcomes.filter((candidate) => typeof candidate.dice === 'string'),
-      scalingLevel(outcome, facts)
-    )
-    if (!selected || typeof selected.dice !== 'string')
-      unsupported('D&D dice scaling does not select an authored value.')
-    authored = selected.dice
-  }
-  // Half-hit-point dice are selected from the source's locked hit points when facts are bound.
-  const halfHitPointsDice =
-    outcome.scalingKind === 'NONE' && typeof outcome.halfHitPointsDice === 'string'
-      ? outcome.halfHitPointsDice
-      : null
-  // The path's one resolved expression is the weapon's own; an optional rider is not part of the action's
-  // listed outcomes, so it rolls its authored dice rather than the weapon's.
-  const resolved =
-    facts.resolvedDamageOutcomeExpressions[outcomeId] ??
-    (optionalRider ? undefined : facts.resolvedDamageExpressions[selectedPath])
-  if (!resolved) {
-    if ((Array.isArray(outcome.bonuses) && outcome.bonuses.length > 0) || halfHitPointsDice)
-      unsupported('D&D resolved damage expression is unavailable.')
-    return authored
-  }
-  if (!resolvedDiceMatchAuthored(resolved, authored, halfHitPointsDice, facts, optionalRider))
-    unsupported('D&D resolved damage expression does not match the authored dice.')
-  return resolved
-}
-
 function authoredOutcomeGroups(
   action: Dnd5eCompiledEffectActionSource,
   pathCode: SpecializedPath
@@ -2868,7 +2800,12 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
             : {}),
           [DND5E_ATTACK_MODIFIER_FACT_KEY]: folded.modifier,
           [DND5E_TARGET_DEFENSE_FACT_KEY]: folded.defenseOrDc,
-          ...dnd5eTestTargetFacts(targetDerivedFacts, currentHitPoints, maximumHitPoints),
+          ...dnd5eTestTargetFacts(
+            targetDerivedFacts,
+            targetConditionIds,
+            currentHitPoints,
+            maximumHitPoints
+          ),
           ...attackCircumstanceFacts,
           [DND5E_ROLL_CONTRIBUTOR_CHECKSUM_FACT_KEY]: contributorChecksum,
           [DND5E_TEST_OUTCOME_RULE_FACT_KEY]: conditionOutcomeRules?.hitIsCritical
@@ -2928,7 +2865,12 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
           ...dnd5eAddedDiceFacts(addedDice, true, heldDice),
           [DND5E_SAVE_MODIFIER_FACT_KEY]: folded.modifier,
           [DND5E_SAVE_DC_FACT_KEY]: folded.defenseOrDc,
-          ...dnd5eTestTargetFacts(targetDerivedFacts, currentHitPoints, maximumHitPoints),
+          ...dnd5eTestTargetFacts(
+            targetDerivedFacts,
+            targetConditionIds,
+            currentHitPoints,
+            maximumHitPoints
+          ),
           [DND5E_ROLL_CONTRIBUTOR_CHECKSUM_FACT_KEY]: contributorChecksum,
           ...saveOutcomeFact(conditionOutcomeRules, save.abilityDefinitionId)
         },

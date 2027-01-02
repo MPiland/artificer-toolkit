@@ -65,6 +65,7 @@ import {
 import { testUuid } from '../testing/dnd5eSrdEncounter.js'
 import {
   FACET_CONDITION_SAMPLES,
+  SAMPLE_CONDITION_ID,
   SAMPLE_CREATURE_TYPE_ID,
   SAMPLE_DAMAGE_TYPE_ID,
   SAMPLE_EFFECT_ID,
@@ -484,6 +485,7 @@ function pathApplies(
               targetCreatureTypeId: SAMPLE_CREATURE_TYPE_ID,
               targetSize: 'LARGE',
               targetBelowMaximumHitPoints: true,
+              targetConditionIds: [SAMPLE_CONDITION_ID],
               attackItemBindingEffectIds: [SAMPLE_EFFECT_ID]
             }
           : {
@@ -493,6 +495,7 @@ function pathApplies(
               targetCreatureTypeId: null,
               targetSize: 'MEDIUM',
               targetBelowMaximumHitPoints: false,
+              targetConditionIds: [],
               attackItemBindingEffectIds: []
             }
       )
