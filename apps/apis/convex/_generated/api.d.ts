@@ -194,6 +194,7 @@ export declare const api: {
               label: string;
               order: number;
               sections: Array<{
+                description?: string;
                 id: string;
                 label: string;
                 nodes: Array<number>;
@@ -203,7 +204,12 @@ export declare const api: {
           }>;
           nodes: Array<
             | {
-                authoring: { exposure: "author" | "system" };
+                authoring: {
+                  exposure: "author" | "system";
+                  negates?: string;
+                  quiet?: true;
+                  short?: string;
+                };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
                   dice?: {
@@ -227,7 +233,12 @@ export declare const api: {
                 visible: boolean;
               }
             | {
-                authoring: { exposure: "author" | "system" };
+                authoring: {
+                  exposure: "author" | "system";
+                  negates?: string;
+                  quiet?: true;
+                  short?: string;
+                };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
                   dice?: {
@@ -251,7 +262,12 @@ export declare const api: {
                 visible: boolean;
               }
             | {
-                authoring: { exposure: "author" | "system" };
+                authoring: {
+                  exposure: "author" | "system";
+                  negates?: string;
+                  quiet?: true;
+                  short?: string;
+                };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
                   dice?: {
@@ -275,7 +291,12 @@ export declare const api: {
                 visible: boolean;
               }
             | {
-                authoring: { exposure: "author" | "system" };
+                authoring: {
+                  exposure: "author" | "system";
+                  negates?: string;
+                  quiet?: true;
+                  short?: string;
+                };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
                   dice?: {
@@ -299,7 +320,12 @@ export declare const api: {
                 visible: boolean;
               }
             | {
-                authoring: { exposure: "author" | "system" };
+                authoring: {
+                  exposure: "author" | "system";
+                  negates?: string;
+                  quiet?: true;
+                  short?: string;
+                };
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
@@ -324,6 +350,7 @@ export declare const api: {
                   group?: string;
                   label: string;
                   metadata?: Record<string, any>;
+                  short?: string;
                   value: string;
                 }>;
                 overridableDefault?: boolean;
@@ -334,7 +361,12 @@ export declare const api: {
                 visible: boolean;
               }
             | {
-                authoring: { exposure: "author" | "system" };
+                authoring: {
+                  exposure: "author" | "system";
+                  negates?: string;
+                  quiet?: true;
+                  short?: string;
+                };
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
@@ -359,6 +391,7 @@ export declare const api: {
                   group?: string;
                   label: string;
                   metadata?: Record<string, any>;
+                  short?: string;
                   value: string;
                 }>;
                 overridableDefault?: boolean;
@@ -369,7 +402,12 @@ export declare const api: {
                 visible: boolean;
               }
             | {
-                authoring: { exposure: "author" | "system" };
+                authoring: {
+                  exposure: "author" | "system";
+                  negates?: string;
+                  quiet?: true;
+                  short?: string;
+                };
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
@@ -394,6 +432,7 @@ export declare const api: {
                   group?: string;
                   label: string;
                   metadata?: Record<string, any>;
+                  short?: string;
                   value: string;
                 }>;
                 overridableDefault?: boolean;
@@ -497,6 +536,7 @@ export declare const api: {
                         type: "collection.remove";
                       }
                   >;
+                  apart?: true;
                   appearance?: {
                     heading?: {
                       compact?: {
@@ -577,6 +617,32 @@ export declare const api: {
                   };
                   emptyLabel?: string;
                   exposure: "author" | "system";
+                  inPlace?: true;
+                  part?: {
+                    applies?: {
+                      lasting?: {
+                        repeatsWith: string;
+                        select: string;
+                        settings: Array<string>;
+                        values: Array<string>;
+                      };
+                      list: string;
+                    };
+                    details?: Record<string, Array<string>>;
+                    display: "node" | "row" | "merged";
+                    kindPath?: Array<string>;
+                    listLabel?: string;
+                    nameFields?: Array<string>;
+                    quietFields?: Array<string>;
+                    showsKind?: boolean;
+                    soleChoice?: {
+                      rows: string;
+                      select: string;
+                      value: string;
+                    };
+                    usualKinds?: Record<string, Array<string>>;
+                    usualValues?: Record<string, string>;
+                  };
                   summaryPattern?: string;
                 };
                 childMapId: string;
@@ -594,6 +660,7 @@ export declare const api: {
               }
             | {
                 authoring: {
+                  apart?: true;
                   appearance?: {
                     heading?: {
                       compact?: {
@@ -858,6 +925,9 @@ export declare const api: {
                     emptyLabel?: string;
                     itemLabel?: string;
                     join?: "AND" | "OR";
+                    keyLabelFrom?: string;
+                    nameFrom?: string;
+                    oneEachOf?: string;
                     ordering:
                       | { mode: "derived" }
                       | {
@@ -877,8 +947,35 @@ export declare const api: {
                       | "outcome"
                       | "speed";
                     showHeading?: boolean;
+                    summaryPattern?: string;
                   };
                   exposure: "author" | "system";
+                  ownNode?: true;
+                  part?: {
+                    applies?: {
+                      lasting?: {
+                        repeatsWith: string;
+                        select: string;
+                        settings: Array<string>;
+                        values: Array<string>;
+                      };
+                      list: string;
+                    };
+                    details?: Record<string, Array<string>>;
+                    display: "node" | "row" | "merged";
+                    kindPath?: Array<string>;
+                    listLabel?: string;
+                    nameFields?: Array<string>;
+                    quietFields?: Array<string>;
+                    showsKind?: boolean;
+                    soleChoice?: {
+                      rows: string;
+                      select: string;
+                      value: string;
+                    };
+                    usualKinds?: Record<string, Array<string>>;
+                    usualValues?: Record<string, string>;
+                  };
                 };
                 childMapId: string;
                 clearPaths: Array<Array<string | number>>;
@@ -902,6 +999,7 @@ export declare const api: {
             label: string;
             order: number;
             sections: Array<{
+              description?: string;
               id: string;
               label: string;
               nodes: Array<number>;
