@@ -714,11 +714,7 @@ async function recordEncounterToolCommand(
       await writeRunActor(ctx, actorRow._id, actor)
     }
     const system = await ctx.ports.requireSystem(state.gameSystemId)
-    const expression = `${definition.expression.count}d${definition.expression.die}${
-      definition.expression.modifier === 0
-        ? ''
-        : ` ${definition.expression.modifier > 0 ? '+' : '-'} ${Math.abs(definition.expression.modifier)}`
-    }`
+    const expression = definition.diceConfig
     roll = rollRecordDtoSchema.parse({
       id: crypto.randomUUID(),
       characterId: null,

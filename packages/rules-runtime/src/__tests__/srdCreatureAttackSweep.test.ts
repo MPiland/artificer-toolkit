@@ -1,3 +1,4 @@
+import { attackRollBonus } from '@artificer-toolkit/shared/rolls'
 import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import { compileEffect } from '@artificer-toolkit/shared/compilers'
 import { parseRollExpression } from '@artificer-toolkit/shared/rolls'
@@ -158,7 +159,7 @@ function attackUnits(creature: CreatureAuthored): AttackUnit[] {
             label,
             owner,
             option,
-            attackBonus: attackRoll.expression.modifier
+            attackBonus: attackRollBonus(attackRoll.diceConfig)!
           }
         })
     })

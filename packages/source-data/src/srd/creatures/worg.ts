@@ -21,11 +21,7 @@ export const worg: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 26,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 10,
-    modifier: 4
-  },
+  hitDice: '4d10 + 4',
   speeds: [...S.walk(50)],
   proficiencies: [
     S.grantedSkillExpertise(297, 3, 'PERCEPTION'),

@@ -22,11 +22,7 @@ export const youngGoldDragon: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 178,
   details: [],
-  hitDice: {
-    count: 17,
-    die: 10,
-    modifier: 85
-  },
+  hitDice: '17d10 + 85',
   speeds: [...S.walk(40), ...S.fly(80), ...S.swim(40)],
   proficiencies: [
     S.grantedLanguageProficiency(9907, 4, 'COMMON', 'DRACONIC'),

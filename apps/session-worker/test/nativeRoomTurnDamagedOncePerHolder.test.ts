@@ -151,7 +151,7 @@ const tailDragon: CreatureAuthored = {
             id: testUuid(0xf29),
             label: 'Tail attack',
             kind: 'ATTACK' as const,
-            expression: { count: 1, die: 20, modifier: 17 },
+            diceConfig: '1d20 + 17',
             rollMode: 'NORMAL' as const,
             chargeCost: null,
             order: 1

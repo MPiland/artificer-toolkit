@@ -52,11 +52,7 @@ export const bulette: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 94,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 45
-  },
+  hitDice: '9d10 + 45',
   speeds: [...S.walk(40), ...S.burrow(40)],
   proficiencies: [S.grantedSkillExpertise(57, 1, 'PERCEPTION')],
   senses: [S.darkvision(60), S.tremorsense(60)],

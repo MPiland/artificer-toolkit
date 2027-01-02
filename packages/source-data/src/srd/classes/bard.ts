@@ -97,16 +97,15 @@ export function bardicInspirationDie<TSign extends ModifierRolledDieAuthored['si
   sign: TSign
 ): ModifierRolledDieAuthored & { sign: TSign } {
   return {
-    count: 1,
-    faces: 6,
+    diceConfig: '1d6',
     sign,
     timing: 'AFTER_ROLL',
-    facesScaling: {
+    diceScaling: {
       classId: CLASS_IDS.BARD,
       levels: [
-        { level: 5, faces: 8 },
-        { level: 10, faces: 10 },
-        { level: 15, faces: 12 }
+        { level: 5, diceConfig: '1d8' },
+        { level: 10, diceConfig: '1d10' },
+        { level: 15, diceConfig: '1d12' }
       ]
     }
   }
@@ -512,7 +511,7 @@ export const bard: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd8'
+    dieConfig: '1d8'
   },
 
   startingGold: {

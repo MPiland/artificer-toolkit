@@ -21,11 +21,7 @@ export const bronzeDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 32,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 10
-  },
+  hitDice: '5d8 + 10',
   speeds: [...S.walk(30), ...S.fly(60), ...S.swim(30)],
   proficiencies: [
     S.grantedSkillExpertise(6062, 4, 'PERCEPTION'),

@@ -157,9 +157,8 @@ function statBlockFields(creature: CreatureAuthored, block: SrdCreatureStatBlock
   const printedSpeeds = Object.fromEntries(
     Object.entries(block.speeds).filter(([, amount]) => amount > 0)
   )
-  const hitDice = creature.hitDice
-    ? `${creature.hitDice.count}d${creature.hitDice.die}${creature.hitDice.modifier ? `${creature.hitDice.modifier > 0 ? '+' : ''}${creature.hitDice.modifier}` : ''}`
-    : undefined
+  // The book's transcription leaves the spaces out.
+  const hitDice = creature.hitDice?.replaceAll(' ', '')
 
   return {
     size: [block.size, creature.size],

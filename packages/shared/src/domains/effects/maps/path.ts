@@ -27,7 +27,6 @@ import {
   PATH_USAGE_OPTIONS,
   PATH_CODE_OPTIONS,
   PATH_GROUP_TYPE_OPTIONS,
-  PATH_ROLL_TABLE_KIND_OPTIONS,
   DAMAGE_VALUE_OPTIONS,
   EFFECT_KIND,
   EFFECT_KIND_OPTIONS,
@@ -89,6 +88,7 @@ import {
 } from './followUpSaveRepeat.js'
 import { PATH_CLEARED_NODES } from './pathClearedNodes.js'
 import { PATH_RESTRICTIONS_NODE_MAP } from './pathRestrictions.js'
+import { PATH_ROLL_TABLE_NODE_MAP } from './pathRollTable.js'
 import { MANIFEST_CAMOUFLAGE_NODE_MAP } from './manifestCamouflage.js'
 import { MANIFEST_ZONE_MOVE_NODE_MAP } from './manifestZoneMove.js'
 import { MANIFEST_LIGHT_NODE_MAP } from './manifestLight.js'
@@ -2033,25 +2033,7 @@ export const PATH_NODE_MAP: NodeMap<EffectPathAuthored> = effectPath.define(
           showIf: local.field(['selectionKind']).eq('FIXED')
         })
       )
-      .set(
-        'dieConfig',
-        text(['dieConfig'], 'Die Configuration', {
-          requiredIf: true,
-          showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
-        })
-      )
-      .set(
-        'rollTableKind',
-        selectSingle(
-          ['rollTableKind'],
-          'Match Rolls By',
-          inlineOptions(PATH_ROLL_TABLE_KIND_OPTIONS),
-          {
-            requiredIf: true,
-            showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
-          }
-        )
-      )
+      .merge(PATH_ROLL_TABLE_NODE_MAP.nodes as NodeMap<EffectPathAuthored>['nodes'])
       .set(
         'options',
         groupArray(['results'], 'Options', () => CHOICE_OPTION_NODE_MAP, {
@@ -2150,24 +2132,10 @@ export const MANIFEST_BEHAVIOR_PATH_NODE_MAP: NodeMap<
           showIf: local.field(['selectionKind']).eq('FIXED')
         })
       )
-      .set(
-        'dieConfig',
-        text(['dieConfig'], 'Die Configuration', {
-          requiredIf: true,
-          showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
-        })
-      )
-      .set(
-        'rollTableKind',
-        selectSingle(
-          ['rollTableKind'],
-          'Match Rolls By',
-          inlineOptions(PATH_ROLL_TABLE_KIND_OPTIONS),
-          {
-            requiredIf: true,
-            showIf: local.field(['selectionKind']).eq('ROLL_TABLE')
-          }
-        )
+      .merge(
+        PATH_ROLL_TABLE_NODE_MAP.nodes as NodeMap<
+          EffectPathAuthored<Trigger, NonManifestOutcomeAuthored>
+        >['nodes']
       )
       .set(
         'options',

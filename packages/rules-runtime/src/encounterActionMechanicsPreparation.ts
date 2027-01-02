@@ -78,6 +78,7 @@ import {
 } from './encounterConditionMechanics.js'
 import { encounterConditionSaveAutoFails } from './conditionSaveAutoFail.js'
 import { featureChargeUsed, snapshotCreatureTypeId } from './encounterActorState.js'
+import { savingThrowOwnerFacts } from './encounterIncomingAttackGate.js'
 import { featureActionMechanic } from './encounterFeatureActionCapabilityDiscovery.js'
 import { isInEffectEventScope } from './events/encounterEventHooks.js'
 import {
@@ -852,14 +853,17 @@ export async function prepareEncounterActionMechanics<
     source.kind === 'CHARACTER_ACTION'
       ? null
       : {
-          ...featureActionMechanic({
-            ...source.capability,
-            attackMechanic: withCreatureActiveGrantAttackBonuses({
-              capability: source.capability,
-              actor: sourceFacts.actor,
-              effects: sourceFacts.activeEffects
-            })
-          }),
+          ...featureActionMechanic(
+            {
+              ...source.capability,
+              attackMechanic: withCreatureActiveGrantAttackBonuses({
+                capability: source.capability,
+                actor: sourceFacts.actor,
+                effects: sourceFacts.activeEffects
+              })
+            },
+            savingThrowOwnerFacts(state.gameSystemId, sourceFacts)
+          ),
           // A repeat of a Character's spell scales by the levels it has when the repeat is made.
           ...(sourceFacts.characterFacts && {
             classLevels: characterClassLevels(sourceFacts.characterFacts)

@@ -566,7 +566,7 @@ describe('a die the helper holds for after the d20, in the First Aid room (SPELL
   })
 
   it('offers a homebrew die authored differently (two dice, Wisdom only) through the same path', async () => {
-    const room = await heldDieRoom(heldDieEffect({ count: 2, ability: 'WISDOM' }))
+    const room = await heldDieRoom(heldDieEffect({ diceConfig: '2d4', ability: 'WISDOM' }))
     const { decision, pending } = await openWindow(room)
     expect(pending.options).toMatchObject([{ count: 2, faces: 4 }])
     const settled = await room.resolve(decision, {

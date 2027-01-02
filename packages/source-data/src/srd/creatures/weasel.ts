@@ -21,11 +21,7 @@ export const weasel: CreatureAuthored = {
   hitPoints: 1,
   details: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: -1
-  },
+  hitDice: '1d4 - 1',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(286, 1, 'PERCEPTION', 'STEALTH')],
   passivePerception: 13,

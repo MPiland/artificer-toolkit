@@ -22,11 +22,7 @@ export const ridingHorse: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 10,
-    modifier: 2
-  },
+  hitDice: '2d10 + 2',
   speeds: [...S.walk(60)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_1_4,

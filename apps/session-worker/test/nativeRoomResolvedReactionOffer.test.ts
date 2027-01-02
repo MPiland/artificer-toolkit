@@ -102,7 +102,7 @@ const riposte = ((): ClassFeature => {
             kind: 'ATTACK_RESOLVED_ON_SELF',
             outcome: 'HIT',
             requiresSight: false,
-            attackerWithinFeet: 5
+            attackerWithin: { amount: 5, unit: 'FEET' }
           }
         }
       }

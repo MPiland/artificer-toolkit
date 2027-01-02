@@ -206,6 +206,11 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -225,6 +230,11 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -244,6 +254,11 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -263,6 +278,11 @@ export declare const api: {
                 authoring: { exposure: "author" | "system" };
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -283,6 +303,11 @@ export declare const api: {
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -313,6 +338,11 @@ export declare const api: {
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -343,6 +373,11 @@ export declare const api: {
                 blankMeans?: string;
                 clearPaths: Array<Array<string | number>>;
                 constraints?: {
+                  dice?: {
+                    maximumCount?: number;
+                    maximumFaces?: number;
+                    modifier?: false;
+                  };
                   format?: "DICE";
                   maximum?: number;
                   maximumLength?: number;
@@ -27811,7 +27846,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -27819,13 +27858,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -31516,7 +31563,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -31524,13 +31575,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -37740,7 +37799,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -37748,13 +37810,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -41381,7 +41449,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -41389,13 +41460,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -47676,7 +47753,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -47684,13 +47764,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -51317,7 +51403,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -51325,13 +51414,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -57743,7 +57838,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -57751,13 +57850,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -61448,7 +61555,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -61456,13 +61567,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -67672,7 +67791,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -67680,13 +67802,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -71313,7 +71441,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -71321,13 +71452,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -77608,7 +77745,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -77616,13 +77756,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -81249,7 +81395,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -81257,13 +81406,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -87684,7 +87839,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -87692,13 +87851,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -91389,7 +91556,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -91397,13 +91568,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -97613,7 +97792,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -97621,13 +97803,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -101254,7 +101442,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -101262,13 +101453,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -107549,7 +107746,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -107557,13 +107757,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -111190,7 +111396,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -111198,13 +111407,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -117616,7 +117831,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -117624,13 +117843,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -121321,7 +121548,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -121329,13 +121560,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -127545,7 +127784,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -127553,13 +127795,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -131186,7 +131434,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -131194,13 +131445,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -137481,7 +137738,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -137489,13 +137749,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -141122,7 +141388,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -141130,13 +141399,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -147583,7 +147858,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -147591,13 +147870,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -151288,7 +151575,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -151296,13 +151587,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -157512,7 +157811,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -157520,13 +157822,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -161153,7 +161461,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -161161,13 +161472,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -167448,7 +167765,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -167456,13 +167776,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -171089,7 +171415,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -171097,13 +171426,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -177515,7 +177850,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -177523,13 +177862,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -181220,7 +181567,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -181228,13 +181579,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -187444,7 +187803,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -187452,13 +187814,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -191085,7 +191453,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -191093,13 +191464,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -197380,7 +197757,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -197388,13 +197768,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -201021,7 +201407,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -201029,13 +201418,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -207434,7 +207829,11 @@ export declare const api: {
                                     holderEquippedCategory?: string;
                                     kind: "ATTACK_ON_OTHER";
                                     requiresSight?: boolean;
-                                    targetWithinFeet: number;
+                                    targetWithin: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                   }
                                 | {
                                     attackRange?: "MELEE" | "RANGED";
@@ -207442,13 +207841,21 @@ export declare const api: {
                                       maximumSizeCode?: string;
                                       minimumSizeCode?: string;
                                     };
-                                    attackerWithinFeet?: number;
+                                    attackerWithin?: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                     kind: "ATTACK_RESOLVED_ON_SELF";
                                     outcome: "HIT" | "MISS" | "ANY";
                                     requiresSight?: boolean;
                                   }
                                 | {
-                                    damagerWithinFeet?: number;
+                                    damagerWithin?: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                     kind: "DAMAGED_BY_CREATURE";
                                     requiresSight?: boolean;
                                   };
@@ -211123,7 +211530,11 @@ export declare const api: {
                                     holderEquippedCategory?: string;
                                     kind: "ATTACK_ON_OTHER";
                                     requiresSight?: boolean;
-                                    targetWithinFeet: number;
+                                    targetWithin: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                   }
                                 | {
                                     attackRange?: "MELEE" | "RANGED";
@@ -211131,13 +211542,21 @@ export declare const api: {
                                       maximumSizeCode?: string;
                                       minimumSizeCode?: string;
                                     };
-                                    attackerWithinFeet?: number;
+                                    attackerWithin?: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                     kind: "ATTACK_RESOLVED_ON_SELF";
                                     outcome: "HIT" | "MISS" | "ANY";
                                     requiresSight?: boolean;
                                   }
                                 | {
-                                    damagerWithinFeet?: number;
+                                    damagerWithin?: {
+                                      amount: number;
+                                      unit:
+                                        "INCHES" | "FEET" | "YARDS" | "MILES";
+                                    };
                                     kind: "DAMAGED_BY_CREATURE";
                                     requiresSight?: boolean;
                                   };
@@ -217276,7 +217695,10 @@ export declare const api: {
                               holderEquippedCategory?: string;
                               kind: "ATTACK_ON_OTHER";
                               requiresSight?: boolean;
-                              targetWithinFeet: number;
+                              targetWithin: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                             }
                           | {
                               attackRange?: "MELEE" | "RANGED";
@@ -217284,13 +217706,19 @@ export declare const api: {
                                 maximumSizeCode?: string;
                                 minimumSizeCode?: string;
                               };
-                              attackerWithinFeet?: number;
+                              attackerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
                             }
                           | {
-                              damagerWithinFeet?: number;
+                              damagerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
@@ -220874,7 +221302,10 @@ export declare const api: {
                               holderEquippedCategory?: string;
                               kind: "ATTACK_ON_OTHER";
                               requiresSight?: boolean;
-                              targetWithinFeet: number;
+                              targetWithin: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                             }
                           | {
                               attackRange?: "MELEE" | "RANGED";
@@ -220882,13 +221313,19 @@ export declare const api: {
                                 maximumSizeCode?: string;
                                 minimumSizeCode?: string;
                               };
-                              attackerWithinFeet?: number;
+                              attackerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
                             }
                           | {
-                              damagerWithinFeet?: number;
+                              damagerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
@@ -227099,7 +227536,10 @@ export declare const api: {
                               holderEquippedCategory?: string;
                               kind: "ATTACK_ON_OTHER";
                               requiresSight?: boolean;
-                              targetWithinFeet: number;
+                              targetWithin: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                             }
                           | {
                               attackRange?: "MELEE" | "RANGED";
@@ -227107,13 +227547,19 @@ export declare const api: {
                                 maximumSizeCode?: string;
                                 minimumSizeCode?: string;
                               };
-                              attackerWithinFeet?: number;
+                              attackerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
                             }
                           | {
-                              damagerWithinFeet?: number;
+                              damagerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
@@ -230697,7 +231143,10 @@ export declare const api: {
                               holderEquippedCategory?: string;
                               kind: "ATTACK_ON_OTHER";
                               requiresSight?: boolean;
-                              targetWithinFeet: number;
+                              targetWithin: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                             }
                           | {
                               attackRange?: "MELEE" | "RANGED";
@@ -230705,13 +231154,19 @@ export declare const api: {
                                 maximumSizeCode?: string;
                                 minimumSizeCode?: string;
                               };
-                              attackerWithinFeet?: number;
+                              attackerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "ATTACK_RESOLVED_ON_SELF";
                               outcome: "HIT" | "MISS" | "ANY";
                               requiresSight?: boolean;
                             }
                           | {
-                              damagerWithinFeet?: number;
+                              damagerWithin?: {
+                                amount: number;
+                                unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                              };
                               kind: "DAMAGED_BY_CREATURE";
                               requiresSight?: boolean;
                             };
@@ -237117,7 +237572,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -237125,13 +237584,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -240822,7 +241289,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -240830,13 +241301,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -247046,7 +247525,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -247054,13 +247536,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -250687,7 +251175,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -250695,13 +251186,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -256982,7 +257479,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -256990,13 +257490,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -260623,7 +261129,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -260631,13 +261140,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -267049,7 +267564,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -267057,13 +267576,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -270754,7 +271281,11 @@ export declare const api: {
                                       holderEquippedCategory?: string;
                                       kind: "ATTACK_ON_OTHER";
                                       requiresSight?: boolean;
-                                      targetWithinFeet: number;
+                                      targetWithin: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                     }
                                   | {
                                       attackRange?: "MELEE" | "RANGED";
@@ -270762,13 +271293,21 @@ export declare const api: {
                                         maximumSizeCode?: string;
                                         minimumSizeCode?: string;
                                       };
-                                      attackerWithinFeet?: number;
+                                      attackerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "ATTACK_RESOLVED_ON_SELF";
                                       outcome: "HIT" | "MISS" | "ANY";
                                       requiresSight?: boolean;
                                     }
                                   | {
-                                      damagerWithinFeet?: number;
+                                      damagerWithin?: {
+                                        amount: number;
+                                        unit:
+                                          "INCHES" | "FEET" | "YARDS" | "MILES";
+                                      };
                                       kind: "DAMAGED_BY_CREATURE";
                                       requiresSight?: boolean;
                                     };
@@ -276978,7 +277517,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -276986,13 +277528,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -280619,7 +281167,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -280627,13 +281178,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -286914,7 +287471,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -286922,13 +287482,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -290555,7 +291121,10 @@ export declare const api: {
                                 holderEquippedCategory?: string;
                                 kind: "ATTACK_ON_OTHER";
                                 requiresSight?: boolean;
-                                targetWithinFeet: number;
+                                targetWithin: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                               }
                             | {
                                 attackRange?: "MELEE" | "RANGED";
@@ -290563,13 +291132,19 @@ export declare const api: {
                                   maximumSizeCode?: string;
                                   minimumSizeCode?: string;
                                 };
-                                attackerWithinFeet?: number;
+                                attackerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "ATTACK_RESOLVED_ON_SELF";
                                 outcome: "HIT" | "MISS" | "ANY";
                                 requiresSight?: boolean;
                               }
                             | {
-                                damagerWithinFeet?: number;
+                                damagerWithin?: {
+                                  amount: number;
+                                  unit: "INCHES" | "FEET" | "YARDS" | "MILES";
+                                };
                                 kind: "DAMAGED_BY_CREATURE";
                                 requiresSight?: boolean;
                               };
@@ -296764,11 +297339,7 @@ export declare const api: {
                     } | null;
                     rollDefinitions?: Array<{
                       chargeCost?: number | null;
-                      expression: {
-                        count: number;
-                        die: number;
-                        modifier: number;
-                      };
+                      diceConfig: string;
                       id: string;
                       kind:
                         | "ATTACK"
@@ -299170,11 +299741,7 @@ export declare const api: {
                     } | null;
                     rollDefinitions?: Array<{
                       chargeCost?: number | null;
-                      expression: {
-                        count: number;
-                        die: number;
-                        modifier: number;
-                      };
+                      diceConfig: string;
                       id: string;
                       kind:
                         | "ATTACK"
@@ -300803,7 +301370,7 @@ export declare const api: {
                 } | null;
                 rollDefinitions?: Array<{
                   chargeCost?: number | null;
-                  expression: { count: number; die: number; modifier: number };
+                  diceConfig: string;
                   id: string;
                   kind:
                     | "ATTACK"
@@ -301256,11 +301823,7 @@ export declare const api: {
                     } | null;
                     rollDefinitions?: Array<{
                       chargeCost?: number | null;
-                      expression: {
-                        count: number;
-                        die: number;
-                        modifier: number;
-                      };
+                      diceConfig: string;
                       id: string;
                       kind:
                         | "ATTACK"
@@ -302598,7 +303161,7 @@ export declare const api: {
               } | null;
               rollDefinitions?: Array<{
                 chargeCost?: number | null;
-                expression: { count: number; die: number; modifier: number };
+                diceConfig: string;
                 id: string;
                 kind:
                   | "ATTACK"

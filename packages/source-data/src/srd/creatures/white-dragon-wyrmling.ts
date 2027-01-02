@@ -21,11 +21,7 @@ export const whiteDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 32,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 10
-  },
+  hitDice: '5d8 + 10',
   speeds: [...S.walk(30), ...S.burrow(15), ...S.fly(60), ...S.swim(30)],
   proficiencies: [
     S.grantedSkillExpertise(292, 4, 'PERCEPTION'),

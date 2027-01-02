@@ -21,11 +21,7 @@ export const nalfeshnee: CreatureAuthored = {
   naturalArmorBonus: 8,
   hitPoints: 184,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 10,
-    modifier: 96
-  },
+  hitDice: '16d10 + 96',
   speeds: [...S.walk(20), ...S.fly(30)],
   proficiencies: [
     S.grantedSaveProficiency(203, 1, 'CONSTITUTION', 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),

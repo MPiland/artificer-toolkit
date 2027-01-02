@@ -22,11 +22,7 @@ export const deepGnomeSvirfneblin: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 16,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 6,
-    modifier: 6
-  },
+  hitDice: '3d6 + 6',
   speeds: [...S.walk(20)],
   proficiencies: [
     S.grantedSkillProficiency(78, 1, 'INVESTIGATION', 'PERCEPTION', 'STEALTH'),

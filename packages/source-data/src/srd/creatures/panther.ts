@@ -21,11 +21,7 @@ export const panther: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '3d8',
   speeds: [...S.walk(50), ...S.climb(40)],
   proficiencies: [
     S.grantedSkillExpertise(216, 2, 'STEALTH'),

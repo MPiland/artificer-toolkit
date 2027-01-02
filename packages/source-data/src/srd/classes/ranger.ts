@@ -268,7 +268,7 @@ export const ranger: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd10'
+    dieConfig: '1d10'
   },
 
   startingGold: {

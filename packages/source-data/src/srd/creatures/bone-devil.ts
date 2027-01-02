@@ -22,11 +22,7 @@ export const boneDevil: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 142,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 10,
-    modifier: 60
-  },
+  hitDice: '15d10 + 60',
   speeds: [...S.walk(40), ...S.fly(40)],
   proficiencies: [
     S.grantedSaveProficiency(52, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),

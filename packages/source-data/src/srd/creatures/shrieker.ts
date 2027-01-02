@@ -22,11 +22,7 @@ export const shrieker: CreatureAuthored = {
   hitPoints: 13,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '3d8',
   speeds: [],
   senses: [S.blindsight(30, '(blind beyond this radius)')],
   passivePerception: 6,

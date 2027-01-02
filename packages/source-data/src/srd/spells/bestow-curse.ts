@@ -114,8 +114,7 @@ const curses = [
         domain: {},
         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
         payload: {
-          count: 1,
-          faces: 8 as const,
+          diceConfig: '1d8',
           sign: ROLLED_DIE_SIGN.ADD,
           recipient: DAMAGE_DIE_RECIPIENT.SOURCE_DEALS_TO_HOLDER,
           damageTypeId: damageTypeId('NECROTIC')

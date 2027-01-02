@@ -22,11 +22,7 @@ export const lizardfolk: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   senses: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 4
-  },
+  hitDice: '4d8 + 4',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [
     S.grantedSkillExpertise(186, 3, 'STEALTH', 'SURVIVAL'),

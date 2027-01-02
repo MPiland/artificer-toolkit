@@ -487,7 +487,7 @@ describe('a rider gated on an enemy near the target (D119)', () => {
   const sneakGate = riderGate(
     [{ predicateCode: 'ATTACK_ROLL_MODE', rollMode: 'ADVANTAGE' }],
     [
-      { predicateCode: 'ENEMY_NEAR_TARGET', feet: 5 },
+      { predicateCode: 'ENEMY_NEAR_TARGET', distance: { amount: 5, unit: 'FEET' } },
       { predicateCode: 'ATTACK_ROLL_MODE', rollMode: 'DISADVANTAGE', negated: true }
     ]
   )

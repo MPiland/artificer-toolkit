@@ -21,11 +21,7 @@ export const pegasus: CreatureAuthored = {
   hitPoints: 59,
   details: [],
   senses: [],
-  hitDice: {
-    count: 7,
-    die: 10,
-    modifier: 21
-  },
+  hitDice: '7d10 + 21',
   speeds: [...S.walk(60), ...S.fly(90)],
   proficiencies: [
     S.grantedSkillExpertise(217, 4, 'PERCEPTION'),

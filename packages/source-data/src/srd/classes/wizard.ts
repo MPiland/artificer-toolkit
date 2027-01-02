@@ -322,7 +322,7 @@ export const wizard: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd6'
+    dieConfig: '1d6'
   },
 
   startingGold: {

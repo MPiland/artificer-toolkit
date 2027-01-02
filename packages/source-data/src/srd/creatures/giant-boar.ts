@@ -22,11 +22,7 @@ export const giantBoar: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 5,
-    die: 10,
-    modifier: 15
-  },
+  hitDice: '5d10 + 15',
   speeds: [...S.walk(40)],
   passivePerception: 8,
   challengeRatingId: S.CR.CR_2,

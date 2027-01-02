@@ -27,11 +27,7 @@ export const vampire: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 144,
   details: [],
-  hitDice: {
-    count: 17,
-    die: 8,
-    modifier: 68
-  },
+  hitDice: '17d8 + 68',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(277, 1, 'DEXTERITY', 'WISDOM', 'CHARISMA'),

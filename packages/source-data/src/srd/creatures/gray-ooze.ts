@@ -21,11 +21,7 @@ export const grayOoze: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 8,
-    modifier: 9
-  },
+  hitDice: '3d8 + 9',
   speeds: [...S.walk(10), ...S.climb(10)],
   proficiencies: [S.grantedSkillExpertise(149, 1, 'STEALTH')],
   senses: [S.blindsight(60, '(blind beyond this radius)')],

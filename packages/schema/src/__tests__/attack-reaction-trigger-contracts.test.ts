@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { imposeRollModeOnTriggeringRollDtoSchema } from '../effects/imposeRollModeOnTriggeringRoll.js'
+import { subtractFromTriggeringRollDtoSchema } from '../effects/subtractFromTriggeringRoll.js'
 import { reactionTriggerBindingDtoSchema } from '../shared/reaction.js'
 import { sizeRangeDtoSchema } from '../shared/sizeRange.js'
 
@@ -27,7 +28,7 @@ describe('the attack reaction trigger contracts (D217)', () => {
       reactionTriggerBindingDtoSchema.safeParse({
         kind: 'ATTACK_ON_OTHER',
         requiresSight: true,
-        targetWithinFeet: 5,
+        targetWithin: { amount: 5, unit: 'FEET' },
         holderEquippedCategory: 'SHIELD',
         attackerSize: { maximumSizeCode: 'LARGE' }
       }).success
@@ -47,7 +48,7 @@ describe('the attack reaction trigger contracts (D217)', () => {
         reactionTriggerBindingDtoSchema.safeParse({
           kind: 'ATTACK_RESOLVED_ON_SELF',
           outcome,
-          attackerWithinFeet: 5,
+          attackerWithin: { amount: 5, unit: 'FEET' },
           attackerSize: { minimumSizeCode: 'LARGE' }
         }).success
       ).toBe(true)
@@ -82,17 +83,40 @@ describe('the impose-roll-mode outcome contract (D217)', () => {
   })
 })
 
+describe('the die a reaction subtracts (RULES-10.T4)', () => {
+  const parse = (die: Record<string, unknown>) =>
+    subtractFromTriggeringRollDtoSchema.safeParse({
+      id: 'outcome-1',
+      effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+      die: { sign: 'SUBTRACT', ...die }
+    }).success
+  const scaled = (diceConfig: string) => ({
+    diceConfig: '1d6',
+    diceScaling: { classId: 'class-1', levels: [{ level: 5, diceConfig }] }
+  })
+
+  it('is dice text, and grows in size only', () => {
+    expect(parse({ diceConfig: '1d6' })).toBe(true)
+    expect(parse(scaled('1d8'))).toBe(true)
+    expect(parse(scaled('2d8'))).toBe(false)
+  })
+
+  it.each(['abc', '1d6 + 1', '1d20', '11d6'])('refuses "%s"', (diceConfig) => {
+    expect(parse({ diceConfig })).toBe(false)
+  })
+})
+
 describe('the damaged-by-a-creature reaction trigger contract (RULES-8)', () => {
   const parse = (fields: Record<string, unknown>) =>
     reactionTriggerBindingDtoSchema.safeParse({ kind: 'DAMAGED_BY_CREATURE', ...fields }).success
 
   it('accepts the trigger alone, and with sight and a distance', () => {
     expect(parse({})).toBe(true)
-    expect(parse({ requiresSight: true, damagerWithinFeet: 60 })).toBe(true)
+    expect(parse({ requiresSight: true, damagerWithin: { amount: 60, unit: 'FEET' } })).toBe(true)
   })
 
   it('refuses a distance that is not positive, and a predicate of another trigger', () => {
-    expect(parse({ damagerWithinFeet: 0 })).toBe(false)
-    expect(parse({ attackerWithinFeet: 5 })).toBe(false)
+    expect(parse({ damagerWithin: { amount: 0, unit: 'FEET' } })).toBe(false)
+    expect(parse({ attackerWithin: { amount: 5, unit: 'FEET' } })).toBe(false)
   })
 })

@@ -23,11 +23,7 @@ export const merrow: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 45,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '6d10 + 12',
   speeds: [...S.walk(10), ...S.swim(40)],
   proficiencies: [S.grantedLanguageProficiency(196, 1, 'ABYSSAL', 'AQUAN')],
   senses: [S.darkvision(60)],

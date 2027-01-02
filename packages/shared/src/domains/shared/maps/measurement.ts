@@ -1,11 +1,6 @@
-import type { LengthUnitCode } from '#core'
+import type { MeasurementAuthored } from '#core'
 import { LENGTH_UNIT_OPTIONS } from '#core'
 import { buildNodeMap } from '#utils'
-
-export type MeasurementAuthored = {
-  amount: number
-  unit: LengthUnitCode
-}
 
 const measurement = buildNodeMap<MeasurementAuthored>()
 

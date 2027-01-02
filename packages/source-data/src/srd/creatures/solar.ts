@@ -22,11 +22,7 @@ export const solar: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 243,
   details: [],
-  hitDice: {
-    count: 18,
-    die: 10,
-    modifier: 144
-  },
+  hitDice: '18d10 + 144',
   speeds: [...S.walk(50), ...S.fly(150)],
   proficiencies: [
     S.grantedSkillProficiency(256, 2, 'PERCEPTION'),

@@ -4950,7 +4950,7 @@ it('commits a private native enemy roll and its charge once before acknowledgeme
         id: 'whirlwind-table',
         label: 'Table gust',
         kind: 'DAMAGE',
-        expression: { count: 2, die: 6, modifier: 0 },
+        diceConfig: '2d6',
         rollMode: 'NORMAL',
         chargeCost: 1,
         order: 1
@@ -6623,7 +6623,7 @@ it('commits a TABLE enemy roll with its table card and one D72 TABLE charge, in 
         id: 'gust',
         label: 'Table gust',
         kind: 'DAMAGE',
-        expression: { count: 2, die: 6, modifier: 0 },
+        diceConfig: '2d6',
         rollMode: 'NORMAL',
         chargeCost: 1,
         order: 1

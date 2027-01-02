@@ -25,25 +25,24 @@ export function selectScalingRow<
 }
 
 /**
- * The size of a rolled die at its holder's class levels: the faces of the scaling row the holder's
- * level in the scaling's class reaches, or the die's own faces when it does not scale or no row is
- * reached.
+ * A modifier's dice at its holder's class levels: those of the scaling row the holder's level in the
+ * scaling's class reaches, or its own when it does not scale or no row is reached.
  */
-export function scaledRolledDieFaces<Faces extends number>(
+export function scaledRolledDice(
   die: {
-    readonly faces: Faces
-    readonly facesScaling?: {
+    readonly diceConfig: string
+    readonly diceScaling?: {
       readonly classId: string
-      readonly levels: readonly { readonly level: number; readonly faces: Faces }[]
+      readonly levels: readonly { readonly level: number; readonly diceConfig: string }[]
     }
   },
   classLevels: Readonly<Record<string, number>>
-): Faces {
-  const scaling = die.facesScaling
-  if (!scaling) return die.faces
+): string {
+  const scaling = die.diceScaling
+  if (!scaling) return die.diceConfig
   const row = selectScalingRow(
     scaling.levels.map((level) => ({ ...level, order: 0 })),
     classLevels[scaling.classId] ?? 0
   )
-  return row?.faces ?? die.faces
+  return row?.diceConfig ?? die.diceConfig
 }

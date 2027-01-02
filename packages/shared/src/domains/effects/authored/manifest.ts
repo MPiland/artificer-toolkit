@@ -12,6 +12,7 @@ import {
   type BreakpointScalingAuthored,
   type ManifestKind,
   type LengthUnitCode,
+  type MeasurementAuthored,
   type NumericExpr,
   type ShapeMeasurementValueAuthored,
   type Trigger
@@ -241,7 +242,7 @@ export type ManifestProximityRuleAuthored = {
 }
 
 /**
- * A melee attack a summoned creature makes with its action: one target within `reachFeet`, rolled
+ * A melee attack a summoned creature makes with its action: one target within `reach`, rolled
  * as `attackBonus` against armor class, dealing `diceConfig` damage of `damageTypeId` on a hit.
  */
 export type SummonAttackAuthored = {
@@ -249,7 +250,7 @@ export type SummonAttackAuthored = {
   order: number
   label: string
   attackBonus: number
-  reachFeet: number
+  reach: MeasurementAuthored
   damageTypeId: string
   /** The damage dice and flat bonus, such as `2d6+1`. */
   diceConfig: string

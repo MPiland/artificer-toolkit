@@ -107,7 +107,7 @@ export function resolveIdRef(ref: IdRef, scope: NodeRuntimeScope): unknown {
 
 export function isIdRef(value: unknown): value is IdRef {
   if (!isRuntimeRecord(value)) return false
-  if (value.from === 'LOCAL' || value.from === 'PARENT') {
+  if (value.from === 'LOCAL' || value.from === 'PARENT' || value.from === 'ROOT') {
     return Array.isArray(value.path)
   }
 
@@ -192,11 +192,12 @@ export function clearValuesAtPaths<TValues extends Record<string, unknown>>(
 }
 
 function resolveScopedSource(
-  ref: { from: 'LOCAL' | 'PARENT' | 'ANCESTOR'; up?: number },
+  ref: { from: 'LOCAL' | 'PARENT' | 'ANCESTOR' | 'ROOT'; up?: number },
   scope: NodeRuntimeScope
 ): unknown {
   if (ref.from === 'LOCAL') return scope.values
   if (ref.from === 'PARENT') return scope.parentValues
+  if (ref.from === 'ROOT') return scope.ancestors?.at(-1) ?? scope.values
 
   const index = Math.max((ref.up ?? 1) - 1, 0)
   return scope.ancestors?.[index]

@@ -125,7 +125,9 @@ function modifierPolarity(
     case 'ENABLE':
       return ENABLE_DOMAIN_POLARITY[domain] ?? 'NEUTRAL'
     case 'SET_VALUE': {
-      if (payload === undefined || !('amount' in payload)) return 'NEUTRAL'
+      if (payload === undefined) return 'NEUTRAL'
+      if ('diceConfig' in payload) return SET_VALUE_DOMAIN_POLARITY[domain]?.positive ?? 'NEUTRAL'
+      if (!('amount' in payload)) return 'NEUTRAL'
       const { amount } = payload
       const byValue = SET_VALUE_DOMAIN_POLARITY[domain]
       return (

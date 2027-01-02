@@ -1235,6 +1235,12 @@ The same run writes every outcome bonus row in its one shape (RULES-10.T2): `ABI
 charges and save DCs, and a derived DC's flat rows added to its base DC. It refuses a fixed DC that holds rows and an
 ability it cannot name.
 
+The same run writes every authored distance as an amount in a unit and every authored dice as text (RULES-10.T4). Feet
+stored as a bare number keep their value: `targetWithinFeet: 60` is `targetWithin: { amount: 60, unit: 'FEET' }`. A
+Creature's `hitDice`, a Feature roll's `expression`, and a modifier's `count` and `faces` are `diceConfig` text such as
+`2d6 + 3`; a weapon die's `amount: 8` is `1d8`. Dice a roll recorded keep `count` and `faces`, and runtime event
+subscriptions keep feet. It refuses, by name, a Creature's Skill or Class Level bonus: a Creature has neither.
+
 The same run makes a stat block's defenses modifiers (RULES-9, D245) in every store. A creature's former lists
 (`damageResistances`, `damageImmunities`, `damageVulnerabilities`, `qualifiedDamageDefenses`, or the later
 `damageDefenses`, and `conditionImmunities`) become one feature after its own, and a summoned stat block's become its

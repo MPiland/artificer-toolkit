@@ -414,7 +414,7 @@ export const barbarian: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd12'
+    dieConfig: '1d12'
   },
 
   startingGold: {

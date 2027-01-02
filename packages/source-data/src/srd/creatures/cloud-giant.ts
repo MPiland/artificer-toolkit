@@ -21,11 +21,7 @@ export const cloudGiant: CreatureAuthored = {
   hitPoints: 200,
   details: [],
   senses: [],
-  hitDice: {
-    count: 16,
-    die: 12,
-    modifier: 96
-  },
+  hitDice: '16d12 + 96',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(66, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

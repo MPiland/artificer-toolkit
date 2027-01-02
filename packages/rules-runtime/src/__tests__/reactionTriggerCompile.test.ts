@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
-import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
+import type {
+  EffectAuthored,
+  ReactionTriggerBindingAuthored
+} from '@artificer-toolkit/shared/authored'
 import {
   ACTIVATION_CODE,
   MEASUREMENT_UNIT_CODE,
@@ -164,7 +167,7 @@ describe('a reaction authored with the ATTACK_ROLL_BY_OTHER trigger compiles thr
     homebrew.invocation.range.amount = 30
     homebrew.invocation.targeting.targetRequirements.splice(1)
     const outcome = homebrew.paths[0]!.results[0]!.outcomes[0]!
-    outcome.die = { ...outcome.die, faces: 8, facesScaling: undefined }
+    outcome.die = { ...outcome.die, diceConfig: '1d8', diceScaling: undefined }
     expect(operationKeys(compile(homebrew as unknown as EffectAuthored))).toContain(
       SUBTRACT_FROM_TRIGGERING_ROLL_OPERATION_KEY
     )
@@ -188,7 +191,7 @@ describe('a reaction authored with the ATTACK_ON_OTHER trigger (SPELLS-31.T4k1, 
       reactionTrigger: {
         kind: 'ATTACK_ON_OTHER',
         requiresSight: true,
-        targetWithinFeet: 5,
+        targetWithin: { amount: 5, unit: 'FEET' },
         holderEquippedCategory: 'SHIELD'
       }
     })
@@ -214,9 +217,9 @@ describe('a reaction authored with the ATTACK_ON_OTHER trigger (SPELLS-31.T4k1, 
   // attack it answered.
   const savedProtection = (trigger: 'ATTACK_ON_OTHER' | 'ATTACKED_SELF'): EffectAuthored => {
     const effect = protection()
-    const reactionTrigger =
+    const reactionTrigger: ReactionTriggerBindingAuthored =
       trigger === 'ATTACK_ON_OTHER'
-        ? { kind: trigger, requiresSight: true, targetWithinFeet: 5 }
+        ? { kind: trigger, requiresSight: true, targetWithin: { amount: 5, unit: 'FEET' } }
         : { kind: trigger }
     return {
       ...effect,
@@ -298,7 +301,7 @@ describe('a reaction authored with the ATTACK_RESOLVED_ON_SELF trigger (D217)', 
     kind: 'ATTACK_RESOLVED_ON_SELF',
     outcome: 'ANY',
     requiresSight: true,
-    attackerWithinFeet: 5,
+    attackerWithin: { amount: 5, unit: 'FEET' },
     attackerSize: { minimumSizeCode: 'LARGE' }
   }
 
@@ -391,7 +394,11 @@ describe('a reaction authored with the DAMAGED_BY_CREATURE trigger (RULES-8)', (
   it('carries the real SRD Hellish Rebuke trigger onto its compiled invocation', () => {
     expect(compileEffect(hellishRebukeEffect()).invocation).toMatchObject({
       activation: { code: 'REACTION', amount: 1 },
-      reactionTrigger: { kind: 'DAMAGED_BY_CREATURE', requiresSight: true, damagerWithinFeet: 60 }
+      reactionTrigger: {
+        kind: 'DAMAGED_BY_CREATURE',
+        requiresSight: true,
+        damagerWithin: { amount: 60, unit: 'FEET' }
+      }
     })
   })
 

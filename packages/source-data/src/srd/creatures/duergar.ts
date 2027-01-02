@@ -1,3 +1,4 @@
+import { diceText } from '@artificer-toolkit/shared/rolls'
 import { DURATION_KIND, type CreatureAuthored } from '@artificer-toolkit/shared'
 import { MANUAL_ADJUDICATION_REASON } from '@artificer-toolkit/shared/core'
 import { conditionTypeId } from '../equipment/shared.js'
@@ -28,7 +29,7 @@ function weaponAttackOption(input: {
         id: S.actionId(3450, input.optionId + 1000),
         label: `${input.label} attack`,
         kind: 'ATTACK' as const,
-        expression: { count: 1, die: 20, modifier: input.attackBonus },
+        diceConfig: diceText({ count: 1, die: 20, modifier: input.attackBonus }),
         rollMode: 'NORMAL' as const,
         chargeCost: null,
         order: 1
@@ -107,11 +108,7 @@ export const duergar: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 26,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 8
-  },
+  hitDice: '4d8 + 8',
   speeds: [...S.walk(25)],
   proficiencies: [S.grantedLanguageProficiency(3450, 2, 'DWARVISH', 'UNDERCOMMON')],
   senses: [S.darkvision(120)],

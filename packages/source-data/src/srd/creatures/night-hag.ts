@@ -22,11 +22,7 @@ export const nightHag: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 112,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 8,
-    modifier: 45
-  },
+  hitDice: '15d8 + 45',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(4849, 1, 'DECEPTION', 'INSIGHT', 'PERCEPTION', 'STEALTH'),

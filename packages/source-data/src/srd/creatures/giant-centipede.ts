@@ -23,11 +23,7 @@ export const giantCentipede: CreatureAuthored = {
   hitPoints: 4,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 1,
-    die: 6,
-    modifier: 1
-  },
+  hitDice: '1d6 + 1',
   speeds: [...S.walk(30), ...S.climb(30)],
   senses: [S.blindsight(30)],
   passivePerception: 8,

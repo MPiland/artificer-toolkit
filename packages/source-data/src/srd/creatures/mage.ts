@@ -21,11 +21,7 @@ export const mage: CreatureAuthored = {
   hitPoints: 40,
   details: [],
   senses: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '9d8',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(187, 1, 'INTELLIGENCE', 'WISDOM'),

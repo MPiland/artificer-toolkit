@@ -26,11 +26,7 @@ export const wereboar: CreatureAuthored = {
   hitPoints: 78,
   details: [],
   senses: [],
-  hitDice: {
-    count: 12,
-    die: 8,
-    modifier: 24
-  },
+  hitDice: '12d8 + 24',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedLanguageProficiency(288, 2, 'COMMON'),

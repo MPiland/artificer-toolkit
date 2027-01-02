@@ -30,11 +30,7 @@ export const blackPudding: CreatureAuthored = {
   hitPoints: 85,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 10,
-    die: 10,
-    modifier: 30
-  },
+  hitDice: '10d10 + 30',
   speeds: [...S.walk(20), ...S.climb(20)],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,

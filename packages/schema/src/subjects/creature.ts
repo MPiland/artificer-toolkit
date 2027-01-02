@@ -13,7 +13,8 @@ import {
   HAND_CONFLICT_MESSAGE,
   resolveHandOccupancy
 } from '@artificer-toolkit/shared/core'
-import { diceExpressionDtoSchema } from '../shared/dice.js'
+import { HIT_DICE_LIMITS } from '@artificer-toolkit/shared/rolls'
+import { diceTextSchema } from '../shared/dice.js'
 import { speedDtoSchema } from '../shared/speed.js'
 import { ATTACK_TRIGGER_CODES } from '../effects/effect.js'
 import { featureDtoSchema, validateFeaturesHeldBy } from '../features/feature.js'
@@ -392,7 +393,7 @@ const creatureAuthoredDtoObject = lazySchema(() =>
     abilityScores: creatureAbilityScoresDtoSchema,
     naturalArmorBonus: z.number().check(z.int()).check(z.nonnegative()),
     hitPoints: z.number().check(z.int()).check(z.nonnegative()),
-    hitDice: z.optional(diceExpressionDtoSchema),
+    hitDice: z.optional(diceTextSchema(HIT_DICE_LIMITS)),
     speeds: authoredNestedCollectionSchema(speedDtoSchema),
     senses: creatureSensesSchema,
     passivePerception: z.optional(z.number()),

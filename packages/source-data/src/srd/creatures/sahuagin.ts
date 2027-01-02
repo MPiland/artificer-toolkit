@@ -21,11 +21,7 @@ export const sahuagin: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 22,
   details: [],
-  hitDice: {
-    count: 4,
-    die: 8,
-    modifier: 4
-  },
+  hitDice: '4d8 + 4',
   speeds: [...S.walk(30), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillExpertise(243, 3, 'PERCEPTION'),

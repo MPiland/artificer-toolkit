@@ -30,6 +30,7 @@ import { LEVELLED_PROFICIENCY_CODES, NUMERIC_PREDICATE_CODES } from './facetAmou
 import { createFacetConditionNodeMap } from './facetCondition.js'
 import { createFacetExistsNodeMap, type FacetExistMin } from './facetExists.js'
 import { createFacetContextNodeMap } from './facetContext.js'
+import { MEASUREMENT_NODE_MAP } from './measurement.js'
 import {
   LOGIC_CONDITION_AUTHORING,
   LOGIC_CONTEXT_AUTHORING,
@@ -101,7 +102,7 @@ function createFacetPredicateNodeMap(
       ownerScope === 'PARENT' ? cond.parent<FacetExistMin>() : cond.ancestor<FacetExistMin>(2)
     const p = { field: owner.field, id: selection.id, scope: selection.scope }
 
-    const { selectSingle, selectMulti, number, toggle, groupArray } = nodes
+    const { selectSingle, selectMulti, number, toggle, groupArray, groupObject } = nodes
     const { mapValues, table, condition } = data
     const attackActivation = predicateCode.eq('ATTACK_ACTIVATION')
     const attackRollMode = predicateCode.eq('ATTACK_ROLL_MODE')
@@ -262,8 +263,9 @@ function createFacetPredicateNodeMap(
         })
       )
       .set(
-        'maxFeet',
-        number(['maxFeet'], 'Maximum Feet Moved', {
+        'turnMovementDistance',
+        groupObject(['distance'], 'Maximum Distance Moved', () => MEASUREMENT_NODE_MAP, {
+          presentation: 'inline',
           order: 3,
           showIf: predicateCode.eq('TURN_MOVEMENT')
         })
@@ -450,18 +452,18 @@ function createFacetPredicateNodeMap(
         toggle(['negated'], 'Any other roll mode', { order: 3, showIf: attackRollMode })
       )
       .set(
-        'feet',
-        number(['feet'], 'Feet', {
-          constraints: { minimum: 1 },
+        'enemyDistance',
+        groupObject(['distance'], 'Within', () => MEASUREMENT_NODE_MAP, {
+          presentation: 'inline',
           order: 3,
           showIf: predicateCode.eq('ENEMY_NEAR_TARGET'),
           requiredIf: predicateCode.eq('ENEMY_NEAR_TARGET')
         })
       )
       .set(
-        'minFeet',
-        number(['minFeet'], 'Minimum Feet Closed', {
-          constraints: { minimum: 1 },
+        'closedDistance',
+        groupObject(['distance'], 'Minimum Distance Closed', () => MEASUREMENT_NODE_MAP, {
+          presentation: 'inline',
           order: 3,
           showIf: predicateCode.eq('MOVED_TOWARD_TARGET'),
           requiredIf: predicateCode.eq('MOVED_TOWARD_TARGET')

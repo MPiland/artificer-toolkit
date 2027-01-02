@@ -23,11 +23,7 @@ export const gladiator: CreatureAuthored = {
   hitPoints: 112,
   details: [],
   senses: [],
-  hitDice: {
-    count: 15,
-    die: 8,
-    modifier: 45
-  },
+  hitDice: '15d8 + 45',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(8895, 4, 'ATHLETICS'),

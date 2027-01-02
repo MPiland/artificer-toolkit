@@ -22,11 +22,7 @@ export const mastiff: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 8,
-    modifier: 1
-  },
+  hitDice: '1d8 + 1',
   speeds: [...S.walk(40)],
   proficiencies: [S.grantedSkillProficiency(193, 1, 'PERCEPTION')],
   passivePerception: 13,

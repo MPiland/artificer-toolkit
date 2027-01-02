@@ -24,11 +24,7 @@ export const deathDog: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 39,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 12
-  },
+  hitDice: '6d8 + 12',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(1389, 2, 'PERCEPTION'),

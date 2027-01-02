@@ -40,11 +40,7 @@ export const chainDevil: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 85,
   details: [],
-  hitDice: {
-    count: 10,
-    die: 8,
-    modifier: 40
-  },
+  hitDice: '10d8 + 40',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(61, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

@@ -171,7 +171,7 @@ async function setup(
                         id: 'whirlwind-private',
                         label: 'Private gust',
                         kind: 'ATTACK',
-                        expression: { count: 1, die: 20, modifier: 3 },
+                        diceConfig: '1d20 + 3',
                         rollMode: 'ADVANTAGE',
                         chargeCost: null,
                         order: 0
@@ -180,7 +180,7 @@ async function setup(
                         id: 'whirlwind-table',
                         label: 'Table gust',
                         kind: 'DAMAGE',
-                        expression: { count: 2, die: 6, modifier: 0 },
+                        diceConfig: '2d6',
                         rollMode: 'NORMAL',
                         chargeCost: 1,
                         order: 1
@@ -196,7 +196,7 @@ async function setup(
                           id: 'boundary-roll',
                           label: 'Boundary',
                           kind: 'ABILITY_CHECK',
-                          expression: { count: 1, die: 20, modifier: 0 },
+                          diceConfig: '1d20',
                           rollMode: 'NORMAL',
                           chargeCost: null,
                           order: 0

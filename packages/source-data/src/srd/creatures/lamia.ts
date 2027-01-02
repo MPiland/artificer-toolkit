@@ -27,11 +27,7 @@ export const lamia: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 97,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 10,
-    modifier: 26
-  },
+  hitDice: '13d10 + 26',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(181, 3, 'DECEPTION'),

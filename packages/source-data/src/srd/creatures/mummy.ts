@@ -24,11 +24,7 @@ export const mummy: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 58,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 18
-  },
+  hitDice: '9d8 + 18',
   speeds: [...S.walk(20)],
   proficiencies: [S.grantedSaveProficiency(2585, 1, 'WISDOM')],
   senses: [S.darkvision(60)],

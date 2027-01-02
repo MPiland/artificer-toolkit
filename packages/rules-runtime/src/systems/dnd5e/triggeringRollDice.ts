@@ -1,7 +1,8 @@
 import { rolledDiePayloadDtoSchema } from '@artificer-toolkit/schema/grants/modifier'
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 
-import { scaledRolledDieFaces } from '../../scalingRowSelection.js'
+import { scaledRolledDice } from '../../scalingRowSelection.js'
 import { rolledDiceNodes } from './effectActionOutcomeNodes.js'
 import {
   DND5E_TRIGGERING_ROLL_DICE_NODE_PREFIX,
@@ -21,7 +22,7 @@ export function triggeringRollDiceNodes(compiledEffect: Pick<CompiledEffectGroup
     entry.outcome.effectKind !== 'SUBTRACT_FROM_TRIGGERING_ROLL'
   )
     return []
-  const { count, faces } = entry.outcome.die
+  const { count, faces } = rolledDiceOf(entry.outcome.die.diceConfig)
   return rolledDiceNodes(
     { count, die: faces, modifier: 0 },
     DND5E_TRIGGERING_ROLL_DICE_NODE_PREFIX,
@@ -62,6 +63,8 @@ export function triggeringRollDieFacts(
   if (!die || dice.length !== 1)
     throw new Error('D&D subtract-from-triggering-roll action requires one exact resolved die.')
   return {
-    [DND5E_TRIGGERING_ROLL_DIE_FACES_FACT_KEY]: scaledRolledDieFaces(die, classLevels ?? {})
+    [DND5E_TRIGGERING_ROLL_DIE_FACES_FACT_KEY]: rolledDiceOf(
+      scaledRolledDice(die, classLevels ?? {})
+    ).faces
   }
 }

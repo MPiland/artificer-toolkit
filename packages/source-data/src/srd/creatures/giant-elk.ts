@@ -23,11 +23,7 @@ export const giantElk: CreatureAuthored = {
   hitPoints: 42,
   details: [],
   senses: [],
-  hitDice: {
-    count: 5,
-    die: 12,
-    modifier: 10
-  },
+  hitDice: '5d12 + 10',
   speeds: [...S.walk(60)],
   proficiencies: [
     S.grantedSkillProficiency(122, 1, 'PERCEPTION'),

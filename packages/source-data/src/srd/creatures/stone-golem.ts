@@ -23,11 +23,7 @@ export const stoneGolem: CreatureAuthored = {
   hitPoints: 178,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 17,
-    die: 10,
-    modifier: 85
-  },
+  hitDice: '17d10 + 85',
   speeds: [...S.walk(30)],
   senses: [S.darkvision(120)],
   passivePerception: 10,

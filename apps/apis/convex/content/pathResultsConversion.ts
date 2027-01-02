@@ -1005,11 +1005,14 @@ function featureHolderOf(record: { [key: string]: JsonValue }): FeatureHolder | 
 
 /** The parts of a Creature's or a Vehicle's features that nothing read, each with the record it is on. */
 function unreadPartsOf(holder: FeatureHolder, features: readonly { [key: string]: JsonValue }[]) {
-  const partsOf = ({ restrictions, grants, effects }: { [key: string]: JsonValue }) => ({
+  const partsOf = ({ restrictions, grants, effects, ...rest }: { [key: string]: JsonValue }) => ({
+    ...rest,
     restrictions,
     ...(isRecord(grants) && { grants }),
-    effects: recordsOf(effects).map(({ paths }) => ({
+    effects: recordsOf(effects).map(({ paths, ...effect }) => ({
+      ...effect,
       paths: recordsOf(paths).map((path) => ({
+        ...path,
         pathCode: text(path.pathCode),
         restrictions: path.restrictions
       }))
@@ -1488,6 +1491,110 @@ function withOutcomeBonusRows(value: JsonValue, label = ''): JsonValue {
   return fixed
 }
 
+/** Each distance once stored as a bare number of feet: its key, its new key, and the records that hold it. */
+const FORMER_FEET: readonly [
+  key: string,
+  measured: string,
+  holds: (record: { [key: string]: JsonValue }) => boolean
+][] = [
+  ['targetWithinFeet', 'targetWithin', ({ kind }) => kind === 'ATTACK_ON_OTHER'],
+  ['attackerWithinFeet', 'attackerWithin', ({ kind }) => kind === 'ATTACK_RESOLVED_ON_SELF'],
+  ['damagerWithinFeet', 'damagerWithin', ({ kind }) => kind === 'DAMAGED_BY_CREATURE'],
+  ['beyondFeet', 'beyond', ({ event }) => event === 'SEPARATED'],
+  // A compiled target policy keeps its own `reachFeet`.
+  ['reachFeet', 'reach', (record) => 'attackBonus' in record],
+  ['feet', 'distance', ({ predicateCode }) => predicateCode === 'ENEMY_NEAR_TARGET'],
+  ['minFeet', 'distance', ({ predicateCode }) => predicateCode === 'MOVED_TOWARD_TARGET'],
+  ['maxFeet', 'distance', ({ predicateCode }) => predicateCode === 'TURN_MOVEMENT']
+]
+
+/** `value` with every distance as an amount in its own unit (RULES-10.T4); one left blank stays blank. */
+function withMeasuredDistances(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withMeasuredDistances)
+  if (!isRecord(value)) return value
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, child]): [string, JsonValue][] => {
+      const former = FORMER_FEET.find(([feet, , holds]) => feet === key && holds(value))
+      if (!former) return [[key, withMeasuredDistances(child)]]
+      return typeof child === 'number' ? [[former[1], { amount: child, unit: 'FEET' }]] : []
+    })
+  )
+}
+
+/** Dice stored as a count, a size and a bonus, as text; what a draft left out stays out of the text. */
+function diceTextOf({ count, die, modifier }: { [key: string]: JsonValue | undefined }) {
+  const bonus = typeof modifier === 'number' && modifier !== 0 ? modifier : null
+  const sign = bonus !== null && bonus < 0 ? '-' : '+'
+  return [
+    `${typeof count === 'number' ? count : ''}${typeof die === 'number' ? `d${die}` : ''}`,
+    ...(bonus === null ? [] : [sign, Math.abs(bonus)])
+  ]
+    .filter((part) => part !== '')
+    .join(' ')
+}
+
+/** `record` with its `count` and `faces`, and those of each scaling row, as the text of its dice. */
+function withRolledDiceText(record: { [key: string]: JsonValue }): JsonValue {
+  const { count, faces, facesScaling, ...rest } = record
+  const text = diceTextOf({ count, die: faces })
+  return {
+    ...rest,
+    ...(text && { diceConfig: text }),
+    ...(isRecord(facesScaling) && {
+      diceScaling: {
+        ...facesScaling,
+        levels: recordsOf(facesScaling.levels).map(({ faces: size, ...row }) => {
+          const larger = diceTextOf({ count, die: size })
+          return { ...row, ...(typeof size === 'number' && { diceConfig: larger }) }
+        })
+      }
+    })
+  }
+}
+
+/** A modifier's stored payload with its dice as text; one that rolls no dice is returned as it is. */
+function modifierPayloadText(
+  { modifierKind, valueDomainCode }: { [key: string]: JsonValue },
+  payload: { [key: string]: JsonValue }
+): JsonValue {
+  if (modifierKind === 'ADD_BONUS_DIE' || payload.incomingDamageKind === 'REDUCE')
+    return withRolledDiceText(payload)
+  const { amount, ...rest } = payload
+  return valueDomainCode === 'WEAPON_DAMAGE_DIE' && typeof amount === 'number'
+    ? { ...rest, diceConfig: `1d${amount}` }
+    : payload
+}
+
+/**
+ * `value` with every authored dice as text (RULES-10.T4): a Creature's hit dice, a Feature's rolls, the
+ * dice and the weapon die of a modifier, and the die a reaction subtracts. The dice a roll records keep
+ * their count and faces, and the hit dice a Character has spent keep their pools.
+ */
+function withDiceText(value: JsonValue): JsonValue {
+  if (Array.isArray(value)) return value.map(withDiceText)
+  if (!isRecord(value)) return value
+  return Object.fromEntries(
+    Object.entries(value).flatMap(([key, child]): [string, JsonValue][] => {
+      if (key === 'dieConfig' && typeof child === 'string')
+        return [[key, child.replace(/^d(?=\d+$)/, '1d')]]
+      if (!isRecord(child)) return [[key, withDiceText(child)]]
+      if (key === 'hitDice' || (key === 'expression' && 'chargeCost' in value)) {
+        const text = diceTextOf(child)
+        return text ? [[key === 'hitDice' ? key : 'diceConfig', text]] : []
+      }
+      if (key === 'payload' && 'modifierKind' in value)
+        return [[key, withDiceText(modifierPayloadText(value, child))]]
+      if (
+        (key === 'die' && value.effectKind === 'SUBTRACT_FROM_TRIGGERING_ROLL') ||
+        // The same die in an action's published outcome; one already rolled keeps what it records.
+        (key === 'rolledDie' && !('rolledFaces' in child))
+      )
+        return [[key, withRolledDiceText(child)]]
+      return [[key, withDiceText(child)]]
+    })
+  )
+}
+
 /** The shape every store's paths, casting times, turn resets, rule records, XP and defenses take. */
 function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
   return withDefenseModifiers(
@@ -1497,7 +1604,13 @@ function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
           withStatedFeatureRules(
             withStatedCastingTimes(
               withFailedByRows(
-                mergeRepeatedPaths(withOutcomeBonusRows(withLinkRulings(converted(value, false))))
+                mergeRepeatedPaths(
+                  withDiceText(
+                    withMeasuredDistances(
+                      withOutcomeBonusRows(withLinkRulings(converted(value, false)))
+                    )
+                  )
+                )
               )
             )
           )
@@ -1531,7 +1644,9 @@ function convertedShape(value: JsonValue, text: DefenseText): JsonValue {
  * no other field names one (`withoutRuleRecords`).
  *
  * A telepathic link or a plant portal becomes a GM ruling (see `withLinkRulings`), and the bonuses of a
- * charge or a save DC take the row every amount does (see `withOutcomeBonusRows`).
+ * charge or a save DC take the row every amount does (see `withOutcomeBonusRows`). A distance stored as a
+ * number of feet is an amount in a unit (see `withMeasuredDistances`), and dice stored as numbers are
+ * text (see `withDiceText`).
  *
  * Last, a stat block's defenses become modifiers (D245, see `withDefenseModifiers`), and a defense
  * modifier lists its types and states the attacks it leaves out as a restriction. Text that names a

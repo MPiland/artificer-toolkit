@@ -23,11 +23,7 @@ export const wererat: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 33,
   details: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '6d8 + 6',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(289, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(60, '(rat form only)')],

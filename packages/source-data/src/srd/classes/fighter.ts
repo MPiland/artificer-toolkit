@@ -67,7 +67,7 @@ export const fighter: ClassAuthored = {
   userId: SRD_USER_ID,
   systemId: SRD_SYSTEM_ID,
   hitpoint: {
-    dieConfig: 'd10'
+    dieConfig: '1d10'
   },
   startingGold: {
     multiplier: 10,

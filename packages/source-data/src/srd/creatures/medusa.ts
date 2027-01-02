@@ -22,11 +22,7 @@ export const medusa: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 127,
   details: [],
-  hitDice: {
-    count: 17,
-    die: 8,
-    modifier: 51
-  },
+  hitDice: '17d8 + 51',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillProficiency(194, 1, 'DECEPTION', 'INSIGHT', 'PERCEPTION', 'STEALTH'),

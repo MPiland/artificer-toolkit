@@ -1,10 +1,13 @@
 import {
-  encounterCreatureRuleFactsSnapshotSchema,
   encounterActorRuleInputSchema,
   type EncounterActorRuleInput
 } from '@artificer-toolkit/schema/api/encounterActorRules'
 
-import { featureChargeUsed, snapshotFeatureDefinitions } from './encounterActorState.js'
+import {
+  featureChargeUsed,
+  snapshotCreatureRuleFacts,
+  snapshotFeatureDefinitions
+} from './encounterActorState.js'
 
 type EncounterActorRuleFactActor = {
   id: string
@@ -18,15 +21,12 @@ type EncounterActorRuleFactInput = {
   actors: readonly EncounterActorRuleFactActor[]
 }
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return typeof value === 'object' && value !== null && !Array.isArray(value)
-}
-
 function snapshotRuleFacts(actor: EncounterActorRuleFactActor): {
   abilityScores: Record<string, number>
   checkTotals: Record<string, number>
   saveProficiencyBonuses: Record<string, number>
   resourceAbilityScores: Record<string, number>
+  proficiencyBonus?: number | undefined
   initiativeAbilityDefinitionId: string | null
   vocabularySnapshot: { id: string; version: number; checksum: string } | null
 } {
@@ -39,15 +39,14 @@ function snapshotRuleFacts(actor: EncounterActorRuleFactActor): {
     vocabularySnapshot: null
   }
   if (actor.kind !== 'CREATURE') return empty
-  const snapshot = isRecord(actor.snapshot) ? actor.snapshot : null
-  const parsed = encounterCreatureRuleFactsSnapshotSchema.safeParse(snapshot?.ruleFacts)
-  if (!parsed.success || parsed.data.gameSystemId !== actor.systemId) return empty
-  const ruleFacts = parsed.data
+  const ruleFacts = snapshotCreatureRuleFacts(actor)
+  if (ruleFacts === null || ruleFacts.gameSystemId !== actor.systemId) return empty
   return {
     abilityScores: ruleFacts.abilityScores ?? {},
     checkTotals: ruleFacts.checkTotals ?? {},
     saveProficiencyBonuses: ruleFacts.saveProficiencyBonuses,
     resourceAbilityScores: ruleFacts.resourceAbilityScores ?? {},
+    proficiencyBonus: ruleFacts.proficiencyBonus,
     initiativeAbilityDefinitionId: ruleFacts.initiativeAbilityDefinitionId,
     vocabularySnapshot: {
       id: ruleFacts.vocabularySnapshotId,

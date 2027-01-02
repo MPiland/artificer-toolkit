@@ -13,7 +13,6 @@ describe('getAuthoringDefaultKind', () => {
     ['spellInvocation', 'invocation'],
     ['featureOptionActionReference', 'featureOptionActionReference'],
     ['featureRollDefinition', 'featureRollDefinition'],
-    ['featureRollExpression', 'diceExpression'],
     ['characterFacetContext', 'facetContext'],
     ['nonManifestResultBlock', 'resultBlock'],
     ['shapeMeasurement', 'measurement'],

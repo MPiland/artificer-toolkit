@@ -22,11 +22,7 @@ export const octopus: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 3,
   details: [],
-  hitDice: {
-    count: 1,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '1d6',
   speeds: [...S.walk(5), ...S.swim(30)],
   proficiencies: [S.grantedSkillProficiency(7953, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.darkvision(30)],

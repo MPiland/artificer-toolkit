@@ -23,11 +23,7 @@ export const giantToad: CreatureAuthored = {
   hitPoints: 39,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 6,
-    die: 10,
-    modifier: 6
-  },
+  hitDice: '6d10 + 6',
   speeds: [...S.walk(20), ...S.swim(40)],
   senses: [S.darkvision(30)],
   passivePerception: 10,

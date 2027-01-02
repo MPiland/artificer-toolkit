@@ -22,11 +22,7 @@ export const frostGiant: CreatureAuthored = {
   hitPoints: 138,
   details: [],
   senses: [],
-  hitDice: {
-    count: 12,
-    die: 12,
-    modifier: 60
-  },
+  hitDice: '12d12 + 60',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(107, 1, 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

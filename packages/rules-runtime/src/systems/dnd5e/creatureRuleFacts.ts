@@ -151,7 +151,12 @@ export function compileDnd5eCreatureRuleFacts(input: {
     abilityScores,
     checkTotals,
     saveProficiencyBonuses,
-    ...(challengeRating ? { challengeRatingValue: challengeRating.value } : {}),
+    ...(challengeRating
+      ? {
+          challengeRatingValue: challengeRating.value,
+          proficiencyBonus: challengeRating.proficiencyBonus
+        }
+      : {}),
     resourceAbilityScores: creature.abilityScores,
     initiativeAbilityDefinitionId: initiativeAbility.id,
     modifiers: foldDnd5eCreatureFeatureGrants(creature)

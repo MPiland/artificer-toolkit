@@ -377,7 +377,7 @@ describe('Character Sheet notes', () => {
 })
 
 const extraDefaults = {
-  creatures: new Map([[ids.wolf, { hitPoints: 11, hitDice: { count: 2, die: 8 } }]]),
+  creatures: new Map([[ids.wolf, { hitPoints: 11, hitDice: '2d8 + 2' }]]),
   vehicles: new Map([[ids.boat, { hitPoints: 50 }]])
 }
 

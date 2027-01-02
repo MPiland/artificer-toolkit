@@ -23,11 +23,7 @@ export const glabrezu: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 157,
   details: [],
-  hitDice: {
-    count: 15,
-    die: 10,
-    modifier: 75
-  },
+  hitDice: '15d10 + 75',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSaveProficiency(142, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

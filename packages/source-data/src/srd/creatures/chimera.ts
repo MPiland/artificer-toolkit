@@ -21,11 +21,7 @@ export const chimera: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 114,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 48
-  },
+  hitDice: '12d10 + 48',
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [S.grantedSkillExpertise(62, 3, 'PERCEPTION')],
   senses: [S.darkvision(60)],

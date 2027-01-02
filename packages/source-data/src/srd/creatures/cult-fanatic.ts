@@ -21,11 +21,7 @@ export const cultFanatic: CreatureAuthored = {
   hitPoints: 33,
   details: [],
   senses: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 6
-  },
+  hitDice: '6d8 + 6',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(74, 1, 'DECEPTION', 'PERSUASION', 'RELIGION')],
   passivePerception: 11,

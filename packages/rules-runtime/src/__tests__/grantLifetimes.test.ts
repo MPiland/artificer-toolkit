@@ -1713,7 +1713,7 @@ describe('discoverEncounterEventHooks for an ability check (D156)', () => {
           lifecycle: {},
           currentActorId: null,
           effect: withGrantModifiers(onlyEffect(spellEffectsAsCast(guidance)), {
-            payload: { count: 1, faces: size, sign: 'ADD' }
+            payload: { diceConfig: `1d${size}`, sign: 'ADD' }
           })
         }),
         { id: 0xc370 + index, holderId: TARGET_ID }

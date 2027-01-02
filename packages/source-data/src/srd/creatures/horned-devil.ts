@@ -24,11 +24,7 @@ export const hornedDevil: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 178,
   details: [],
-  hitDice: {
-    count: 17,
-    die: 10,
-    modifier: 85
-  },
+  hitDice: '17d10 + 85',
   speeds: [...S.walk(20), ...S.fly(60)],
   proficiencies: [
     S.grantedSaveProficiency(9677, 1, 'STRENGTH', 'DEXTERITY', 'WISDOM', 'CHARISMA'),

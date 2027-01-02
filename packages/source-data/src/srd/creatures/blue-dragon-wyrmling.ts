@@ -21,11 +21,7 @@ export const blueDragonWyrmling: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 52,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 8,
-    modifier: 16
-  },
+  hitDice: '8d8 + 16',
   speeds: [...S.walk(30), ...S.burrow(15), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(50, 4, 'PERCEPTION'),

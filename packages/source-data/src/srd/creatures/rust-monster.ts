@@ -22,11 +22,7 @@ export const rustMonster: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 5,
-    die: 8,
-    modifier: 5
-  },
+  hitDice: '5d8 + 5',
   speeds: [...S.walk(40)],
   senses: [S.darkvision(60)],
   passivePerception: 11,

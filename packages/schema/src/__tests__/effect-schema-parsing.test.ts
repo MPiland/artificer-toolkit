@@ -777,14 +777,27 @@ describe('effect schema parsing', () => {
     ).toBe(false)
     expect(parse(gate({ predicateCode: 'ATTACK_ROLL_MODE' })).success).toBe(false)
 
-    expect(parse(gate({ predicateCode: 'ENEMY_NEAR_TARGET', feet: 5 })).success).toBe(true)
-    for (const feet of [0, -5, undefined]) {
-      expect(parse(gate({ predicateCode: 'ENEMY_NEAR_TARGET', feet })).success).toBe(false)
+    expect(
+      parse(gate({ predicateCode: 'ENEMY_NEAR_TARGET', distance: { amount: 5, unit: 'FEET' } }))
+        .success
+    ).toBe(true)
+    const notADistance = [
+      { amount: 0, unit: 'FEET' },
+      { amount: -5, unit: 'FEET' },
+      { amount: 5 },
+      20,
+      undefined
+    ]
+    for (const distance of notADistance) {
+      expect(parse(gate({ predicateCode: 'ENEMY_NEAR_TARGET', distance })).success).toBe(false)
     }
 
-    expect(parse(gate({ predicateCode: 'MOVED_TOWARD_TARGET', minFeet: 20 })).success).toBe(true)
-    for (const minFeet of [0, -5, undefined]) {
-      expect(parse(gate({ predicateCode: 'MOVED_TOWARD_TARGET', minFeet })).success).toBe(false)
+    expect(
+      parse(gate({ predicateCode: 'MOVED_TOWARD_TARGET', distance: { amount: 20, unit: 'FEET' } }))
+        .success
+    ).toBe(true)
+    for (const distance of notADistance) {
+      expect(parse(gate({ predicateCode: 'MOVED_TOWARD_TARGET', distance })).success).toBe(false)
     }
 
     // Only a modifier reads these, so a path refuses them by name (RULES-10).

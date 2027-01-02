@@ -23,11 +23,7 @@ export const hezrou: CreatureAuthored = {
   naturalArmorBonus: 3,
   hitPoints: 136,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 10,
-    modifier: 65
-  },
+  hitDice: '13d10 + 65',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(162, 1, 'STRENGTH', 'CONSTITUTION', 'WISDOM'),

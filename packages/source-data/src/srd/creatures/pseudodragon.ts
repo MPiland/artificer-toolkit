@@ -20,11 +20,7 @@ export const pseudodragon: CreatureAuthored = {
   naturalArmorBonus: 1,
   hitPoints: 7,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 4,
-    modifier: 2
-  },
+  hitDice: '2d4 + 2',
   speeds: [...S.walk(15), ...S.fly(60)],
   proficiencies: [S.grantedSkillProficiency(226, 1, 'PERCEPTION', 'STEALTH')],
   senses: [S.blindsight(10), S.darkvision(60)],

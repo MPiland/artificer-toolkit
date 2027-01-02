@@ -20,11 +20,7 @@ export const giantOwl: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 19,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 3
-  },
+  hitDice: '3d10 + 3',
   speeds: [...S.walk(5), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(129, 4, 'PERCEPTION'),

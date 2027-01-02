@@ -24,11 +24,7 @@ export const imp: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 10,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 4,
-    modifier: 3
-  },
+  hitDice: '3d4 + 3',
   speeds: [...S.walk(20), ...S.fly(40)],
   proficiencies: [
     S.grantedSkillProficiency(173, 1, 'DECEPTION', 'INSIGHT', 'PERSUASION', 'STEALTH'),

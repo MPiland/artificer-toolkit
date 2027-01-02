@@ -87,7 +87,7 @@ export const bless: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                         order: 1
                       },
                       {
@@ -98,7 +98,7 @@ export const bless: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                         order: 2
                       },
                       {
@@ -109,7 +109,7 @@ export const bless: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                         order: 3
                       },
                       {
@@ -120,7 +120,7 @@ export const bless: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                         order: 4
                       },
                       {
@@ -131,7 +131,7 @@ export const bless: SpellAuthored = {
                         modifierKind: MODIFIER_KIND.ADD_BONUS_DIE,
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-                        payload: { count: 1, faces: 4, sign: ROLLED_DIE_SIGN.ADD },
+                        payload: { diceConfig: '1d4', sign: ROLLED_DIE_SIGN.ADD },
                         order: 5
                       }
                     ]

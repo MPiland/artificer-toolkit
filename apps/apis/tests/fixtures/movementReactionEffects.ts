@@ -78,7 +78,7 @@ export function conditionReactionCreature() {
             id: '00000000-0000-4000-8000-0000000009b0',
             label: 'Bite attack',
             kind: 'ATTACK' as const,
-            expression: { count: 1, die: 20, modifier: 4 },
+            diceConfig: '1d20 + 4',
             rollMode: 'NORMAL' as const,
             chargeCost: null,
             order: 1
@@ -228,7 +228,7 @@ export async function setupCreatureReactionRun(
                 id: '00000000-0000-4000-8000-000000000095',
                 label: 'Bite attack',
                 kind: 'ATTACK' as const,
-                expression: { count: 1, die: 20, modifier: 4 },
+                diceConfig: '1d20 + 4',
                 rollMode: 'NORMAL' as const,
                 chargeCost: null,
                 order: 1

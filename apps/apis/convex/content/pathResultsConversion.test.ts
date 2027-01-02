@@ -1889,6 +1889,24 @@ describe('bonuses in the one row every amount takes (RULES-10.T2)', () => {
     )
   })
 
+  it('refuses on a Creature a bonus its amount never added', () => {
+    const creature = (bonusKind: string) => ({
+      label: 'Ogre Chief',
+      abilityScores: { STRENGTH: 18 },
+      features: [
+        {
+          id: 'f',
+          label: 'War Cry',
+          charges: { limitKind: 'FIXED_AMOUNT', bonuses: [{ id: 'b', bonusKind, order: 1 }] }
+        }
+      ]
+    })
+    expect(() => convertPathResults(creature('CLASS_LEVEL'))).toThrow(
+      '"Ogre Chief": "War Cry": A Creature has no skill total or class level to add.'
+    )
+    expect(convertPathResults(creature('PROFICIENCY_BONUS'))).toEqual(creature('PROFICIENCY_BONUS'))
+  })
+
   it('refuses by name what it cannot carry over', () => {
     const named = (fields: { [key: string]: JsonValue }) => ({
       label: 'Foul Breath',
@@ -1923,5 +1941,191 @@ describe('bonuses in the one row every amount takes (RULES-10.T2)', () => {
       limitKind: 'ABILITY_MODIFIER',
       bonuses: [{ ...row, bonusKind: 'ABILITY_BONUS' }]
     })
+  })
+})
+
+describe('distances as an amount in a unit (RULES-10.T4)', () => {
+  const FEET_KEY: Record<string, Record<string, string>> = {
+    ATTACK_ON_OTHER: { targetWithin: 'targetWithinFeet' },
+    ATTACK_RESOLVED_ON_SELF: { attackerWithin: 'attackerWithinFeet' },
+    DAMAGED_BY_CREATURE: { damagerWithin: 'damagerWithinFeet' },
+    SEPARATED: { beyond: 'beyondFeet' },
+    ENEMY_NEAR_TARGET: { distance: 'feet' },
+    MOVED_TOWARD_TARGET: { distance: 'minFeet' },
+    TURN_MOVEMENT: { distance: 'maxFeet' }
+  }
+  const found = new Set<string>()
+  /** `value` with each of these distances as the bare feet it was stored as. */
+  const storedInFeet = (value: JsonValue): JsonValue => {
+    if (Array.isArray(value)) return value.map(storedInFeet)
+    if (!isRecord(value)) return value
+    const code = [value.kind, value.event, value.predicateCode].find(
+      (candidate) => typeof candidate === 'string' && candidate in FEET_KEY
+    )
+    const keys =
+      typeof code === 'string'
+        ? FEET_KEY[code]!
+        : 'attackBonus' in value
+          ? { reach: 'reachFeet' }
+          : {}
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => {
+        const former = Object.entries(keys).find(([measured]) => measured === key)?.[1]
+        if (!former || !isRecord(child)) return [key, storedInFeet(child)]
+        found.add(former)
+        return [former, child.amount!]
+      })
+    )
+  }
+
+  it('restores every SRD record that stored feet', () => {
+    const current = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
+    expect(convertPathResults(storedInFeet(current))).toEqual(convertPathResults(current))
+    expect([...found].sort()).toEqual(
+      [
+        'attackerWithinFeet',
+        'beyondFeet',
+        'damagerWithinFeet',
+        'feet',
+        'minFeet',
+        'reachFeet',
+        'targetWithinFeet'
+      ].sort()
+    )
+  })
+
+  it('keeps a movement limit of zero, and leaves a blank distance blank', () => {
+    expect(convertPathResults({ predicateCode: 'TURN_MOVEMENT', maxFeet: 0 })).toEqual({
+      predicateCode: 'TURN_MOVEMENT',
+      distance: { amount: 0, unit: 'FEET' }
+    })
+    expect(convertPathResults({ event: 'SEPARATED', from: 'SOURCE', beyondFeet: null })).toEqual({
+      event: 'SEPARATED',
+      from: 'SOURCE'
+    })
+  })
+
+  it('leaves the feet a compiled target policy holds', () => {
+    const policy = { kind: 'SELF', reachFeet: 30 }
+    expect(convertPathResults(policy)).toEqual(policy)
+  })
+})
+
+describe('dice as text (RULES-10.T4)', () => {
+  const found = new Set<string>()
+  const numbersOf = (text: JsonValue | undefined) => {
+    const [, count, die, sign, bonus] = /^(\d+)d(\d+)(?: ([+-]) (\d+))?$/.exec(String(text))!
+    return {
+      count: Number(count),
+      die: Number(die),
+      modifier: Number(`${sign ?? ''}${bonus ?? 0}`)
+    }
+  }
+  const storedDice = ({ diceConfig, diceScaling, ...rest }: { [key: string]: JsonValue }) => {
+    const { count, die } = numbersOf(diceConfig)
+    return {
+      ...rest,
+      count,
+      faces: die,
+      ...(isRecord(diceScaling) && {
+        facesScaling: {
+          ...diceScaling,
+          levels: (diceScaling.levels as { [key: string]: JsonValue }[]).map(
+            ({ diceConfig: row, ...level }) => ({ ...level, faces: numbersOf(row).die })
+          )
+        }
+      })
+    }
+  }
+  /** `value` with each of these dice as the numbers it was stored as. */
+  const storedAsNumbers = (value: JsonValue): JsonValue => {
+    if (Array.isArray(value)) return value.map(storedAsNumbers)
+    if (!isRecord(value)) return value
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]): [string, JsonValue] => {
+        const place = (name: string, former: [string, JsonValue]) => {
+          found.add(name)
+          return former
+        }
+        if (key === 'hitDice') return place('hit dice', [key, numbersOf(child)])
+        if (key === 'diceConfig' && 'chargeCost' in value)
+          return place('roll', ['expression', numbersOf(child)])
+        if (key === 'dieConfig' && 'hitPointsAt1stLevel' in value) return [key, child]
+        if (isRecord(child) && 'diceConfig' in child) {
+          if (key === 'die') return place('reaction die', [key, storedDice(child)])
+          if (key === 'payload' && value.valueDomainCode === 'WEAPON_DAMAGE_DIE')
+            return place('weapon die', [key, { amount: numbersOf(child.diceConfig).die }])
+          if (key === 'payload' && 'modifierKind' in value)
+            return place(child.incomingDamageKind === 'REDUCE' ? 'reduction' : 'modifier dice', [
+              key,
+              storedAsNumbers(storedDice(child))
+            ])
+        }
+        return [key, storedAsNumbers(child)]
+      })
+    )
+  }
+
+  it('restores every SRD record that stored its dice as numbers', () => {
+    const current = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
+    expect(convertPathResults(storedAsNumbers(current))).toEqual(convertPathResults(current))
+    expect([...found].sort()).toEqual(
+      ['hit dice', 'modifier dice', 'reaction die', 'reduction', 'roll', 'weapon die'].sort()
+    )
+  })
+
+  it('states a penalty, a lone die and what an unfinished draft holds', () => {
+    expect(convertPathResults({ hitDice: { count: 1, die: 4, modifier: -1 } })).toEqual({
+      hitDice: '1d4 - 1'
+    })
+    expect(convertPathResults({ hitpoint: { dieConfig: 'd8' } })).toEqual({
+      hitpoint: { dieConfig: '1d8' }
+    })
+    expect(convertPathResults({ chargeCost: null, expression: {} })).toEqual({ chargeCost: null })
+    expect(convertPathResults({ chargeCost: null, expression: { die: 20 } })).toEqual({
+      chargeCost: null,
+      diceConfig: 'd20'
+    })
+  })
+
+  it("states the die of an action's published outcome", () => {
+    expect(
+      convertStoredPathResults({
+        outcomes: [
+          {
+            kind: 'EFFECT',
+            effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+            rolledDie: { count: 1, faces: 6, sign: 'SUBTRACT' }
+          }
+        ]
+      })
+    ).toEqual({
+      outcomes: [
+        {
+          kind: 'EFFECT',
+          effectKind: 'SUBTRACT_FROM_TRIGGERING_ROLL',
+          rolledDie: { diceConfig: '1d6', sign: 'SUBTRACT' }
+        }
+      ]
+    })
+  })
+
+  it('leaves the dice a roll recorded and the hit dice a Character spent', () => {
+    const recorded: JsonValue = {
+      addedDice: [{ label: 'Bless', count: 1, faces: 4, sign: 'ADD', rolledFaces: [3] }],
+      reactionChildren: [
+        {
+          rolledDie: {
+            label: 'Cutting Words',
+            count: 1,
+            faces: 6,
+            sign: 'SUBTRACT',
+            rolledFaces: [2]
+          }
+        }
+      ],
+      hitDice: [{ die: 8, total: 2, used: 1 }]
+    }
+    expect(convertStoredPathResults(recorded)).toEqual(recorded)
   })
 })

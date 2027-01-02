@@ -23,11 +23,7 @@ export const gelatinousCube: CreatureAuthored = {
   hitPoints: 84,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 40
-  },
+  hitDice: '8d10 + 40',
   speeds: [...S.walk(15)],
   senses: [S.blindsight(60, '(blind beyond this radius)')],
   passivePerception: 8,

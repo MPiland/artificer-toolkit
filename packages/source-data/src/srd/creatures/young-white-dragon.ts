@@ -21,11 +21,7 @@ export const youngWhiteDragon: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 133,
   details: [],
-  hitDice: {
-    count: 14,
-    die: 10,
-    modifier: 56
-  },
+  hitDice: '14d10 + 56',
   speeds: [...S.walk(40), ...S.burrow(20), ...S.fly(80), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillExpertise(310, 4, 'PERCEPTION'),

@@ -46,8 +46,7 @@ export function heckleFeature(newId?: () => string): FeatureAuthored {
                     ...outcome,
                     id: id(),
                     die: {
-                      count: 1,
-                      faces: 4,
+                      diceConfig: '1d4',
                       sign: 'SUBTRACT' as const,
                       timing: 'AFTER_ROLL' as const
                     }

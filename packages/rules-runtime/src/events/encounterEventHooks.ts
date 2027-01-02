@@ -1,3 +1,4 @@
+import type { MeasurementAuthored } from '@artificer-toolkit/shared/core'
 import type { CharacterActionCandidate } from '@artificer-toolkit/schema/api/characterActionRules'
 import type { EncounterActorDispositionDto } from '@artificer-toolkit/schema/api/encounterData'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
@@ -395,7 +396,7 @@ function reactionHookMet(
         attackerMet(trigger, event) &&
         (trigger.holderEquippedCategory === undefined ||
           event.holderEquippedCategories.includes(trigger.holderEquippedCategory)) &&
-        withinFeet(event.targetScene, trigger.targetWithinFeet)
+        standWithin(event.targetScene, trigger.targetWithin)
         ? { event: event.kind, trigger: trigger.kind }
         : null
     case 'ATTACK_RESOLVED_ON_SELF':
@@ -403,15 +404,15 @@ function reactionHookMet(
         (trigger.outcome === 'ANY' || (trigger.outcome === 'HIT') === event.hit) &&
         attackRangeMet(trigger.attackRange, event.melee) &&
         attackerMet(trigger, event) &&
-        (trigger.attackerWithinFeet === undefined ||
-          withinFeet(event.attackerScene, trigger.attackerWithinFeet))
+        (trigger.attackerWithin === undefined ||
+          standWithin(event.attackerScene, trigger.attackerWithin))
         ? { event: event.kind, trigger: trigger.kind }
         : null
     case 'DAMAGED_BY_CREATURE':
       return event.kind === 'HOLDER_DAMAGED_BY_CREATURE' &&
         (!trigger.requiresSight || event.damagerSeen) &&
-        (trigger.damagerWithinFeet === undefined ||
-          withinFeet(event.damagerScene, trigger.damagerWithinFeet))
+        (trigger.damagerWithin === undefined ||
+          standWithin(event.damagerScene, trigger.damagerWithin))
         ? { event: event.kind, trigger: trigger.kind }
         : null
     case 'MOVEMENT':
@@ -440,10 +441,10 @@ function attackRangeMet(attackRange: 'MELEE' | 'RANGED' | undefined, melee: bool
   return attackRange === undefined || (attackRange === 'MELEE') === melee
 }
 
-/** Whether the two tokens of a Scene stand within `feet` of each other; never off a Scene. */
-function withinFeet(scene: EncounterActionSceneContext | null, feet: number) {
+/** Whether the two tokens of a Scene stand within `reach` of each other; never off a Scene. */
+function standWithin(scene: EncounterActionSceneContext | null, reach: MeasurementAuthored) {
   if (!scene) return false
-  const distance = measuredDistance(scene, { amount: feet, unit: 'FEET' })
+  const distance = measuredDistance(scene, reach)
   return distance.measured <= distance.maximum
 }
 

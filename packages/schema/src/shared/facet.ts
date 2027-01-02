@@ -22,7 +22,9 @@ import {
 } from './enums.js'
 import {
   AUTHORED_LIMITS,
+  authoredDistanceDtoSchema,
   authoredIdentifierSchema,
+  authoredLengthSchema,
   unknownObjectSchema,
   authoredNestedCollectionSchema,
   authoredReferenceCollectionSchema
@@ -160,7 +162,7 @@ const predicatePayloadSchemas = lazySchemaParts(
       }),
       ENEMY_NEAR_TARGET: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.ENEMY_NEAR_TARGET),
-        feet: z.number().check(z.positive())
+        distance: authoredDistanceDtoSchema
       }),
       TARGET_HAS_NOT_TAKEN_TURN: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.TARGET_HAS_NOT_TAKEN_TURN)
@@ -172,7 +174,7 @@ const predicatePayloadSchemas = lazySchemaParts(
       }),
       MOVED_TOWARD_TARGET: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.MOVED_TOWARD_TARGET),
-        minFeet: z.number().check(z.positive())
+        distance: authoredDistanceDtoSchema
       }),
       HOLDER_IN_BRIGHT_LIGHT: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.HOLDER_IN_BRIGHT_LIGHT),
@@ -278,7 +280,8 @@ const predicatePayloadSchemas = lazySchemaParts(
       }),
       TURN_MOVEMENT: z.object({
         predicateCode: z.literal(predicateCodeSchema._zod.def.entries.TURN_MOVEMENT),
-        maxFeet: z.optional(z.number()),
+        /** Zero means the holder has not moved. */
+        distance: z.optional(authoredLengthSchema),
         maxSpeedFraction: z.optional(z.number())
       }),
       HOLDER_CONCENTRATION_COUNT: z.object({

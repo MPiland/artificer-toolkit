@@ -24,11 +24,7 @@ export const mummyLord: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 97,
   details: [],
-  hitDice: {
-    count: 13,
-    die: 8,
-    modifier: 39
-  },
+  hitDice: '13d8 + 39',
   speeds: [...S.walk(20)],
   proficiencies: [
     S.grantedSaveProficiency(2129, 1, 'CONSTITUTION', 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),

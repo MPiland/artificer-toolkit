@@ -229,6 +229,30 @@ describe('a Creature’s restrictions, which nothing reads (RULES-10)', () => {
       }
     ])
   })
+
+  it('refuses a bonus row of a kind it has no value for, where the row is', () => {
+    const charges = (...bonuses: object[]) => ({
+      charges: {
+        id: uuid(19),
+        limitKind: 'FIXED_AMOUNT',
+        scalingKind: 'NONE',
+        amount: 1,
+        resetKind: 'LONG_REST',
+        bonuses
+      }
+    })
+    const ability = { id: uuid(15), bonusKind: 'ABILITY_BONUS', ability: 'STRENGTH', order: 1 }
+    const proficiency = { id: uuid(16), bonusKind: 'PROFICIENCY_BONUS', order: 2 }
+    const skill = { id: uuid(17), bonusKind: 'SKILL_BONUS', skillId: uuid(18), order: 3 }
+    expect(parse(charges(ability, proficiency)).error?.issues).toBeUndefined()
+    expect(parse(charges(ability, skill)).error?.issues).toMatchObject([
+      {
+        path: ['features', 0, 'charges', 'bonuses', 1, 'bonusKind'],
+        message:
+          'A Creature has no skill total or class level to add. Choose Ability Modifier or Proficiency Bonus.'
+      }
+    ])
+  })
 })
 
 describe('a Vehicle’s features, which are read as text (RULES-10)', () => {

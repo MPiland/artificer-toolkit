@@ -25,11 +25,7 @@ export const spy: CreatureAuthored = {
   hitPoints: 27,
   details: [],
   senses: [],
-  hitDice: {
-    count: 6,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '6d8',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSkillExpertise(261, 2, 'INVESTIGATION', 'PERCEPTION'),

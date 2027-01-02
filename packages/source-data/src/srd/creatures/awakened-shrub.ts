@@ -22,11 +22,7 @@ export const awakenedShrub: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '3d6',
   speeds: [...S.walk(20)],
   passivePerception: 10,
   challengeRatingId: S.CR.CR_0,

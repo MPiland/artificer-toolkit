@@ -25,11 +25,7 @@ export const pitFiend: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 300,
   details: [],
-  hitDice: {
-    count: 24,
-    die: 10,
-    modifier: 168
-  },
+  hitDice: '24d10 + 168',
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [
     S.grantedSaveProficiency(8042, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM'),

@@ -22,11 +22,7 @@ export const minotaurSkeleton: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 18
-  },
+  hitDice: '9d10 + 18',
   speeds: [...S.walk(40)],
   senses: [S.darkvision(60)],
   passivePerception: 9,

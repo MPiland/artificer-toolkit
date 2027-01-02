@@ -21,11 +21,7 @@ export const efreeti: CreatureAuthored = {
   naturalArmorBonus: 6,
   hitPoints: 200,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 10,
-    modifier: 112
-  },
+  hitDice: '16d10 + 112',
   speeds: [...S.walk(40), ...S.fly(60)],
   proficiencies: [
     S.grantedSaveProficiency(95, 1, 'INTELLIGENCE', 'WISDOM', 'CHARISMA'),

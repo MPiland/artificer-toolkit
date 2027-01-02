@@ -1,3 +1,4 @@
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import type { CharacterActionModelInput } from '@artificer-toolkit/schema/api/characterActionRules'
 import type { CharacterGrantFoldOutput } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type {
@@ -55,8 +56,14 @@ export function evaluateDnd5eCharacterModifiers(
   type Payload = CharacterGrantFoldOutput['modifiers'][number]['payload']
   const payloadOf = (contribution: Group['contributions'][number]): Payload =>
     grantFold.modifiers[contribution.acceptedModifierIndex]?.payload
-  const amountOf = (payload: Payload): number =>
-    payload !== undefined && 'amount' in payload ? payload.amount : 0
+  const amountOf = (payload: Payload): number => {
+    if (payload === undefined) return 0
+    if ('amount' in payload) return payload.amount
+    // A weapon's die is compared and replaced by its size; dice rolled beside a roll are no amount.
+    return 'diceConfig' in payload && !('sign' in payload) && !('incomingDamageKind' in payload)
+      ? rolledDiceOf(payload.diceConfig).faces
+      : 0
+  }
   const additiveAmount = (payload: Payload): number => {
     if (payload === undefined || !('valueKind' in payload)) return amountOf(payload)
     switch (payload.valueKind) {

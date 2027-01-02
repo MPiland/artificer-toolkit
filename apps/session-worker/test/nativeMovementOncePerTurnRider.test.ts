@@ -47,7 +47,7 @@ const nearbyEnemyOncePerTurnRider = (): ClassFeature =>
   withFixedRiderDice(
     oncePerTurnSneakAttack(
       testUuid(0xe110),
-      riderGate([{ predicateCode: 'ENEMY_NEAR_TARGET', feet: 5 }])
+      riderGate([{ predicateCode: 'ENEMY_NEAR_TARGET', distance: { amount: 5, unit: 'FEET' } }])
     ),
     testUuid(0xe111),
     '1d6'

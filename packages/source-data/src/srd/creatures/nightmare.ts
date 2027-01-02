@@ -22,11 +22,7 @@ export const nightmare: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 8,
-    die: 10,
-    modifier: 24
-  },
+  hitDice: '8d10 + 24',
   speeds: [...S.walk(60), ...S.fly(90)],
   passivePerception: 11,
   challengeRatingId: S.CR.CR_3,

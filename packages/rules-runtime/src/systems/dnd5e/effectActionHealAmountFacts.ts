@@ -6,8 +6,27 @@ import {
   DND5E_SPENT_HEAL_AMOUNT_FACT_KEY,
   Dnd5eEffectActionCompilerError
 } from './effectActionContracts.js'
+import { resolveCreatureHealExpression } from './creatureDamageExpression.js'
 
 type ResolvedHealRow = { outcomeId?: unknown; expression: string }
+
+/** The action's heals with what each resolves to: a Character's rows state it, a Creature's stat block gives it. */
+export function resolvedHealRows(
+  outcomes: unknown,
+  sourceDerivedFacts: Record<string, unknown>
+): ResolvedHealRow[] {
+  if (!Array.isArray(outcomes)) return []
+  return outcomes.flatMap((outcome: unknown) => {
+    if (!outcome || typeof outcome !== 'object' || Array.isArray(outcome)) return []
+    const row = outcome as Record<string, unknown>
+    if (row.kind !== 'HEAL') return []
+    const expression =
+      typeof row.expression === 'string'
+        ? row.expression
+        : resolveCreatureHealExpression(row, sourceDerivedFacts)
+    return expression === null ? [] : [{ outcomeId: row.outcomeId, expression }]
+  })
+}
 
 /** A composed recurring heal's amount, settled at cast from its resolved row (D156). */
 export function recurringHealAmountFacts(

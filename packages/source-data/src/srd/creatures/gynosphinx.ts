@@ -21,11 +21,7 @@ export const gynosphinx: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 136,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 10,
-    modifier: 48
-  },
+  hitDice: '16d10 + 48',
   speeds: [...S.walk(40), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(3029, 3, 'ARCANA', 'HISTORY'),

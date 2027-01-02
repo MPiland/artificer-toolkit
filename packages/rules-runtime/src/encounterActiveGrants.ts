@@ -1,3 +1,4 @@
+import { rolledDiceOf } from '@artificer-toolkit/shared/rolls'
 import { v5 as uuidv5 } from 'uuid'
 import { innateConditionIds } from './encounterInnateConditions.js'
 import type {
@@ -326,7 +327,7 @@ export function encounterGrantsFreeOpportunityReaction(input: {
 
 /**
  * What a holder's amount bonuses read; null where the holder has no such value (a Creature has no
- * class levels or proficiency bonus in its facts), and such a bonus adds nothing.
+ * class levels, and no proficiency bonus without a challenge rating), and such a bonus adds nothing.
  */
 export type IncomingDamageHolder = {
   abilityModifier(ability: string): number | null
@@ -371,10 +372,9 @@ export function incomingDamageProfile(
         if (value === null) return sum
         return sum + outcomeBonusAmount(value, bonus)
       }, 0)
-      const { count, faces } = payload
       return [
         {
-          die: count === undefined || faces === undefined ? null : { count, faces },
+          die: payload.diceConfig === undefined ? null : rolledDiceOf(payload.diceConfig),
           flat: Math.max(0, Math.floor(flat))
         }
       ]

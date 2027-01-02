@@ -4,6 +4,7 @@ import type {
   DamageDefenseBypassCode,
   EquipmentCategoryCode,
   EquipmentPropertyCode,
+  MeasurementAuthored,
   ScalingAmountKind
 } from '#core'
 import { valuesOf, type EmptyObject, type Selectable } from '#utils'
@@ -54,9 +55,9 @@ export type PredicatePayloadByCode = {
     rollMode: string
     negated?: boolean
   }
-  /** Another creature hostile to the target, able to act, stands within `feet` of the target. */
+  /** Another creature hostile to the target, able to act, stands within `distance` of the target. */
   ENEMY_NEAR_TARGET: {
-    feet: number
+    distance: MeasurementAuthored
   }
   /** The target has not taken a turn in the Encounter yet: its Round-1 initiative turn is still to come. */
   TARGET_HAS_NOT_TAKEN_TURN: EmptyObject
@@ -64,10 +65,10 @@ export type PredicatePayloadByCode = {
   TARGET_BELOW_MAXIMUM_HIT_POINTS: EmptyObject
   /**
    * The attacker's latest voluntary move this turn closed its distance to the target by at least
-   * `minFeet` (D164). On the grid that is a move of at least that far straight toward the target.
+   * `distance` (D164). On the grid that is a move of at least that far straight toward the target.
    */
   MOVED_TOWARD_TARGET: {
-    minFeet: number
+    distance: MeasurementAuthored
   }
   /**
    * The holder stands in bright light on its Scene. `requiresDaylight` narrows that to a Scene
@@ -113,11 +114,11 @@ export type PredicatePayloadByCode = {
   SPEED_ABOVE_ZERO: EmptyObject
   FREE_HAND: EmptyObject
   /**
-   * The holder has moved no more than `maxFeet` this turn and/or no more than `maxSpeedFraction`
+   * The holder has moved no more than `distance` this turn and/or no more than `maxSpeedFraction`
    * of its speed (both when both are given). Decided live in an Encounter.
    */
   TURN_MOVEMENT: {
-    maxFeet?: number
+    distance?: MeasurementAuthored
     maxSpeedFraction?: number
   }
   /**

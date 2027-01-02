@@ -21,11 +21,7 @@ export const minotaur: CreatureAuthored = {
   naturalArmorBonus: 4,
   hitPoints: 76,
   details: [],
-  hitDice: {
-    count: 9,
-    die: 10,
-    modifier: 27
-  },
+  hitDice: '9d10 + 27',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillExpertise(198, 3, 'PERCEPTION'),

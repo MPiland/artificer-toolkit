@@ -22,11 +22,7 @@ export const remorhaz: CreatureAuthored = {
   hitPoints: 195,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 17,
-    die: 12,
-    modifier: 85
-  },
+  hitDice: '17d12 + 85',
   speeds: [...S.walk(30), ...S.burrow(20)],
   senses: [S.darkvision(60), S.tremorsense(60)],
   passivePerception: 10,

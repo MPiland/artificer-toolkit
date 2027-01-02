@@ -24,11 +24,7 @@ export const airElemental: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 90,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 24
-  },
+  hitDice: '12d10 + 24',
   speeds: [...S.walk(0), ...S.fly(90)],
   proficiencies: [S.grantedLanguageProficiency(6076, 1, 'AURAN')],
   senses: [S.darkvision(60)],

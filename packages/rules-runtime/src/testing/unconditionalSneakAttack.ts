@@ -1,3 +1,4 @@
+import type { MeasurementAuthored } from '@artificer-toolkit/shared/core'
 import type { FacetAuthored, FeatureAuthored } from '@artificer-toolkit/shared/authored'
 
 import { testUuid } from './dnd5eSrdEncounter.js'
@@ -85,8 +86,8 @@ export type RiderGateCondition =
       rollMode: string
       negated?: boolean
     }
-  | { constraint?: 'EXCLUDE'; predicateCode: 'ENEMY_NEAR_TARGET'; feet: number }
-  | { constraint?: 'EXCLUDE'; predicateCode: 'MOVED_TOWARD_TARGET'; minFeet: number }
+  | { constraint?: 'EXCLUDE'; predicateCode: 'ENEMY_NEAR_TARGET'; distance: MeasurementAuthored }
+  | { constraint?: 'EXCLUDE'; predicateCode: 'MOVED_TOWARD_TARGET'; distance: MeasurementAuthored }
 
 /** A gate of the given OR-ed groups, each an AND of checks on the attacking weapon. */
 export function riderGate(...groups: readonly (readonly RiderGateCondition[])[]): FacetAuthored {

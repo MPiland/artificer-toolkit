@@ -27,11 +27,7 @@ export const androsphinx: CreatureAuthored = {
   naturalArmorBonus: 7,
   hitPoints: 199,
   details: [],
-  hitDice: {
-    count: 19,
-    die: 10,
-    modifier: 95
-  },
+  hitDice: '19d10 + 95',
   speeds: [...S.walk(40), ...S.fly(60)],
   proficiencies: [
     S.grantedSkillExpertise(24, 4, 'RELIGION'),

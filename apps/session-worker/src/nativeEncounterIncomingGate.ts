@@ -97,7 +97,7 @@ type NativeOwedIncomingGate =
         ownerActorId: string
       ) => Promise<Pick<
         MovementTarget,
-        'effectiveRulePolicyOutput' | 'effectiveScalarValues'
+        'effectiveRulePolicyOutput' | 'effectiveScalarValues' | 'targetDerivedFacts'
       > | null>
     }
   | ({ kind: 'TRIGGER'; system: SystemAuthoredDto } & NonNullable<

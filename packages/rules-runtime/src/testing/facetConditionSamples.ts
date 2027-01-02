@@ -69,10 +69,13 @@ export const FACET_CONDITION_SAMPLES: {
   ATTACK_ABILITY: { predicateCode: 'ATTACK_ABILITY', ability: 'STRENGTH' },
   ATTACK_ACTIVATION: { predicateCode: 'ATTACK_ACTIVATION', activation: 'BONUS_ACTION' },
   ATTACK_ROLL_MODE: { predicateCode: 'ATTACK_ROLL_MODE', rollMode: 'ADVANTAGE' },
-  ENEMY_NEAR_TARGET: { predicateCode: 'ENEMY_NEAR_TARGET', feet: 5 },
+  ENEMY_NEAR_TARGET: { predicateCode: 'ENEMY_NEAR_TARGET', distance: { amount: 5, unit: 'FEET' } },
   TARGET_HAS_NOT_TAKEN_TURN: { predicateCode: 'TARGET_HAS_NOT_TAKEN_TURN' },
   TARGET_BELOW_MAXIMUM_HIT_POINTS: { predicateCode: 'TARGET_BELOW_MAXIMUM_HIT_POINTS' },
-  MOVED_TOWARD_TARGET: { predicateCode: 'MOVED_TOWARD_TARGET', minFeet: 20 },
+  MOVED_TOWARD_TARGET: {
+    predicateCode: 'MOVED_TOWARD_TARGET',
+    distance: { amount: 20, unit: 'FEET' }
+  },
   HOLDER_IN_BRIGHT_LIGHT: { predicateCode: 'HOLDER_IN_BRIGHT_LIGHT', requiresDaylight: true },
   CONCENTRATION_SAVE: { predicateCode: 'CONCENTRATION_SAVE' },
   CONCENTRATION_DAMAGE_OVER: {
@@ -117,7 +120,7 @@ export const FACET_CONDITION_SAMPLES: {
   CAN_ACT: { predicateCode: 'CAN_ACT' },
   SPEED_ABOVE_ZERO: { predicateCode: 'SPEED_ABOVE_ZERO' },
   FREE_HAND: { predicateCode: 'FREE_HAND' },
-  TURN_MOVEMENT: { predicateCode: 'TURN_MOVEMENT', maxFeet: 10 },
+  TURN_MOVEMENT: { predicateCode: 'TURN_MOVEMENT', distance: { amount: 10, unit: 'FEET' } },
   HOLDER_ACTIVE_EFFECT: { predicateCode: 'HOLDER_ACTIVE_EFFECT', effectIds: [SAMPLE_EFFECT_ID] },
   HOLDER_CONCENTRATION_COUNT: { predicateCode: 'HOLDER_CONCENTRATION_COUNT', min: 2 },
   ATTACK_ACTION_OTHER_WEAPON: {

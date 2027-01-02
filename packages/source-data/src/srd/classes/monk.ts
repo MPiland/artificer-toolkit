@@ -267,7 +267,7 @@ const martialArtsModifiers: ModifierGrantAuthored[] = [
     valueDomainCode: VALUE_DOMAIN_CODE.WEAPON_DAMAGE_DIE,
     domain: {},
     modifierKind: MODIFIER_KIND.SET_VALUE,
-    payload: { amount: faces },
+    payload: { diceConfig: `1d${faces}` },
     levels
   }))
 ].map(({ levels, ...grant }, index) => ({
@@ -355,7 +355,7 @@ export const monk: ClassAuthored = {
   systemId: SRD_SYSTEM_ID,
 
   hitpoint: {
-    dieConfig: 'd8'
+    dieConfig: '1d8'
   },
 
   startingGold: {
@@ -761,8 +761,7 @@ export const monk: ClassAuthored = {
             trigger: { kind: 'ATTACKED_SELF', attackRange: 'RANGED', weaponOnly: true },
             payload: {
               incomingDamageKind: 'REDUCE',
-              count: 1,
-              faces: 10,
+              diceConfig: '1d10',
               bonuses: [
                 {
                   id: classRowId(M, 0x83, 6),

@@ -198,7 +198,7 @@ const bindingBite = withBite(biteWolf('ATTACK', { reachFeet: 5 }), (bite) => ({
   ...bite,
   rollDefinitions: bite.rollDefinitions?.map((roll) => ({
     ...roll,
-    expression: { count: 1, die: 20, modifier: 10 }
+    diceConfig: '1d20 + 10'
   })),
   effects: bite.effects?.map((effect) => ({
     ...effect,

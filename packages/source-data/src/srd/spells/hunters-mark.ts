@@ -99,8 +99,7 @@ export const huntersMark: SpellAuthored = {
                         scope: MODIFIER_SCOPE_KIND.GLOBAL,
                         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
                         payload: {
-                          count: 1,
-                          faces: 6,
+                          diceConfig: '1d6',
                           sign: ROLLED_DIE_SIGN.ADD,
                           recipient: DAMAGE_DIE_RECIPIENT.SOURCE_DEALS_TO_HOLDER,
                           damageTypeSource: 'ATTACK' as const

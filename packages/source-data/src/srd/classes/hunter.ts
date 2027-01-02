@@ -171,7 +171,7 @@ export const hunterConclave: ClassAuthored = {
                   kind: 'ATTACK_RESOLVED_ON_SELF',
                   outcome: 'ANY',
                   requiresSight: true,
-                  attackerWithinFeet: 5,
+                  attackerWithin: { amount: 5, unit: 'FEET' as const },
                   attackerSize: { minimumSizeCode: 'LARGE' }
                 },
                 range: {

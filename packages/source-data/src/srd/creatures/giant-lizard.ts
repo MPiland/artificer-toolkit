@@ -21,11 +21,7 @@ export const giantLizard: CreatureAuthored = {
   hitPoints: 19,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 3
-  },
+  hitDice: '3d10 + 3',
   speeds: [...S.walk(30), ...S.climb(30)],
   senses: [S.darkvision(30)],
   passivePerception: 10,

@@ -115,7 +115,11 @@ export function canonicalEndTriggers(
       return { event: trigger.event, trait: trigger.trait, against: trigger.against }
     if (trigger.event === 'INCAPACITATED') return { event: trigger.event, of: trigger.of }
     if (trigger.event === 'SEPARATED')
-      return { event: trigger.event, from: trigger.from, beyondFeet: trigger.beyondFeet }
+      return {
+        event: trigger.event,
+        from: trigger.from,
+        beyond: { amount: trigger.beyond.amount, unit: trigger.beyond.unit }
+      }
     const { event, by, damageTypeIds } = trigger
     return {
       event,

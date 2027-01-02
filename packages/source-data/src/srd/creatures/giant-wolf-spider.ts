@@ -20,11 +20,7 @@ export const giantWolfSpider: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 11,
   details: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 2
-  },
+  hitDice: '2d8 + 2',
   speeds: [...S.walk(40), ...S.climb(40)],
   proficiencies: [
     S.grantedSkillExpertise(140, 2, 'STEALTH'),

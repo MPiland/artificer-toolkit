@@ -24,11 +24,7 @@ export const cloaker: CreatureAuthored = {
   naturalArmorBonus: 2,
   hitPoints: 78,
   details: [],
-  hitDice: {
-    count: 12,
-    die: 10,
-    modifier: 12
-  },
+  hitDice: '12d10 + 12',
   speeds: [...S.walk(10), ...S.fly(40)],
   proficiencies: [
     S.grantedLanguageProficiency(9141, 2, 'DEEP_SPEECH', 'UNDERCOMMON'),

@@ -21,11 +21,7 @@ export const acolyte: CreatureAuthored = {
   hitPoints: 9,
   details: [],
   senses: [],
-  hitDice: {
-    count: 2,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '2d8',
   speeds: [...S.walk(30)],
   proficiencies: [S.grantedSkillProficiency(2, 1, 'MEDICINE', 'RELIGION')],
   passivePerception: 12,

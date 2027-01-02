@@ -22,11 +22,7 @@ export const deer: CreatureAuthored = {
   details: [],
   proficiencies: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '1d8',
   speeds: [...S.walk(50)],
   passivePerception: 12,
   challengeRatingId: S.CR.CR_0,

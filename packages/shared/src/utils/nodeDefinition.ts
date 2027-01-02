@@ -146,6 +146,7 @@ export type IdRef =
   | { from: 'LOCAL'; path: ShallowPath }
   | { from: 'PARENT'; path: ShallowPath }
   | { from: 'ANCESTOR'; up: number; path: ShallowPath }
+  | { from: 'ROOT'; path: ShallowPath }
 
 /* ──────────────────────────────────────────────────────────────
  * ConditionIf AST (serializable, shallow)
@@ -236,6 +237,15 @@ export type ConditionIfLeaf =
       value: readonly unknown[]
     }
   | { kind: 'PREDICATE'; from: 'ANCESTOR'; up: number; path: ShallowPath; op: 'empty' }
+  | { kind: 'PREDICATE'; from: 'ROOT'; path: ShallowPath; op: CmpOp; value: unknown }
+  | {
+      kind: 'PREDICATE'
+      from: 'ROOT'
+      path: ShallowPath
+      op: 'contains'
+      value: readonly unknown[]
+    }
+  | { kind: 'PREDICATE'; from: 'ROOT'; path: ShallowPath; op: 'empty' }
 
 export type ConditionIfExpr =
   | ConditionIfLeaf
@@ -280,13 +290,15 @@ export type ConditionIfBuilder<NLocal extends object> = {
   local(): FrameBinder<NLocal>
   parent<TScope extends object>(): FrameBinder<TScope>
   ancestor<TScope extends object>(up: number): FrameBinder<TScope>
+  /** The authored document that holds this object, however deep the object sits in it. */
+  root<TScope extends object>(): FrameBinder<TScope>
 }
 
 function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<NLocal> {
   const logic = createLogic()
 
   const handle = <TScope extends object, P extends ShallowPath>(
-    from: 'LOCAL' | 'PARENT' | 'ANCESTOR',
+    from: 'LOCAL' | 'PARENT' | 'ANCESTOR' | 'ROOT',
     path: P,
     up?: number
   ): FieldHandle<TScope, P> => ({
@@ -324,16 +336,11 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
   const MODE_ALL: HasAuthoringMode['authoringModeKind'] = 'ALL'
 
   const mkScope = (
-    from: 'LOCAL' | 'PARENT' | 'ANCESTOR',
+    from: 'LOCAL' | 'PARENT' | 'ANCESTOR' | 'ROOT',
     path: ShallowPath,
     up?: number
   ): ScopeFlags => {
-    const f =
-      from === 'LOCAL'
-        ? handle<object, ShallowPath>('LOCAL', path)
-        : from === 'PARENT'
-          ? handle<object, ShallowPath>('PARENT', path)
-          : handle<object, ShallowPath>('ANCESTOR', path, up)
+    const f = handle<object, ShallowPath>(from, path, up)
 
     const modeSelected: ConditionIfLeaf =
       from === 'ANCESTOR'
@@ -371,12 +378,7 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
             value: MODE_ALL
           }
 
-    const modeEmpty =
-      from === 'LOCAL'
-        ? handle('LOCAL', ['authoringModeKind'] as const).empty()
-        : from === 'PARENT'
-          ? handle('PARENT', ['authoringModeKind'] as const).empty()
-          : handle('ANCESTOR', ['authoringModeKind'] as const, up).empty()
+    const modeEmpty = handle(from, ['authoringModeKind'] as const, up).empty()
 
     return {
       selected: logic.and([modeSelected, logic.not(f.empty())]),
@@ -388,11 +390,11 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
   // `scope` exists on every binder at run time; FrameBinder exposes it only for scopes that carry an
   // authoring mode, a conditional type the overload states and the implementation cannot narrow to.
   function makeFrameBinder<TScope extends object>(
-    from: 'LOCAL' | 'PARENT' | 'ANCESTOR',
+    from: 'LOCAL' | 'PARENT' | 'ANCESTOR' | 'ROOT',
     up?: number
   ): FrameBinder<TScope>
   function makeFrameBinder(
-    from: 'LOCAL' | 'PARENT' | 'ANCESTOR',
+    from: 'LOCAL' | 'PARENT' | 'ANCESTOR' | 'ROOT',
     up?: number
   ): BaseFrameBinder<HasAuthoringMode> & ScopeFrameBinder<HasAuthoringMode> {
     return {
@@ -403,7 +405,9 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
           ? { from: 'LOCAL', path }
           : from === 'PARENT'
             ? { from: 'PARENT', path }
-            : { from: 'ANCESTOR', up: up!, path },
+            : from === 'ROOT'
+              ? { from: 'ROOT', path }
+              : { from: 'ANCESTOR', up: up!, path },
       scope: (path) => mkScope(from, path, up)
     }
   }
@@ -411,7 +415,8 @@ function createConditionIfBuilder<NLocal extends object>(): ConditionIfBuilder<N
   return {
     local: () => makeFrameBinder<NLocal>('LOCAL'),
     parent: <TScope extends object>() => makeFrameBinder<TScope>('PARENT'),
-    ancestor: <TScope extends object>(up: number) => makeFrameBinder<TScope>('ANCESTOR', up)
+    ancestor: <TScope extends object>(up: number) => makeFrameBinder<TScope>('ANCESTOR', up),
+    root: <TScope extends object>() => makeFrameBinder<TScope>('ROOT')
   }
 }
 

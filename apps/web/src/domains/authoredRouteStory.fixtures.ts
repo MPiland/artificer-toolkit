@@ -388,7 +388,7 @@ const seedAcolyteCreature = {
   },
   naturalArmorBonus: 0,
   hitPoints: 9,
-  hitDice: { count: 2, die: 8, modifier: 0 },
+  hitDice: '2d8',
   speeds: [
     {
       speedId: authoredStoryWalkingSpeedId,

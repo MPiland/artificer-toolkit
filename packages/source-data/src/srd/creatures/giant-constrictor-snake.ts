@@ -20,11 +20,7 @@ export const giantConstrictorSnake: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 60,
   details: [],
-  hitDice: {
-    count: 8,
-    die: 12,
-    modifier: 8
-  },
+  hitDice: '8d12 + 8',
   speeds: [...S.walk(30), ...S.swim(30)],
   proficiencies: [S.grantedSkillProficiency(118, 1, 'PERCEPTION')],
   senses: [S.blindsight(10)],

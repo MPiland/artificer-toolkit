@@ -21,11 +21,7 @@ export const scorpion: CreatureAuthored = {
   hitPoints: 1,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 1,
-    die: 4,
-    modifier: -1
-  },
+  hitDice: '1d4 - 1',
   speeds: [...S.walk(10)],
   senses: [S.blindsight(10)],
   passivePerception: 9,

@@ -20,11 +20,7 @@ export const xorn: CreatureAuthored = {
   naturalArmorBonus: 9,
   hitPoints: 73,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 42
-  },
+  hitDice: '7d8 + 42',
   speeds: [...S.walk(20), ...S.burrow(20)],
   proficiencies: [
     S.grantedSkillExpertise(300, 3, 'PERCEPTION'),

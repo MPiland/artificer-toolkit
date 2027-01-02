@@ -22,11 +22,7 @@ export const giantVulture: CreatureAuthored = {
   hitPoints: 22,
   details: [],
   senses: [],
-  hitDice: {
-    count: 3,
-    die: 10,
-    modifier: 6
-  },
+  hitDice: '3d10 + 6',
   speeds: [...S.walk(10), ...S.fly(60)],
   proficiencies: [S.grantedSkillProficiency(137, 1, 'PERCEPTION')],
   passivePerception: 13,

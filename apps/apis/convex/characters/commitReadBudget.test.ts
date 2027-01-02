@@ -1,3 +1,4 @@
+import { parseHitDie } from '@artificer-toolkit/rules-runtime/systems/dnd5e/hitPointRules'
 import { CharacterStartingEquipmentChoice } from '@artificer-toolkit/shared/subjects/authored'
 import { describe, expect, it } from 'vitest'
 import { characterAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/character'
@@ -250,7 +251,7 @@ describe('commit read budget', () => {
     ] as const) {
       const levels = classes.flatMap(({ baseClass, classLevel }) => {
         if (baseClass.category !== 'BASE') throw new Error('Expected a base Class.')
-        const hitDie = Number(baseClass.hitpoint.dieConfig.replace(/\D/g, ''))
+        const hitDie = parseHitDie(baseClass.hitpoint.dieConfig)!
         return Array.from({ length: classLevel }, (_, index) => ({
           classId: baseClass.id,
           classLevel: index + 1,

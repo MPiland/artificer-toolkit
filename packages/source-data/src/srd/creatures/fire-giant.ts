@@ -21,11 +21,7 @@ export const fireGiant: CreatureAuthored = {
   hitPoints: 162,
   details: [],
   senses: [],
-  hitDice: {
-    count: 13,
-    die: 12,
-    modifier: 78
-  },
+  hitDice: '13d12 + 78',
   speeds: [...S.walk(30)],
   proficiencies: [
     S.grantedSaveProficiency(102, 1, 'DEXTERITY', 'CONSTITUTION', 'CHARISMA'),

@@ -25,11 +25,7 @@ export const wraith: CreatureAuthored = {
   hitPoints: 67,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 9,
-    die: 8,
-    modifier: 27
-  },
+  hitDice: '9d8 + 27',
   speeds: [...S.fly(60)],
   senses: [S.darkvision(60)],
   passivePerception: 12,

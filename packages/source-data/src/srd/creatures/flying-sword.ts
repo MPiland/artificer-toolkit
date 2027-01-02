@@ -21,11 +21,7 @@ export const flyingSword: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 17,
   details: [],
-  hitDice: {
-    count: 5,
-    die: 6,
-    modifier: 0
-  },
+  hitDice: '5d6',
   speeds: [...S.walk(0), ...S.fly(50)],
   proficiencies: [S.grantedSaveProficiency(105, 1, 'DEXTERITY')],
   senses: [S.blindsight(60, '(blind beyond this radius)')],

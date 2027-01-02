@@ -21,11 +21,7 @@ export const invisibleStalker: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 104,
   details: [],
-  hitDice: {
-    count: 16,
-    die: 8,
-    modifier: 32
-  },
+  hitDice: '16d8 + 32',
   speeds: [...S.walk(50), ...S.fly(50)],
   proficiencies: [
     S.grantedSkillExpertise(174, 4, 'PERCEPTION', 'STEALTH'),

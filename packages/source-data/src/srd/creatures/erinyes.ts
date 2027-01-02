@@ -23,11 +23,7 @@ export const erinyes: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 153,
   details: [],
-  hitDice: {
-    count: 18,
-    die: 8,
-    modifier: 72
-  },
+  hitDice: '18d8 + 72',
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [
     S.grantedSaveProficiency(98, 1, 'DEXTERITY', 'CONSTITUTION', 'WISDOM', 'CHARISMA'),

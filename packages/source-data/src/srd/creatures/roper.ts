@@ -21,11 +21,7 @@ export const roper: CreatureAuthored = {
   naturalArmorBonus: 11,
   hitPoints: 93,
   details: [],
-  hitDice: {
-    count: 11,
-    die: 10,
-    modifier: 33
-  },
+  hitDice: '11d10 + 33',
   speeds: [...S.walk(10), ...S.climb(10)],
   proficiencies: [
     S.grantedSkillExpertise(7072, 2, 'STEALTH'),

@@ -21,11 +21,7 @@ export const ancientBlackDragon: CreatureAuthored = {
   naturalArmorBonus: 10,
   hitPoints: 367,
   details: [],
-  hitDice: {
-    count: 21,
-    die: 20,
-    modifier: 147
-  },
+  hitDice: '21d20 + 147',
   speeds: [...S.walk(40), ...S.fly(80), ...S.swim(40)],
   proficiencies: [
     S.grantedSkillExpertise(14, 4, 'PERCEPTION'),

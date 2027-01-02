@@ -24,11 +24,7 @@ export const ghost: CreatureAuthored = {
   hitPoints: 45,
   details: [],
   proficiencies: [],
-  hitDice: {
-    count: 10,
-    die: 8,
-    modifier: 0
-  },
+  hitDice: '10d8',
   speeds: [...S.walk(0), ...S.fly(40)],
   senses: [S.darkvision(60)],
   passivePerception: 11,

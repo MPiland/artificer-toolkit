@@ -21,6 +21,7 @@ import {
   authoredNestedCollectionSchema,
   authoredNonnegativeNumberSchema,
   authoredPlainTextSchema,
+  authoredDistanceDtoSchema,
   authoredPositiveLengthAmountSchema,
   authoredReferenceCollectionSchema,
   authoredShortTextSchema
@@ -189,7 +190,7 @@ const summonAttackDtoSchema = lazySchema(() =>
     order: z.number().check(z.int()),
     label: authoredShortTextSchema,
     attackBonus: z.number().check(z.int()),
-    reachFeet: z.number().check(z.int()).check(z.positive()),
+    reach: authoredDistanceDtoSchema,
     damageTypeId: authoredIdentifierSchema,
     diceConfig: authoredShortTextSchema
   })
@@ -302,9 +303,7 @@ export const manifestDtoSchema: z.ZodMiniType = lazySchema(() =>
             bypassAtHalfSpeed: z.optional(z.boolean()),
             choosesUnaffected: z.optional(z.boolean()),
             movementCostMultiplier: z.optional(z.number().check(z.positive())),
-            perDistanceMoved: z.optional(
-              z.object({ amount: authoredPositiveLengthAmountSchema, unit: lengthUnitCodeSchema })
-            ),
+            perDistanceMoved: z.optional(authoredDistanceDtoSchema),
             requiresFullyWithin: z.optional(z.boolean()),
             requiredSight: z.optional(
               authoredReferenceCollectionSchema(manifestRequiredSightSchema)
@@ -342,12 +341,7 @@ export const manifestDtoSchema: z.ZodMiniType = lazySchema(() =>
       proximityRule: z.optional(manifestProximityRuleDtoSchema),
       light: z.optional(manifestLightDtoSchema),
       hollow: z.optional(z.boolean()),
-      wallThickness: z.optional(
-        z.object({
-          amount: authoredPositiveLengthAmountSchema,
-          unit: lengthUnitCodeSchema
-        })
-      ),
+      wallThickness: z.optional(authoredDistanceDtoSchema),
       spreadsAroundCorners: z.optional(z.boolean()),
       obscurementKind: z.optional(z.enum(['LIGHT', 'HEAVY'])),
       properties: z.optional(authoredReferenceCollectionSchema(manifestPropertyKindSchema)),

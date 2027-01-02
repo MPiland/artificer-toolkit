@@ -21,11 +21,7 @@ export const vulture: CreatureAuthored = {
   hitPoints: 5,
   details: [],
   senses: [],
-  hitDice: {
-    count: 1,
-    die: 8,
-    modifier: 1
-  },
+  hitDice: '1d8 + 1',
   speeds: [...S.walk(10), ...S.fly(50)],
   proficiencies: [S.grantedSkillProficiency(282, 1, 'PERCEPTION')],
   passivePerception: 13,

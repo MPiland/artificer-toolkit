@@ -25,11 +25,7 @@ export const quasit: CreatureAuthored = {
   naturalArmorBonus: 0,
   hitPoints: 7,
   details: [],
-  hitDice: {
-    count: 3,
-    die: 4,
-    modifier: 0
-  },
+  hitDice: '3d4',
   speeds: [...S.walk(40)],
   proficiencies: [
     S.grantedSkillProficiency(2663, 1, 'STEALTH'),

@@ -187,7 +187,7 @@ describe('one effect held twice from separate uses', () => {
     const d4 = blessEffect({ id: testUuid(9), holderActorId: HOLDER_ID })
     const d6 = variedRow(d4, 10, ({ modifiers }) => {
       for (const { payload } of modifiers)
-        if (payload && 'faces' in payload && !('facesScaling' in payload)) payload.faces = 6
+        if (payload && 'diceConfig' in payload) payload.diceConfig = '1d6'
     })
     for (const effects of [
       [d4, d6],
@@ -261,7 +261,7 @@ describe('effects that still add', () => {
     // The second Ranger's die is the stronger; it never replaces the first Ranger's on their attack.
     const secondMark = variedRow(held(21, huntersMark, second), 21, ({ modifiers }) => {
       for (const { payload } of modifiers)
-        if (payload && 'count' in payload && !('incomingDamageKind' in payload)) payload.count = 2
+        if (payload && 'diceConfig' in payload) payload.diceConfig = '2d6'
     })
     const diceOf = (dealerActorId: string) =>
       activeDamageDice({

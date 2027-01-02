@@ -131,7 +131,7 @@ const tailAttackOf = (damageTypeId: string): typeof sourceTail => ({
       id: '00000000-0000-4000-8000-0000000007d0',
       label: 'Tail attack',
       kind: 'ATTACK' as const,
-      expression: { count: 1, die: 20, modifier: 10 },
+      diceConfig: '1d20 + 10',
       rollMode: 'NORMAL' as const,
       chargeCost: null,
       order: 1

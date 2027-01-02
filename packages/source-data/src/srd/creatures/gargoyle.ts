@@ -21,11 +21,7 @@ export const gargoyle: CreatureAuthored = {
   naturalArmorBonus: 5,
   hitPoints: 52,
   details: [],
-  hitDice: {
-    count: 7,
-    die: 8,
-    modifier: 21
-  },
+  hitDice: '7d8 + 21',
   speeds: [...S.walk(30), ...S.fly(60)],
   proficiencies: [S.grantedLanguageProficiency(108, 1, 'TERRAN')],
   senses: [S.darkvision(60)],
