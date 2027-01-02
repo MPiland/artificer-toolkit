@@ -1,4 +1,3 @@
-import { CHARACTER_BUILDER_CHOICE_ID } from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import { SRD_SYSTEM_ID } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import {
   ADVANCEMENT_METHOD_CODE,
@@ -520,13 +519,13 @@ export const characterBuilderDraftPayloadFixture = {
         {
           sectionId: 'RACE',
           severity: 'blocking',
-          choice: { id: CHARACTER_BUILDER_CHOICE_ID.RACE, title: 'Race' },
+          choice: { id: 'race', title: 'Race' },
           message: 'Choose a race.'
         },
         {
           sectionId: 'CLASSES',
           severity: 'blocking',
-          choice: { id: CHARACTER_BUILDER_CHOICE_ID.CLASSES, title: 'Class' },
+          choice: { id: 'classes', title: 'Class' },
           message: 'Add a class.'
         }
       ],
