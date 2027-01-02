@@ -854,6 +854,13 @@ async function renderForm(ui: ReactElement) {
   return result
 }
 
+/** Waits for the builder's own bar, which a phone draws once the record's boxes are there. */
+async function renderBuilder(ui: ReactElement) {
+  const result = render(ui)
+  await screen.findByRole('button', { name: 'More actions' }, { timeout: 10_000 })
+  return result
+}
+
 describe('authoring form platform', () => {
   it('accepts cantrip zero in required numeric selects', () => {
     expect(getRequiredValidators('SELECT_NUMBER', 'Level').onSubmit({ value: 0 })).toBeUndefined()
@@ -891,15 +898,16 @@ describe('authoring form platform', () => {
   })
 
   it('shows the canonical fallback title and save status in the compact header', async () => {
-    const { rerender } = await renderForm(
+    const { rerender } = await renderBuilder(
       <TestRouterProvider>
         <TestForm />
       </TestRouterProvider>
     )
 
     expect(screen.queryByLabelText(/current status:/i)).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Untitled Creature' })).toBeInTheDocument()
-    expect(screen.getAllByText('Saved').length).toBeGreaterThan(0)
+    // The builder titles a record that has no name yet by its kind.
+    expect(screen.getByRole('heading', { level: 1, name: 'Creature' })).toBeInTheDocument()
+    expect(screen.getByText('All changes saved')).toBeInTheDocument()
 
     rerender(
       <TestRouterProvider>
@@ -968,13 +976,13 @@ describe('authoring form platform', () => {
   it('shows registered delete actions in the header', async () => {
     const user = userEvent.setup()
 
-    await renderForm(
+    await renderBuilder(
       <TestRouterProvider>
         <TestForm />
       </TestRouterProvider>
     )
 
-    fireEvent.click(screen.getByRole('button', { name: /more authoring actions/i }))
+    fireEvent.click(screen.getByRole('button', { name: 'More actions' }))
     await user.click(await screen.findByRole('menuitem', { name: /^delete$/i }, { timeout: 2_500 }))
 
     await user.click(await screen.findByRole('button', { name: /^delete$/i }))
@@ -985,20 +993,25 @@ describe('authoring form platform', () => {
   it('enables save draft only after form changes', async () => {
     const user = userEvent.setup()
 
-    await renderForm(
+    await renderBuilder(
       <TestRouterProvider>
         <TestForm />
       </TestRouterProvider>
     )
 
-    const saveDraftButton = screen.getByRole('button', { name: /save draft/i })
-    expect(saveDraftButton).toBeDisabled()
+    // On a phone the draft is saved from the bar's list of more actions.
+    const moreActions = screen.getByRole('button', { name: 'More actions' })
+    await user.click(moreActions)
+    expect(await screen.findByRole('menuitem', { name: /save draft/i })).toBeDisabled()
+    await user.keyboard('{Escape}')
 
     await user.type(screen.getByRole('textbox', { name: /name/i }), 'Fire Lace')
 
-    expect(saveDraftButton).toBeEnabled()
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
-    await user.click(saveDraftButton)
+    await user.click(moreActions)
+    const saveDraft = await screen.findByRole('menuitem', { name: /save draft/i })
+    expect(saveDraft).toBeEnabled()
+    await user.click(saveDraft)
     await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalledTimes(1))
   })
 

@@ -48,8 +48,14 @@ export function ResolvedInputControl({
   ) : (
     getFormatError(node, field.state.value)
   )
+  // A save that was refused for this field says so, also where the surface marks its empty fields.
+  const submitError = field.state.meta.errorMap.onSubmit
   const commonProps = {
-    error: validationError || failedError || (isUnfilled ? false : undefined),
+    error:
+      validationError ||
+      failedError ||
+      (typeof submitError === 'string' && submitError) ||
+      (isUnfilled ? false : undefined),
     description:
       isMarked && !validationError && !failedError ? (
         <RequiredNote label={node.label} />

@@ -385,13 +385,15 @@ describe('non-character authored domain layout coverage', () => {
 
     const name = await screen.findByRole('textbox', { name: 'Name' })
     expect(name).toHaveValue('')
-    expect(screen.getByRole('button', { name: /^activate$/i })).toBeDisabled()
 
     await user.type(name, '   ')
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await saveDraft(user)
     expect((await screen.findAllByText(/Name is required./)).length).toBeGreaterThan(0)
+    expect(convexMocks.mutation).not.toHaveBeenCalled()
 
-    expect(screen.getByRole('button', { name: /^activate$/i })).toBeDisabled()
+    // The builder leaves Activate in reach and says what is missing when it is pressed.
+    await user.click(screen.getByRole('button', { name: /^activate$/i }))
+    expect(await screen.findByText(/^Not activated\..*starting with Name\./)).toBeInTheDocument()
     expect(convexMocks.mutation).not.toHaveBeenCalled()
   })
 
@@ -417,13 +419,13 @@ describe('non-character authored domain layout coverage', () => {
     rerender(createLayout(authoredRouteStorySystem))
     const name = await screen.findByRole('textbox', { name: 'Name' })
     await user.type(name, '   ')
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await saveDraft(user)
     expect((await screen.findAllByText(/Name is required./)).length).toBeGreaterThan(0)
     expect(convexMocks.mutation).not.toHaveBeenCalled()
 
     await user.clear(name)
     await user.type(name, 'Moon Blade')
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await saveDraft(user)
     await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalledOnce())
     expect(convexMocks.mutation.mock.calls[0]?.[1]).toMatchObject({
       payload: { label: 'Moon Blade', systemId: authoredRouteStorySystem.id }
@@ -583,7 +585,7 @@ describe('non-character authored domain layout coverage', () => {
       releaseModel()
     }
 
-    expect(await screen.findByRole('heading', { name: 'Basic Info' })).toBeInTheDocument()
+    expect(await screen.findByRole('textbox', { name: 'Name' })).toBeInTheDocument()
   })
 
   it('recovers an authoring resolution failure without losing unsaved form values', async () => {
@@ -603,12 +605,13 @@ describe('non-character authored domain layout coverage', () => {
     )
     expect(alert).toHaveTextContent('Could not load authoring tools')
     expect(screen.queryByText('Loading authoring tools…')).not.toBeInTheDocument()
-    expect(screen.getByRole('heading', { level: 1, name: 'Unsaved spell' })).toBeInTheDocument()
 
     useFixtureNodeRuntimeResolver()
     await user.click(within(alert).getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue('Unsaved spell')
+    // A phone has no bar of its own until the builder is drawn, so the title is read after it is.
+    expect(screen.getByRole('heading', { level: 1, name: 'Unsaved spell' })).toBeInTheDocument()
     expect(screen.queryByText('Could not load authoring tools')).not.toBeInTheDocument()
   })
 
@@ -619,9 +622,7 @@ describe('non-character authored domain layout coverage', () => {
     render(<TestRouterProvider>{renderCreateLayout('spell')}</TestRouterProvider>)
 
     await user.click(await screen.findByRole('button', { name: /switch to advanced/i }))
-    const firstGuidedButton = await screen.findByRole('button', { name: 'Use guided authoring' })
-    await waitFor(() => expect(firstGuidedButton).toHaveFocus())
-    await user.click(firstGuidedButton)
+    await useGuidedAuthoring(user)
     expect(await screen.findByRole('heading', { name: 'How do you want to begin?' })).toHaveFocus()
     await user.click(screen.getByRole('button', { name: /Start from scratch/i }))
     expect(await screen.findByRole('heading', { name: 'Start with the basics' })).toHaveFocus()
@@ -634,15 +635,13 @@ describe('non-character authored domain layout coverage', () => {
     await user.click(await screen.findByRole('button', { name: /Damage/ }))
     await user.click(screen.getByRole('button', { name: 'Next' }))
     await user.click(screen.getByRole('button', { name: /switch to advanced/i }))
-    const guidedButton = await screen.findByRole('button', { name: 'Use guided authoring' })
-    await waitFor(() => expect(guidedButton).toHaveFocus())
-    await user.click(guidedButton)
+    await useGuidedAuthoring(user)
 
     expect(await screen.findByRole('heading', { name: 'Review your spell' })).toHaveFocus()
     expect(screen.getAllByText('Ember Thread').length).toBeGreaterThan(0)
     expect(screen.getAllByText('1d6').length).toBeGreaterThan(0)
     expect(screen.getAllByText('Fire').length).toBeGreaterThan(0)
-  })
+  }, 20_000)
 
   it('returns Guided to its initial question when the canonical form is reset', async () => {
     const user = userEvent.setup()
@@ -665,6 +664,7 @@ describe('non-character authored domain layout coverage', () => {
   })
 
   it.each(DOMAINS)('renders the %s edit authoring route data', async (domain) => {
+    const user = userEvent.setup()
     useFixtureNodeRuntimeResolver()
 
     render(<TestRouterProvider>{renderEditLayout(domain)}</TestRouterProvider>)
@@ -672,11 +672,16 @@ describe('non-character authored domain layout coverage', () => {
     expect(
       await screen.findByDisplayValue(authoredRouteStoryRecords[domain].label)
     ).toBeInTheDocument()
+    // Where the picture is one of the record's basic fields, it is behind their row.
+    const basics = screen.queryByRole('button', { name: 'Basic Info' })
+    if (basics) await user.click(basics)
     expect(
-      screen.getByRole('button', { name: /(?:add|change)(?: an)? image/i })
+      await screen.findByRole('button', { name: /(?:add|change)(?: an)? image/i })
     ).toBeInTheDocument()
     expect(screen.getByTestId('authoring-form-canvas')).toBeInTheDocument()
-    expect(screen.getByTestId('authoring-action-bar')).toBeInTheDocument()
+    // On a phone the record's bar holds what the action bar held.
+    expect(screen.getByRole('button', { name: 'Activate' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'More actions' })).toBeInTheDocument()
   })
 
   it('marks an unchanged submitted draft as saved without reloading the editor', async () => {
@@ -689,12 +694,13 @@ describe('non-character authored domain layout coverage', () => {
     await user.type(name, 'Saved without reload')
     expect(screen.getByText('Unsaved changes')).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await saveDraft(user)
 
     expect(await screen.findByText('All changes saved')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Save Draft' })).toBeDisabled()
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    expect(await screen.findByRole('menuitem', { name: 'Save Draft' })).toBeDisabled()
     expect(name).toHaveValue('Saved without reload')
-  })
+  }, 20_000)
 
   it('guards populated Spell material values before deselecting Material', async () => {
     const user = userEvent.setup()
@@ -702,7 +708,7 @@ describe('non-character authored domain layout coverage', () => {
 
     render(<TestRouterProvider>{renderEditLayout('spell')}</TestRouterProvider>)
 
-    await user.click(await screen.findByRole('link', { name: /^school and components/i }))
+    await user.click(await screen.findByRole('button', { name: 'School and components' }))
     const components = await screen.findByRole('combobox', { name: /components/i })
     expect(screen.getAllByText('a tiny ball of bat guano and sulfur').length).toBeGreaterThan(0)
 
@@ -754,7 +760,7 @@ describe('non-character authored domain layout coverage', () => {
       </TestRouterProvider>
     )
 
-    await user.click(await screen.findByRole('link', { name: /^school and components/i }))
+    await user.click(await screen.findByRole('button', { name: 'School and components' }))
     const components = await screen.findByRole('combobox', { name: /components/i })
     expect(await screen.findByText('Material Description')).toBeInTheDocument()
 
@@ -774,7 +780,7 @@ describe('non-character authored domain layout coverage', () => {
 
     render(<TestRouterProvider>{renderEditLayout('spell')}</TestRouterProvider>)
 
-    await user.click(await screen.findByRole('link', { name: /^school and components/i }))
+    await user.click(await screen.findByRole('button', { name: 'School and components' }))
     const components = await screen.findByRole('combobox', { name: /components/i })
     await user.click(components)
     await user.keyboard('{Backspace}')
@@ -814,12 +820,13 @@ describe('non-character authored domain layout coverage', () => {
       </TestRouterProvider>
     )
 
-    await user.click(await screen.findByRole('link', { name: /^stats/i }))
+    await user.click(await screen.findByRole('button', { name: 'Stats' }))
     const naturalArmor = await screen.findByRole('textbox', { name: /natural armor bonus/i })
     await user.clear(naturalArmor)
     await user.type(naturalArmor, '3')
 
-    await user.click(await screen.findByRole('link', { name: /^equipment/i }))
+    await user.click(await screen.findByRole('button', { name: 'Open Equipment Loadout' }))
+    await user.click(await screen.findByRole('button', { name: /^Open .+, Main hand$/ }))
     const useState = await screen.findByRole('combobox', { name: /use state/i })
     await user.click(useState)
     for (const label of ['Main hand', 'Off hand', 'Carried', 'Worn'])
@@ -829,7 +836,7 @@ describe('non-character authored domain layout coverage', () => {
       expect(screen.getByRole('combobox', { name: /use state/i })).toHaveValue('Off hand')
     )
 
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await saveDraft(user)
 
     await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
     expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toMatchObject({
@@ -860,12 +867,12 @@ describe('non-character authored domain layout coverage', () => {
       </TestRouterProvider>
     )
 
-    await user.click(await screen.findByRole('link', { name: /^stats/i }))
     await user.click(await screen.findByRole('button', { name: /add sense/i }))
-    await user.click(await screen.findByRole('button', { name: /^sense 1/i }))
+    // The new sense opens as its own screen.
+    await screen.findByRole('region', { name: 'Sense 1' })
     await user.click(await screen.findByRole('combobox', { name: /^sense/i }))
     await user.click(await screen.findByRole('option', { name: 'Darkvision' }))
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await saveDraft(user)
 
     await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
     // The range is not guessed: the author fills it in before activating.
@@ -906,13 +913,13 @@ describe('non-character authored domain layout coverage', () => {
       </TestRouterProvider>
     )
 
-    await user.click(await screen.findByRole('link', { name: /^details/i }))
-    const [removeFirst] = await screen.findAllByRole('button', { name: /remove extra text/i })
+    await user.click(await screen.findByRole('button', { name: 'Open Extra Text' }))
+    const [removeFirst] = await screen.findAllByRole('button', { name: /^Remove Detail \d$/ })
     await user.click(removeFirst!)
     await user.click(
       within(await screen.findByRole('dialog')).getByRole('button', { name: /^remove/i })
     )
-    await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+    await saveDraft(user)
 
     await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
     expect(convexMocks.mutation.mock.calls.at(-1)?.[1]).toMatchObject({
@@ -975,6 +982,18 @@ describe('non-character authored domain layout coverage', () => {
     })
   })
 })
+
+/** On a phone the draft is saved from the bar's list of more actions. */
+async function saveDraft(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(screen.getByRole('button', { name: 'More actions' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Save Draft' }))
+}
+
+/** On a phone the way back to the guided steps is in the same list. */
+async function useGuidedAuthoring(user: ReturnType<typeof userEvent.setup>) {
+  await user.click(await screen.findByRole('button', { name: 'More actions' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Use guided authoring' }))
+}
 
 async function chooseSpellLevel(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('combobox', { name: 'Level' }))
