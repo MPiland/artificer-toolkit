@@ -16,11 +16,13 @@ import {
 import { attackKindSchema } from '@artificer-toolkit/schema/shared/enums'
 import { createCharacterMechanicSourceKey } from '@artificer-toolkit/shared/character'
 import { type CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
+import { resolveCreatureDamageExpression } from './creatureDamageExpression.js'
 import {
-  resolveCreatureDamageExpression,
-  resolveCreatureHealExpression
-} from './creatureDamageExpression.js'
-import { bindsFact, healFacts, recurringHealAmountFacts } from './effectActionHealAmountFacts.js'
+  bindsFact,
+  healFacts,
+  recurringHealAmountFacts,
+  resolvedHealRows
+} from './effectActionHealAmountFacts.js'
 import type { ActorRelationshipAuthored } from '@artificer-toolkit/shared/authored'
 import {
   checksumRuleDocument,
@@ -2606,18 +2608,7 @@ export const dnd5eCharacterRuleActionSystemAdapter: CharacterRuleActionSystemAda
       }
     }
     const requiresHealModifier = bindsFact(published, DND5E_RESOLVED_HEAL_MODIFIER_FACT_KEY)
-    const resolvedHealOutcomes = Array.isArray(actionOutcomes)
-      ? actionOutcomes.flatMap((outcome: unknown) => {
-          if (!outcome || typeof outcome !== 'object' || Array.isArray(outcome)) return []
-          const row = outcome as Record<string, unknown>
-          if (row.kind !== 'HEAL') return []
-          const expression =
-            typeof row.expression === 'string'
-              ? row.expression
-              : resolveCreatureHealExpression(row, sourceFacts)
-          return expression === null ? [] : [{ ...row, outcomeId: row.outcomeId, expression }]
-        })
-      : []
+    const resolvedHealOutcomes = resolvedHealRows(actionOutcomes, sourceFacts)
     // A composed recurring heal's amount is settled at cast from its resolved row (D156).
     const recurringHealOutcome = published.definition.outputs.recurringHealOutcomeId
     const recurringHealOutcomeId =
