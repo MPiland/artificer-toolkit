@@ -230,6 +230,41 @@ describe('a Character exploring outside an Encounter', () => {
   }, 60_000)
 })
 
+/** Evicting a member with no socket here closes nothing, and still discards the Scene cache. */
+async function discardSceneCache(campaignId: string) {
+  const response = await SELF.fetch(`https://session.test${LIVE_SESSION_CONTROL_PATH}`, {
+    body: JSON.stringify({
+      campaignId,
+      operation: {
+        membershipEpoch: new Date().toISOString(),
+        type: 'EVICT_USER',
+        userId: crypto.randomUUID()
+      }
+    }),
+    headers: { 'content-type': 'application/json', [LIVE_SESSION_CONTROL_SECRET_HEADER]: secret },
+    method: 'POST'
+  })
+  expect(await response.json()).toEqual({ closed: 0 })
+}
+
+describe('an input change while the room holds no Scene cache', () => {
+  it('shows a synced player the sight its Character loses with no command', async () => {
+    const room = await cave({ ambientIllumination: 'BRIGHT' })
+    await room.showsPlayer(['Hero', 'Lurker'])
+    await discardSceneCache(room.base.capture.campaignId)
+    await room.saveSheet(blinded)
+    await room.showsPlayer(['Hero'])
+  }, 60_000)
+
+  it('takes back the senses of a Character taken away from the player with no command', async () => {
+    const room = await cave({ darkvision: true })
+    await room.showsPlayer(['Hero', 'Lurker'])
+    await discardSceneCache(room.base.capture.campaignId)
+    await room.assign(false)
+    await room.showsPlayer(['Hero'])
+  }, 60_000)
+})
+
 describe('a GM edit of a token that sees by its Character', () => {
   it('saves the token as the table shows it, keeps its sight and clears its fog', async () => {
     const room = await cave({ darkvision: true, fogMode: 'SHARED_PARTY' })

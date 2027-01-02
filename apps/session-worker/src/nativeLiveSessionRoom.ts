@@ -982,8 +982,9 @@ export class NativeLiveSessionRoom extends DurableObject<SessionWorkerEnvironmen
         const authorization = await this.#reloadAuthorization(current.authorityEpoch)
         const cached = this.#sceneCache.current()
         if (this.#aggregateNeedsReload) await reloadRoomAggregate(this.#host, value)
-        else if (cached && !roomVisionCurrent(authorization, cached)) {
-          await this.#sceneCache.refresh(value)
+        else if (!cached || !roomVisionCurrent(authorization, cached)) {
+          // A discarded cache cannot say what members were last shown, so they are resynced too.
+          await (cached ? this.#sceneCache.refresh(value) : this.#sceneCache.ensure(value, false))
           this.#broadcastStateSync()
         }
         await this.#reconcileCurrentActorDepartures()
