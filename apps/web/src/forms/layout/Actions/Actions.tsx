@@ -178,7 +178,7 @@ export function ActivateAction() {
  * shows it has no room for the whole label, which stays the button's name.
  */
 export function DuplicateAction() {
-  const { canCopy, copyLabel, readOnly } = useAuthoringSession()
+  const { canCopy, copyLabel, isCopying, readOnly } = useAuthoringSession()
   const { copy } = useAuthoringActions()
   if (!readOnly || !canCopy) return null
 
@@ -186,6 +186,7 @@ export function DuplicateAction() {
     <Button
       aria-label={copyLabel}
       className={styles.lifecycleButton}
+      loading={isCopying}
       onClick={() => void copy()}
       type='button'
       variant='outline'
@@ -256,6 +257,7 @@ export function AuthoringMenuItems({ onGuided }: { onGuided?: () => void }) {
     canSaveDraft,
     copyLabel,
     deleteLabel,
+    isCopying,
     isDeleting,
     readOnly,
     saveDraftLabel
@@ -279,6 +281,7 @@ export function AuthoringMenuItems({ onGuided }: { onGuided?: () => void }) {
       {/* A locked record offers its copy on the bar, where the others offer Activate. */}
       {canCopy && !readOnly ? (
         <Menu.Item
+          disabled={isCopying}
           leftSection={<CopyPlus size={16} aria-hidden='true' />}
           onClick={() => void copy()}
         >

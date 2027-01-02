@@ -183,7 +183,7 @@ export function AuthoringFormProvider({
       await operations.onDiscardDraftSuccess?.(queryClient)
     }
   })
-  const { mutateAsync: duplicateAsync } = useMutation({
+  const { mutateAsync: duplicateAsync, isPending: isCopying } = useMutation({
     mutationFn: (subjectId: string) => operations.duplicate?.(subjectId) ?? Promise.resolve(null),
     onSuccess: async (_response: DuplicateAuthoringResponse | null | undefined) => {
       await operations.onDuplicateSuccess?.(queryClient)
@@ -494,8 +494,9 @@ export function AuthoringFormProvider({
     void performCancel()
   }, [form, groupEditor, hostedHasChanges, performCancel])
   const copy = useCallback(() => {
-    void getCopyAction()?.()
-  }, [getCopyAction])
+    // One copy at a time: a second press while the first is being made adds nothing.
+    if (!isCopying) void getCopyAction()?.()
+  }, [getCopyAction, isCopying])
   const copySource = useCallback(
     async (subjectId: string) => {
       if (!authoredSession) return
@@ -784,11 +785,12 @@ export function AuthoringFormProvider({
       ...session,
       ...hostedLabels,
       cancelHref,
+      isCopying,
       isDeleting: session.isDeleting || isDeleting,
       isDiscardingDraft,
       isHostedForm: Boolean(hostedLabels)
     }),
-    [cancelHref, hostedLabels, isDiscardingDraft, isDeleting, session]
+    [cancelHref, hostedLabels, isCopying, isDiscardingDraft, isDeleting, session]
   )
   const actionsValue = useMemo<AuthoringActionsContextValue>(
     () => ({

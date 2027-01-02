@@ -585,11 +585,18 @@ describe('non-character authored domain layout coverage', () => {
 
     try {
       expect(await screen.findByRole('status')).toHaveTextContent('Loading authoring tools…')
+      // The record is named and the guided steps offered before the builder is drawn.
+      expect(screen.getByRole('heading', { level: 1 })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'Use guided authoring' })).toBeInTheDocument()
     } finally {
       releaseModel()
     }
 
     expect(await screen.findByRole('textbox', { name: 'Name' })).toBeInTheDocument()
+    // A record without a name is called by its kind, said once.
+    const title = screen.getByRole('heading', { level: 1 })
+    expect(title).toHaveTextContent('Equipment')
+    expect(within(title.parentElement!).getAllByText('Equipment')).toHaveLength(1)
   })
 
   it('recovers an authoring resolution failure without losing unsaved form values', async () => {
@@ -609,13 +616,16 @@ describe('non-character authored domain layout coverage', () => {
     )
     expect(alert).toHaveTextContent('Could not load authoring tools')
     expect(screen.queryByText('Loading authoring tools…')).not.toBeInTheDocument()
+    // The record is still named and the way back to the guided steps still offered.
+    expect(screen.getByRole('heading', { level: 1, name: 'Unsaved spell' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Use guided authoring' })).toBeInTheDocument()
 
     useFixtureNodeRuntimeResolver()
     await user.click(within(alert).getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByRole('textbox', { name: 'Name' })).toHaveValue('Unsaved spell')
-    // A phone has no bar of its own until the builder is drawn, so the title is read after it is.
-    expect(screen.getByRole('heading', { level: 1, name: 'Unsaved spell' })).toBeInTheDocument()
+    // The builder's own bar names it once the builder is drawn.
+    expect(screen.getAllByRole('heading', { level: 1, name: 'Unsaved spell' })).toHaveLength(1)
     expect(screen.queryByText('Could not load authoring tools')).not.toBeInTheDocument()
   })
 

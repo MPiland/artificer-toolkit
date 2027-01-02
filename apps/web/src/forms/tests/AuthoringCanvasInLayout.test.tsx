@@ -518,9 +518,15 @@ describe('the canvas inside the authoring layout', () => {
     ])
     await user.keyboard('{Escape}')
 
-    convexMocks.mutation.mockClear()
-    await user.click(screen.getByRole('button', { name: 'Duplicate to edit' }))
+    // While the copy is being made the button says so, and a second press asks for no second copy.
+    convexMocks.mutation.mockReset().mockImplementation(() => new Promise(() => undefined))
+    const copy = screen.getByRole('button', { name: 'Duplicate to edit' })
+    await user.click(copy)
     await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalledTimes(1))
+    await waitFor(() => expect(copy).toHaveAttribute('data-loading', 'true'))
+    fireEvent.click(copy)
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    expect(convexMocks.mutation).toHaveBeenCalledTimes(1)
   }, 120_000)
 
   it('offers no copy of a locked record that may not be copied', async () => {

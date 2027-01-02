@@ -940,6 +940,8 @@ const AuthoringCanvasTree = withForm({
         Activate
       </Button>
     )
+    // A record without a name is called by its kind, which is then not said a second time.
+    const isUnnamed = graph[0]?.title === rootKindLabel
     return (
       <ShortRows value={{ systemId }}>
         <CanvasOpenMenu value={openMenu}>
@@ -954,9 +956,9 @@ const AuthoringCanvasTree = withForm({
                     {readOnly ? (
                       <>
                         <Lock size={12} aria-hidden='true' />
-                        Locked {rootKindLabel.toLowerCase()}
+                        {isUnnamed ? 'Locked' : `Locked ${rootKindLabel.toLowerCase()}`}
                       </>
-                    ) : (
+                    ) : isUnnamed ? null : (
                       rootKindLabel
                     )}
                     {standalone ? null : <SaveState />}
@@ -1011,7 +1013,7 @@ const AuthoringCanvasTree = withForm({
                     <h1 className={styles.barTitle}>
                       <AuthoringCanvasText text={graph[0]?.title ?? ''} />
                     </h1>
-                    <span className={styles.barKind}>{rootKindLabel}</span>
+                    {isUnnamed ? null : <span className={styles.barKind}>{rootKindLabel}</span>}
                   </>
                 ) : null}
                 {issues}

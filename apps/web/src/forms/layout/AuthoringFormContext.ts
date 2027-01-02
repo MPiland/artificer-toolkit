@@ -197,6 +197,7 @@ export type AuthoringSessionContextValue = Omit<
   AuthoringNavigationFields
 > & {
   cancelHref?: string
+  isCopying: boolean
   isDiscardingDraft: boolean
   /** The domain owns the form above the provider (see `AuthoringHostedForm`). */
   isHostedForm: boolean

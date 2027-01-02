@@ -13,6 +13,7 @@ import { Editor } from './Editor/Editor'
 import {
   useAuthoringActions,
   useAuthoringFormStore,
+  useAuthoringResolution,
   useAuthoringSession,
   type AuthoringDomainRegistration
 } from './AuthoringFormContext'
@@ -99,7 +100,9 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
       ? session.systemId
       : undefined
   const usesCanvas = canvasSystemId !== undefined && !session?.systemRequired
-  const canvasOwnsHeader = usesCanvas && isMobile
+  // Until the builder is drawn, the layout's own header names the record and offers the way out.
+  const { model } = useAuthoringResolution()
+  const canvasOwnsHeader = usesCanvas && isMobile && model !== undefined
   const guidedModeButtonRef = useRef<HTMLButtonElement>(null)
   const previousGuidedRef = useRef(isGuided)
   const guidedModeFocusPendingRef = useRef(false)
