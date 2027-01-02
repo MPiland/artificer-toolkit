@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { mergeRaceFeaturePresentation } from './raceFeaturePresentation'
 
 describe('mergeRaceFeaturePresentation', () => {
-  it('combines base and subrace ability score descriptions into one builder card', () => {
+  it('combines base and subrace ability score descriptions into one builder card that stands for both', () => {
     const features = mergeRaceFeaturePresentation([
       {
         id: 'elf-asi',
@@ -23,7 +23,8 @@ describe('mergeRaceFeaturePresentation', () => {
     expect(features).toHaveLength(1)
     expect(features[0]).toMatchObject({
       id: 'elf-asi',
-      description: 'Your Dexterity score increases by 2. Your Intelligence score increases by 1.'
+      description: 'Your Dexterity score increases by 2. Your Intelligence score increases by 1.',
+      mergedFeatures: [{ id: 'high-elf-asi' }]
     })
   })
 })

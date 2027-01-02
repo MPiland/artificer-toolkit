@@ -659,6 +659,19 @@ Style, Fighter 1"). `sectionId` is the step of the source, and a Feat's is the s
 `view.review.items` is the one list of what is missing or wrong; do not add a parallel list of text.
 A validation without `choice` has no control that fixes it.
 
+`view.review.granted` lists every proficiency, feature and spell the Character has, each once, with
+every source that gives it. A source is `{ id, label, sectionId }`: the label follows the same
+naming rule, and the id is the choice that made the pick, the feature that gives it
+(`characterFeatureChoiceId`) or a source's own proficiency group. The element that shows it carries
+that id through `choiceAnchor`, so Review opens a source the way it opens a missing choice. A chosen
+option is a source, not an item. Prepared spells are play state and are not listed. Proficiency
+groups on a step come from the same list, so a second class shows its multiclass proficiencies.
+
+An answer records the level that asks for it, never the class level at the time of answering. An
+answer is valid while `isCharacterAcquisitionTimingAvailable` holds, so lowering a class keeps the
+answers of the levels it still has. `dependencyClearing` drops the others, and a subclass the class
+is too low to choose, when the player leaves the level field.
+
 The existing starting-equipment materializer now lives in `rules-runtime/character`. First activation
 ignores proposed `applied` flags and grants the reconciled decisions into empty initial inventory and
 currency. It reloads sources and readiness afterward, so an unavailable granted item cannot become

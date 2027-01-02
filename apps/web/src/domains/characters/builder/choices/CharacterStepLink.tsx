@@ -3,7 +3,6 @@ import { Anchor } from '@mantine/core'
 import { useLocation } from '@tanstack/react-router'
 import type { CharacterBuilderReviewItemDto } from '@artificer-toolkit/schema/api/characterBuilder'
 import { getAuthoringStepHref } from '#forms/layout/authoringSearch'
-import * as styles from './characterChoices.css'
 
 /** Where the Builder shows a choice, a feature or a proficiency group. */
 export type CharacterBuilderTarget = { id: string } & Pick<
@@ -14,10 +13,12 @@ export type CharacterBuilderTarget = { id: string } & Pick<
 /** Opens a step at one choice or feature. With a modifier key the browser opens the step itself. */
 export function CharacterStepLink({
   children,
+  className,
   onOpen,
   target
 }: {
   children: ReactNode
+  className: string
   onOpen: (target: CharacterBuilderTarget) => void
   target: CharacterBuilderTarget
 }) {
@@ -27,7 +28,7 @@ export function CharacterStepLink({
 
   return (
     <Anchor
-      className={styles.choiceLink}
+      className={className}
       href={href}
       onClick={(event) => {
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return

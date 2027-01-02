@@ -441,14 +441,20 @@ describe('CharacterBuilderRenderer', () => {
     ).toBeInTheDocument()
   })
 
-  it('lists what the Character has, closed until asked for, and opens each source', async () => {
+  it('lists what the Character has, closed until opened, and opens each source', async () => {
     const user = userEvent.setup()
     renderCharacterBuilderHarness({ payload: featChoicesPayload })
+    const opened = new Set<string>()
     const openSource = async (group: string, item: string, source: string) => {
       await user.click(screen.getByRole('link', { name: 'Review' }))
       const summary = screen.getByText(group, { selector: 'summary *' })
-      expect(summary.closest('details')).not.toHaveAttribute('open')
-      await user.click(summary)
+      // Closed at first; a group the player opened is still open when they come back for more.
+      if (opened.has(group)) expect(summary.closest('details')).toHaveAttribute('open')
+      else {
+        expect(summary.closest('details')).not.toHaveAttribute('open')
+        await user.click(summary)
+        opened.add(group)
+      }
       const row = screen.getByText(item, { selector: 'dt' }).parentElement!
       await user.click(within(row).getByRole('link', { name: source }))
     }

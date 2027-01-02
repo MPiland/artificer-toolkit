@@ -6,9 +6,14 @@ import * as styles from './characterReview.css'
 /** What the Character has, each thing beside everything that gives it. */
 export function CharacterGrantedGroups({
   groups,
-  onOpen
+  onOpen,
+  onOpenGroupsChange,
+  openGroups
 }: {
   groups: CharacterBuilderGrantedGroupDto[]
+  /** The groups the player opened, kept while a source is looked up on another step. */
+  openGroups: string[]
+  onOpenGroupsChange: (groupIds: string[]) => void
   onOpen: (target: CharacterBuilderTarget) => void
 }) {
   if (!groups.length) return null
@@ -16,10 +21,20 @@ export function CharacterGrantedGroups({
   return (
     <section className={styles.grantedGroups} aria-labelledby='character-review-granted'>
       <h3 id='character-review-granted' className={styles.reviewReadinessTitle}>
-        What you have
+        What this character has
       </h3>
       {groups.map((group) => (
-        <details key={group.id} className={sharedStyles.disclosure}>
+        <details
+          key={group.id}
+          className={sharedStyles.disclosure}
+          open={openGroups.includes(group.id)}
+          onToggle={({ currentTarget: { open } }) => {
+            if (open === openGroups.includes(group.id)) return
+            onOpenGroupsChange(
+              open ? [...openGroups, group.id] : openGroups.filter((id) => id !== group.id)
+            )
+          }}
+        >
           <summary className={sharedStyles.disclosureSummary}>
             <span>{group.label}</span>{' '}
             <span className={styles.grantedCount}>
@@ -40,6 +55,7 @@ export function CharacterGrantedGroups({
                         {item.sources.map((source) => (
                           <CharacterStepLink
                             key={source.label}
+                            className={styles.grantedSource}
                             target={{ id: source.id, sectionId: source.sectionId }}
                             onOpen={onOpen}
                           >

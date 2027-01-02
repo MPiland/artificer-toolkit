@@ -13,8 +13,10 @@ export const CharacterReviewStep = withForm({
   defaultValues: EMPTY_CHARACTER_FORM_VALUES,
   props: {} as CharacterBuilderStepProps & {
     onOpen: (target: CharacterBuilderTarget) => void
+    onOpenGroupsChange: (groupIds: string[]) => void
+    openGroups: string[]
   },
-  render: function RenderCharacterReview({ onOpen, payload }) {
+  render: function RenderCharacterReview({ onOpen, onOpenGroupsChange, openGroups, payload }) {
     const summary = payload.resolution.summary
     const groups = characterBuilderSteps.flatMap((step) => {
       const items = payload.view.review.items.filter((item) => item.sectionId === step.id)
@@ -74,7 +76,12 @@ export const CharacterReviewStep = withForm({
             ))}
           </div>
         ) : null}
-        <CharacterGrantedGroups groups={payload.view.review.granted} onOpen={onOpen} />
+        <CharacterGrantedGroups
+          groups={payload.view.review.granted}
+          openGroups={openGroups}
+          onOpen={onOpen}
+          onOpenGroupsChange={onOpenGroupsChange}
+        />
       </div>
     )
   }

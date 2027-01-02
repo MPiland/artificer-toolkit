@@ -51,61 +51,78 @@ export function srdCharacter(intent: Partial<CharacterAuthored['intent']>): Char
 export async function withSrdChoicesAnswered(
   character: CharacterAuthored
 ): Promise<CharacterAuthored> {
-  let answered = character
-  // An answered option can ask for more, so each pass answers what the last one revealed.
-  for (let pass = 0; pass < 5; pass += 1) {
-    const { view } = await srdBuilderPayload(answered)
-    const { selectedClasses } = view.classes
-    const steps = [view.race, view.background, ...selectedClasses, ...view.feats]
-    const next: CharacterAuthored['intent'] = {
-      ...answered.intent,
-      featureAcquisitions: steps
-        .flatMap((step) => step.featureChoices)
-        .map((choice) => ({
-          id: `features:${choice.id}`,
-          featureId: choice.featureId,
-          source: choice.source,
-          timing: choice.timing,
-          selections: [
-            {
-              selectionKey: choice.selectionKey,
-              values: [{ kind: 'IDS', ids: openOptionIds(choice.options, choice.requiredCount) }]
-            }
-          ]
-        })),
-      chosenGrantSelections: steps
-        .flatMap((step) => step.grantChoices)
-        .map((choice) => ({
-          id: choice.id,
-          grantId: choice.grantId,
-          source: choice.source,
-          timing: choice.timing,
-          progressionLevel: choice.progressionLevel,
-          targetIds: openOptionIds(choice.options, choice.requiredCount)
-        })),
-      spellSelections: selectedClasses
-        .flatMap((step) => step.spellChoices)
-        .map((choice) => ({
-          id: choice.id,
-          source: choice.source,
-          timing: choice.timing,
-          spells: [
-            ...openOptionIds(choice.cantripOptions, choice.cantripLimit),
-            ...openOptionIds(choice.spellOptions, choice.learnedSpellLimit)
-          ]
-        }))
+  let { intent } = character
+  // An answer can ask for more and close other options, so each pass answers what is still asked.
+  for (let pass = 0; pass < 8; pass += 1) {
+    const { view } = await srdBuilderPayload({ ...character, intent })
+    const steps = [
+      view.race,
+      view.background,
+      ...view.classes.selectedClasses.map(({ spellChoices: _, ...step }) => step),
+      ...view.feats
+    ]
+    const taken = new Set<string>()
+    const pick = (options: readonly { id: string; disabled?: boolean }[], count: number) => {
+      const ids = options
+        .filter((option) => !option.disabled && !taken.has(option.id))
+        .slice(0, count)
+        .map((option) => option.id)
+      for (const id of ids) taken.add(id)
+      return ids
     }
-    if (JSON.stringify(next) === JSON.stringify(answered.intent)) break
-    answered = { ...answered, intent: next }
-  }
-  return answered
-}
 
-const openOptionIds = (
-  options: readonly { id: string; disabled?: boolean }[],
-  count: number
-): string[] =>
-  options
-    .filter((option) => !option.disabled)
-    .slice(0, count)
-    .map((option) => option.id)
+    const features = steps
+      .flatMap((step) => step.featureChoices)
+      .filter((choice) => choice.selectedOptionIds.length < choice.requiredCount)
+      .map((choice) => ({
+        id: `features:${choice.id}`,
+        featureId: choice.featureId,
+        source: choice.source,
+        timing: choice.timing,
+        selections: [
+          {
+            selectionKey: choice.selectionKey,
+            values: [{ kind: 'IDS' as const, ids: pick(choice.options, choice.requiredCount) }]
+          }
+        ]
+      }))
+    const grants = steps
+      .flatMap((step) => step.grantChoices)
+      .filter((choice) => choice.selectedTargetIds.length < choice.requiredCount)
+      .map((choice) => ({
+        id: choice.id,
+        grantId: choice.grantId,
+        source: choice.source,
+        timing: choice.timing,
+        progressionLevel: choice.progressionLevel,
+        targetIds: pick(choice.options, choice.requiredCount)
+      }))
+      .filter(({ targetIds }) => targetIds.length > 0)
+    const spells = view.classes.selectedClasses
+      .flatMap((step) => step.spellChoices)
+      .filter((choice) => !choice.selectedCantripIds.length && !choice.selectedSpellIds.length)
+      .flatMap(({ source, ...choice }) =>
+        source.kind === 'CLASS' || source.kind === 'SUBCLASS'
+          ? [
+              {
+                id: choice.id,
+                source,
+                timing: choice.timing,
+                spells: [
+                  ...pick(choice.cantripOptions, choice.cantripLimit),
+                  ...pick(choice.spellOptions, choice.learnedSpellLimit)
+                ]
+              }
+            ]
+          : []
+      )
+    if (!features.length && !grants.length && !spells.length) break
+    intent = {
+      ...intent,
+      featureAcquisitions: [...intent.featureAcquisitions, ...features],
+      chosenGrantSelections: [...(intent.chosenGrantSelections ?? []), ...grants],
+      spellSelections: [...(intent.spellSelections ?? []), ...spells]
+    }
+  }
+  return { ...character, intent }
+}

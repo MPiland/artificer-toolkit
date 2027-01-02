@@ -157,6 +157,7 @@ export const CharacterBuilderRenderer = withForm({
     // A choice or feature the player asked to open is focused once its step is on screen.
     const [requested, setRequested] = useState<CharacterBuilderTarget>()
     const contentRef = useRef<HTMLDivElement>(null)
+    const [openReviewGroups, setOpenReviewGroups] = useState<string[]>([])
     const openTarget = (target: CharacterBuilderTarget) => {
       setRequested(target)
       goToStep(target.sectionId)
@@ -223,7 +224,9 @@ export const CharacterBuilderRenderer = withForm({
               form={form}
               payload={payload}
               readOnly={readOnly}
+              openGroups={openReviewGroups}
               onOpen={openTarget}
+              onOpenGroupsChange={setOpenReviewGroups}
             />
           ) : null}
         </div>

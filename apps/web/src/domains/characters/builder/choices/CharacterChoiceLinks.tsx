@@ -24,6 +24,7 @@ export function CharacterChoiceLinks({
         >
           {item.choice ? (
             <CharacterStepLink
+              className={styles.choiceLink}
               target={{ id: item.choice.id, sectionId: item.sectionId }}
               onOpen={onOpen}
             >

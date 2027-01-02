@@ -56,32 +56,26 @@ describe('what a Character has and where it comes from', () => {
       })
     )
     const payload = await srdBuilderPayload(answered)
-    const expertise = payload.view.classes.selectedClasses[0]!.grantChoices.find(
-      (choice) => choice.proficiencyLevel === 'DOUBLE'
-    )!
-    const doubled = expertise.options.find(
-      (option) => option.id === expertise.selectedTargetIds[0]
-    )!.label
 
     expect(
       sourcesIn(payload, 'PROFICIENCIES', [
         'Light armor',
         'Longsword',
         'Perception',
+        'Insight',
         'Religion',
         'Dexterity',
-        'Charisma',
-        doubled
+        'Charisma'
       ])
     ).toEqual({
       'Light armor': ['Rogue 1', 'Bard 1'],
       Longsword: ['Rogue 1', 'Elf Weapon Training, High Elf'],
-      Perception: ['Keen Senses, Elf'],
+      Perception: ['Keen Senses, Elf', 'Expertise, Rogue 1'],
+      Insight: ['Acolyte', 'Expertise, Rogue 1'],
       Religion: ['Acolyte'],
       Dexterity: ['Rogue 1'],
       // The Bard's saving throws belong to a first class only.
-      Charisma: undefined,
-      [doubled]: ['Rogue 1', 'Expertise, Rogue 1']
+      Charisma: undefined
     })
   }, 30_000)
 

@@ -488,6 +488,67 @@ test.describe('MVP character Builder to Sheet', () => {
     await expect(page.getByText('Elvish', { exact: false }).first()).toBeVisible()
   })
 
+  test('lists everything that gives a proficiency and follows each source, then drops lost levels', async ({
+    authenticatedPage: page,
+    characterCleanup
+  }) => {
+    test.setTimeout(900_000)
+    const characterName = `MVP Sources ${Date.now()}`
+    characterCleanup.trackLabel(characterName)
+    await startNewCharacter(
+      page,
+      { name: 'Sources', classCount: 1 },
+      characterName,
+      characterCleanup
+    )
+
+    await goToBuilderStep(page, 'Race')
+    await selectBuilderCatalogOptionAndResolve(page, 'Choose Race', 'Choose a race', 'High Elf')
+    await goToBuilderStep(page, 'Classes')
+    await selectBuilderCatalogOptionAndResolve(page, 'Add Class', 'Choose a class', 'Rogue')
+    const level = page.getByRole('textbox', { name: 'Rogue level' })
+    await level.fill('3')
+    await waitForBuilderResolution(page)
+    await selectBuilderOptionAndResolve(page, 'Subclass', 'Thief')
+
+    await goToBuilderStep(page, 'Review')
+    await page.getByText('Proficiencies', { exact: true }).click()
+    await expect(grantedItem(page, 'Longsword').getByRole('link')).toHaveText([
+      'Rogue 1',
+      'Elf Weapon Training, High Elf'
+    ])
+
+    await openSource(page, 'Longsword', 'Rogue 1', 'Classes')
+    await expectOpened(page.getByRole('group', { name: 'Weapons', exact: true }))
+
+    // The group the player opened is still open when they come back for the other source.
+    await goToBuilderStep(page, 'Review')
+    const desktop = page.viewportSize()
+    await page.setViewportSize({ width: 390, height: 844 })
+    await openSource(page, 'Longsword', 'Elf Weapon Training, High Elf', 'Race')
+    await expectOpened(page.getByRole('article').filter({ hasText: 'Elf Weapon Training' }))
+    if (desktop) await page.setViewportSize(desktop)
+
+    // Two features the Race step shows as one card both open that card.
+    for (const source of ['Elf', 'High Elf']) {
+      await goToBuilderStep(page, 'Review')
+      if (source === 'Elf') await page.getByText('Features', { exact: true }).click()
+      await openSource(page, 'Ability Score Increase', source, 'Race')
+      await expectOpened(page.getByRole('article').filter({ hasText: 'Ability Score Increase' }))
+    }
+
+    await goToBuilderStep(page, 'Review')
+    await expect(grantedItem(page, 'Fast Hands')).toBeVisible()
+    await goToBuilderStep(page, 'Classes')
+    await level.fill('2')
+    await level.blur()
+    await waitForBuilderResolution(page)
+    await goToBuilderStep(page, 'Review')
+    await expect(grantedItem(page, 'Cunning Action')).toBeVisible()
+    await expect(grantedItem(page, 'Fast Hands')).toHaveCount(0)
+    await expect(page.getByText('cannot select a subclass before')).toHaveCount(0)
+  })
+
   // PERF-6.3: evidence only. Each pass records its measures and never fails the run (D210).
   test('records content parse and Builder evaluation latency under CPU throttling', async ({
     authenticatedPage: page,
@@ -652,6 +713,21 @@ async function completeFighterAndAcolyteEquipment(page: Page): Promise<void> {
   await selectBuilderOptionAndResolve(page, /^Choose 1 martial weapon$/i, 'Longsword')
   await selectBuilderOptionAndResolve(page, /^Choose 1 shield$/i, 'Shield')
   await selectBuilderOptionAndResolve(page, /^Choose 1 Prayer Book or Prayer Wheel/, 'Prayer Book')
+}
+
+/** The row that lists one thing the Character has beside everything that gives it. */
+function grantedItem(page: Page, label: string): Locator {
+  return page.locator('dl > div').filter({ has: page.getByText(label, { exact: true }) })
+}
+
+async function openSource(page: Page, item: string, source: string, step: string): Promise<void> {
+  await grantedItem(page, item).getByRole('link', { name: source, exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible()
+}
+
+async function expectOpened(target: Locator): Promise<void> {
+  await expect(target).toBeFocused()
+  await expect(target).toBeInViewport()
 }
 
 /** Follows a choice from Review to its own control, at the given screen size, and makes it. */

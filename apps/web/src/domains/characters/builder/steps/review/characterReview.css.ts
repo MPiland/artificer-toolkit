@@ -118,7 +118,7 @@ export const grantedSectionTitle = style({
   '@layer': {
     [app]: {
       color: foundationVars.color.text.secondary,
-      fontSize: '0.875rem',
+      fontSize: '0.75rem',
       fontWeight: foundationVars.fontWeight.semibold,
       margin: 0
     }
@@ -135,23 +135,44 @@ export const grantedItem = style({
     [app]: {
       alignItems: 'baseline',
       breakInside: 'avoid',
-      columnGap: '12px',
-      display: 'flex',
-      flexWrap: 'wrap',
+      columnGap: '16px',
+      display: 'grid',
+      gridTemplateColumns: 'repeat(2, minmax(0, 1fr))',
       paddingBlock: '3px'
     }
   }
 })
 
+/** Quiet, so the choices still missing above stay the loudest thing to act on. */
+export const grantedSource = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'center',
+      color: foundationVars.color.text.secondary,
+      display: 'inline-flex',
+      overflowWrap: 'anywhere',
+      textDecorationLine: 'underline',
+      textDecorationThickness: '1px',
+      textUnderlineOffset: '3px',
+      ':hover': { color: foundationVars.color.text.primary },
+      '@media': {
+        '(pointer: coarse)': { minHeight: '44px' }
+      }
+    }
+  }
+})
+
 globalStyle(`${grantedItem} dt`, {
-  color: foundationVars.color.text.primary
+  color: foundationVars.color.text.primary,
+  overflowWrap: 'anywhere'
 })
 
 globalStyle(`${grantedItem} dd`, {
-  columnGap: '12px',
+  columnGap: '16px',
   display: 'flex',
   flexWrap: 'wrap',
-  margin: 0
+  margin: 0,
+  minWidth: 0
 })
 
 globalStyle(`${reviewFact} dt`, {
