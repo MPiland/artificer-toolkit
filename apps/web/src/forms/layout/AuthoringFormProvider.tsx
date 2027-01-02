@@ -12,7 +12,6 @@ import {
   AuthoringNavigationContext,
   AuthoringResolutionContext,
   AuthoringSessionContext,
-  AuthoringStagedEditorContext,
   type AuthoringActionsContextValue,
   type AuthoringDomainRegistration,
   type AuthoringFormNavigationState,
@@ -22,7 +21,6 @@ import {
   type AuthoringNavigationContextValue,
   type AuthoringResolution,
   type AuthoringSessionContextValue,
-  type AuthoringStagedEditorContextValue,
   type AuthoringSubmitGate
 } from './AuthoringFormContext'
 import {
@@ -44,7 +42,6 @@ import type {
   AuthoredFormSession
 } from '../factories/authoredFormFactories.types'
 import { areAuthoringFieldPathsRelated, toAuthoringFieldName } from '../utils/pathUtils'
-import type { GroupEditorTransaction } from '../rendering/FormRenderer.context'
 import { resetVisibleStepFields } from '../rendering/FormRenderer.utils'
 import { useAuthoredFormInstance } from './useAuthoredFormInstance'
 import { useAuthoredFormDerivedState } from './useAuthoredFormDerivedState'
@@ -108,7 +105,6 @@ export function AuthoringFormProvider({
     createInitialSession({ data, domain, mode, requestedStepId }, convexClient)
   )
   const [cancelConfirmationOpened, setCancelConfirmationOpened] = useState(false)
-  const [groupEditor, setGroupEditor] = useState<GroupEditorTransaction>()
   const intentionalNavigationRef = useRef(false)
   const pendingStepIdRef = useRef<string | undefined>(undefined)
   const requestedStepIdRef = useRef(requestedStepId)
@@ -410,8 +406,7 @@ export function AuthoringFormProvider({
     () =>
       hostedNavigationInput && {
         ...hostedNavigationInput,
-        navigationTargets: EMPTY_NAVIGATION_TARGETS,
-        navigationTree: undefined
+        navigationTargets: EMPTY_NAVIGATION_TARGETS
       },
     [hostedNavigationInput]
   )
@@ -485,14 +480,13 @@ export function AuthoringFormProvider({
     }
   }, [getCancelAction])
   const cancel = useCallback(() => {
-    if (groupEditor) return
     if (hostedHasChanges ?? form.state.isDirty) {
       setCancelConfirmationOpened(true)
       return
     }
 
     void performCancel()
-  }, [form, groupEditor, hostedHasChanges, performCancel])
+  }, [form, hostedHasChanges, performCancel])
   const copy = useCallback(() => {
     // One copy at a time: a second press while the first is being made adds nothing.
     if (!isCopying) void getCopyAction()?.()
@@ -793,10 +787,6 @@ export function AuthoringFormProvider({
     }),
     [resolution.error, resolution.isRetrying, resolution.model, resolution.refetch]
   )
-  const stagedEditorValue = useMemo<AuthoringStagedEditorContextValue>(
-    () => ({ groupEditor, setGroupEditor }),
-    [groupEditor]
-  )
 
   return (
     <AuthoringSessionContext value={sessionValue}>
@@ -804,9 +794,7 @@ export function AuthoringFormProvider({
         <AuthoringFormStoreContext value={formStoreValue}>
           <AuthoringNavigationContext value={navigationValue}>
             <AuthoringResolutionContext value={resolutionValue}>
-              <AuthoringStagedEditorContext value={stagedEditorValue}>
-                {children}
-              </AuthoringStagedEditorContext>
+              {children}
             </AuthoringResolutionContext>
           </AuthoringNavigationContext>
         </AuthoringFormStoreContext>

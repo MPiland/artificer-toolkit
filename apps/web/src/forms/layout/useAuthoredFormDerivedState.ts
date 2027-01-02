@@ -13,7 +13,6 @@ import type { AuthoredForm } from './useAuthoredFormInstance'
 const EMPTY_NAVIGATION_STATE: AuthoringFormNavigationState = {
   isComplete: false,
   navigationTargets: [],
-  navigationTree: undefined,
   progressSummary: undefined,
   stepStatuses: {},
   visibleSteps: []

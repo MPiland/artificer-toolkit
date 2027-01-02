@@ -4,7 +4,7 @@ import { ActionIcon, Tooltip } from '@mantine/core'
 import { ArrowLeft, ArrowRight } from 'lucide-react'
 import type { MouseEvent } from 'react'
 import { useLocation } from '@tanstack/react-router'
-import { useAuthoringNavigation, useAuthoringStagedEditor } from '../../AuthoringFormContext'
+import { useAuthoringNavigation } from '../../AuthoringFormContext'
 import { getAuthoringStepHref } from '../../authoringSearch'
 
 type ActionBarProps = {
@@ -22,7 +22,6 @@ export function ActionBar({ className, padding = 'flush', surface = 'canvas' }: 
     isLastStep,
     visibleSteps: destinations
   } = useAuthoringNavigation()
-  const stagedEditorOpen = Boolean(useAuthoringStagedEditor().groupEditor)
   const currentHref = useLocation({ select: (location) => location.href })
   const activeIndex = destinations.findIndex((entry) => entry.id === activeStep?.id)
   const previousStepId = activeIndex > 0 ? destinations[activeIndex - 1]?.id : undefined
@@ -56,7 +55,7 @@ export function ActionBar({ className, padding = 'flush', surface = 'canvas' }: 
       <div className={styles.inner}>
         <div className={styles.start}>
           <Tooltip label='Back'>
-            {previousHref && !isFirstStep && !stagedEditorOpen ? (
+            {previousHref && !isFirstStep ? (
               <ActionIcon
                 component='a'
                 href={previousHref}
@@ -84,7 +83,7 @@ export function ActionBar({ className, padding = 'flush', surface = 'canvas' }: 
         </div>
         <div className={styles.end}>
           <Tooltip label='Next'>
-            {nextHref && !isLastStep && !stagedEditorOpen ? (
+            {nextHref && !isLastStep ? (
               <ActionIcon
                 component='a'
                 href={nextHref}

@@ -4,8 +4,7 @@ import { X } from 'lucide-react'
 import {
   useAuthoringActions,
   useAuthoringNavigation,
-  useAuthoringSession,
-  useAuthoringStagedEditor
+  useAuthoringSession
 } from '../../AuthoringFormContext'
 import { useAuthoringFormStatus } from '../../useAuthoringFormStatus'
 import { useAuthoringPanels } from '../../AuthoringLayoutContext'
@@ -19,7 +18,6 @@ export function Footer() {
   const { cancel } = useAuthoringActions()
   const { progressSummary, stepStatuses, visibleSteps } = useAuthoringNavigation()
   const { hasChanges } = useAuthoringFormStatus()
-  const stagedEditorOpen = Boolean(useAuthoringStagedEditor().groupEditor)
   const { isWideDesktop, stepsNavigationOpen, toggleStepsNavigation } = useAuthoringPanels()
   const visibleStepCount = visibleSteps.length
   const completedSteps =
@@ -94,30 +92,17 @@ export function Footer() {
       ) : null}
       {cancelHref ? (
         <div className={styles.cancelRow}>
-          {stagedEditorOpen ? (
-            <Button
-              className={styles.cancelAction}
-              disabled
-              fullWidth
-              leftSection={<X aria-hidden='true' size={16} />}
-              type='button'
-              variant='subtle'
-            >
-              {cancelLabel}
-            </Button>
-          ) : (
-            <Button
-              className={styles.cancelAction}
-              component='a'
-              fullWidth
-              href={cancelHref}
-              leftSection={<X aria-hidden='true' size={16} />}
-              onClick={handleCancel}
-              variant='subtle'
-            >
-              {cancelLabel}
-            </Button>
-          )}
+          <Button
+            className={styles.cancelAction}
+            component='a'
+            fullWidth
+            href={cancelHref}
+            leftSection={<X aria-hidden='true' size={16} />}
+            onClick={handleCancel}
+            variant='subtle'
+          >
+            {cancelLabel}
+          </Button>
         </div>
       ) : null}
     </Rail.Footer>

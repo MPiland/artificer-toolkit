@@ -1,16 +1,11 @@
 import { useEffect } from 'react'
-import {
-  useAuthoringActions,
-  useAuthoringSession,
-  useAuthoringStagedEditor
-} from './AuthoringFormContext'
+import { useAuthoringActions, useAuthoringSession } from './AuthoringFormContext'
 import { useAuthoringFormStatus } from './useAuthoringFormStatus'
 
 export function useAuthoringSaveShortcut() {
   const { canSaveDraft, readOnly } = useAuthoringSession()
   const { saveDraft } = useAuthoringActions()
   const { hasChanges, isSubmitting } = useAuthoringFormStatus()
-  const stagedEditorOpen = Boolean(useAuthoringStagedEditor().groupEditor)
 
   useEffect(() => {
     if (readOnly || !canSaveDraft) return
@@ -27,11 +22,11 @@ export function useAuthoringSaveShortcut() {
       }
 
       event.preventDefault()
-      if (!hasChanges || isSubmitting || stagedEditorOpen) return
+      if (!hasChanges || isSubmitting) return
       void saveDraft()
     }
 
     window.addEventListener('keydown', handleSaveShortcut)
     return () => window.removeEventListener('keydown', handleSaveShortcut)
-  }, [canSaveDraft, hasChanges, isSubmitting, readOnly, saveDraft, stagedEditorOpen])
+  }, [canSaveDraft, hasChanges, isSubmitting, readOnly, saveDraft])
 }

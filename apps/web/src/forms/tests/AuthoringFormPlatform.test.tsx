@@ -607,7 +607,7 @@ describe('authoring form platform', () => {
   })
 })
 
-describe('authoring navigation tree', () => {
+describe('authoring navigation targets', () => {
   it('marks direct required step targets incomplete when required values are empty', () => {
     const navigation = buildAuthoringNavigationTree({
       mapId: testModel.mapId,
@@ -618,9 +618,6 @@ describe('authoring navigation tree', () => {
 
     expect(basicsTarget).toEqual(expect.objectContaining({ label: 'Basics' }))
     expect(navigation.stepStatuses[basicsTarget?.id ?? '']).toBe('incomplete')
-    expect(navigation.navigationTree.find((node) => node.label === 'Basics')).toEqual(
-      expect.objectContaining({ status: 'incomplete' })
-    )
     expect(navigation.progressSummary.incompleteCount).toBeGreaterThan(0)
     expect(navigation.progressSummary.completeCount).toBeLessThan(
       navigation.progressSummary.stepCount
@@ -640,14 +637,7 @@ describe('authoring navigation tree', () => {
         kind: 'overview'
       })
     )
-    expect(navigation.navigationTree).toEqual([
-      expect.objectContaining({
-        children: undefined,
-        label: 'Features'
-      })
-    ])
-    expect(navigation.navigationTree.map((node) => node.label)).not.toContain('Overview')
-    expect(JSON.stringify(navigation.navigationTree)).not.toContain('Feature 1')
+    expect(navigation.navigationTargets).toHaveLength(1)
   })
 
   it('makes populated branch collections selectable without a synthetic Overview row', async () => {
@@ -657,18 +647,10 @@ describe('authoring navigation tree', () => {
       model: await withResolvedScopes(branchGroupModel, values),
       values
     })
-    const features = navigation.navigationTree[0]
 
-    expect(features).toEqual(
-      expect.objectContaining({
-        label: 'Features',
-        target: expect.objectContaining({
-          collectionFieldName: 'features',
-          kind: 'overview'
-        })
-      })
+    expect(navigation.navigationTargets).toContainEqual(
+      expect.objectContaining({ collectionFieldName: 'features', kind: 'overview' })
     )
-    expect(features?.children?.map((child) => child.label)).not.toContain('Overview')
   })
 
   it('adds focused array rows as drawer leaves when values exist', async () => {
@@ -682,7 +664,7 @@ describe('authoring navigation tree', () => {
       (target) => target.fieldPathPrefix === 'features[0]' && target.kind === 'drawer-item'
     )
 
-    expect(JSON.stringify(navigation.navigationTree)).toContain('Feature 1')
+    expect(nestedFeatureTarget?.label).toBe('Feature 1')
     expect(navigation.navigationTargets).toEqual(
       expect.arrayContaining([
         expect.objectContaining({
@@ -721,12 +703,7 @@ describe('authoring navigation tree', () => {
         })
       ])
     )
-    expect(navigation.navigationTree).toEqual([
-      expect.objectContaining({
-        children: [expect.objectContaining({ label: 'Damage' })],
-        label: 'Outcomes'
-      })
-    ])
+    expect(navigation.navigationTargets).toHaveLength(2)
     expect(navigation.navigationTargets).not.toEqual(
       expect.arrayContaining([expect.objectContaining({ kind: 'step', mapId: 'outcome' })])
     )
@@ -762,11 +739,6 @@ describe('authoring navigation tree', () => {
         })
       ])
     )
-    expect(navigation.navigationTree).toEqual([
-      expect.objectContaining({
-        label: 'Configuration'
-      })
-    ])
   })
 
   it('keeps absent complex and populated simple object groups in their owning leaf', () => {
@@ -810,13 +782,6 @@ describe('authoring navigation tree', () => {
         stepId: 'details'
       })
     ])
-    expect(navigation.navigationTree).toEqual([
-      expect.objectContaining({
-        children: undefined,
-        label: 'Details'
-      })
-    ])
-    expect(JSON.stringify(navigation.navigationTree)).not.toContain('Personality Trait 1')
   })
 
   it('keeps arrays inline when the owning step has direct editable content', () => {
@@ -846,7 +811,6 @@ describe('authoring navigation tree', () => {
         })
       ])
     )
-    expect(JSON.stringify(navigation.navigationTree)).not.toContain('Detail 1')
   })
 })
 

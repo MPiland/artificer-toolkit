@@ -35,7 +35,12 @@ import { getRowOrderPath } from '../rendering/collectionOrdering'
 import { getListedRowIdentity, isMissingRowIdentity } from '../rendering/rowIdentity'
 import { listNodes } from '../rendering/shortRows'
 import { isBlockingSystemField } from '../validation/authoringProgress'
-import { summarizeAuthoringValue, summarizeFirstRow, summarizeRow } from './summarizeAuthoringValue'
+import {
+  summarizeAuthoringValue,
+  summarizeFirstRow,
+  summarizeParts,
+  summarizeRow
+} from './summarizeAuthoringValue'
 import { foldAuthoringCanvas } from './authoringCanvasFolding'
 import {
   createCanvasResultsReader,
@@ -287,11 +292,16 @@ export function buildAuthoringCanvasGraph({
                     : ''
                   // An entry with no name of its own is called by what is set in it.
                   const title = said && item.title.startsWith(itemLabel) ? said : item.title
+                  // One that says nothing of its own is told from its neighbours by what it holds.
+                  const beside =
+                    title === said
+                      ? undefined
+                      : said || summarizeParts(node, rows[index], item.id, model, item.title)
                   return {
                     row: {
                       id: item.id,
                       label: title,
-                      value: title === said ? undefined : said || undefined,
+                      value: beside || undefined,
                       join: index > 0 ? join?.toLocaleLowerCase() : undefined,
                       fieldNames: [item.id],
                       connected: open,

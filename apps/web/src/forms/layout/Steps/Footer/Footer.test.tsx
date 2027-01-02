@@ -15,10 +15,7 @@ vi.mock('../../AuthoringFormContext', () => ({
     ...mocks.authoringState(),
     visibleSteps: mocks.workspace().visibleSteps
   }),
-  useAuthoringSession: () => mocks.authoringState(),
-  useAuthoringStagedEditor: () => ({
-    groupEditor: mocks.authoringState().stagedEditorOpen ? {} : undefined
-  })
+  useAuthoringSession: () => mocks.authoringState()
 }))
 vi.mock('../../useAuthoringFormStatus', () => ({
   useAuthoringFormStatus: () => mocks.authoringState()
@@ -35,7 +32,7 @@ describe('authoring rail Cancel action', () => {
       isWideDesktop: false,
       visibleSteps: [{ id: 'basics' }]
     })
-    mocks.authoringState.mockReturnValue(createAuthoringState({ stagedEditorOpen: false }))
+    mocks.authoringState.mockReturnValue(createAuthoringState())
   })
 
   it('renders a real collection link and routes normal clicks through the provider action', () => {
@@ -65,22 +62,9 @@ describe('authoring rail Cancel action', () => {
 
     expect(mocks.cancel).not.toHaveBeenCalled()
   })
-
-  it('disables Cancel while a staged editor is open', () => {
-    mocks.authoringState.mockReturnValue(createAuthoringState({ stagedEditorOpen: true }))
-
-    render(
-      <TestRouterProvider>
-        <Footer />
-      </TestRouterProvider>
-    )
-
-    expect(screen.getByRole('button', { name: 'Cancel' })).toBeDisabled()
-    expect(screen.queryByRole('link', { name: 'Cancel' })).not.toBeInTheDocument()
-  })
 })
 
-function createAuthoringState({ stagedEditorOpen }: { stagedEditorOpen: boolean }) {
+function createAuthoringState() {
   return {
     cancel: mocks.cancel,
     cancelHref: '/races',
@@ -94,7 +78,6 @@ function createAuthoringState({ stagedEditorOpen }: { stagedEditorOpen: boolean 
       stepCount: 1,
       warningCount: 0
     },
-    stagedEditorOpen,
     stepStatuses: { basics: 'complete' },
     visitedStepIds: new Set(['basics'])
   }

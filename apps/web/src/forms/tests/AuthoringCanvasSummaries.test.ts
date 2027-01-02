@@ -3,6 +3,8 @@ import { adultBlackDragon } from '@artificer-toolkit/source-data/srd/creatures/a
 import { drow } from '@artificer-toolkit/source-data/srd/creatures/drow.js'
 import { medusa } from '@artificer-toolkit/source-data/srd/creatures/medusa.js'
 import { vampire } from '@artificer-toolkit/source-data/srd/creatures/vampire.js'
+import { bless } from '@artificer-toolkit/source-data/srd/spells/bless.js'
+import { counterspell } from '@artificer-toolkit/source-data/srd/spells/counterspell.js'
 import { resolveFixtureNodeRuntime } from '#test/nodeRuntimeResolver'
 import { getResolvedAuthoringScope } from '../authoring-schema/resolvedAuthoringScope'
 import { buildAuthoringCanvasGraph } from '../canvas/authoringCanvasGraph'
@@ -262,6 +264,20 @@ describe('Authoring canvas summaries', () => {
       ['Outcomes']
     ])
   })
+  it('tells two effects of one kind apart by what their results do', async () => {
+    const values = {
+      ...structuredClone(counterspell),
+      effects: structuredClone([...counterspell.effects, ...bless.effects])
+    } as unknown as Record<string, unknown>
+    const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values })
+    const graph = buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Spell' })
+    const effects = graph[0]!.rows.filter((row) => /^effects\[\d+\]$/.test(row.id))
+    expect(effects.map((row) => [row.label, row.value])).toEqual([
+      ['Activated', 'Cancel Triggering Event'],
+      ['Activated', 'Benefit or Penalty']
+    ])
+  })
+
   it('keeps a failed-by row with no margin yet under the name of its list', async () => {
     const creature = structuredClone(medusa) as unknown as Record<string, unknown>
     const path = 'features[0].effects[0].paths[0]'

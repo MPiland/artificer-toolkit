@@ -1,5 +1,5 @@
 import { createContext, useContext } from 'react'
-import type { Context, Dispatch, ReactNode, SetStateAction } from 'react'
+import type { Context, ReactNode } from 'react'
 import type { AuthoredValidationIssueDto } from '@artificer-toolkit/schema/api/content'
 import type {
   AuthoringProgressSummary,
@@ -14,7 +14,6 @@ import type {
   VisibleAuthoringStep,
   VisibleAuthoringSteps
 } from '../hooks/useAuthoringResolvedModel'
-import type { GroupEditorTransaction } from '../rendering/FormRenderer.context'
 import type { AuthoringNavigationState } from './authoringNavigation'
 import type { AuthoredForm } from './useAuthoredFormInstance'
 
@@ -129,13 +128,9 @@ export type AuthoringFormSessionState = Pick<
   >
 
 /** Step navigation derived from the resolved model and the form's debounced state. */
-export type AuthoringFormNavigationState = Omit<
-  AuthoringNavigationState,
-  'navigationTree' | 'progressSummary'
-> & {
+export type AuthoringFormNavigationState = Omit<AuthoringNavigationState, 'progressSummary'> & {
   /** Every step is complete and the model resolved. */
   isComplete: boolean
-  navigationTree: AuthoringNavigationState['navigationTree'] | undefined
   progressSummary: AuthoringProgressSummary | undefined
   visibleSteps: VisibleAuthoringSteps
 }
@@ -250,11 +245,6 @@ export type AuthoringResolution = Pick<
   'error' | 'isRetrying' | 'model' | 'refetch'
 >
 
-export type AuthoringStagedEditorContextValue = {
-  groupEditor: GroupEditorTransaction | undefined
-  setGroupEditor: Dispatch<SetStateAction<GroupEditorTransaction | undefined>>
-}
-
 export const AuthoringSessionContext = createContext<AuthoringSessionContextValue | null>(null)
 export const AuthoringActionsContext = createContext<AuthoringActionsContextValue | null>(null)
 export const AuthoringNavigationContext = createContext<AuthoringNavigationContextValue | null>(
@@ -262,9 +252,6 @@ export const AuthoringNavigationContext = createContext<AuthoringNavigationConte
 )
 export const AuthoringFormStoreContext = createContext<AuthoringFormStoreContextValue | null>(null)
 export const AuthoringResolutionContext = createContext<AuthoringResolution | null>(null)
-export const AuthoringStagedEditorContext = createContext<AuthoringStagedEditorContextValue | null>(
-  null
-)
 
 function useProvidedContext<TValue>(context: Context<TValue | null>, hookName: string) {
   const value = useContext(context)
@@ -290,8 +277,4 @@ export function useAuthoringFormStore() {
 
 export function useAuthoringResolution() {
   return useProvidedContext(AuthoringResolutionContext, 'useAuthoringResolution')
-}
-
-export function useAuthoringStagedEditor() {
-  return useProvidedContext(AuthoringStagedEditorContext, 'useAuthoringStagedEditor')
 }

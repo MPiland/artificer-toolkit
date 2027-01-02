@@ -11,11 +11,7 @@ import {
   Trash2
 } from 'lucide-react'
 import clsx from 'clsx'
-import {
-  useAuthoringActions,
-  useAuthoringSession,
-  useAuthoringStagedEditor
-} from '../AuthoringFormContext'
+import { useAuthoringActions, useAuthoringSession } from '../AuthoringFormContext'
 
 import { useAuthoringFormStatus } from '../useAuthoringFormStatus'
 import * as styles from './Actions.css'
@@ -136,13 +132,12 @@ export function SaveDraftAction() {
   const { canSaveDraft, readOnly, saveDraftLabel } = useAuthoringSession()
   const { saveDraft } = useAuthoringActions()
   const { hasChanges, isSubmitting } = useAuthoringFormStatus()
-  const stagedEditorOpen = Boolean(useAuthoringStagedEditor().groupEditor)
   if (readOnly || !canSaveDraft) return null
 
   return (
     <Button
       className={styles.lifecycleButton}
-      disabled={!hasChanges || stagedEditorOpen}
+      disabled={!hasChanges}
       loading={isSubmitting}
       onClick={() => void saveDraft()}
       type='button'
@@ -157,13 +152,12 @@ export function ActivateAction() {
   const { activateLabel, readOnly } = useAuthoringSession()
   const { activate } = useAuthoringActions()
   const { canFinalize, isSubmitting } = useAuthoringFormStatus()
-  const stagedEditorOpen = Boolean(useAuthoringStagedEditor().groupEditor)
   if (readOnly) return null
 
   return (
     <Button
       className={clsx(styles.lifecycleButton, styles.activateButton)}
-      disabled={!canFinalize || stagedEditorOpen}
+      disabled={!canFinalize}
       loading={isSubmitting}
       onClick={() => void activate()}
       type='button'

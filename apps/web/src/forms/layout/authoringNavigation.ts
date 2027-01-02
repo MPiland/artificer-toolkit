@@ -56,14 +56,11 @@ type AuthoringNavigationNode = {
   children?: readonly AuthoringNavigationNode[]
   id: string
   label: string
-  level: number
-  status?: AuthoringStepProgressStatus
   target?: AuthoringNavigationTarget
 }
 
 export type AuthoringNavigationState = {
   navigationTargets: readonly AuthoringNavigationTarget[]
-  navigationTree: readonly AuthoringNavigationNode[]
   progressSummary: AuthoringProgressSummary
   stepStatuses: AuthoringStepStatusMap
 }
@@ -115,18 +112,14 @@ export function buildAuthoringNavigationTree({
     validationIssues,
     warnings
   }
-  const navigationTree = withNavigationLevels(
-    getVisibleAuthoringSteps(model)
-      .map((step) => buildStepNode(step, context))
-      .filter(isNode)
-  )
+  // Walking the steps is what collects the places a writer can go to.
+  for (const step of getVisibleAuthoringSteps(model)) buildStepNode(step, context)
   const stepStatuses = Object.fromEntries(
     targets.map((target) => [target.id, getTargetStatus(target, context)])
   ) satisfies AuthoringStepStatusMap
 
   return {
     navigationTargets: targets,
-    navigationTree: navigationTree.map((node) => withAggregatedStatus(node, stepStatuses)),
     progressSummary: getNavigationProgressSummary(targets, stepStatuses),
     stepStatuses
   }
@@ -193,7 +186,6 @@ function buildStepNode(
       children.push({
         id: directTarget.id,
         label: directTarget.label,
-        level: 0,
         target: directTarget
       })
     }
@@ -231,7 +223,6 @@ function buildStepNode(
     children,
     id: `container:${context.mapId}:${context.fieldPathPrefix ?? 'root'}:${step.id}`,
     label: step.label,
-    level: 0,
     target: directTarget
   }
 }
@@ -277,8 +268,7 @@ function buildObjectGroupNode(
   return {
     children,
     id: `object:${fieldPathPrefix}`,
-    label: node.label,
-    level: 0
+    label: node.label
   }
 }
 
@@ -304,7 +294,6 @@ function buildArrayCollectionNode(
     return {
       id: overviewTarget.id,
       label: options.emptyLabel ?? node.label,
-      level: 0,
       target: overviewTarget
     }
   }
@@ -324,13 +313,11 @@ function buildArrayCollectionNode(
         return {
           id: target.id,
           label: target.label,
-          level: 0,
           target
         }
       }),
       id: `collection:${collectionFieldName}`,
       label: node.label,
-      level: 0,
       target: overviewTarget
     }
   }
@@ -354,7 +341,6 @@ function buildArrayCollectionNode(
     children: children.length ? children : undefined,
     id: `collection:${collectionFieldName}`,
     label: node.label,
-    level: 0,
     target: overviewTarget
   }
 }
@@ -439,8 +425,7 @@ function buildArrayRowNode({
   return {
     children,
     id: `row:${rowPrefix}`,
-    label: getCollectionRowLabel(node, row, index),
-    level: 0
+    label: getCollectionRowLabel(node, row, index)
   } satisfies AuthoringNavigationNode
 }
 
@@ -645,45 +630,6 @@ function getNavigationProgressSummary(
     stepCount: targets.length,
     warningCount
   }
-}
-
-function withAggregatedStatus(
-  node: AuthoringNavigationNode,
-  stepStatuses: AuthoringStepStatusMap
-): AuthoringNavigationNode {
-  const children = node.children?.map((child) => withAggregatedStatus(child, stepStatuses))
-  const ownStatus = node.target ? stepStatuses[node.target.id] : undefined
-
-  return {
-    ...node,
-    children,
-    status: aggregateProgressStatus([
-      ...(ownStatus ? [ownStatus] : []),
-      ...(children?.map((child) => child.status) ?? [])
-    ])
-  }
-}
-
-function aggregateProgressStatus(
-  statuses: readonly (AuthoringStepProgressStatus | undefined)[]
-): AuthoringStepProgressStatus | undefined {
-  if (statuses.length === 0) return undefined
-  if (statuses.includes('error')) return 'error'
-  if (statuses.includes('warning')) return 'warning'
-  if (statuses.includes('incomplete')) return 'incomplete'
-  if (statuses.every((status) => status === 'complete')) return 'complete'
-  return undefined
-}
-
-function withNavigationLevels(
-  nodes: readonly AuthoringNavigationNode[],
-  level = 0
-): readonly AuthoringNavigationNode[] {
-  return nodes.map((node) => ({
-    ...node,
-    children: node.children ? withNavigationLevels(node.children, level + 1) : undefined,
-    level
-  }))
 }
 
 function getDirectStepLabel(step: NodeRuntimeStepDto) {

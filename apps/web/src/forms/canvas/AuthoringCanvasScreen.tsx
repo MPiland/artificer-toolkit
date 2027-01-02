@@ -144,7 +144,8 @@ export function AuthoringCanvasScreen({
         onScroll={(event) => scrolls.current.set(shown.id, event.currentTarget.scrollTop)}
       >
         <section key={shown.id} ref={onScreen} data-canvas-node={shown.id} aria-label={data.title}>
-          <AuthoringCanvasBoxHeader data={data} titleRef={title} />
+          {/* The bar over the screen already names the record, so its own box does not. */}
+          {data.isRoot ? null : <AuthoringCanvasBoxHeader data={data} titleRef={title} />}
           <AuthoringCanvasBoxBody data={data} inFlow={false} />
         </section>
       </div>

@@ -80,6 +80,8 @@ describe('the canvas on a phone', () => {
     const box = await shown('Fireball')
 
     expect(screen.getByRole('heading', { level: 1, name: 'Fireball' })).toBeVisible()
+    // The bar names the record once; its own box does not say it again.
+    expect(within(box).queryByRole('heading')).toBeNull()
     expect(within(box).getByRole('textbox', { name: /^name/i })).toHaveValue('Fireball')
     expect(within(box).getByRole('button', { name: 'Open Saving Throw' })).toBeVisible()
     expect(within(box).getByRole('button', { name: 'Add effect' })).toBeVisible()

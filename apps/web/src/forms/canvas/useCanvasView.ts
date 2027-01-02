@@ -49,10 +49,10 @@ export function useCanvasView({
       // A tree too large to fit starts at its first box, not at its middle.
       const first = graph[0] && positions.get(graph[0].id)
       if (!first) return
-      const { x, y, zoom } = flow.getViewport()
       const top = Math.min(...[...positions.values()].map((position) => position.y))
-      if (first.x * zoom + x >= 0 && top * zoom + y >= 0) return
-      void flow.setViewport({ x: 40 - first.x * zoom, y: 40 - top * zoom, zoom })
+      const fitted = flow.getViewport()
+      const start = startCanvasView(fitted, first.x, top)
+      if (start !== fitted) void flow.setViewport(start)
     })
   }, [flow, isMeasured])
 
@@ -176,7 +176,30 @@ function findFocusElement(container: HTMLElement | null, { fieldName, nodeId }: 
   return row?.querySelector<HTMLElement>('[contenteditable="true"], button') ?? node
 }
 
-/** How far a span has to move to lie inside another with a margin, starting at its start if it cannot. */
+/** How far from the view's left edge the tree starts, which keeps the zoom controls clear of it. */
+const CANVAS_START_LEFT = 64
+const CANVAS_START_TOP = 40
+
+/**
+ * The first view, from the one that fits the tree: a tree too large to fit starts at its first box,
+ * not at its middle, and no box starts under the zoom controls at the view's left edge.
+ */
+export function startCanvasView(
+  fitted: { x: number; y: number; zoom: number },
+  left: number,
+  top: number
+) {
+  const { x, y, zoom } = fitted
+  const isLeftClear = left * zoom + x >= CANVAS_START_LEFT
+  const isTopShown = top * zoom + y >= 0
+  if (isLeftClear && isTopShown) return fitted
+  return {
+    x: isLeftClear ? x : CANVAS_START_LEFT - left * zoom,
+    y: isTopShown ? y : CANVAS_START_TOP - top * zoom,
+    zoom
+  }
+}
+
 /** Moves the view by what a stop in it lies outside it. */
 function moveViewOver(flow: ReactFlowInstance<AuthoringCanvasFlowNode>, stop: unknown) {
   if (!(stop instanceof HTMLElement)) return
@@ -190,6 +213,7 @@ function moveViewOver(flow: ReactFlowInstance<AuthoringCanvasFlowNode>, stop: un
   void flow.setViewport({ ...viewport, x: viewport.x + x, y: viewport.y + y })
 }
 
+/** How far a span has to move to lie inside another with a margin, starting at its start if it cannot. */
 function distanceOutside(start: number, end: number, from: number, to: number) {
   const margin = 24
   if (start < from + margin) return from + margin - start

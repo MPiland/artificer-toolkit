@@ -132,6 +132,46 @@ export function summarizeRow(
   return isNegated ? `not ${text}`.trim() : text
 }
 
+/**
+ * What an entry does, for one that says nothing of its own beside others of its kind: the first
+ * parts it holds, by their names.
+ */
+export function summarizeParts(
+  list: NodeRuntimeArrayGroupNodeDto,
+  value: unknown,
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto,
+  title: string
+): string {
+  const parts = [...new Set(nameParts(list.childMapId, value, fieldName, model))].filter(
+    (name) => !title.includes(name)
+  )
+  const named = parts.slice(0, NAMED_IN_SUMMARY).join(', ')
+  return parts.length > NAMED_IN_SUMMARY ? `${named}...` : named
+}
+
+/** What the parts an entry holds are called, through the lines and wrappers on the way to them. */
+function nameParts(
+  mapId: string,
+  value: unknown,
+  fieldName: string,
+  model: NodeRuntimeResolveResponseDto
+): string[] {
+  if (!isRecord(value)) return []
+  return getScopeNodes(getResolvedAuthoringScope(model, mapId, fieldName)).flatMap((node) => {
+    if (node.kind !== 'GROUP' || node.groupKind !== 'ARRAY' || !node.authoring.part) return []
+    const rows = getAuthoringFieldValue(value, toAuthoringFieldName(undefined, node.path))
+    if (!Array.isArray(rows)) return []
+    const isPart = node.authoring.part.display === 'node'
+    return rows.flatMap((row, index) => {
+      const id = `${toAuthoringFieldName(fieldName, node.path)}[${index}]`
+      if (!isPart) return nameParts(node.childMapId, row, id, model)
+      const scope = getResolvedAuthoringScope(model, node.childMapId, id)
+      return getCollectionRowName(node, row, scope) ?? []
+    })
+  })
+}
+
 /** Whether a title already says a value: as it reads, or each thing picked in it one by one. */
 function isSaidBy(title: string, { node, text, value }: SummarizedEntry) {
   if (title.includes(text)) return true
