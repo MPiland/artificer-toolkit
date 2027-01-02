@@ -7218,8 +7218,13 @@
             {
               "id": "RULES-10.6",
               "text": "Transport via Plants and Telepathic Bond use general options where those can do the job, and their single-use outcomes are removed.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "apps/session-worker/test/nativeRoomLinkRulings.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterActionRuleWarnings.test.ts",
+                "apps/apis/convex/content/pathResultsConversion.test.ts",
+                "Merged m996 (dca660ec6)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
               ]
@@ -7227,8 +7232,17 @@
             {
               "id": "RULES-10.7",
               "text": "Fields that do nothing and duplicate option lists are removed. Creature NPC, companion and usage notes stay.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/facetPlaceOptions.test.ts",
+                "packages/rules-runtime/src/__tests__/facetPlaceReaders.test.ts",
+                "packages/schema/src/__tests__/restriction-publication.test.ts",
+                "packages/authoring/src/nodeRuntime/unpublishableOptions.test.ts",
+                "apps/web/src/forms/tests/vehicleFeatureActionsOn.test.tsx",
+                "Merged m987 (652f82abb)",
+                "Merged m988 (082f05e33)",
+                "Merged m996 (dca660ec6)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
               ]
@@ -7255,7 +7269,7 @@
             },
             {
               "id": "RULES-10.T2",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-10.2"],
               "wsjf": {
                 "bv": 5,
@@ -7303,7 +7317,7 @@
             },
             {
               "id": "RULES-10.T6",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.6"],
               "wsjf": {
                 "bv": 3,
@@ -7315,7 +7329,7 @@
             },
             {
               "id": "RULES-10.T7",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.7"],
               "wsjf": {
                 "bv": 3,
@@ -19801,7 +19815,7 @@
           "status": "DONE",
           "journeyTests": [
             "apps/session-worker/test/nativeRoomDepartAction.test.ts",
-            "apps/session-worker/test/nativeRoomActorLink.test.ts",
+            "apps/session-worker/test/nativeRoomLinkRulings.test.ts",
             "apps/session-worker/test/nativeRoomGiantInsect.test.ts",
             "apps/session-worker/test/nativeRoomPolymorph.test.ts",
             "apps/session-worker/test/nativeRoomTeleportAction.test.ts"
@@ -19815,7 +19829,7 @@
               "status": "DONE",
               "proof": [
                 "T1 TELEPORT departure (D128): apps/session-worker/test/nativeRoomDepartAction.test.ts, packages/rules-runtime/src/__tests__/encounterMechanicsBatchPlan.test.ts, apps/apis/convex/encounters/actorAbsenceMigration.test.ts",
-                "T3 TELEPATHIC_LINK (D129): apps/session-worker/test/nativeRoomActorLink.test.ts (cast bonds every chosen creature, undo removes all, a low-Intelligence creature warns overridably), encounterAreaActionCompilation.test.ts, encounterActionEffectBaseline.test.ts, encounterActionRuleWarnings.test.ts",
+                "T3 TELEPATHIC_LINK (D129): apps/session-worker/test/nativeRoomLinkRulings.test.ts (cast bonds every chosen creature, undo removes all, a low-Intelligence creature warns overridably), encounterAreaActionCompilation.test.ts, encounterActionEffectBaseline.test.ts, encounterActionRuleWarnings.test.ts",
                 "Green: CI Tests 38884319135 and Live backend 38884319001 on 9e63fde0b",
                 "T2 MANIFEST Giant Insect (D130): packages/rules-runtime/src/__tests__/encounterAreaActionCompilation.test.ts compiles the real SRD spell as a one-hour swap without carry-over; journey apps/session-worker/test/nativeRoomGiantInsect.test.ts (transform and byte-exact undo, revert at duration end, 0 HP ends the form and excess is lost, over-count and missing form refused); encounterMechanicsBatchPlan.test.ts, encounter-action-actors-target.test.ts.",
                 "T4-T4d creature form for Characters: apps/session-worker/test/nativeRoomPolymorph.test.ts (Polymorph, form outlasting the Run, acting in the form: the form Bite resolves and hurts its target); characterFormActions.test.ts. Merged in m65 22e21b5c5."
