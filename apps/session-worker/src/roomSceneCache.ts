@@ -143,11 +143,12 @@ export class RoomSceneCache {
   /**
    * Builds the presented-Scene cache when the room holds none (a first admission, or one after the
    * cache was discarded), so no socket is synced without a Scene that is presented. The Scene rows
-   * are the room's own; Convex supplies only the pointer and what the rows are composed with.
+   * are the room's own; Convex supplies only the pointer and what the rows are composed with. A
+   * command already running on the chain passes `queue: false`: queued behind itself it would never run.
    */
-  async ensure(value: SocketAttachment): Promise<void> {
+  async ensure(value: SocketAttachment, queue = true): Promise<void> {
     if (this.#value) return
-    const capture = await this.refresh(value, true)
+    const capture = await this.refresh(value, queue)
     if (capture?.sceneHeader) this.overlayDurable(capture.sceneHeader.id)
   }
 
