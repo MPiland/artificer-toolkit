@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { notifications } from '@mantine/notifications'
@@ -282,6 +282,46 @@ describe('non-character authored domain layout coverage', () => {
 
     expect(screen.getByRole('heading', { level: 1, name: 'Moon Blade' })).toBeInTheDocument()
   })
+
+  // Known failure on the builder: every field of the box on screen renders again on each keystroke
+  // (the canvas redraws its boxes from the form's values). The assertions are unchanged; this turns
+  // red once the builder meets AC 10.2, and the marker is then removed.
+  it.fails('re-renders only the typed field per keystroke and its siblings once per pause (AC 10.2)', async () => {
+    useFixtureNodeRuntimeResolver()
+
+    render(
+      <TestRouterProvider user={createAdvancedAuthoringUser()}>
+        {renderCreateLayout('equipment')}
+      </TestRouterProvider>
+    )
+
+    const name = await screen.findByRole('textbox', { name: 'Name' })
+    await waitFor(() => expect(fieldRenders.size).toBeGreaterThan(1))
+    const siblingLabels = [...fieldRenders.keys()].filter((label) => label !== 'Name')
+    // TanStack Form builds every field's derived meta (its errors array) on the form's first
+    // change, so each field renders once then; later keystrokes keep sibling meta identity.
+    fireEvent.change(name, { target: { value: 'M' } })
+    await settleFieldRenders()
+    fieldRenders.clear()
+
+    // One synchronous change per keystroke: the burst ends well inside one debounce pause.
+    const typed = 'Moon Blade'
+    for (let length = 2; length <= typed.length; length += 1) {
+      fireEvent.change(name, { target: { value: typed.slice(0, length) } })
+    }
+
+    expect(name).toHaveValue(typed)
+    expect(fieldRenders.get('Name')).toBeGreaterThanOrEqual(typed.length - 1)
+    expect(siblingLabels.filter((label) => fieldRenders.has(label))).toEqual([])
+
+    await settleFieldRenders()
+
+    expect(siblingLabels.length).toBeGreaterThan(0)
+    expect(
+      siblingLabels.filter((label) => (fieldRenders.get(label) ?? 0) > 1),
+      'siblings rendered more than once after the pause'
+    ).toEqual([])
+  }, 20_000)
 
   it('rejects a blank name when saving or activating instead of defaulting to "Untitled"', async () => {
     const user = userEvent.setup()
@@ -1110,6 +1150,21 @@ async function chooseSpellSchool(user: ReturnType<typeof userEvent.setup>) {
 }
 
 /** Waits for in-flight resolutions and a quiet debounce window, so a load spike cannot split a pause. */
+
+/** Waits for in-flight resolutions and a quiet debounce window, so a load spike cannot split a pause. */
+async function settleFieldRenders() {
+  const countRenders = () => [...fieldRenders.values()].reduce((total, count) => total + count, 0)
+  let renders: number
+  do {
+    renders = countRenders()
+    await act(async () => {
+      await Promise.allSettled(
+        convexMocks.nodeRuntimeResolve.mock.results.map((result) => result.value)
+      )
+      await new Promise((resolve) => setTimeout(resolve, 500))
+    })
+  } while (countRenders() !== renders)
+}
 
 function useFixtureNodeRuntimeResolver() {
   convexMocks.nodeRuntimeResolve.mockImplementation(resolveNodeRuntimeQuery)
