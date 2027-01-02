@@ -7172,8 +7172,14 @@
             {
               "id": "RULES-10.2",
               "text": "Limited uses, effect results and save DCs add bonuses with the same bonus row.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/outcomeBonusPlaces.test.ts",
+                "packages/schema/src/__tests__/authored-limits.test.ts",
+                "packages/rules-runtime/src/__tests__/encounterIncomingAttackGate.test.ts",
+                "apps/apis/convex/content/pathResultsConversion.test.ts",
+                "Merged m998 (9d8cc83a6)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
               ]
@@ -7269,7 +7275,7 @@
             },
             {
               "id": "RULES-10.T2",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.2"],
               "wsjf": {
                 "bv": 5,
@@ -7293,7 +7299,7 @@
             },
             {
               "id": "RULES-10.T4",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-10.4"],
               "wsjf": {
                 "bv": 5,
