@@ -230,10 +230,11 @@ export const CharacterClassesStep = withForm({
                         level={row.classLevel}
                         readOnly={readOnly}
                         requestedTab={
-                          requestedChoiceId &&
-                          (view?.spellChoices.some(({ id }) => id === requestedChoiceId)
-                            ? 'spells'
-                            : 'features')
+                          requestedChoiceId === undefined
+                            ? undefined
+                            : view?.spellChoices.some(({ id }) => id === requestedChoiceId)
+                              ? 'spells'
+                              : 'features'
                         }
                         spellContent={
                           view?.spellChoices.length ? (

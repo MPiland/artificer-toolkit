@@ -416,7 +416,7 @@ describe('CharacterBuilderRenderer', () => {
                     spellCollectionLabel: 'Spellbook',
                     selectedCantripIds: [],
                     selectedSpellIds: [],
-                    cantripOptions: [{ id: 'spell-mage-hand', label: 'Mage Hand' }],
+                    cantripOptions: [{ id: 'spell-mage-hand', label: 'Mage Hand', level: 0 }],
                     spellOptions: []
                   }
                 ]
