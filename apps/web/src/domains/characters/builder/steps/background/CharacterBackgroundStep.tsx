@@ -122,10 +122,8 @@ export const CharacterBackgroundStep = withForm({
           readOnly={readOnly}
         />
         {backgroundView.detailSections.length ? (
-          <details className={styles.suggestedCharacteristics}>
-            <summary className={styles.suggestedCharacteristicsSummary}>
-              Suggested Characteristics
-            </summary>
+          <details className={sharedStyles.disclosure}>
+            <summary className={sharedStyles.disclosureSummary}>Suggested Characteristics</summary>
             <div className={styles.suggestedCharacteristicsContent}>
               <Text size='sm' className={styles.suggestedCharacteristicsIntro}>
                 Select any suggestions you want to use. You can edit the text later in Notes.

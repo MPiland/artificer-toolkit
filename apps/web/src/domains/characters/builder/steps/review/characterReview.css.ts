@@ -85,6 +85,75 @@ export const reviewBlockerTitle = style({
   }
 })
 
+export const grantedGroups = style({
+  '@layer': { [app]: { display: 'grid', gap: '10px' } }
+})
+
+export const grantedCount = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.text.secondary,
+      fontVariantNumeric: 'tabular-nums',
+      fontWeight: foundationVars.fontWeight.regular
+    }
+  }
+})
+
+export const grantedSections = style({
+  '@layer': {
+    [app]: {
+      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
+      display: 'grid',
+      gap: '16px',
+      padding: '14px 16px'
+    }
+  }
+})
+
+export const grantedSection = style({
+  '@layer': { [app]: { display: 'grid', gap: '4px' } }
+})
+
+export const grantedSectionTitle = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.text.secondary,
+      fontSize: '0.875rem',
+      fontWeight: foundationVars.fontWeight.semibold,
+      margin: 0
+    }
+  }
+})
+
+/** Columns read down, so a list stays in order at every width. */
+export const grantedItems = style({
+  '@layer': { [app]: { columnGap: '32px', columnWidth: '20rem', margin: 0 } }
+})
+
+export const grantedItem = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'baseline',
+      breakInside: 'avoid',
+      columnGap: '12px',
+      display: 'flex',
+      flexWrap: 'wrap',
+      paddingBlock: '3px'
+    }
+  }
+})
+
+globalStyle(`${grantedItem} dt`, {
+  color: foundationVars.color.text.primary
+})
+
+globalStyle(`${grantedItem} dd`, {
+  columnGap: '12px',
+  display: 'flex',
+  flexWrap: 'wrap',
+  margin: 0
+})
+
 globalStyle(`${reviewFact} dt`, {
   color: foundationVars.color.text.secondary,
   fontSize: '0.75rem',

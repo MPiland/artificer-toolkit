@@ -5,6 +5,7 @@ import type {
   CharacterBuilderFeatureChoiceViewDto,
   CharacterBuilderGrantSummaryItemDto
 } from '@artificer-toolkit/schema/api/characters'
+import { characterFeatureChoiceId } from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import { formatEnumLabel } from '#components/AuthoredDetail'
 import { renderSanitizedRichHtml } from '#lib/richText'
 import { AppMultiSelect, AppSelect } from '#ui/primitives/Select'
@@ -18,6 +19,11 @@ type CharacterFeatureAcquisition = CharacterFormValues['intent']['featureAcquisi
 type FeatureSelection = NonNullable<CharacterFeatureAcquisition['selections']>[number]
 type FeatureSelectionValue = FeatureSelection['values'][number]
 type FeatureChoiceSource = CharacterBuilderFeatureChoiceViewDto['source']
+
+/** A feature to show, with the features shown as part of it. */
+export type PresentedFeature = CharacterBuilderGrantSummaryItemDto & {
+  mergedFeatures?: CharacterBuilderGrantSummaryItemDto[]
+}
 
 export function CharacterGrantedFeatures({
   acquisitions,
@@ -37,7 +43,7 @@ export function CharacterGrantedFeatures({
   children?: ReactNode
   choices: CharacterBuilderFeatureChoiceViewDto[]
   empty?: string
-  features: CharacterBuilderGrantSummaryItemDto[]
+  features: PresentedFeature[]
   onChange: (acquisitions: CharacterFormValues['intent']['featureAcquisitions']) => void
   presentation?: 'cards' | 'rows'
   readOnly: boolean
@@ -65,6 +71,11 @@ export function CharacterGrantedFeatures({
               className={
                 presentation === 'rows' ? styles.grantedFeatureRow : styles.grantedFeatureItem
               }
+              {...choiceAnchor(
+                ...[feature, ...(feature.mergedFeatures ?? [])].map(({ id, source }) =>
+                  characterFeatureChoiceId(id, source)
+                )
+              )}
             >
               <div className={styles.grantedFeatureHeader}>
                 <Text fw={700}>{feature.label}</Text>
@@ -169,9 +180,9 @@ function CharacterFeatureChoiceControl({
 }
 
 function toFeatureViews(
-  features: CharacterBuilderGrantSummaryItemDto[],
+  features: PresentedFeature[],
   choices: CharacterBuilderFeatureChoiceViewDto[]
-): CharacterBuilderGrantSummaryItemDto[] {
+): PresentedFeature[] {
   const orphanChoices = choices.filter(
     (choice) => !features.some((feature) => isChoiceForFeature(choice, feature))
   )
@@ -201,7 +212,7 @@ function setFeatureChoiceValue(
     id: existing?.id ?? crypto.randomUUID(),
     featureId: choice.featureId,
     source: choice.source,
-    timing: getFeatureChoiceTiming(choice.source),
+    timing: choice.timing,
     selections: [
       {
         selectionKey: choice.selectionKey,
@@ -243,20 +254,6 @@ function toSelectionValues(selectedOptionIds: string[]): FeatureSelectionValue[]
   }
 
   return [{ kind: 'IDS', ids: selectedOptionIds }]
-}
-
-function getFeatureChoiceTiming(
-  source: FeatureChoiceSource
-): CharacterFeatureAcquisition['timing'] {
-  if (source.kind === 'CLASS') {
-    return {
-      kind: 'CLASS_LEVEL',
-      classId: source.classId,
-      classLevel: source.classLevel ?? 1
-    }
-  }
-
-  return { kind: 'IMMEDIATE' }
 }
 
 function isChoiceAcquisition(

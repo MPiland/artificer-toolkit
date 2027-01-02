@@ -1,8 +1,9 @@
 import type { CharacterBuilderGrantSummaryItemDto } from '@artificer-toolkit/schema/api/characters'
+import type { PresentedFeature } from '../../choices/CharacterGrantedFeatures'
 
 export function mergeRaceFeaturePresentation(
   features: CharacterBuilderGrantSummaryItemDto[]
-): CharacterBuilderGrantSummaryItemDto[] {
+): PresentedFeature[] {
   const abilityScoreFeatures = features.filter(
     (feature) => feature.label === 'Ability Score Increase'
   )
@@ -24,7 +25,8 @@ export function mergeRaceFeaturePresentation(
     return [
       {
         ...feature,
-        description: mergedDescriptions.join(' ')
+        description: mergedDescriptions.join(' '),
+        mergedFeatures: abilityScoreFeatures.slice(1)
       }
     ]
   })

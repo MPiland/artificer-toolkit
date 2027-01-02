@@ -16,26 +16,34 @@ export const HIT_POINTS_CHOICE: CharacterBuilderChoiceRef = {
   title: 'Hit Points'
 }
 
+type BuilderSource = { source: CharacterProvenance; sourceLabel: string; level: number }
+
+const countsOwnLevels = ({ source }: BuilderSource) =>
+  source.kind === 'CLASS' || source.kind === 'SUBCLASS'
+
 /**
- * How the Builder names a choice: what is chosen, then what asks for it and from which level, as in
- * "Fighting Style, Fighter 1" or "Extra Language, Human". Only a Class counts its own levels, so any
- * other source names the character level, and only when it is above 1.
+ * How the Builder names a source, as in "Fighter 1" or "Human". Only a Class counts its own levels,
+ * so any other source names the character level, and only when it is above 1.
  */
-export function builderChoiceTitle(choice: {
-  what: string
-  source: CharacterProvenance
-  sourceLabel: string
-  level: number
-}): string {
-  const { what, source, sourceLabel, level } = choice
-  if (source.kind === 'CLASS' || source.kind === 'SUBCLASS')
-    return `${what}, ${sourceLabel} ${level}`
-  return [
-    what,
-    ...(sourceLabel === what ? [] : [sourceLabel]),
-    ...(level > 1 ? [`level ${level}`] : [])
-  ].join(', ')
+export function builderSourceName(from: BuilderSource): string {
+  const { sourceLabel, level } = from
+  if (countsOwnLevels(from)) return `${sourceLabel} ${level}`
+  return level > 1 ? `${sourceLabel}, level ${level}` : sourceLabel
 }
+
+/**
+ * How the Builder names a choice, or a record that gives something: what it is, then its source, as
+ * in "Fighting Style, Fighter 1" or "Extra Language, Human".
+ */
+export function builderChoiceTitle(choice: BuilderSource & { what: string }): string {
+  const name = builderSourceName(choice)
+  return choice.sourceLabel === choice.what && !countsOwnLevels(choice)
+    ? name
+    : `${choice.what}, ${name}`
+}
+
+export const featureOptionsChoiceId = (featureId: string, source: CharacterProvenance) =>
+  `options:${encodeURIComponent(featureId)}:${getCharacterProvenanceIdentityKey(source)}`
 
 /** The options a granted feature asks for, named by the level that asks for the next missing one. */
 export function featureOptionsChoice(
@@ -49,7 +57,7 @@ export function featureOptionsChoice(
   let asked = 0
   const next = reached.find((choice) => (asked += choice.count) > selectedCount) ?? reached.at(-1)
   return {
-    id: `options:${encodeURIComponent(feature.id)}:${getCharacterProvenanceIdentityKey(granted.source)}`,
+    id: featureOptionsChoiceId(feature.id, granted.source),
     title: builderChoiceTitle({
       what: feature.label,
       source: granted.source,

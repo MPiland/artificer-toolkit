@@ -11,6 +11,7 @@ import { AppSelect } from '#ui/primitives/Select'
 import {
   clearClassDependents,
   clearClassOwnedChoices,
+  clearLostLevelAnswers,
   clearPrimaryClassDependents,
   clearSubclassDependents,
   clearSubclassOwnedChoices
@@ -261,6 +262,13 @@ export const CharacterClassesStep = withForm({
                             classLevel: toClassLevel(value)
                           })
                         }}
+                        onLevelLowered={() =>
+                          form.setFieldValue(
+                            'intent',
+                            clearLostLevelAnswers(form.state.values, payload.references.classes)
+                              .intent
+                          )
+                        }
                         onRemove={() => {
                           const nextRows = rows.filter((_, rowIndex) => rowIndex !== index)
                           const nextCharacter = clearClassOwnedChoices(

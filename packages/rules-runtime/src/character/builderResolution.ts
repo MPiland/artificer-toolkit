@@ -17,7 +17,10 @@ import {
   characterSpecializationChoiceId,
   characterSubclassChoiceId
 } from '@artificer-toolkit/schema/api/characterBuilderChoices'
-import type { CharacterRulePolicyInput } from '@artificer-toolkit/schema/api/characterRules'
+import type {
+  CharacterRulePolicyInput,
+  CharacterRulePolicyOutput
+} from '@artificer-toolkit/schema/api/characterRules'
 import {
   getSelectedFeatureOptionIds,
   resolveCharacterChosenGrantChoices,
@@ -325,7 +328,11 @@ export async function resolveCharacterBuilder({
     character: CharacterAuthored
     grantedFeatures: readonly GrantedFeatureRecord[]
     additionalEligibilityFacets: CharacterRulePolicyInput['eligibilityFacets']
-  }) => Promise<Pick<FeatureOptionEligibility, 'optionsByFeatureId' | 'eligibilityById'>>
+  }) => Promise<
+    Pick<FeatureOptionEligibility, 'optionsByFeatureId' | 'eligibilityById'> & {
+      ruleEvaluation: { output: Pick<CharacterRulePolicyOutput, 'spellAccess'> }
+    }
+  >
 }): Promise<CharacterBuilderResolution> {
   const { registry } = context
   const abilityScores = deriveAbilityScores(character.intent.abilities)
@@ -1041,6 +1048,9 @@ export async function resolveCharacterBuilder({
     summary,
     grants,
     chosenGrantChoices,
+    grantOwners,
+    spellRequirements,
+    spellAccess: featureOptionEligibility.ruleEvaluation.output.spellAccess,
     missingBasics,
     featGivers,
     outstandingChoices,

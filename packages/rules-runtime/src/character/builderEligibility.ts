@@ -16,13 +16,15 @@ import {
   type CharacterChosenGrantOwner
 } from './chosenGrantChoiceResolver.js'
 import type {
-  CharacterAcquisitionTiming,
   CharacterAuthored,
   CharacterClassIntent,
   CharacterProvenance,
   CharacterResourceGrantRecord
 } from '@artificer-toolkit/shared/subjects/authored'
-import { isSameCharacterProvenanceIdentity } from '@artificer-toolkit/shared/subjects/authored'
+import {
+  isCharacterAcquisitionTimingAvailable,
+  isSameCharacterProvenanceIdentity
+} from '@artificer-toolkit/shared/subjects/authored'
 import type {
   CompiledBackground,
   CompiledClass,
@@ -42,7 +44,8 @@ import {
   collectGrantedFeaturesForCharacter,
   getCharacterRaceSelection,
   findCurrentCharacterFeatureAcquisition,
-  isCharacterAcquisitionTimingAvailable,
+  answerSource,
+  grantedFeatureTiming,
   isCharacterFeatAcquisitionValid,
   type GrantedFeatureRecord,
   type ResolvedClassSelection
@@ -373,6 +376,7 @@ export function getCharacterChosenGrantOwners(
   const owners: CharacterChosenGrantOwner[] = []
 
   classSelections.forEach((selection, index) => {
+    // Only a first class gives its full starting proficiencies.
     const classProficiencies =
       index === 0
         ? selection.baseClass?.proficiencies
@@ -446,14 +450,14 @@ export function getCharacterChosenGrantOwners(
       ownerFeatureId: granted.feature.id,
       sourceLabel: granted.sourceLabel,
       recordSource: granted.source,
-      timing: getChosenGrantOwnerTiming(character, granted),
+      timing: grantedFeatureTiming(character, granted),
       level: granted.feature.availableAtLevel ?? 1,
       activeLevel: granted.level
     }
     owners.push({
       ...shared,
       label: granted.feature.label,
-      source: granted.source,
+      source: answerSource(granted.source, granted.feature.availableAtLevel ?? 1),
       grants: granted.feature
     })
 
@@ -510,41 +514,13 @@ export function getCharacterChosenGrantOwners(
   return owners
 }
 
-function getChosenGrantOwnerTiming(
-  character: CharacterAuthored,
-  granted: GrantedFeatureRecord
-): CharacterAcquisitionTiming {
-  const availableAtLevel = granted.feature.availableAtLevel ?? 1
-  if (granted.source.kind === 'CLASS') {
-    return {
-      kind: 'CLASS_LEVEL',
-      classId: granted.source.classId,
-      classLevel: availableAtLevel
-    }
-  }
-
-  if (granted.source.kind === 'SUBCLASS') {
-    const subclassId = granted.source.subclassId
-    const owningClass = character.intent.classes.find((record) => record.subclassId === subclassId)
-    if (owningClass) {
-      return {
-        kind: 'CLASS_LEVEL',
-        classId: owningClass.classId,
-        classLevel: availableAtLevel
-      }
-    }
-  }
-
-  return { kind: 'IMMEDIATE' }
-}
-
 export type FeatureOptionEligibility<
   T extends { output: CharacterRulePolicyOutput } = { output: CharacterRulePolicyOutput }
 > = {
   character: CharacterAuthored
   optionsByFeatureId: ReadonlyMap<string, NonNullable<CompiledFeature['options']>>
   eligibilityById: ReadonlyMap<string, boolean>
-  ruleEvaluation: T | null
+  ruleEvaluation: T
 }
 
 type EligibilityFacet = CharacterRulePolicyInput['eligibilityFacets'][number]
@@ -672,20 +648,9 @@ export async function resolveFeatureOptionEligibility<
   grantedFeatures: readonly GrantedFeatureRecord[]
   evaluate: (character: CharacterAuthored, eligibilityFacets: EligibilityFacet[]) => Promise<T>
   additionalEligibilityFacets?: readonly EligibilityFacet[]
-  requireEvaluation?: boolean
 }): Promise<FeatureOptionEligibility<T>> {
   const featureFacets = compileFeatureOptionEligibilityRuleFacts(params.grantedFeatures)
   const eligibilityFacets = [...featureFacets, ...(params.additionalEligibilityFacets ?? [])]
-  if (eligibilityFacets.length === 0 && !params.requireEvaluation) {
-    const eligibilityById = new Map<string, boolean>()
-    return {
-      character: params.character,
-      optionsByFeatureId: getFeatureOptionsById(params.grantedFeatures, eligibilityById),
-      eligibilityById,
-      ruleEvaluation: null
-    }
-  }
-
   let candidate = params.character
   while (true) {
     const ruleEvaluation = await params.evaluate(candidate, eligibilityFacets)

@@ -370,6 +370,7 @@ export const characterBuilderClassReferenceDtoSchema = lazySchema(() =>
     hitpoint: z.optional(classHitpointDtoSchema),
     requirementGroups: z.optional(classMulticlassRequirementGroupsDtoSchema),
     parentClassId: z.optional(stringSchema),
+    subclassSelectionLevel: z.optional(integerSchema),
     savingThrowLabels: z.optional(z.array(stringSchema)),
     proficiencyGroups: z.optional(
       z.array(
@@ -432,6 +433,7 @@ export const characterBuilderFeatureChoiceViewDtoSchema = lazySchema(() =>
     featureLabel: stringSchema,
     sourceLabel: stringSchema,
     source: characterProvenanceDtoSchema,
+    timing: characterAcquisitionTimingDtoSchema,
     selectionKey: stringSchema,
     requiredCount: integerSchema,
     selectedOptionIds: z.array(stringSchema),
@@ -468,6 +470,7 @@ export const characterBuilderSpellChoiceViewDtoSchema = lazySchema(() =>
     label: stringSchema,
     sourceLabel: stringSchema,
     source: characterProvenanceDtoSchema,
+    timing: characterAcquisitionTimingDtoSchema,
     cantripLimit: integerSchema,
     learnedSpellLimit: integerSchema,
     spellCollectionLabel: stringSchema,
@@ -496,11 +499,40 @@ export const characterBuilderRaceViewDtoSchema = lazySchema(() =>
   })
 )
 
+/** One thing the Character has, once, with everything that gives it. */
+export const characterBuilderGrantedItemDtoSchema = lazySchema(() =>
+  z.object({
+    label: stringSchema,
+    sources: z.array(
+      z.object({
+        /** The choice, feature or proficiency group that shows this source in its section. */
+        id: stringSchema,
+        label: stringSchema,
+        sectionId: characterBuilderSectionIdDtoSchema
+      })
+    )
+  })
+)
+
+export const characterBuilderGrantedGroupDtoSchema = lazySchema(() =>
+  z.object({
+    id: z.enum(['PROFICIENCIES', 'FEATURES', 'SPELLS']),
+    label: stringSchema,
+    sections: z.array(
+      z.object({
+        label: z.optional(stringSchema),
+        items: z.array(characterBuilderGrantedItemDtoSchema)
+      })
+    )
+  })
+)
+
 export const characterBuilderProficiencyGroupViewDtoSchema = lazySchema(() =>
   z.object({
+    id: stringSchema,
     category: stringSchema,
     label: stringSchema,
-    grantedEntries: z.array(stringSchema),
+    granted: z.array(characterBuilderGrantedItemDtoSchema),
     choiceInstructions: z.array(z.object({ label: stringSchema, required: booleanSchema })),
     choiceIds: z.array(stringSchema)
   })
@@ -606,7 +638,8 @@ export const characterBuilderReviewItemDtoSchema = lazySchema(() =>
 export const characterBuilderReviewViewDtoSchema = lazySchema(() =>
   z.object({
     items: z.array(characterBuilderReviewItemDtoSchema),
-    ready: booleanSchema
+    ready: booleanSchema,
+    granted: z.array(characterBuilderGrantedGroupDtoSchema)
   })
 )
 
@@ -799,6 +832,8 @@ export type CharacterBuilderSpellChoiceViewDto = z.infer<
   typeof characterBuilderSpellChoiceViewDtoSchema
 >
 export type CharacterBuilderRaceViewDto = z.infer<typeof characterBuilderRaceViewDtoSchema>
+export type CharacterBuilderGrantedItemDto = z.infer<typeof characterBuilderGrantedItemDtoSchema>
+export type CharacterBuilderGrantedGroupDto = z.infer<typeof characterBuilderGrantedGroupDtoSchema>
 export type CharacterBuilderProficiencyGroupViewDto = z.infer<
   typeof characterBuilderProficiencyGroupViewDtoSchema
 >

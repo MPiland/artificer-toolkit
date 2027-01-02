@@ -245,7 +245,7 @@ describe('Builder worker evaluation', () => {
     const resolved = await evaluate(ready('resolve'))
     if (!resolved.ok || resolved.output.operation !== 'resolve')
       throw new Error('Expected a resolution.')
-    expect(resolved.output.payload.view.review).toEqual({ items: [], ready: true })
+    expect(resolved.output.payload.view.review).toEqual({ items: [], ready: true, granted: [] })
 
     const previewed = await evaluate(ready('preview'))
     if (!previewed.ok || previewed.output.operation !== 'preview')

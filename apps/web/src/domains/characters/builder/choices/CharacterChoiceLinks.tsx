@@ -1,7 +1,6 @@
-import { Anchor, Text } from '@mantine/core'
-import { useLocation } from '@tanstack/react-router'
+import { Text } from '@mantine/core'
 import type { CharacterBuilderReviewItemDto } from '@artificer-toolkit/schema/api/characterBuilder'
-import { getAuthoringStepHref } from '#forms/layout/authoringSearch'
+import { CharacterStepLink, type CharacterBuilderTarget } from './CharacterStepLink'
 import * as styles from './characterChoices.css'
 
 /** Choices to make or fix. Each opens its step and moves to the choice's own control. */
@@ -10,10 +9,8 @@ export function CharacterChoiceLinks({
   onOpen
 }: {
   items: CharacterBuilderReviewItemDto[]
-  onOpen: (item: CharacterBuilderReviewItemDto) => void
+  onOpen: (target: CharacterBuilderTarget) => void
 }) {
-  const currentHref = useLocation({ select: (location) => location.href })
-
   return (
     <ul className={styles.choiceLinks}>
       {items.map((item) => (
@@ -26,17 +23,12 @@ export function CharacterChoiceLinks({
           }
         >
           {item.choice ? (
-            <Anchor
-              className={styles.choiceLink}
-              href={getAuthoringStepHref(currentHref, item.sectionId)}
-              onClick={(event) => {
-                if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-                event.preventDefault()
-                onOpen(item)
-              }}
+            <CharacterStepLink
+              target={{ id: item.choice.id, sectionId: item.sectionId }}
+              onOpen={onOpen}
             >
               {item.choice.title}
-            </Anchor>
+            </CharacterStepLink>
           ) : null}
           <Text component='span' size='sm'>
             {item.message}

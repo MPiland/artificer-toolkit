@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react'
+import { useRef, useState, type ReactNode } from 'react'
 import { ActionIcon, Group, NumberInput, Tabs, Tooltip } from '@mantine/core'
 import { IconReplace, IconTrash } from '@tabler/icons-react'
 import { choiceAnchor } from '../../choices/choiceAnchor'
@@ -13,6 +13,7 @@ export function CharacterClassCard({
   level,
   onChangeClass,
   onLevelChange,
+  onLevelLowered,
   onRemove,
   readOnly,
   requestedTab,
@@ -24,6 +25,8 @@ export function CharacterClassCard({
   level: number
   onChangeClass: () => void
   onLevelChange: (level: number | string) => void
+  /** Called once the field is left with a lower level, since typing 12 passes through 1. */
+  onLevelLowered: () => void
   onRemove: () => void
   readOnly: boolean
   /** The tab holding the choice the player asked to open. */
@@ -32,6 +35,7 @@ export function CharacterClassCard({
 }) {
   const [tab, setTab] = useState<ClassCardTab>('features')
   if (requestedTab && requestedTab !== tab) setTab(requestedTab)
+  const levelBeforeEdit = useRef(level)
 
   return (
     <section className={styles.classSection}>
@@ -49,6 +53,12 @@ export function CharacterClassCard({
             max={20}
             value={level}
             disabled={readOnly}
+            onFocus={() => {
+              levelBeforeEdit.current = level
+            }}
+            onBlur={() => {
+              if (level < levelBeforeEdit.current) onLevelLowered()
+            }}
             onChange={onLevelChange}
           />
         </div>

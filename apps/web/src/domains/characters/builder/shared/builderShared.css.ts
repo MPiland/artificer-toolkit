@@ -183,3 +183,25 @@ export const inlinePanel = style({
     }
   }
 })
+
+/** A browser-native `details` panel the player opens when wanted. */
+export const disclosure = style({
+  '@layer': {
+    [app]: {
+      border: `1px solid ${foundationVars.color.border.subtle}`,
+      borderRadius: foundationVars.radius.lg,
+      overflow: 'hidden'
+    }
+  }
+})
+
+export const disclosureSummary = style({
+  '@layer': {
+    [app]: {
+      color: foundationVars.color.text.primary,
+      cursor: 'pointer',
+      fontWeight: 700,
+      padding: '14px 16px'
+    }
+  }
+})

@@ -131,6 +131,7 @@ const featChoicesPayload: CharacterBuilderPayloadDto = {
             featureLabel: 'Specialty',
             sourceLabel: 'Linguist',
             source: linguistSource,
+            timing: { kind: 'IMMEDIATE' },
             selectionKey: 'options',
             requiredCount: 1,
             selectedOptionIds: ['option-guide'],
@@ -148,7 +149,55 @@ const featChoicesPayload: CharacterBuilderPayloadDto = {
           message: 'Choose 1.'
         }
       ],
-      ready: false
+      ready: false,
+      granted: [
+        {
+          id: 'PROFICIENCIES',
+          label: 'Proficiencies',
+          sections: [
+            {
+              label: 'Languages',
+              items: [
+                {
+                  label: 'Elvish',
+                  sources: [
+                    { id: 'choice-language', label: 'Linguist', sectionId: 'BACKGROUND' },
+                    {
+                      id: 'feature:feature-sea-elf-training:SUBRACE:subrace-sea-elf',
+                      label: 'Sea Elf Training, Sea Elf',
+                      sectionId: 'RACE'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        },
+        {
+          id: 'FEATURES',
+          label: 'Features',
+          sections: [
+            {
+              items: [
+                {
+                  label: 'Specialty',
+                  sources: [{ id: 'choice-feat', label: 'Linguist', sectionId: 'BACKGROUND' }]
+                },
+                {
+                  label: 'Spellcasting',
+                  sources: [
+                    {
+                      id: 'feature:feature-spellcasting:CLASS:class-wizard',
+                      label: 'Wizard 1',
+                      sectionId: 'CLASSES'
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
     }
   }
 }
@@ -392,6 +441,34 @@ describe('CharacterBuilderRenderer', () => {
     ).toBeInTheDocument()
   })
 
+  it('lists what the Character has, closed until asked for, and opens each source', async () => {
+    const user = userEvent.setup()
+    renderCharacterBuilderHarness({ payload: featChoicesPayload })
+    const openSource = async (group: string, item: string, source: string) => {
+      await user.click(screen.getByRole('link', { name: 'Review' }))
+      const summary = screen.getByText(group, { selector: 'summary *' })
+      expect(summary.closest('details')).not.toHaveAttribute('open')
+      await user.click(summary)
+      const row = screen.getByText(item, { selector: 'dt' }).parentElement!
+      await user.click(within(row).getByRole('link', { name: source }))
+    }
+
+    // A pick opens at its control.
+    await openSource('Proficiencies', 'Elvish', 'Linguist')
+    expect(
+      within(screen.getByRole('group', { name: 'Languages, Linguist' })).getByRole('combobox')
+    ).toHaveFocus()
+
+    // The same language's other source asks for nothing, so its feature is shown.
+    await openSource('Proficiencies', 'Elvish', 'Sea Elf Training, Sea Elf')
+    expect(screen.getByRole('heading', { level: 2, name: 'Race' })).toBeInTheDocument()
+    expect(document.activeElement).toBe(screen.getByText('Sea Elf Training').closest('article'))
+
+    await openSource('Features', 'Spellcasting', 'Wizard 1')
+    expect(screen.getByRole('heading', { level: 2, name: 'Classes' })).toBeInTheDocument()
+    expect(document.activeElement).toBe(screen.getByText('Spellcasting').closest('article'))
+  })
+
   it('opens the Spells tab for a missing spell choice', async () => {
     const user = userEvent.setup()
     const spells = { id: 'class-wizard:spellcasting', title: 'Spellcasting, Wizard 5' }
@@ -410,7 +487,8 @@ describe('CharacterBuilderRenderer', () => {
                     id: spells.id,
                     label: 'Wizard Spellcasting',
                     sourceLabel: 'Wizard',
-                    source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 5 },
+                    source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 1 },
+                    timing: { kind: 'CLASS_LEVEL', classId: 'class-wizard', classLevel: 1 },
                     cantripLimit: 1,
                     learnedSpellLimit: 0,
                     spellCollectionLabel: 'Spellbook',
@@ -432,7 +510,8 @@ describe('CharacterBuilderRenderer', () => {
                 message: 'Choose 1 cantrip.'
               }
             ],
-            ready: false
+            ready: false,
+            granted: []
           }
         }
       }
@@ -714,16 +793,21 @@ describe('CharacterBuilderRenderer', () => {
             ...characterBuilderPayloadFixture.view.background,
             proficiencyGroups: [
               {
+                id: 'proficiencies:SKILLS:BACKGROUND:background-sage',
                 category: 'SKILLS',
                 label: 'Skills',
-                grantedEntries: ['Arcana', 'History'],
+                granted: [
+                  { label: 'Arcana', sources: [] },
+                  { label: 'History', sources: [] }
+                ],
                 choiceInstructions: [],
                 choiceIds: []
               },
               {
+                id: 'proficiencies:LANGUAGES:BACKGROUND:background-sage',
                 category: 'LANGUAGES',
                 label: 'Languages',
-                grantedEntries: [],
+                granted: [],
                 choiceInstructions: [{ label: 'Choose any 2', required: true }],
                 choiceIds: ['choice-languages']
               }
@@ -1085,6 +1169,7 @@ describe('CharacterBuilderRenderer', () => {
                 featureLabel: 'Elven Training',
                 sourceLabel: 'Elf',
                 source: { kind: 'RACE', raceId: 'race-elf' },
+                timing: { kind: 'IMMEDIATE' },
                 selectionKey: 'options',
                 requiredCount: 2,
                 selectedOptionIds: [],
@@ -1497,7 +1582,8 @@ describe('CharacterBuilderRenderer', () => {
                     featureId: 'feature-arcane-training',
                     featureLabel: 'Arcane Training',
                     sourceLabel: 'Wizard',
-                    source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 5 },
+                    source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 1 },
+                    timing: { kind: 'CLASS_LEVEL', classId: 'class-wizard', classLevel: 1 },
                     selectionKey: 'options',
                     requiredCount: 1,
                     selectedOptionIds: ['option-arcana'],
@@ -1539,6 +1625,7 @@ describe('CharacterBuilderRenderer', () => {
                     label: 'Wizard Spellcasting',
                     sourceLabel: 'Wizard',
                     source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 1 },
+                    timing: { kind: 'CLASS_LEVEL', classId: 'class-wizard', classLevel: 1 },
                     cantripLimit: 1,
                     learnedSpellLimit: 1,
                     spellCollectionLabel: 'Spellbook',
@@ -1619,7 +1706,8 @@ describe('CharacterBuilderRenderer', () => {
                     id: 'class-wizard:spellcasting',
                     label: 'Wizard Spellcasting',
                     sourceLabel: 'Wizard',
-                    source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 5 },
+                    source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 1 },
+                    timing: { kind: 'CLASS_LEVEL', classId: 'class-wizard', classLevel: 1 },
                     cantripLimit: 1,
                     learnedSpellLimit: 0,
                     spellCollectionLabel: 'Spellbook',
@@ -1745,6 +1833,92 @@ describe('CharacterBuilderRenderer', () => {
     })
   })
 
+  it('drops the answers of lost levels once the level field is left, not while it is typed', async () => {
+    const user = userEvent.setup()
+    const resolvedValues: CharacterFormValues[] = []
+    const wizard = (classLevel: number) => ({
+      source: { kind: 'CLASS' as const, classId: 'class-wizard', classLevel },
+      timing: { kind: 'CLASS_LEVEL' as const, classId: 'class-wizard', classLevel }
+    })
+    renderCharacterBuilderHarness({
+      payload: {
+        ...characterBuilderPayloadFixture,
+        character: {
+          ...characterBuilderPayloadFixture.character,
+          intent: {
+            ...characterBuilderPayloadFixture.character.intent,
+            classes: [{ classId: 'class-wizard', classLevel: 3, subclassId: 'subclass-scribe' }],
+            chosenGrantSelections: [1, 3].map((level) => ({
+              ...wizard(level),
+              id: `selection-${level}`,
+              grantId: `grant-${level}`,
+              targetIds: ['target']
+            }))
+          }
+        },
+        references: {
+          ...characterBuilderPayloadFixture.references,
+          classes: characterBuilderPayloadFixture.references.classes.map((record) =>
+            record.id === 'class-wizard' ? { ...record, subclassSelectionLevel: 2 } : record
+          )
+        },
+        resolution: {
+          ...characterBuilderPayloadFixture.resolution,
+          recommendedSectionId: 'CLASSES'
+        }
+      },
+      resolveDebounceMs: 1,
+      onResolve: (character) => {
+        resolvedValues.push(character)
+      }
+    })
+    const level = screen.getByRole('textbox', { name: 'Wizard level' })
+    const answers = () => {
+      const { classes, chosenGrantSelections } = resolvedValues.at(-1)!.intent
+      return {
+        level: classes[0]!.classLevel,
+        subclassId: classes[0]!.subclassId,
+        selections: chosenGrantSelections?.map(({ id }) => id)
+      }
+    }
+
+    const replaceWith = (value: string) =>
+      user.type(level, value, { initialSelectionStart: 0, initialSelectionEnd: 2 })
+
+    // On the way from 3 to 12 the field reads 1.
+    await replaceWith('1')
+    await waitFor(() => expect(answers().level).toBe(1))
+    await user.type(level, '2')
+    await user.tab()
+    await waitFor(() =>
+      expect(answers()).toEqual({
+        level: 12,
+        subclassId: 'subclass-scribe',
+        selections: ['selection-1', 'selection-3']
+      })
+    )
+
+    await replaceWith('2')
+    await user.tab()
+    await waitFor(() =>
+      expect(answers()).toEqual({
+        level: 2,
+        subclassId: 'subclass-scribe',
+        selections: ['selection-1']
+      })
+    )
+
+    await replaceWith('1')
+    await user.tab()
+    await waitFor(() =>
+      expect(answers()).toEqual({
+        level: 1,
+        subclassId: undefined,
+        selections: ['selection-1']
+      })
+    )
+  })
+
   it('keeps class proficiency guidance while hiding the redundant choice label', () => {
     const selectedClass = characterBuilderPayloadFixture.view.classes.selectedClasses[0]
 
@@ -1765,9 +1939,10 @@ describe('CharacterBuilderRenderer', () => {
                     ...selectedClass,
                     proficiencyGroups: [
                       {
+                        id: 'proficiencies:SKILLS:CLASS:class-wizard',
                         category: 'SKILLS',
                         label: 'Skills',
-                        grantedEntries: [],
+                        granted: [],
                         choiceInstructions: [
                           {
                             label: 'Choose 2 from Arcana, History, and Insight.',

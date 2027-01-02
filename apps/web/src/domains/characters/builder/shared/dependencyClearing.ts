@@ -1,3 +1,8 @@
+import {
+  isCharacterAcquisitionTimingAvailable,
+  type CharacterAcquisitionTiming
+} from '@artificer-toolkit/shared/subjects/authored'
+import type { CharacterBuilderReferencesDto } from '@artificer-toolkit/schema/api/characterBuilder'
 import { isRecord } from '#app/forms/utils/valueGuards'
 import type { CharacterFormValues } from '../core/characterBuilder.types'
 import { omitEmptyStartingEquipment } from '../steps/equipment/startingEquipment'
@@ -6,7 +11,7 @@ type CharacterClassRow = CharacterFormValues['intent']['classes'][number]
 type CharacterFeatureAcquisition = CharacterFormValues['intent']['featureAcquisitions'][number]
 
 export function clearRaceDependents(character: CharacterFormValues): CharacterFormValues {
-  return withoutRemovedOptionChoices({
+  return withoutUngivenAnswers({
     ...character,
     intent: {
       ...character.intent,
@@ -40,7 +45,7 @@ export function clearSubclassDependents(row: CharacterClassRow): CharacterClassR
 }
 
 export function clearBackgroundDependents(character: CharacterFormValues): CharacterFormValues {
-  return withoutRemovedOptionChoices({
+  return withoutUngivenAnswers({
     ...character,
     intent: {
       ...character.intent,
@@ -63,7 +68,7 @@ export function clearClassOwnedChoices(
   character: CharacterFormValues,
   previousRow: CharacterClassRow
 ): CharacterFormValues {
-  return withoutRemovedOptionChoices({
+  return withoutUngivenAnswers({
     ...character,
     intent: {
       ...character.intent,
@@ -90,7 +95,7 @@ export function clearSubclassOwnedChoices(
   character: CharacterFormValues,
   previousRow: CharacterClassRow
 ): CharacterFormValues {
-  return withoutRemovedOptionChoices({
+  return withoutUngivenAnswers({
     ...character,
     intent: {
       ...character.intent,
@@ -111,6 +116,31 @@ export function clearSubclassOwnedChoices(
       )
     }
   })
+}
+
+/**
+ * After a class level is lowered: drops the answers of the levels the Character lost, and a subclass
+ * its Class no longer chooses. Answers from the levels it keeps stay.
+ */
+export function clearLostLevelAnswers(
+  character: CharacterFormValues,
+  classes: Pick<CharacterBuilderReferencesDto['classes'][number], 'id' | 'subclassSelectionLevel'>[]
+): CharacterFormValues {
+  const losesSubclass = (row: CharacterClassRow) =>
+    Boolean(row.subclassId) &&
+    row.classLevel < (classes.find(({ id }) => id === row.classId)?.subclassSelectionLevel ?? 1)
+  const { intent } = character
+
+  return intent.classes.filter(losesSubclass).reduce(
+    clearSubclassOwnedChoices,
+    withoutUngivenAnswers({
+      ...character,
+      intent: {
+        ...intent,
+        classes: intent.classes.map((row) => (losesSubclass(row) ? clearClassDependents(row) : row))
+      }
+    })
+  )
 }
 
 /** Drops the answers of options that are no longer chosen; an option owns what it asks for. */
@@ -134,19 +164,41 @@ export function clearRemovedOptionChoices(
   })
 }
 
-/** For a source that goes with its features: what their chosen options asked for goes too. */
-function withoutRemovedOptionChoices(character: CharacterFormValues): CharacterFormValues {
+/** Drops every answer whose level or chosen option the Character no longer has. */
+function withoutUngivenAnswers(character: CharacterFormValues): CharacterFormValues {
   const { intent } = character
+  const isReached = ({ timing }: { timing: CharacterAcquisitionTiming }) =>
+    isCharacterAcquisitionTimingAvailable(character, timing)
+  const featureAcquisitions = intent.featureAcquisitions.filter(isReached)
   return {
     ...character,
     intent: {
       ...intent,
+      featureAcquisitions,
+      spellSelections: filterOptionalIntentRows(intent.spellSelections, isReached),
+      resourceGrants: filterOptionalIntentRows(intent.resourceGrants, isReached),
       chosenGrantSelections: clearRemovedOptionChoices(
-        intent.chosenGrantSelections,
-        intent.featureAcquisitions
+        filterOptionalIntentRows(
+          intent.chosenGrantSelections,
+          (selection) => isReached(selection) && isReached({ timing: progressionTiming(selection) })
+        ),
+        featureAcquisitions
       )
     }
   }
+}
+
+/** A grant that grows asks again at each of its levels, counted as its source counts levels. */
+function progressionTiming({
+  timing,
+  progressionLevel
+}: NonNullable<
+  CharacterFormValues['intent']['chosenGrantSelections']
+>[number]): CharacterAcquisitionTiming {
+  if (progressionLevel === undefined) return timing
+  return timing.kind === 'CLASS_LEVEL'
+    ? { ...timing, classLevel: progressionLevel }
+    : { kind: 'CHARACTER_LEVEL', level: progressionLevel }
 }
 
 export function clearPrimaryClassDependents(character: CharacterFormValues): CharacterFormValues {

@@ -1,19 +1,20 @@
 import { Text } from '@mantine/core'
-import type { CharacterBuilderReviewItemDto } from '@artificer-toolkit/schema/api/characterBuilder'
 import { withForm } from '#forms/app-form/AppForm'
 import { CharacterChoiceLinks } from '../../choices/CharacterChoiceLinks'
+import type { CharacterBuilderTarget } from '../../choices/CharacterStepLink'
 import { characterBuilderSteps } from '../../core/stepNavigation'
 import { EMPTY_CHARACTER_FORM_VALUES } from '../../shared/formNormalization'
 import * as sharedStyles from '../../shared/builderShared.css'
+import { CharacterGrantedGroups } from './CharacterGrantedGroups'
 import * as styles from './characterReview.css'
 import type { CharacterBuilderStepProps } from '../../core/CharacterBuilderStep.types'
 
 export const CharacterReviewStep = withForm({
   defaultValues: EMPTY_CHARACTER_FORM_VALUES,
   props: {} as CharacterBuilderStepProps & {
-    onOpenChoice: (item: CharacterBuilderReviewItemDto) => void
+    onOpen: (target: CharacterBuilderTarget) => void
   },
-  render: function RenderCharacterReview({ onOpenChoice, payload }) {
+  render: function RenderCharacterReview({ onOpen, payload }) {
     const summary = payload.resolution.summary
     const groups = characterBuilderSteps.flatMap((step) => {
       const items = payload.view.review.items.filter((item) => item.sectionId === step.id)
@@ -68,11 +69,12 @@ export const CharacterReviewStep = withForm({
             {groups.map(({ step, items }) => (
               <section key={step.id} className={styles.reviewBlockerGroup}>
                 <h4 className={styles.reviewBlockerTitle}>{step.label}</h4>
-                <CharacterChoiceLinks items={items} onOpen={onOpenChoice} />
+                <CharacterChoiceLinks items={items} onOpen={onOpen} />
               </section>
             ))}
           </div>
         ) : null}
+        <CharacterGrantedGroups groups={payload.view.review.granted} onOpen={onOpen} />
       </div>
     )
   }

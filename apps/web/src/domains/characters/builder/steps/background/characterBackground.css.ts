@@ -12,27 +12,6 @@ export const backgroundDescription = style({
   }
 })
 
-export const suggestedCharacteristics = style({
-  '@layer': {
-    [app]: {
-      border: `1px solid ${foundationVars.color.border.subtle}`,
-      borderRadius: foundationVars.radius.lg,
-      overflow: 'hidden'
-    }
-  }
-})
-
-export const suggestedCharacteristicsSummary = style({
-  '@layer': {
-    [app]: {
-      color: foundationVars.color.text.primary,
-      cursor: 'pointer',
-      fontWeight: 700,
-      padding: '14px 16px'
-    }
-  }
-})
-
 export const suggestedCharacteristicsContent = style({
   '@layer': {
     [app]: {

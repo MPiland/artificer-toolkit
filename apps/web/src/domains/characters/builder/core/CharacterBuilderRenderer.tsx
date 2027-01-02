@@ -2,7 +2,6 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Text } from '@mantine/core'
 import { useSelector } from '@tanstack/react-form'
 import { useRouterState } from '@tanstack/react-router'
-import type { CharacterBuilderReviewItemDto } from '@artificer-toolkit/schema/api/characterBuilder'
 import { withForm } from '#forms/app-form/AppForm'
 import { useAuthoringNavigation, useAuthoringSession } from '#forms/layout/AuthoringFormContext'
 import { readAuthoringStep } from '#forms/layout/authoringSearch'
@@ -23,6 +22,7 @@ import {
 } from './characterBuilder.performance'
 import * as styles from '../shared/builderShared.css'
 import { CharacterChoiceLinks } from '../choices/CharacterChoiceLinks'
+import type { CharacterBuilderTarget } from '../choices/CharacterStepLink'
 import { focusBuilderChoice } from '../choices/choiceAnchor'
 import { CharacterBasicsStep } from '../steps/basics/CharacterBasicsStep'
 import { CharacterRaceStep } from '../steps/race/CharacterRaceStep'
@@ -154,18 +154,18 @@ export const CharacterBuilderRenderer = withForm({
         goToStep(recommendedStepId)
     }, [activeStepId, goToStep, recommendedStepId, urlStepId])
 
-    // A choice the player asked to open is focused once its step is on screen.
-    const [requestedChoice, setRequestedChoice] = useState<CharacterBuilderReviewItemDto>()
+    // A choice or feature the player asked to open is focused once its step is on screen.
+    const [requested, setRequested] = useState<CharacterBuilderTarget>()
     const contentRef = useRef<HTMLDivElement>(null)
-    const openChoice = (item: CharacterBuilderReviewItemDto) => {
-      setRequestedChoice(item)
-      goToStep(item.sectionId)
+    const openTarget = (target: CharacterBuilderTarget) => {
+      setRequested(target)
+      goToStep(target.sectionId)
     }
     useEffect(() => {
-      if (!requestedChoice?.choice || requestedChoice.sectionId !== activeStep.id) return
-      if (contentRef.current) focusBuilderChoice(contentRef.current, requestedChoice.choice.id)
-      setRequestedChoice(undefined)
-    }, [activeStep.id, requestedChoice])
+      if (requested?.sectionId !== activeStep.id) return
+      if (contentRef.current) focusBuilderChoice(contentRef.current, requested.id)
+      setRequested(undefined)
+    }, [activeStep.id, requested])
 
     return (
       <div ref={markBuilderShellReady} className={styles.builderRoot}>
@@ -180,7 +180,7 @@ export const CharacterBuilderRenderer = withForm({
         {/* Review lists these itself, beside the choices still missing. */}
         {payload.resolution.validations.length && activeStep.id !== 'REVIEW' ? (
           <Alert color='yellow'>
-            <CharacterChoiceLinks items={payload.resolution.validations} onOpen={openChoice} />
+            <CharacterChoiceLinks items={payload.resolution.validations} onOpen={openTarget} />
           </Alert>
         ) : null}
         <div
@@ -200,7 +200,7 @@ export const CharacterBuilderRenderer = withForm({
               form={form}
               payload={payload}
               readOnly={readOnly}
-              requestedChoiceId={requestedChoice?.choice?.id}
+              requestedChoiceId={requested?.id}
             />
           ) : null}
           {activeStep.id === 'BACKGROUND' ? (
@@ -223,7 +223,7 @@ export const CharacterBuilderRenderer = withForm({
               form={form}
               payload={payload}
               readOnly={readOnly}
-              onOpenChoice={openChoice}
+              onOpen={openTarget}
             />
           ) : null}
         </div>

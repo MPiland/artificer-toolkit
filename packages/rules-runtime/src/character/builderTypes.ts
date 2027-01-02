@@ -6,9 +6,14 @@ import {
 import type { CompiledSpell } from '@artificer-toolkit/shared/subjects/compilers'
 import type { SystemAuthoredDto } from '@artificer-toolkit/schema/vocabulary/system'
 import type { SystemVocabularySnapshot } from '@artificer-toolkit/schema/projections/systemVocabulary'
+import type { CharacterRulePolicyOutput } from '@artificer-toolkit/schema/api/characterRules'
 import type { ContentSnapshotIndexEntry } from '@artificer-toolkit/schema/api/contentSnapshots'
 import type { CharacterBuilderCatalog } from './builderCatalog.js'
-import type { CharacterBuilderChosenGrantChoice } from './chosenGrantChoiceResolver.js'
+import type { CharacterSpellChoiceRequirement } from './builderSpellSelection.js'
+import type {
+  CharacterBuilderChosenGrantChoice,
+  CharacterChosenGrantOwner
+} from './chosenGrantChoiceResolver.js'
 import type { CharacterPresentationLookup, CharacterRuleRegistry } from './characterRuleContext.js'
 import type { CharacterRuleSpellPublication } from './contextPreparation.js'
 
@@ -166,6 +171,12 @@ export interface CharacterBuilderResolution {
   summary: CharacterBuilderSummary
   grants: CharacterBuilderGrantedContent
   chosenGrantChoices: CharacterBuilderChosenGrantChoice[]
+  /** Every record that gives the Character something, feats it holds included. */
+  grantOwners: CharacterChosenGrantOwner[]
+  /** The Spell lists the Character's Classes learn from. */
+  spellRequirements: CharacterSpellChoiceRequirement[]
+  /** The Spells the Character's grants reach, as the Sheet offers them. */
+  spellAccess: CharacterRulePolicyOutput['spellAccess']
   /** The basics every Character needs that are still blank: name, race, class and so on. */
   missingBasics: CharacterBuilderMissingBasic[]
   /** What gives each granted Feat, by Feat id. */

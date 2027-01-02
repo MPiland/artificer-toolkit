@@ -4,7 +4,7 @@ import {
   collectCharacterBuilderFeatures,
   deriveAbilityScores,
   findCurrentCharacterFeatureAcquisition,
-  isCharacterAcquisitionTimingAvailable,
+  grantedFeatureTiming,
   isCharacterFeatAcquisitionValid
 } from './characterBuilderSelections.js'
 import type {
@@ -23,11 +23,11 @@ import {
   type CharacterMovementDisplayPreference,
   type CharacterSheetAdjustment
 } from '@artificer-toolkit/shared/character'
-import type {
-  CharacterAuthored,
-  CharacterProvenance
+import {
+  isCharacterAcquisitionTimingAvailable,
+  isSameCharacterProvenanceIdentity,
+  type CharacterAuthored
 } from '@artificer-toolkit/shared/subjects/authored'
-import { isSameCharacterProvenanceIdentity } from '@artificer-toolkit/shared/subjects/authored'
 import { armorClassCapabilityRegistry } from '../platformPolicyModules.js'
 import { assembleClassRitualSources } from './classRitualSources.js'
 
@@ -83,33 +83,6 @@ function createAssemblyRegistry(context: CharacterRuleContext): CharacterAssembl
   }
 }
 
-function featureTiming(
-  character: CharacterAuthored,
-  source: CharacterProvenance,
-  availableAtLevel: number
-): CharacterBuildSnapshot['features'][number]['timing'] {
-  if (source.kind === 'CLASS') {
-    return {
-      kind: 'CLASS_LEVEL',
-      classId: source.classId,
-      classLevel: availableAtLevel
-    }
-  }
-  if (source.kind === 'SUBCLASS') {
-    const classIntent = character.intent.classes.find(
-      (entry) => entry.subclassId === source.subclassId
-    )
-    if (classIntent) {
-      return {
-        kind: 'CLASS_LEVEL',
-        classId: classIntent.classId,
-        classLevel: availableAtLevel
-      }
-    }
-  }
-  return { kind: 'IMMEDIATE' }
-}
-
 function assembleFeatures(
   character: CharacterAuthored,
   context: CharacterRuleContext
@@ -130,9 +103,7 @@ function assembleFeatures(
       ...(acquisition ? { acquisitionId: acquisition.id } : {}),
       featureId: granted.feature.id,
       source: granted.source,
-      timing:
-        acquisition?.timing ??
-        featureTiming(character, granted.source, granted.feature.availableAtLevel ?? 1),
+      timing: acquisition?.timing ?? grantedFeatureTiming(character, granted),
       ...(acquisition?.selections ? { selections: acquisition.selections } : {})
     }
   })

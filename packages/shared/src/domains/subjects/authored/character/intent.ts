@@ -61,6 +61,26 @@ export type CharacterAcquisitionTiming =
   | { kind: 'CHARACTER_LEVEL'; level: number }
   | { kind: 'CLASS_LEVEL'; classId: string; classLevel: number }
 
+/** Whether the Character still has the level that gives what this timing belongs to. */
+export function isCharacterAcquisitionTimingAvailable(
+  character: { intent: { classes: readonly { classId: string; classLevel: number }[] } },
+  timing: CharacterAcquisitionTiming
+): boolean {
+  if (timing.kind === 'IMMEDIATE') return true
+  const { classes } = character.intent
+  if (timing.kind === 'CLASS_LEVEL') {
+    return (
+      (classes.find((row) => row.classId === timing.classId)?.classLevel ?? 0) >= timing.classLevel
+    )
+  }
+  return (
+    Math.max(
+      classes.reduce((sum, row) => sum + row.classLevel, 0),
+      1
+    ) >= timing.level
+  )
+}
+
 /* ──────────────────────────────────────────────
  * Feature acquisition provenance
  * ────────────────────────────────────────────── */

@@ -8,7 +8,7 @@ import {
 import type { CompiledSpellcasting } from '@artificer-toolkit/shared/subjects/compilers'
 import type { CharacterBuilderChosenGrantChoice } from './chosenGrantChoiceResolver.js'
 import type { CharacterBuilderCatalog } from './builderCatalog.js'
-import type { ResolvedClassSelection } from './characterBuilderSelections.js'
+import { answerSource, type ResolvedClassSelection } from './characterBuilderSelections.js'
 import { builderChoiceTitle } from './builderChoiceTitles.js'
 import type {
   CharacterBuilderChoiceRef,
@@ -16,10 +16,12 @@ import type {
   CharacterBuilderValidation
 } from './builderTypes.js'
 
-interface CharacterSpellChoiceRequirement {
+export interface CharacterSpellChoiceRequirement {
   choice: CharacterBuilderChoiceRef
   sourceLabel: string
   source: CharacterSpellSelectionRecord['source']
+  /** The level the list's Class has now. */
+  level: number
   cantripLimit: number
   learnedSpellLimit: number
   maxSpellLevel: number
@@ -82,10 +84,17 @@ export function getInvalidSpellSelectionIds(
 
 export const spellListChoiceId = (classId: string) => `${classId}:spellcasting`
 
+/** Spells learned from a list belong to the level that gives the list. */
+export const spellListSource = <T extends CharacterProvenance>(
+  source: T,
+  spellcasting: CompiledSpellcasting
+): T => answerSource(source, spellcasting.availableAtLevel ?? 1)
+
 /** A class's own Spell list grows with the class, so its current level names it. */
 function spellListChoice(
   record: { id: string; label: string; spellcasting?: CompiledSpellcasting },
-  source: Extract<CharacterProvenance, { kind: 'CLASS' | 'SUBCLASS' }> & { classLevel: number }
+  source: CharacterProvenance,
+  level: number
 ): CharacterBuilderChoiceRef {
   return {
     id: spellListChoiceId(record.id),
@@ -93,7 +102,7 @@ function spellListChoice(
       what: record.spellcasting?.magicName ?? 'Spellcasting',
       source,
       sourceLabel: record.label,
-      level: source.classLevel
+      level
     })
   }
 }
@@ -115,16 +124,16 @@ export function getClassSpellChoiceRequirements(
       ) {
         const spellSlotLevels = activeLimit.slots.map((slot) => slot.spellLevel)
 
-        const source = {
-          kind: 'CLASS',
-          classId: selection.baseClass.id,
-          classLevel: selection.row.classLevel
-        } as const
+        const source = spellListSource(
+          { kind: 'CLASS', classId: selection.baseClass.id } as const,
+          selection.baseClass.spellcasting
+        )
 
         requirements.push({
-          choice: spellListChoice(selection.baseClass, source),
+          choice: spellListChoice(selection.baseClass, source, selection.row.classLevel),
           sourceLabel: selection.baseClass.label,
           source,
+          level: selection.row.classLevel,
           cantripLimit: activeLimit.cantripsLimit ?? 0,
           learnedSpellLimit: activeLimit.learnedSpellsLimit ?? 0,
           maxSpellLevel:
@@ -146,16 +155,16 @@ export function getClassSpellChoiceRequirements(
       ) {
         const spellSlotLevels = activeLimit.slots.map((slot) => slot.spellLevel)
 
-        const source = {
-          kind: 'SUBCLASS',
-          subclassId: selection.subclass.id,
-          classLevel: selection.row.classLevel
-        } as const
+        const source = spellListSource(
+          { kind: 'SUBCLASS', subclassId: selection.subclass.id } as const,
+          selection.subclass.spellcasting
+        )
 
         requirements.push({
-          choice: spellListChoice(selection.subclass, source),
+          choice: spellListChoice(selection.subclass, source, selection.row.classLevel),
           sourceLabel: selection.subclass.label,
           source,
+          level: selection.row.classLevel,
           cantripLimit: activeLimit.cantripsLimit ?? 0,
           learnedSpellLimit: activeLimit.learnedSpellsLimit ?? 0,
           maxSpellLevel:

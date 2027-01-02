@@ -366,9 +366,19 @@ export const characterBuilderPayloadFixture = {
           grantChoices: [],
           proficiencyGroups: [
             {
+              id: 'proficiencies:SAVING_THROWS:CLASS:class-wizard',
               category: 'SAVING_THROWS',
               label: 'Saving Throws',
-              grantedEntries: ['Intelligence', 'Wisdom'],
+              granted: ['Intelligence', 'Wisdom'].map((label) => ({
+                label,
+                sources: [
+                  {
+                    id: 'proficiencies:SAVING_THROWS:CLASS:class-wizard',
+                    label: 'Wizard 1',
+                    sectionId: 'CLASSES'
+                  }
+                ]
+              })),
               choiceInstructions: [],
               choiceIds: []
             }
@@ -454,7 +464,8 @@ export const characterBuilderPayloadFixture = {
     },
     review: {
       items: [],
-      ready: true
+      ready: true,
+      granted: []
     }
   }
 } satisfies CharacterBuilderPayloadDto
@@ -529,7 +540,8 @@ export const characterBuilderDraftPayloadFixture = {
           message: 'Add a class.'
         }
       ],
-      ready: false
+      ready: false,
+      granted: []
     }
   }
 } satisfies CharacterBuilderPayloadDto

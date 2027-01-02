@@ -21,7 +21,10 @@ import type {
 } from '@artificer-toolkit/shared/subjects/compilers'
 
 import type { CharacterRuleRegistry } from './characterRuleContext.js'
-import { isSameCharacterProvenanceIdentity } from '@artificer-toolkit/shared/subjects/authored'
+import {
+  isCharacterAcquisitionTimingAvailable,
+  isSameCharacterProvenanceIdentity
+} from '@artificer-toolkit/shared/subjects/authored'
 
 type CompiledBaseClass = Extract<CompiledClass, { category: typeof CLASS_CATEGORY.BASE }>
 type CompiledSubclass = Extract<CompiledClass, { category: typeof CLASS_CATEGORY.SUBCLASS }>
@@ -42,23 +45,31 @@ export type GrantedFeatureRecord = {
   level: number
 }
 
-export function isCharacterAcquisitionTimingAvailable(
+/** The level that gives a feature, as every answer to the feature records it. */
+export function grantedFeatureTiming(
   character: CharacterAuthored,
-  timing: CharacterAcquisitionTiming
-): boolean {
-  if (timing.kind === 'IMMEDIATE') return true
-  if (timing.kind === 'CLASS_LEVEL') {
-    return (
-      (character.intent.classes.find((row) => row.classId === timing.classId)?.classLevel ?? 0) >=
-      timing.classLevel
-    )
+  { feature, source }: Pick<GrantedFeatureRecord, 'feature' | 'source'>
+): CharacterAcquisitionTiming {
+  const level = feature.availableAtLevel ?? 1
+  if (source.kind === 'CLASS')
+    return { kind: 'CLASS_LEVEL', classId: source.classId, classLevel: level }
+  if (source.kind === 'SUBCLASS') {
+    const row = character.intent.classes.find((entry) => entry.subclassId === source.subclassId)
+    if (row) return { kind: 'CLASS_LEVEL', classId: row.classId, classLevel: level }
   }
-  return (
-    Math.max(
-      character.intent.classes.reduce((sum, row) => sum + row.classLevel, 0),
-      1
-    ) >= timing.level
-  )
+  return source.kind === 'FEAT' && level > 1
+    ? { kind: 'CHARACTER_LEVEL', level }
+    : { kind: 'IMMEDIATE' }
+}
+
+/**
+ * The provenance an answer is stored with. A Class source names the level that asks, not the level
+ * the Class has now, so an answer outlives a lower level exactly when its question does.
+ */
+export function answerSource<T extends CharacterProvenance>(source: T, askedAtLevel: number): T {
+  return source.kind === 'CLASS' || source.kind === 'SUBCLASS'
+    ? { ...source, classLevel: askedAtLevel }
+    : source
 }
 
 export function findCurrentCharacterFeatureAcquisition(

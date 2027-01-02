@@ -14,7 +14,7 @@ import type { CharacterBuilderStepProps } from '../core/CharacterBuilderStep.typ
 import { clearRemovedOptionChoices } from '../shared/dependencyClearing'
 import { EMPTY_CHARACTER_FORM_VALUES } from '../shared/formNormalization'
 import { CharacterChosenGrantChoices } from './CharacterChosenGrantChoices'
-import { CharacterGrantedFeatures } from './CharacterGrantedFeatures'
+import { CharacterGrantedFeatures, type PresentedFeature } from './CharacterGrantedFeatures'
 import { getAllChosenGrantChoices } from './choiceOptions'
 import * as styles from './characterChoices.css'
 
@@ -26,7 +26,7 @@ export const CharacterFeatures = withForm({
   props: {} as CharacterBuilderStepProps & {
     children?: ReactNode
     featureChoices: CharacterBuilderFeatureChoiceViewDto[]
-    features: CharacterBuilderGrantSummaryItemDto[]
+    features: PresentedFeature[]
     grantChoices: CharacterBuilderChosenGrantChoiceViewDto[]
     presentation?: 'cards' | 'rows'
     renderFeatureControls?: (feature: CharacterBuilderGrantSummaryItemDto) => ReactNode

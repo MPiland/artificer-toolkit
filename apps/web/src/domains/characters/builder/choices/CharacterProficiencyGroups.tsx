@@ -6,6 +6,7 @@ import type {
 } from '@artificer-toolkit/schema/api/characters'
 import type { CharacterFormValues } from '../core/characterBuilder.types'
 import { CharacterChosenGrantChoices } from './CharacterChosenGrantChoices'
+import { choiceAnchor } from './choiceAnchor'
 import * as styles from './characterChoices.css'
 
 export function CharacterProficiencyGroups({
@@ -39,13 +40,14 @@ export function CharacterProficiencyGroups({
             className={styles.proficiencyRow}
             role='group'
             aria-labelledby={`${idPrefix}-${group.category}`}
+            {...choiceAnchor(group.id)}
           >
             <Text id={`${idPrefix}-${group.category}`} fw={600} size='sm'>
               {group.label}
             </Text>
             <div className={styles.proficiencyContent}>
-              {group.grantedEntries.length ? (
-                <Text size='sm'>{group.grantedEntries.join(', ')}</Text>
+              {group.granted.length ? (
+                <Text size='sm'>{group.granted.map(({ label }) => label).join(', ')}</Text>
               ) : null}
               {group.choiceInstructions.map((instruction) => (
                 <Text key={instruction.label} size='sm'>

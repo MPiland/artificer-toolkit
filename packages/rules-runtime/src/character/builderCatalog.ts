@@ -9,6 +9,7 @@ import {
 } from '@artificer-toolkit/shared/core'
 import type { ClassAuthored, SpellAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { FacetAuthored, ModifierGrantAuthored } from '@artificer-toolkit/shared/authored'
+import type { CompiledProficiencyGrant } from '@artificer-toolkit/shared/compilers'
 import type {
   CompiledEquipment,
   ResolvedEquipment,
@@ -127,7 +128,6 @@ export type CharacterBuilderProficiencyGroup = {
   category: ProficiencyGroupCategory
   label: string
   entries: string[]
-  grantedEntries: string[]
 }
 
 export type CharacterBuilderBackgroundCatalogRecord = {
@@ -135,7 +135,6 @@ export type CharacterBuilderBackgroundCatalogRecord = {
   label: string
   description?: string
   summary: string
-  proficiencyGroups: CharacterBuilderProficiencyGroup[]
   grantFacts: Array<{ label: string; value: string }>
   featureLabels: string[]
   hiddenGrantFactCount: number
@@ -238,9 +237,7 @@ export function createCharacterBuilderCatalog({
   feats: readonly CharacterBuilderFeatCatalogRecord[]
   spells: CharacterBuilderSpellCatalogRecord[]
 }): CharacterBuilderCatalog {
-  const equipmentById = new Map(
-    equipment.map((item) => [item.id, { label: item.label, category: item.category ?? null }])
-  )
+  const vocabulary = createProficiencyVocabulary(system, equipment)
   const sizes = system ? systemCoreCodeRegistry.entries(system.id, 'size') : []
   return {
     races: races.flatMap((race) => {
@@ -295,36 +292,17 @@ export function createCharacterBuilderCatalog({
               ? classRecord.requirementGroups
               : undefined,
           savingThrowLabels: proficiencies
-            .flatMap((proficiency) =>
-              proficiency.proficiencyKind === PROFICIENCY_KIND.SAVE_ABILITY &&
-              'abilities' in proficiency
-                ? (proficiency.abilities ?? [])
-                : []
-            )
-            .map(
-              (ability) =>
-                system?.abilities.find((candidate) => candidate.code === ability)?.label ?? ability
-            ),
-          proficiencyGroups: getProficiencyGroups(
-            proficiencies,
-            system?.skills ?? [],
-            system?.languages ?? [],
-            equipmentById
-          )
+            .filter(({ proficiencyKind }) => proficiencyKind === PROFICIENCY_KIND.SAVE_ABILITY)
+            .flatMap((proficiency) => getProficiencyTargets(proficiency, vocabulary).targets)
+            .map(({ label }) => label),
+          proficiencyGroups: getProficiencyGroups(proficiencies, vocabulary)
         }
       ]
     }),
     backgrounds: backgrounds.flatMap((background) => {
-      const proficiencyGroups = getProficiencyGroups(
-        background.proficiencies ?? [],
-        system?.skills ?? [],
-        system?.languages ?? [],
-        equipmentById
+      const grantFacts = getProficiencyGroups(background.proficiencies ?? [], vocabulary).map(
+        (group) => ({ label: group.label, value: group.entries.join(', ') })
       )
-      const grantFacts = proficiencyGroups.map((group) => ({
-        label: group.label,
-        value: group.entries.join(', ')
-      }))
       const { featureLabels } = background
       return [
         {
@@ -332,7 +310,6 @@ export function createCharacterBuilderCatalog({
           label: background.label,
           description: background.description,
           summary: toPlainText(background.description ?? ''),
-          proficiencyGroups,
           grantFacts: grantFacts.slice(0, 4),
           featureLabels: featureLabels.slice(0, 2),
           hiddenGrantFactCount: Math.max(0, grantFacts.length - 4),
@@ -349,6 +326,25 @@ export function createCharacterBuilderCatalog({
 type GrantedProficiency =
   | NonNullable<CharacterBuilderClassCatalogSource['proficiencies']>[number]
   | NonNullable<CharacterBuilderBackgroundCatalogSource['proficiencies']>[number]
+  | CompiledProficiencyGrant
+
+/** The names of everything a proficiency grant can point at. */
+export type ProficiencyVocabulary = {
+  skills: readonly { id: string; label: string }[]
+  languages: readonly { id: string; label: string }[]
+  abilities: readonly { id: string; label: string }[]
+  equipmentById: ReadonlyMap<string, { category?: string | null; label: string }>
+}
+
+export const createProficiencyVocabulary = (
+  system: SystemAuthoredDto | null,
+  equipment: readonly { id: string; label: string; category?: string | null }[]
+): ProficiencyVocabulary => ({
+  skills: system?.skills ?? [],
+  languages: system?.languages ?? [],
+  abilities: (system?.abilities ?? []).map(({ code, label }) => ({ id: code, label })),
+  equipmentById: new Map(equipment.map((item) => [item.id, item]))
+})
 
 // Snapshot facts are built without the System record, so they label the ability code (RULES-2.T9f3).
 export function getRaceAbilityScoreIncreaseFacts(
@@ -426,55 +422,50 @@ function getFixedAbilityScoreIncreaseFact(
 
 function getProficiencyGroups(
   proficiencies: readonly GrantedProficiency[],
-  skills: Array<{ id: string; label: string }>,
-  languages: Array<{ id: string; label: string }>,
-  equipmentById: Map<string, { category: string | null; label: string }>
+  vocabulary: ProficiencyVocabulary
 ): CharacterBuilderProficiencyGroup[] {
   const groups = PROFICIENCY_GROUPS.map(({ category, label }) => ({
     category,
     label,
-    entries: [] as string[],
-    grantedEntries: [] as string[]
+    entries: [] as string[]
   }))
-  const equipmentCategoryOf = (equipmentId: string) => equipmentById.get(equipmentId)?.category
 
   for (const proficiency of proficiencies) {
     if (proficiency.proficiencyKind === PROFICIENCY_KIND.SAVE_ABILITY) continue
-    const { targets, coversVocabulary } = getProficiencyTargets(
-      proficiency,
-      skills,
-      languages,
-      equipmentById
-    )
-    if (proficiency.selectionKind === 'CHOSEN') {
-      const count = 'count' in proficiency ? proficiency.count : 0
-      const labels = targets
-        .map((target) => target.label)
-        .sort((left, right) => left.localeCompare(right, 'en'))
-      const category = getChosenProficiencyGroupCategory(proficiency, equipmentCategoryOf)
-      groups
-        .find((group) => group.category === category)
-        ?.entries.push(
-          coversVocabulary ? `Choose any ${count}` : `Choose ${count} from ${labels.join(', ')}`
-        )
-      continue
-    }
-    for (const target of targets) {
-      const group = groups.find((candidate) => candidate.category === target.category)
-      group?.entries.push(target.label)
-      group?.grantedEntries.push(target.label)
-    }
+    const entries =
+      proficiency.selectionKind === 'CHOSEN'
+        ? [describeProficiencyChoice(proficiency, vocabulary)]
+        : getProficiencyTargets(proficiency, vocabulary).targets
+    for (const { category, label } of entries)
+      groups.find((group) => group.category === category)?.entries.push(label)
   }
 
   return groups.filter((group) => group.entries.length > 0)
 }
 
-/** What a proficiency grant names, each in its display group, and whether it names a whole vocabulary. */
-function getProficiencyTargets(
+/** What a chosen proficiency grant asks for, in the group its control is shown in. */
+export function describeProficiencyChoice(
   proficiency: GrantedProficiency,
-  skills: Array<{ id: string; label: string }>,
-  languages: Array<{ id: string; label: string }>,
-  equipmentById: Map<string, { category: string | null; label: string }>
+  vocabulary: ProficiencyVocabulary
+): { category: ProficiencyGroupCategory; label: string } {
+  const { targets, coversVocabulary } = getProficiencyTargets(proficiency, vocabulary)
+  const count = 'count' in proficiency ? proficiency.count : 0
+  const labels = targets
+    .map((target) => target.label)
+    .sort((left, right) => left.localeCompare(right, 'en'))
+  return {
+    category: getChosenProficiencyGroupCategory(
+      proficiency,
+      (equipmentId) => vocabulary.equipmentById.get(equipmentId)?.category
+    ),
+    label: coversVocabulary ? `Choose any ${count}` : `Choose ${count} from ${labels.join(', ')}`
+  }
+}
+
+/** What a proficiency grant names, each in its display group, and whether it names a whole vocabulary. */
+export function getProficiencyTargets(
+  proficiency: GrantedProficiency,
+  { skills, languages, abilities, equipmentById }: ProficiencyVocabulary
 ): {
   targets: Array<{ category: ProficiencyGroupCategory; label: string }>
   coversVocabulary: boolean
@@ -482,7 +473,7 @@ function getProficiencyTargets(
   const { proficiencyKind } = proficiency
   const fromVocabulary = (
     ids: readonly string[],
-    vocabulary: Array<{ id: string; label: string }>
+    vocabulary: readonly { id: string; label: string }[]
   ) => ({
     targets: ids
       .map((id) => vocabulary.find((entry) => entry.id === id)?.label ?? id)
@@ -503,6 +494,16 @@ function getProficiencyTargets(
         : languages.map((language) => language.id),
       languages
     )
+  if (proficiency.proficiencyKind === PROFICIENCY_KIND.SAVE_ABILITY) {
+    // Abilities keep the System's order, which players know, and not the alphabet's.
+    const listed = 'abilities' in proficiency ? proficiency.abilities : undefined
+    return {
+      targets: abilities
+        .filter(({ id }) => !listed || listed.includes(id))
+        .map(({ label }) => ({ category: getProficiencyGroupCategory(proficiencyKind), label })),
+      coversVocabulary: !listed
+    }
+  }
   if (
     proficiency.proficiencyKind === PROFICIENCY_KIND.EQUIPMENT_PROPERTY &&
     'properties' in proficiency

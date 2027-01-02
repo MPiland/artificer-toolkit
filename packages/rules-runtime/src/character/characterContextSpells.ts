@@ -1,12 +1,12 @@
-import type {
-  CharacterAuthored,
-  CharacterProvenance
+import {
+  isCharacterAcquisitionTimingAvailable,
+  type CharacterAuthored,
+  type CharacterProvenance
 } from '@artificer-toolkit/shared/subjects/authored'
 
 import {
   collectGrantedFeaturesForCharacter,
   findCurrentCharacterFeatureAcquisition,
-  isCharacterAcquisitionTimingAvailable,
   isCharacterFeatAcquisitionValid
 } from './characterBuilderSelections.js'
 import type { CharacterRuleContext, CharacterRuleRegistry } from './characterRuleContext.js'

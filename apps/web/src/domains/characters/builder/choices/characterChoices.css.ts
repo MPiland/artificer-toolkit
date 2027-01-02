@@ -300,3 +300,10 @@ export const grantSummaryList = style({
     }
   }
 })
+
+/** A feature or proficiency group opened from Review shows which one it is, however it was opened. */
+globalStyle(`${grantedFeatureItem}:focus, ${grantedFeatureRow}:focus, ${proficiencyRow}:focus`, {
+  borderRadius: foundationVars.radius.lg,
+  outline: `2px solid ${foundationVars.color.border.focus}`,
+  outlineOffset: '2px'
+})

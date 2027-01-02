@@ -42,13 +42,25 @@ import type {
   CharacterBuilderSpellOptionDto,
   CharacterBuilderViewDto
 } from '@artificer-toolkit/schema/api/characterBuilder'
-import type {
-  CharacterBuilderClassCatalogRecord,
-  CharacterBuilderProficiencyGroup
+import {
+  createProficiencyVocabulary,
+  describeProficiencyChoice,
+  type CharacterBuilderClassCatalogRecord
 } from './builderCatalog.js'
-import { findCurrentCharacterFeatureAcquisition } from './characterBuilderSelections.js'
+import {
+  answerSource,
+  findCurrentCharacterFeatureAcquisition,
+  grantedFeatureTiming
+} from './characterBuilderSelections.js'
 import { featureOptionsChoice } from './builderChoiceTitles.js'
-import { spellListChoiceId } from './builderSpellSelection.js'
+import {
+  listCharacterGrantedItems,
+  proficiencyGroupId,
+  proficiencyRootOf,
+  toGrantedGroups,
+  type CharacterGrantedItem
+} from './builderGrantedItems.js'
+import { spellListChoiceId, spellListSource } from './builderSpellSelection.js'
 import { PROFICIENCY_GROUPS } from './proficiencyGroups.js'
 
 type CharacterFeatureAcquisition = CharacterAuthored['intent']['featureAcquisitions'][number]
@@ -121,41 +133,52 @@ type CharacterProvenance = CharacterFeatureAcquisition['source']
 const FEATURE_CHOICE_SELECTION_KEY = 'options'
 
 /**
- * A Class's or Background's proficiencies by display group: catalog entries split into granted
- * entries and "Choose N" instructions, and the owner's own chosen proficiency grants as controls
- * in the group the same rule (`getChosenProficiencyGroupCategory`) gave their instruction.
+ * What one Class with its subclass, or a Background, gives by itself, by display group: what it
+ * grants, and its "Choose N" instructions with the controls that answer them.
  */
 function getProficiencyGroupViews(
-  record: { proficiencyGroups?: CharacterBuilderProficiencyGroup[]; savingThrowLabels?: string[] },
-  ownChoices: CharacterBuilderResolution['chosenGrantChoices']
+  resolution: CharacterBuilderResolution,
+  granted: readonly CharacterGrantedItem[],
+  root: CharacterProvenance
 ): CharacterBuilderProficiencyGroupViewDto[] {
+  const vocabulary = createProficiencyVocabulary(
+    resolution.registry.system,
+    resolution.catalog.equipment
+  )
+  const owners = resolution.grantOwners.filter(
+    (owner) =>
+      !owner.ownerFeatureId && isSameCharacterProvenanceIdentity(proficiencyRootOf(owner), root)
+  )
+  const instructions = owners
+    .flatMap((owner) => owner.grants.proficiencies ?? [])
+    .filter((grant) => grant.selectionKind === 'CHOSEN')
+    .map((grant) => describeProficiencyChoice(grant, vocabulary))
+
   return PROFICIENCY_GROUPS.map(({ category, label }) => {
-    const catalogGroup = record.proficiencyGroups?.find((group) => group.category === category)
-    const grantedEntries = catalogGroup?.grantedEntries ?? []
+    const id = proficiencyGroupId(category, root)
     return {
+      id,
       category,
       label,
-      grantedEntries: [
-        ...grantedEntries,
-        ...(category === 'SAVING_THROWS' ? (record.savingThrowLabels ?? []) : [])
-      ],
-      choiceInstructions: (catalogGroup?.entries ?? [])
-        .filter((entry) => !grantedEntries.includes(entry))
-        .map((entry) => ({ label: entry, required: true })),
-      choiceIds: ownChoices
+      granted: granted
+        .filter((item) => item.sources.some((source) => source.id === id))
+        .map(({ label: itemLabel, sources }) => ({ label: itemLabel, sources })),
+      choiceInstructions: instructions
+        .filter((instruction) => instruction.category === category)
+        .map((instruction) => ({ label: instruction.label, required: true })),
+      choiceIds: resolution.chosenGrantChoices
         .filter(
           (choice) =>
             choice.grantKind === GRANT_KIND.PROFICIENCY_GRANT &&
             choice.ownerFeatureId === undefined &&
-            choice.displayCategory === category
+            choice.displayCategory === category &&
+            owners.some((owner) => isSameCharacterProvenanceIdentity(owner.source, choice.source))
         )
         .map((choice) => choice.id)
     }
   }).filter(
     (group) =>
-      group.grantedEntries.length > 0 ||
-      group.choiceInstructions.length > 0 ||
-      group.choiceIds.length > 0
+      group.granted.length > 0 || group.choiceInstructions.length > 0 || group.choiceIds.length > 0
   )
 }
 
@@ -426,7 +449,8 @@ function getFeatureChoiceViews(params: {
           featureId: grant.id,
           featureLabel: grant.label,
           sourceLabel: grant.sourceLabel,
-          source: grant.source,
+          source: answerSource(grant.source, feature.availableAtLevel ?? 1),
+          timing: grantedFeatureTiming(params.character, { feature, source: grant.source }),
           selectionKey: FEATURE_CHOICE_SELECTION_KEY,
           requiredCount,
           selectedOptionIds,
@@ -698,7 +722,12 @@ function getSpellChoiceViews(params: {
       id: spellListChoiceId(params.classRecord?.id ?? params.classId),
       label: spellcasting.magicName ?? 'Spellcasting',
       sourceLabel: params.sourceLabel,
-      source: params.source,
+      source: spellListSource(params.source, spellcasting),
+      timing: {
+        kind: 'CLASS_LEVEL',
+        classId: params.classId,
+        classLevel: spellcasting.availableAtLevel ?? 1
+      },
       cantripLimit,
       learnedSpellLimit,
       spellCollectionLabel: spellcasting.attributes?.includes(SPELLCASTING_ATTRIBUTE.USES_SPELLBOOK)
@@ -753,6 +782,7 @@ function buildCharacterBuilderView(
       properties: equipment.properties
     })
   )
+  const granted = listCharacterGrantedItems(character, resolution)
   const baseRaces = resolution.catalog.races.filter((race) => race.category !== 'SUBRACE')
   const selectedRaceId = character.intent.race.raceId
   const selectedAncestryRace = resolution.registry.races.find(
@@ -912,13 +942,10 @@ function buildCharacterBuilderView(
               feature.source.classId === classRecord.classId &&
               feature.attributes?.includes(FEATURE_ATTRIBUTE.SUBCLASS_SELECTION)
           )?.id,
-          proficiencyGroups: getProficiencyGroupViews(
-            baseClasses.find((candidate) => candidate.id === classRecord.classId) ?? {},
-            resolution.chosenGrantChoices.filter(
-              (choice) =>
-                choice.source.kind === 'CLASS' && choice.source.classId === classRecord.classId
-            )
-          ),
+          proficiencyGroups: getProficiencyGroupViews(resolution, granted, {
+            kind: 'CLASS',
+            classId: classRecord.classId
+          }),
           featureLabels: summary?.featureLabels ?? [],
           features,
           grantChoices: getChosenGrantChoiceViews({
@@ -952,12 +979,12 @@ function buildCharacterBuilderView(
         toChoiceOption({ id: background.id, label: background.label })
       ),
       description: backgroundProse?.description,
-      proficiencyGroups: getProficiencyGroupViews(
-        resolution.catalog.backgrounds.find(
-          (background) => background.id === selectedBackground?.id
-        ) ?? {},
-        resolution.chosenGrantChoices.filter((choice) => choice.source.kind === 'BACKGROUND')
-      ),
+      proficiencyGroups: selectedBackground
+        ? getProficiencyGroupViews(resolution, granted, {
+            kind: 'BACKGROUND',
+            backgroundId: selectedBackground.id
+          })
+        : [],
       detailSections: getBackgroundDetailSections(backgroundProse?.details ?? []),
       features: getGrantedFeatureViews({
         resolution,
@@ -1021,7 +1048,8 @@ function buildCharacterBuilderView(
         choice,
         message
       })),
-      ready: resolution.readiness.ready
+      ready: resolution.readiness.ready,
+      granted: toGrantedGroups(granted)
     }
   }
 }
@@ -1114,6 +1142,7 @@ function toCharacterBuilderReferences(
         description: classRecord.description,
         hitpoint: classRecord.hitpoint,
         parentClassId: classRecord.parentClassId,
+        subclassSelectionLevel: classRecord.subclassSelectionLevel,
         savingThrowLabels: classRecord.savingThrowLabels ?? [],
         requirementGroups: classRecord.requirementGroups,
         proficiencyGroups: classRecord.proficiencyGroups ?? [],

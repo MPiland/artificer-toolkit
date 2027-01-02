@@ -238,7 +238,7 @@ function setSpellChoiceValue(
   const nextSelection: CharacterSpellSelection = {
     id: existing?.id ?? crypto.randomUUID(),
     source,
-    timing: getSpellChoiceTiming(source),
+    timing: choice.timing,
     spells: selectedSpellIds
   }
 
@@ -275,18 +275,6 @@ function getSelectedSpellIdsForChoice(
   if (!isSpellSelectionSource(source)) return []
 
   return selections.find((selection) => sameSource(selection.source, source))?.spells ?? []
-}
-
-function getSpellChoiceTiming(source: SpellSelectionSource): CharacterSpellSelection['timing'] {
-  if (source.kind === 'CLASS') {
-    return {
-      kind: 'CLASS_LEVEL',
-      classId: source.classId,
-      classLevel: source.classLevel ?? 1
-    }
-  }
-
-  return { kind: 'IMMEDIATE' }
 }
 
 function isSpellSelectionSource(

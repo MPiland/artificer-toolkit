@@ -158,8 +158,7 @@ export async function reconcileCharacterBuilderCharacter(params: {
           context.catalog.feats,
           offeredFeatIds(resolveGrantChoices())
         )
-      ],
-      requireEvaluation: true
+      ]
     })
     changed ||= finalRuleState.character !== nextCharacter
     nextCharacter.intent.featureAcquisitions = finalRuleState.character.intent.featureAcquisitions

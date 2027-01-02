@@ -80,7 +80,6 @@ const plainTextArrayKeys = new Set([
   'blockingIssues',
   'classLabels',
   'featureLabels',
-  'grantedEntries',
   'outstandingRequiredChoices',
   'resourceLabels',
   'savingThrowLabels',
