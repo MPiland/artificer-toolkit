@@ -2,7 +2,6 @@ import { globalStyle, style } from '@vanilla-extract/css'
 import { foundationVars } from '../../css/foundations.css.ts'
 import { app } from '../../css/layers.css.ts'
 import * as richTextStyles from '../../ui/primitives/RichTextEditor/RichTextEditor.css'
-import { AUTHORING_WIDE_DESKTOP_QUERY } from '../layout/authoringWorkspace.constants'
 
 export const sectionStack = style({
   '@layer': {

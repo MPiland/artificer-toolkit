@@ -98,10 +98,7 @@ export function getKeysOpening(
       .filter((group) => group.members.some(({ field }) => field.fieldName === fieldName))
       .map((group) => getFieldGroupKey(node, group.id)),
     ...(opensItself
-      ? [
-          fieldName,
-          ...inner.map((_, index) => [fieldName, ...inner.slice(0, index + 1)].join('.'))
-        ]
+      ? [fieldName, ...inner.map((_, index) => [fieldName, ...inner.slice(0, index + 1)].join('.'))]
       : [])
   ]
 }

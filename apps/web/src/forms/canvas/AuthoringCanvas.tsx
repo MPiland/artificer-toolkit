@@ -427,9 +427,7 @@ const AuthoringCanvasTree = withForm({
       const { field, node } = place
       reveal(whole, [node.id])
       if (field) {
-        setExpanded(
-          (current) => new Set([...current, ...getKeysOpening(node, field, fieldName)])
-        )
+        setExpanded((current) => new Set([...current, ...getKeysOpening(node, field, fieldName)]))
       }
       setSelectedId(node.id)
       setFocus({ nodeId: node.id, fieldName: field ? fieldName : undefined })

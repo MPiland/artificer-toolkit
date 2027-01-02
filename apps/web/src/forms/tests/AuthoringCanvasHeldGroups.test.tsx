@@ -87,7 +87,10 @@ function OpenBox({ model, node, values }: { model: string; node: CanvasNode; val
 describe('a group opened in place on a box', () => {
   it('draws as rows and fields wherever a subject map keeps one: no frame, no Add button, no empty note', async () => {
     /** Each place a group is kept on a box, with the first box found holding it. */
-    const places = new Map<string, { label: string; mapId: string; node: CanvasNode; values: Values }>()
+    const places = new Map<
+      string,
+      { label: string; mapId: string; node: CanvasNode; values: Values }
+    >()
     const unread: string[] = []
 
     for (const [collection, mapId] of Object.entries(SRD_MAP_IDS)) {
@@ -123,7 +126,8 @@ describe('a group opened in place on a box', () => {
                 }
                 if (isObject && !readHeldGroup(found.block, field))
                   unread.push(`${record.label}: ${field.fieldName}`)
-                if (!places.has(place)) places.set(place, { label: record.label, mapId, node, values })
+                if (!places.has(place))
+                  places.set(place, { label: record.label, mapId, node, values })
               }
             }
           }
@@ -151,7 +155,9 @@ describe('a group opened in place on a box', () => {
           </QueryClientProvider>
         </TestRouterProvider>
       )
-      await waitFor(() => expect(container.querySelector('[data-canvas-row], input')).not.toBeNull())
+      await waitFor(() =>
+        expect(container.querySelector('[data-canvas-row], input')).not.toBeNull()
+      )
       // A list draws as a table once its columns are known.
       await waitFor(() => expect(queryClient.isFetching()).toBe(0), { timeout: 20_000 })
       const found = [
@@ -163,7 +169,9 @@ describe('a group opened in place on a box', () => {
         ...[...container.querySelectorAll('button')]
           .map((button) => button.textContent?.trim() ?? '')
           .filter((text) => /^Add\b/.test(text)),
-        ...(/has not been configured yet\./.test(container.textContent ?? '') ? ['an empty note'] : [])
+        ...(/has not been configured yet\./.test(container.textContent ?? '')
+          ? ['an empty note']
+          : [])
       ]
       if (found.length) offending.push(`${label} (${held.join(', ')}): ${found.join('; ')}`)
       opened += container.querySelectorAll('[data-canvas-row] [aria-expanded="true"]').length

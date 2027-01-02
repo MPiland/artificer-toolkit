@@ -20,10 +20,10 @@ Mark each step: `[P]` passed, `[F]` failed, `[-]` not reached. Leave `[ ]` until
 
 1. [ ] **P1:** Start the timer. Open `<STAGING_URL>/spells/new`.
 2. [ ] **P1:** Under Basics, enter the **Name** "UAT Fire Bolt Copy" and a **Description** (paste the SRD text or write your own) and set **Level** to Cantrip. Under Casting, set **Magic School** to Evocation, leave **Casting Time** at **Amount** 1 and **Unit** Round (the Spell page shows this as "1 Action"), and choose the Verbal and Somatic **Components**. Under Relationships, add Sorcerer and Wizard to **Classes**.
-3. [ ] **P1:** Under Effects, add one effect (the **Add effect** button). In **How It Starts** set **Kind** to Action, **Trigger** to Ranged Spell Attack, and **Activation** to Action with **Amount** 1.
+3. [ ] **P1:** Under Effects, add one effect (the **Add effect** button). On the effect set **Kind** to Action, **Trigger** to Ranged Spell Attack, and **Action Cost** to Action with **Amount** 1.
 4. [ ] **P1:** Under **Range** set **Range Kind** to Distance, **Amount** 120, **Unit** Feet. Under **Targeting** (choose **Add Targeting** if it is empty) set **Target Selection** to Single Target and **Target Eligibility** to Any valid target.
 5. [ ] **P1:** Under **Outcome Paths** open the path that is already there. Set **Outcome Path** to On Hit, **Outcome Group** to Single, **Selection Model** to Direct and **Starts From** to Source.
-6. [ ] **P1:** In the path's **Result**, set **Outcome Type** to Single, then add one outcome. Set **Effect Kind** to Damage, **Damage Type** to Fire, **Value Kind** to Dice, **Scaling Kind** to Per Level and **Scaling Source** to Character Level.
+6. [ ] **P1:** In the path's **Result**, set **Outcome Type** to Single, then add one outcome and choose Damage. Set **Damage Type** to Fire, **Amount type** to Dice, **Scaling** to Per Level and **Which level** to Character Level.
 7. [ ] **P1:** In the outcome's **Levels** table add four rows: **Level** 1 with **Damage Dice** `1d10`, level 5 with `2d10`, level 11 with `3d10`, level 17 with `4d10`.
 8. [ ] **P1:** Choose **Save Draft**, reload, and confirm every value is still set.
 9. [ ] **P1:** Choose **Activate**. Stop the timer.

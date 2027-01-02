@@ -192,7 +192,7 @@ describe('Authoring canvas over the SRD restrictions', () => {
     expect(rogue).toContain('Enemy Near Target | 5 ft')
   })
 
-  it('asks for a condition type only where there is more than one to choose', async () => {
+  it('never asks for a condition type, which has one value in every place', async () => {
     const asked = async (label: string, condition: string) =>
       (await graphOf(label))
         .find((node) => node.id === condition)!
@@ -205,7 +205,7 @@ describe('Authoring canvas over the SRD restrictions', () => {
     )
     expect(creature).not.toContain('Condition Type')
     expect(creature).toContain('Match')
-    // A feat's prerequisites can also ask for something related to the character.
+    // A feat's prerequisites ask about the character alone, so they have the one type too.
     const grappler = structuredClone(
       srdBaselineContent.subjects.feats.find((record) => record.label === 'Grappler')
     ) as unknown as Values
@@ -217,7 +217,8 @@ describe('Authoring canvas over the SRD restrictions', () => {
     }).find((node) => node.id === 'prerequisites.groups[0].contexts[0].conditions[0]')!
     expect(
       prerequisite.blocks.flatMap((block) => block.fields.map((field) => field.node.label))
-    ).toContain('Condition Type')
+    ).not.toContain('Condition Type')
+    expect(prerequisite.blocks.flatMap((block) => block.fields)).not.toHaveLength(0)
   })
 
   it('asks for a property before its own fields, and the lower bound before the upper', async () => {
