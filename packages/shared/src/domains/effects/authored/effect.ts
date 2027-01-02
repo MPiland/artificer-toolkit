@@ -7,7 +7,13 @@ import type {
   ShapeAuthored,
   TargetingAuthored
 } from '#authored'
-import type { ACTIVATION_CODE, ActivationCode, LengthUnitCode, Trigger } from '#core'
+import type {
+  ACTIVATION_CODE,
+  ActivationCode,
+  LengthUnitCode,
+  MeasurementAuthored,
+  Trigger
+} from '#core'
 import type { PathCode } from '../core/path.js'
 
 export const EFFECT_INVOCATION_KIND = {
@@ -184,7 +190,7 @@ export type SizeRangeAuthored = {
 
 /**
  * A creature attacks another creature, before the attack roll; the reaction answers it (Protection).
- * `targetWithinFeet` needs the attack's target (never the reactor itself) within that many feet of the
+ * `targetWithin` needs the attack's target (never the reactor itself) within that distance of the
  * reactor. `holderEquippedCategory` needs the reactor to have an item of that equipment category
  * equipped (a shield), `attackerSize` an attacker whose size is in the range, `requiresSight` an
  * attacker the reactor sees.
@@ -192,15 +198,15 @@ export type SizeRangeAuthored = {
 export type ReactionAttackOnOtherTriggerBindingAuthored = {
   kind: 'ATTACK_ON_OTHER'
   requiresSight?: boolean
-  targetWithinFeet: number
+  targetWithin: MeasurementAuthored
   holderEquippedCategory?: string
   attackerSize?: SizeRangeAuthored
 }
 
 /**
  * An attack against the reactor resolves as `outcome` (a hit, a miss, or either); the reaction
- * answers it (Giant Killer). `attackRange` needs a melee or a ranged attack, `attackerWithinFeet`
- * the attacker within that many feet of the reactor, `attackerSize` an attacker whose size is in the
+ * answers it (Giant Killer). `attackRange` needs a melee or a ranged attack, `attackerWithin`
+ * the attacker within that distance of the reactor, `attackerSize` an attacker whose size is in the
  * range, `requiresSight` an attacker the reactor sees.
  */
 export type ReactionAttackResolvedOnSelfTriggerBindingAuthored = {
@@ -208,19 +214,19 @@ export type ReactionAttackResolvedOnSelfTriggerBindingAuthored = {
   outcome: 'HIT' | 'MISS' | 'ANY'
   attackRange?: 'MELEE' | 'RANGED'
   requiresSight?: boolean
-  attackerWithinFeet?: number
+  attackerWithin?: MeasurementAuthored
   attackerSize?: SizeRangeAuthored
 }
 
 /**
  * A creature's action damaged the reactor; the reaction answers that creature. `requiresSight`
- * needs a damaging creature the reactor sees, `damagerWithinFeet` one within that many feet of the
+ * needs a damaging creature the reactor sees, `damagerWithin` one within that distance of the
  * reactor.
  */
 export type ReactionDamagedByCreatureTriggerBindingAuthored = {
   kind: 'DAMAGED_BY_CREATURE'
   requiresSight?: boolean
-  damagerWithinFeet?: number
+  damagerWithin?: MeasurementAuthored
 }
 
 export type ReactionTriggerBindingAuthored =

@@ -188,7 +188,7 @@ describe('a reaction authored with the ATTACK_ON_OTHER trigger (SPELLS-31.T4k1, 
       reactionTrigger: {
         kind: 'ATTACK_ON_OTHER',
         requiresSight: true,
-        targetWithinFeet: 5,
+        targetWithin: { amount: 5, unit: 'FEET' },
         holderEquippedCategory: 'SHIELD'
       }
     })
@@ -216,7 +216,7 @@ describe('a reaction authored with the ATTACK_ON_OTHER trigger (SPELLS-31.T4k1, 
     const effect = protection()
     const reactionTrigger =
       trigger === 'ATTACK_ON_OTHER'
-        ? { kind: trigger, requiresSight: true, targetWithinFeet: 5 }
+        ? { kind: trigger, requiresSight: true, targetWithin: { amount: 5, unit: 'FEET' } }
         : { kind: trigger }
     return {
       ...effect,
@@ -298,7 +298,7 @@ describe('a reaction authored with the ATTACK_RESOLVED_ON_SELF trigger (D217)', 
     kind: 'ATTACK_RESOLVED_ON_SELF',
     outcome: 'ANY',
     requiresSight: true,
-    attackerWithinFeet: 5,
+    attackerWithin: { amount: 5, unit: 'FEET' },
     attackerSize: { minimumSizeCode: 'LARGE' }
   }
 
@@ -391,7 +391,11 @@ describe('a reaction authored with the DAMAGED_BY_CREATURE trigger (RULES-8)', (
   it('carries the real SRD Hellish Rebuke trigger onto its compiled invocation', () => {
     expect(compileEffect(hellishRebukeEffect()).invocation).toMatchObject({
       activation: { code: 'REACTION', amount: 1 },
-      reactionTrigger: { kind: 'DAMAGED_BY_CREATURE', requiresSight: true, damagerWithinFeet: 60 }
+      reactionTrigger: {
+        kind: 'DAMAGED_BY_CREATURE',
+        requiresSight: true,
+        damagerWithin: { amount: 60, unit: 'FEET' }
+      }
     })
   })
 

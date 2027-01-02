@@ -1,3 +1,4 @@
+import { lengthMeasurementInFeet, type MeasurementAuthored } from '@artificer-toolkit/shared/core'
 import type { CharacterGrantFoldRestriction } from '@artificer-toolkit/schema/api/characterGrantFoldRules'
 import type {
   FacetAuthored,
@@ -40,15 +41,15 @@ function baseCondition(
 
 function turnMovementCondition(
   condition: Parameters<typeof baseCondition>[0] & {
-    readonly maxFeet?: number
+    readonly distance?: MeasurementAuthored
     readonly maxSpeedFraction?: number
   }
 ): RestrictionCondition {
-  if (condition.maxFeet === undefined && condition.maxSpeedFraction === undefined)
+  if (condition.distance === undefined && condition.maxSpeedFraction === undefined)
     return baseCondition(condition, 'UNSUPPORTED')
   return {
     ...baseCondition(condition, 'TURN_MOVEMENT'),
-    max: condition.maxFeet ?? null,
+    max: condition.distance ? lengthMeasurementInFeet(condition.distance) : null,
     speedFraction: condition.maxSpeedFraction ?? null
   }
 }
@@ -321,7 +322,10 @@ function normalizeItemContext(
             condition.authoringModeKind === 'SELECTED' ? [...condition.properties] : []
         }
       if (condition.kind === 'PREDICATE' && condition.predicateCode === 'ENEMY_NEAR_TARGET')
-        return { ...baseCondition(condition, 'ENEMY_NEAR_TARGET'), max: condition.feet }
+        return {
+          ...baseCondition(condition, 'ENEMY_NEAR_TARGET'),
+          max: lengthMeasurementInFeet(condition.distance)
+        }
       if (condition.kind === 'PREDICATE' && condition.predicateCode === 'TARGET_HAS_NOT_TAKEN_TURN')
         return baseCondition(condition, 'TARGET_HAS_NOT_TAKEN_TURN')
       if (

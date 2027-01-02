@@ -38,7 +38,7 @@ import {
   pathLifecycleEndTriggerOfSchema
 } from './enums.js'
 import { postgresUuidSchema } from './postgresUuid.js'
-import { authoredPositiveLengthAmountSchema } from './authoredLimits.js'
+import { authoredDistanceDtoSchema } from './authoredLimits.js'
 import { basicActionFilterDtoSchema, damageTypeFilterDtoSchema } from './reaction.js'
 import { compiledRuleGraphDtoSchema } from './ruleExecutionCore.js'
 
@@ -146,7 +146,7 @@ const sortedUniqueEventsSchema = <TEvent extends z.ZodMiniType<string>>(
  * (rousing a sleeper); the ids are basic-action definitions, sorted and unique. `INCAPACITATED` ends
  * it when the effect's source is incapacitated or defeated (`of: 'SOURCE'`, Knight Leadership),
  * wherever the effect sits; the holder's own incapacitation is the `ON_INCAPACITATED` end event.
- * `SEPARATED` ends it when the holder's token stands more than `beyondFeet` from the effect source's
+ * `SEPARATED` ends it when the holder's token stands more than `beyond` from the effect source's
  * token (Warding Bond); the post-commit relationship sweep reads it.
  */
 export const activeEffectEndTriggerSchema = lazySchema(() =>
@@ -177,7 +177,7 @@ export const activeEffectEndTriggerSchema = lazySchema(() =>
     z.strictObject({
       event: z.literal('SEPARATED'),
       from: pathLifecycleEndTriggerOfSchema,
-      beyondFeet: authoredPositiveLengthAmountSchema
+      beyond: authoredDistanceDtoSchema
     })
   ])
 )

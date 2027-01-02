@@ -1,3 +1,4 @@
+import { lengthMeasurementInFeet } from '@artificer-toolkit/shared/core'
 import type { FacetAuthored } from '@artificer-toolkit/shared/authored'
 import type { CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 
@@ -275,10 +276,10 @@ function circumstanceMet(
     // Without a Scene the check has no answer, so it fails whatever its constraint.
     if (!circumstances.enemyProximity) return false
     const { nearestFeet } = circumstances.enemyProximity
-    matches = nearestFeet !== null && nearestFeet <= condition.feet
+    matches = nearestFeet !== null && nearestFeet <= lengthMeasurementInFeet(condition.distance)
   } else if (isMoveTowardCondition(condition)) {
     if (!circumstances.moveToward) return false
-    matches = circumstances.moveToward.closedFeet >= condition.minFeet
+    matches = circumstances.moveToward.closedFeet >= lengthMeasurementInFeet(condition.distance)
   } else {
     const { rollMode } = circumstances
     matches =

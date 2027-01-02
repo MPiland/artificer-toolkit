@@ -1,3 +1,4 @@
+import { lengthMeasurementInFeet } from '@artificer-toolkit/shared/core'
 import { SPATIAL_TURN_TRIGGERS } from '@artificer-toolkit/schema/shared/spatial'
 import type { CompiledManifestComponent } from '@artificer-toolkit/shared/compilers'
 import type {
@@ -86,7 +87,11 @@ export const dnd5eEventVocabularyCapabilityAdapter: EventVocabularyCapabilityAda
           ends.push({ event: 'INCAPACITATED', of: trigger.of })
           break
         case 'SEPARATED':
-          ends.push({ event: 'SEPARATED', from: trigger.from, beyondFeet: trigger.beyondFeet })
+          ends.push({
+            event: 'SEPARATED',
+            from: trigger.from,
+            beyondFeet: lengthMeasurementInFeet(trigger.beyond)
+          })
           break
       }
     if (recurrence.endOnConditionIds.length > 0)

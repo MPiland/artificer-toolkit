@@ -63,7 +63,7 @@ describe.each([
     const [invocation] = reactionInvocations(record, 'ATTACK_ON_OTHER')
     expect(invocation?.reactionTrigger).toMatchObject({
       requiresSight: true,
-      targetWithinFeet: 5,
+      targetWithin: { amount: 5, unit: 'FEET' },
       holderEquippedCategory: 'SHIELD'
     })
     expect(JSON.stringify(record)).not.toMatch(/FIGHTING_STYLE_PROTECTION|CHAMPION_PROTECTION/)
@@ -78,7 +78,7 @@ describe.each([
     const variant = structuredClone(record)
     const [invocation] = reactionInvocations(variant, 'ATTACK_ON_OTHER')
     if (!invocation) throw new Error('The record must author Protection.')
-    invocation.reactionTrigger.targetWithinFeet = 10
+    invocation.reactionTrigger.targetWithin = { amount: 10, unit: 'FEET' }
     delete invocation.reactionTrigger.holderEquippedCategory
     await expectKeptAsAuthored(variant)
   })
@@ -91,7 +91,7 @@ describe("the Hunter's Giant Killer from core options", () => {
       kind: 'ATTACK_RESOLVED_ON_SELF',
       outcome: 'ANY',
       requiresSight: true,
-      attackerWithinFeet: 5,
+      attackerWithin: { amount: 5, unit: 'FEET' },
       attackerSize: { minimumSizeCode: 'LARGE' }
     })
     expect(JSON.stringify(hunterConclave)).not.toContain('GIANT_KILLER')

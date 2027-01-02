@@ -1889,6 +1889,24 @@ describe('bonuses in the one row every amount takes (RULES-10.T2)', () => {
     )
   })
 
+  it('refuses on a Creature a bonus its amount never added', () => {
+    const creature = (bonusKind: string) => ({
+      label: 'Ogre Chief',
+      abilityScores: { STRENGTH: 18 },
+      features: [
+        {
+          id: 'f',
+          label: 'War Cry',
+          charges: { limitKind: 'FIXED_AMOUNT', bonuses: [{ id: 'b', bonusKind, order: 1 }] }
+        }
+      ]
+    })
+    expect(() => convertPathResults(creature('CLASS_LEVEL'))).toThrow(
+      '"Ogre Chief": "War Cry": A Creature has no skill total or class level to add.'
+    )
+    expect(convertPathResults(creature('PROFICIENCY_BONUS'))).toEqual(creature('PROFICIENCY_BONUS'))
+  })
+
   it('refuses by name what it cannot carry over', () => {
     const named = (fields: { [key: string]: JsonValue }) => ({
       label: 'Foul Breath',
@@ -1923,5 +1941,72 @@ describe('bonuses in the one row every amount takes (RULES-10.T2)', () => {
       limitKind: 'ABILITY_MODIFIER',
       bonuses: [{ ...row, bonusKind: 'ABILITY_BONUS' }]
     })
+  })
+})
+
+describe('distances as an amount in a unit (RULES-10.T4)', () => {
+  const FEET_KEY: Record<string, Record<string, string>> = {
+    ATTACK_ON_OTHER: { targetWithin: 'targetWithinFeet' },
+    ATTACK_RESOLVED_ON_SELF: { attackerWithin: 'attackerWithinFeet' },
+    DAMAGED_BY_CREATURE: { damagerWithin: 'damagerWithinFeet' },
+    SEPARATED: { beyond: 'beyondFeet' },
+    ENEMY_NEAR_TARGET: { distance: 'feet' },
+    MOVED_TOWARD_TARGET: { distance: 'minFeet' },
+    TURN_MOVEMENT: { distance: 'maxFeet' }
+  }
+  const found = new Set<string>()
+  /** `value` with each of these distances as the bare feet it was stored as. */
+  const storedInFeet = (value: JsonValue): JsonValue => {
+    if (Array.isArray(value)) return value.map(storedInFeet)
+    if (!isRecord(value)) return value
+    const code = [value.kind, value.event, value.predicateCode].find(
+      (candidate) => typeof candidate === 'string' && candidate in FEET_KEY
+    )
+    const keys =
+      typeof code === 'string'
+        ? FEET_KEY[code]!
+        : 'attackBonus' in value
+          ? { reach: 'reachFeet' }
+          : {}
+    return Object.fromEntries(
+      Object.entries(value).map(([key, child]) => {
+        const former = Object.entries(keys).find(([measured]) => measured === key)?.[1]
+        if (!former || !isRecord(child)) return [key, storedInFeet(child)]
+        found.add(former)
+        return [former, child.amount!]
+      })
+    )
+  }
+
+  it('restores every SRD record that stored feet', () => {
+    const current = jsonValueSchema.parse(JSON.parse(JSON.stringify(srdBaselineContent.subjects)))
+    expect(convertPathResults(storedInFeet(current))).toEqual(convertPathResults(current))
+    expect([...found].sort()).toEqual(
+      [
+        'attackerWithinFeet',
+        'beyondFeet',
+        'damagerWithinFeet',
+        'feet',
+        'minFeet',
+        'reachFeet',
+        'targetWithinFeet'
+      ].sort()
+    )
+  })
+
+  it('keeps a movement limit of zero, and leaves a blank distance blank', () => {
+    expect(convertPathResults({ predicateCode: 'TURN_MOVEMENT', maxFeet: 0 })).toEqual({
+      predicateCode: 'TURN_MOVEMENT',
+      distance: { amount: 0, unit: 'FEET' }
+    })
+    expect(convertPathResults({ event: 'SEPARATED', from: 'SOURCE', beyondFeet: null })).toEqual({
+      event: 'SEPARATED',
+      from: 'SOURCE'
+    })
+  })
+
+  it('leaves the feet a compiled target policy holds', () => {
+    const policy = { kind: 'SELF', reachFeet: 30 }
+    expect(convertPathResults(policy)).toEqual(policy)
   })
 })

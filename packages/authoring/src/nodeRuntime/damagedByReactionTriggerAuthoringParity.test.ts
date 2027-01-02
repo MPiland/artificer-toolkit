@@ -45,7 +45,11 @@ async function expectKeptAsAuthored(spell: SpellAuthored) {
 describe('Hellish Rebuke from core options', () => {
   it('authors a reaction to damage from a creature seen within 60 feet, with no closed rule', () => {
     expect(hellishRebuke.effects?.[0]?.invocation).toMatchObject({
-      reactionTrigger: { kind: 'DAMAGED_BY_CREATURE', requiresSight: true, damagerWithinFeet: 60 }
+      reactionTrigger: {
+        kind: 'DAMAGED_BY_CREATURE',
+        requiresSight: true,
+        damagerWithin: { amount: 60, unit: 'FEET' }
+      }
     })
     expect(JSON.stringify(hellishRebuke)).not.toContain('HELLISH_REBUKE')
   })
@@ -55,7 +59,10 @@ describe('Hellish Rebuke from core options', () => {
   })
 
   it.each([
-    ['a shorter distance and no sight', { requiresSight: false, damagerWithinFeet: 30 }],
+    [
+      'a shorter distance and no sight',
+      { requiresSight: false, damagerWithin: { amount: 30, unit: 'FEET' } }
+    ],
     ['any distance', { requiresSight: true }],
     ['no option at all', {}]
   ])('keeps a homebrew variant, %s, the same way', async (_name, options) => {
@@ -64,7 +71,11 @@ describe('Hellish Rebuke from core options', () => {
 
   it('clears the distance from a trigger that does not own it', async () => {
     const result = await normalize(
-      withTrigger({ kind: 'ATTACKED_SELF', requiresSight: true, damagerWithinFeet: 60 })
+      withTrigger({
+        kind: 'ATTACKED_SELF',
+        requiresSight: true,
+        damagerWithin: { amount: 60, unit: 'FEET' }
+      })
     )
     expect(getValueAtPath(result.values, ['effects', 0, 'invocation', 'reactionTrigger'])).toEqual({
       kind: 'ATTACKED_SELF',

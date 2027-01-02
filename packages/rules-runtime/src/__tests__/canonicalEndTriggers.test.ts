@@ -10,7 +10,7 @@ describe('canonical end triggers', () => {
   it('orders the triggers of a stored compilation as the stored effect requires', () => {
     const authored: EndTriggers = [
       { event: 'INCAPACITATED', of: 'SOURCE' },
-      { event: 'SEPARATED', from: 'SOURCE', beyondFeet: 60 },
+      { event: 'SEPARATED', from: 'SOURCE', beyond: { amount: 60, unit: 'FEET' } },
       { event: 'ACTION_TRAIT', trait: 'ATTACK_ROLL', against: 'ENEMY' }
     ]
     // A stored compilation is canonical JSON, so its triggers carry their keys in sorted order.

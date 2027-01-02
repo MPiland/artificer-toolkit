@@ -2,7 +2,11 @@ import type { SummonAttackAuthored, SummonStatBlockAuthored } from '#authored'
 import { SUMMON_DAMAGEABILITY_KIND, SUMMON_VISIBILITY_KIND } from '#authored'
 import { AUTHORED_LIMITS, buildNodeMap, type NodeMap, SYSTEM_FIELD_AUTHORING } from '#utils'
 import { MODIFIER_GRANT_NODE_MAP } from '../../grants/maps/modifier.js'
-import { NUMERIC_EXPR_NODE_MAP, SPEED_NODE_MAP } from '../../shared/maps/index.js'
+import {
+  MEASUREMENT_NODE_MAP,
+  NUMERIC_EXPR_NODE_MAP,
+  SPEED_NODE_MAP
+} from '../../shared/maps/index.js'
 
 type SummonGrantsNode = NonNullable<SummonStatBlockAuthored['grants']>
 type SummonAbilityScoresNode = NonNullable<SummonStatBlockAuthored['abilityScores']>
@@ -52,7 +56,7 @@ const SUMMON_ABILITY_SCORES_NODE_MAP: NodeMap<SummonAbilityScoresNode> =
 const SUMMON_ATTACK_NODE_MAP: NodeMap<SummonAttackAuthored> = summonAttack.define(
   'summonAttack',
   ({ map, nodes, data }) => {
-    const { text, number, selectSingle } = nodes
+    const { text, number, selectSingle, groupObject } = nodes
     const { table } = data
 
     map
@@ -61,8 +65,11 @@ const SUMMON_ATTACK_NODE_MAP: NodeMap<SummonAttackAuthored> = summonAttack.defin
       .set('label', text(['label'], 'Label', { requiredIf: true }))
       .set('attackBonus', number(['attackBonus'], 'Attack Bonus', { requiredIf: true }))
       .set(
-        'reachFeet',
-        number(['reachFeet'], 'Reach (feet)', { constraints: { minimum: 1 }, requiredIf: true })
+        'reach',
+        groupObject(['reach'], 'Reach', () => MEASUREMENT_NODE_MAP, {
+          presentation: 'inline',
+          requiredIf: true
+        })
       )
       .set(
         'damageTypeId',

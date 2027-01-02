@@ -56,7 +56,7 @@ export function protectionReactionEffect(ids: {
       reactionTrigger: {
         kind: 'ATTACK_ON_OTHER',
         requiresSight: true,
-        targetWithinFeet: 5,
+        targetWithin: { amount: 5, unit: 'FEET' as const },
         holderEquippedCategory: EQUIPMENT_CATEGORY_CODE.SHIELD
       },
       range: { id: ids.range, rangeKind: RANGE_KIND.SIGHT },

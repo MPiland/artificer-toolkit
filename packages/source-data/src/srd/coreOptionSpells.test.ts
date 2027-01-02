@@ -238,7 +238,7 @@ describe('SRD Warding Bond (SPELLS-4.T2n4)', () => {
     expect(path.results[0].lifecycle).toEqual({
       endTriggers: [
         { event: 'INCAPACITATED', of: 'SOURCE' },
-        { event: 'SEPARATED', from: 'SOURCE', beyondFeet: 60 }
+        { event: 'SEPARATED', from: 'SOURCE', beyond: { amount: 60, unit: 'FEET' as const } }
       ]
     })
     expect(modifiers.map(({ valueDomainCode }) => valueDomainCode)).toEqual([
@@ -268,7 +268,11 @@ describe('SRD Warding Bond (SPELLS-4.T2n4)', () => {
                     ...entry.results[0],
                     lifecycle: {
                       endTriggers: [
-                        { event: 'SEPARATED' as const, from: 'SOURCE' as const, beyondFeet: 30 }
+                        {
+                          event: 'SEPARATED' as const,
+                          from: 'SOURCE' as const,
+                          beyond: { amount: 30, unit: 'FEET' as const }
+                        }
                       ]
                     },
                     outcomes: [{ ...outcome, grants: { modifiers: [modifiers.at(-1)!] } }]

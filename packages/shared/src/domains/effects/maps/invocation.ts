@@ -437,7 +437,7 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
   'reactionTrigger',
   ({ map, nodes, cond, logic, data }) => {
     map.clearWhenHidden(['higherLevelCheck'])
-    const { selectSingle, selectMulti, groupObject, toggle, number } = nodes
+    const { selectSingle, selectMulti, groupObject, toggle } = nodes
     const { table } = data
     const local = cond.local()
     const isMovement = local.field(['kind']).eq('MOVEMENT')
@@ -568,14 +568,19 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
         })
       )
       .set(
-        'targetWithinFeet',
-        number(['targetWithinFeet'], 'Attack target within (ft) of you', {
-          order: 11,
-          constraints: { minimum: 1 },
-          requiredIf: isAttackOnOther,
-          showIf: isAttackOnOther,
-          hiddenBehavior: 'CLEAR'
-        })
+        'targetWithin',
+        groupObject(
+          ['targetWithin'],
+          'Attack target within this distance of you',
+          () => MEASUREMENT_NODE_MAP,
+          {
+            presentation: 'inline',
+            order: 11,
+            requiredIf: isAttackOnOther,
+            showIf: isAttackOnOther,
+            hiddenBehavior: 'CLEAR'
+          }
+        )
       )
       .set(
         'holderEquippedCategory',
@@ -608,20 +613,25 @@ const REACTION_TRIGGER_NODE_MAP = reactionTrigger.define(
         )
       )
       .set(
-        'attackerWithinFeet',
-        number(['attackerWithinFeet'], 'Attacker within (ft) of you', {
-          order: 14,
-          constraints: { minimum: 1 },
-          showIf: isAttackResolvedOnSelf,
-          hiddenBehavior: 'CLEAR'
-        })
+        'attackerWithin',
+        groupObject(
+          ['attackerWithin'],
+          'Attacker within this distance of you',
+          () => MEASUREMENT_NODE_MAP,
+          {
+            presentation: 'inline',
+            order: 14,
+            showIf: isAttackResolvedOnSelf,
+            hiddenBehavior: 'CLEAR'
+          }
+        )
       )
       .set(
-        'damagerWithinFeet',
-        number(['damagerWithinFeet'], 'Within this many feet of you', {
+        'damagerWithin',
+        groupObject(['damagerWithin'], 'Within this distance of you', () => MEASUREMENT_NODE_MAP, {
+          presentation: 'inline',
           order: 16,
           description: 'Leave blank for any distance.',
-          constraints: { minimum: 1 },
           showIf: isDamagedByCreature,
           hiddenBehavior: 'CLEAR'
         })

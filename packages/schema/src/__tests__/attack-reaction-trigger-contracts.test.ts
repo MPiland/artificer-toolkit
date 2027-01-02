@@ -27,7 +27,7 @@ describe('the attack reaction trigger contracts (D217)', () => {
       reactionTriggerBindingDtoSchema.safeParse({
         kind: 'ATTACK_ON_OTHER',
         requiresSight: true,
-        targetWithinFeet: 5,
+        targetWithin: { amount: 5, unit: 'FEET' },
         holderEquippedCategory: 'SHIELD',
         attackerSize: { maximumSizeCode: 'LARGE' }
       }).success
@@ -47,7 +47,7 @@ describe('the attack reaction trigger contracts (D217)', () => {
         reactionTriggerBindingDtoSchema.safeParse({
           kind: 'ATTACK_RESOLVED_ON_SELF',
           outcome,
-          attackerWithinFeet: 5,
+          attackerWithin: { amount: 5, unit: 'FEET' },
           attackerSize: { minimumSizeCode: 'LARGE' }
         }).success
       ).toBe(true)
@@ -88,11 +88,11 @@ describe('the damaged-by-a-creature reaction trigger contract (RULES-8)', () => 
 
   it('accepts the trigger alone, and with sight and a distance', () => {
     expect(parse({})).toBe(true)
-    expect(parse({ requiresSight: true, damagerWithinFeet: 60 })).toBe(true)
+    expect(parse({ requiresSight: true, damagerWithin: { amount: 60, unit: 'FEET' } })).toBe(true)
   })
 
   it('refuses a distance that is not positive, and a predicate of another trigger', () => {
-    expect(parse({ damagerWithinFeet: 0 })).toBe(false)
-    expect(parse({ attackerWithinFeet: 5 })).toBe(false)
+    expect(parse({ damagerWithin: { amount: 0, unit: 'FEET' } })).toBe(false)
+    expect(parse({ attackerWithin: { amount: 5, unit: 'FEET' } })).toBe(false)
   })
 })

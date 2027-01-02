@@ -332,7 +332,7 @@ describe('attack-on-other reaction discovery', () => {
   const trigger = {
     kind: 'ATTACK_ON_OTHER',
     requiresSight: true,
-    targetWithinFeet: 5,
+    targetWithin: { amount: 5, unit: 'FEET' },
     holderEquippedCategory: 'SHIELD',
     attackerSize: { maximumSizeCode: SIZE_CODE.LARGE }
   }
@@ -551,7 +551,7 @@ describe('damaged-by-a-creature reaction discovery (RULES-8)', () => {
   })
 
   it('measures the damaging creature from the holder’s token against the authored feet', () => {
-    const within = { damagerWithinFeet: 60 }
+    const within = { damagerWithin: { amount: 60, unit: 'FEET' } }
     expect(offered(within, damaged(true, 12))).toEqual(['DAMAGED_BY_CREATURE'])
     expect(offered(within, damaged(true, 13))).toEqual([])
     expect(offered(within, damaged(true, null))).toEqual([])

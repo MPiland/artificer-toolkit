@@ -393,7 +393,9 @@ describe('publishing what turns a failed save into a success (RULES-9.T4a)', () 
     { limit: 'magic', restriction: againstMagic(0xf610), offered: true },
     {
       limit: 'an enemy near the target, which only an attack reads',
-      restriction: condition('EQUIPMENT', 'ENEMY_NEAR_TARGET', { feet: 5 }),
+      restriction: condition('EQUIPMENT', 'ENEMY_NEAR_TARGET', {
+        distance: { amount: 5, unit: 'FEET' }
+      }),
       offered: false
     },
     {

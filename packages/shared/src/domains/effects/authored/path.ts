@@ -14,6 +14,7 @@ import type {
   BreakpointScalingAuthored,
   EquipmentCategoryCode,
   LengthUnitCode,
+  MeasurementAuthored,
   EquipmentPropertyCode,
   PathCodesByTrigger,
   PathGroupType,
@@ -53,7 +54,7 @@ export type PathLifecycleAuthored = {
    * action with a System-listed trait (an attack roll, a cast) ends it only against an enemy (Sanctuary); another creature using one of
    * the named basic actions on the holder ends it (rousing a sleeper); the effect source being
    * incapacitated or defeated ends it on every holder (Knight Leadership); the holder standing more
-   * than `beyondFeet` from the effect source ends it (Warding Bond).
+   * than `beyond` from the effect source ends it (Warding Bond).
    */
   endTriggers?: (
     | { event: 'LIFECYCLE'; timing: 'CONSUME' | 'END'; code: string }
@@ -65,7 +66,7 @@ export type PathLifecycleAuthored = {
     | { event: 'ACTION_TRAIT'; trait: string; against: 'ENEMY' }
     | { event: 'ACTION_USED_ON_HOLDER'; actionDefinitionIds: string[] }
     | { event: 'INCAPACITATED'; of: 'SOURCE' }
-    | { event: 'SEPARATED'; from: 'SOURCE'; beyondFeet: number }
+    | { event: 'SEPARATED'; from: 'SOURCE'; beyond: MeasurementAuthored }
   )[]
   /** Condition types that end the effect early while its holder has any of them. */
   endOnConditionIds?: string[]

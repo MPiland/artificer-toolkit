@@ -138,7 +138,7 @@ function sneakAttackGate(variant: 'MELEE' | 'RANGED', base: number): FacetAuthor
               kind: 'PREDICATE' as const,
               constraint: 'INCLUDE' as const,
               predicateCode: 'ENEMY_NEAR_TARGET' as const,
-              feet: 5
+              distance: { amount: 5, unit: 'FEET' as const }
             },
             {
               kind: 'PREDICATE' as const,

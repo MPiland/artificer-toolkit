@@ -29,8 +29,14 @@ const NOT_DISADVANTAGE = {
   rollMode: 'DISADVANTAGE',
   negated: true
 } as const
-const ENEMY_WITHIN_5 = { predicateCode: 'ENEMY_NEAR_TARGET', feet: 5 } as const
-const MOVED_20 = { predicateCode: 'MOVED_TOWARD_TARGET', minFeet: 20 } as const
+const ENEMY_WITHIN_5 = {
+  predicateCode: 'ENEMY_NEAR_TARGET',
+  distance: { amount: 5, unit: 'FEET' }
+} as const
+const MOVED_20 = {
+  predicateCode: 'MOVED_TOWARD_TARGET',
+  distance: { amount: 20, unit: 'FEET' }
+} as const
 const FINESSE = { predicateCode: 'EQUIPMENT_PROPERTY', properties: ['FINESSE'] } as const
 
 type FacetContext = FacetAuthored['groups'][number]['contexts'][number]

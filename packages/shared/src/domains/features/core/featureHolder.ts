@@ -133,9 +133,10 @@ export function unreadFeatureParts(
 function bonusKindPaths(
   value: unknown,
   path: (string | number)[] = []
-): { path: (string | number)[]; kind: unknown }[] {
+): { path: (string | number)[]; kind: string }[] {
   if (typeof value !== 'object' || value === null) return []
-  if ('bonusKind' in value) return [{ path: [...path, 'bonusKind'], kind: value.bonusKind }]
+  if ('bonusKind' in value && typeof value.bonusKind === 'string')
+    return [{ path: [...path, 'bonusKind'], kind: value.bonusKind }]
   return Array.isArray(value)
     ? value.flatMap((entry, index) => bonusKindPaths(entry, [...path, index]))
     : Object.entries(value).flatMap(([key, entry]) => bonusKindPaths(entry, [...path, key]))

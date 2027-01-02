@@ -52,6 +52,10 @@ export const authoredFractionSchema = lazySchema(() =>
 export const authoredPositiveLengthAmountSchema = lazySchema(() =>
   z.number().check(z.positive()).check(z.lte(AUTHORED_LENGTH_AMOUNT_MAX))
 )
+/** An authored distance: an amount above zero in its own unit. */
+export const authoredDistanceDtoSchema = lazySchema(() =>
+  z.strictObject({ amount: authoredPositiveLengthAmountSchema, unit: lengthUnitCodeSchema })
+)
 export const authoredRichTextSchema = lazySchema(() =>
   z
     .string()
