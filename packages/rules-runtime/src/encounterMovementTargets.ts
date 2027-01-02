@@ -677,7 +677,7 @@ export function buildMovementTarget<
         const score = snapshotAbilityScore(actor, ability)
         return score === null ? null : abilityModifier(score)
       },
-      proficiencyBonus: null,
+      proficiencyBonus: creatureFacts?.proficiencyBonus ?? null,
       classLevel: () => null
     }
   )
@@ -735,6 +735,9 @@ export function buildMovementTarget<
       size: encounterActorEffectiveSize({ actor, characterFacts: null }),
       ...(creatureFacts?.challengeRatingValue !== undefined
         ? { challengeRatingValue: creatureFacts.challengeRatingValue }
+        : {}),
+      ...(creatureFacts?.proficiencyBonus !== undefined
+        ? { proficiencyBonus: creatureFacts.proficiencyBonus }
         : {}),
       statBlock: creatureStatBlock && {
         ...creatureStatBlock,

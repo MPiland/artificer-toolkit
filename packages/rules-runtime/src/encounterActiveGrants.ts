@@ -326,7 +326,7 @@ export function encounterGrantsFreeOpportunityReaction(input: {
 
 /**
  * What a holder's amount bonuses read; null where the holder has no such value (a Creature has no
- * class levels or proficiency bonus in its facts), and such a bonus adds nothing.
+ * class levels, and no proficiency bonus without a challenge rating), and such a bonus adds nothing.
  */
 export type IncomingDamageHolder = {
   abilityModifier(ability: string): number | null

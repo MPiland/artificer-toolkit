@@ -46,6 +46,13 @@ const withProficiencyBonus = (proficiencyBonus: number) => ({
 })
 
 describe('Creature rule facts read the System challenge rating', () => {
+  it('pins the bonus itself, and none for a Creature without a challenge rating', () => {
+    const facts = (creature: typeof wolf) =>
+      compileDnd5eCreatureRuleFacts({ creature, vocabulary: withProficiencyBonus(5) })
+    expect(facts(wolf).proficiencyBonus).toBe(5)
+    expect(facts({ ...wolf, challengeRatingId: undefined }).proficiencyBonus).toBeUndefined()
+  })
+
   it('takes the proficiency bonus from the challenge rating entry on the System record', () => {
     const facts = (bonus: number) =>
       compileDnd5eCreatureRuleFacts({ creature: wolf, vocabulary: withProficiencyBonus(bonus) })

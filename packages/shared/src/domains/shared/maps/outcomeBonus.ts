@@ -1,5 +1,6 @@
-import type { OutcomeBonusAuthored } from '#authored'
+import type { CreatureAuthored, OutcomeBonusAuthored } from '#authored'
 import {
+  CREATURE_BONUS_KINDS,
   OUTCOME_BONUS_PLACES,
   OUTCOME_BONUS_REGISTRY,
   outcomeBonusMapId,
@@ -17,22 +18,33 @@ function createOutcomeBonusNodeMap(place: OutcomeBonusPlace): NodeMap<OutcomeBon
   const kinds: readonly OutcomeBonusKind[] = OUTCOME_BONUS_PLACES[place]
   return buildNodeMap<OutcomeBonusAuthored>().define(
     outcomeBonusMapId(place),
-    ({ map, nodes, cond, data }) => {
+    ({ map, nodes, cond, data, logic }) => {
       const { selectSingle, number, text } = nodes
       const { table } = data
+      // Of the authored documents only a Creature has ability scores of its own.
+      const inCreature = cond.root<CreatureAuthored>().holds(['abilityScores'])
+      const optionsOf = (offered: readonly OutcomeBonusKind[]) =>
+        offered.map((kind) => OUTCOME_BONUS_REGISTRY[kind])
       const isKind = (kind: OutcomeBonusKind) => cond.local().field(['bonusKind']).eq(kind)
 
-      map
-        .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
-        .set(
-          'bonusKind',
-          selectSingle(
-            ['bonusKind'],
-            'Bonus Kind',
-            { kind: 'INLINE_OPTIONS', options: kinds.map((kind) => OUTCOME_BONUS_REGISTRY[kind]) },
-            { requiredIf: true }
-          )
+      map.set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING)).set(
+        'bonusKind',
+        selectSingle(
+          ['bonusKind'],
+          'Bonus Kind',
+          {
+            kind: 'INLINE_GROUPS',
+            optionGroups: [
+              { showIf: logic.not(inCreature), options: optionsOf(kinds) },
+              {
+                showIf: inCreature,
+                options: optionsOf(kinds.filter((kind) => CREATURE_BONUS_KINDS.includes(kind)))
+              }
+            ]
+          },
+          { requiredIf: true }
         )
+      )
       if (kinds.includes('ABILITY_BONUS'))
         map.set(
           'ability',

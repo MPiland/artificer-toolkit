@@ -106,12 +106,21 @@ function missingUses(
   if (charges.limitKind === 'SOURCE_CHARGES' && !(isItem && itemCharges))
     return `${name} spends its item's charges, but there are none.`
   if (subject.subjectKind === 'CREATURE' && !hasCreatureUses(subject.document, charges))
-    return `${name} needs at least one use, from a fixed amount or an ability modifier.`
+    return `${name} needs at least one use, from a fixed amount, an ability modifier or its proficiency bonus.`
   return null
 }
 
-const hasCreatureUses = ({ abilityScores }: CreatureAuthoredDto, charges: ChargeUseDto) =>
-  (resolveFeatureUseMaximum(charges, abilityScores) ?? 0) > 0
+/** The lowest proficiency bonus a challenge rating gives: one use is enough, so more changes nothing. */
+const LOWEST_PROFICIENCY_BONUS = 2
+
+const hasCreatureUses = (
+  { abilityScores, challengeRatingId }: CreatureAuthoredDto,
+  charges: ChargeUseDto
+) =>
+  (resolveFeatureUseMaximum(charges, {
+    abilityScores,
+    proficiencyBonus: challengeRatingId ? LOWEST_PROFICIENCY_BONUS : undefined
+  }) ?? 0) > 0
 
 function holderName({ subjectKind }: AuthoredPublicationDocument, holder: Path): string {
   const position = holder.at(-1)

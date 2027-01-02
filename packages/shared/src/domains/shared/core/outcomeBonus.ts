@@ -12,7 +12,7 @@ export type OutcomeBonusKind = keyof typeof OUTCOME_BONUS_KIND
 export const OUTCOME_BONUS_REGISTRY: Record<OutcomeBonusKind, CoreMeta<OutcomeBonusKind>> = {
   ABILITY_BONUS: {
     code: 'ABILITY_BONUS',
-    label: 'Ability Bonus',
+    label: 'Ability Modifier',
     description: 'Adds an ability modifier.'
   },
   PROFICIENCY_BONUS: {
@@ -43,6 +43,15 @@ export const OUTCOME_BONUS_PLACES = {
   CHARGES: ['ABILITY_BONUS', 'PROFICIENCY_BONUS', 'SKILL_BONUS'],
   SAVE_DC: ['ABILITY_BONUS', 'PROFICIENCY_BONUS']
 } as const satisfies Record<string, readonly OutcomeBonusKind[]>
+
+/**
+ * The kinds a Creature's readers know, in every place: it holds ability scores and a proficiency bonus,
+ * and no class levels. Its form offers, and its contract accepts, only these.
+ */
+export const CREATURE_BONUS_KINDS: readonly OutcomeBonusKind[] = [
+  'ABILITY_BONUS',
+  'PROFICIENCY_BONUS'
+]
 
 export type OutcomeBonusPlace = keyof typeof OUTCOME_BONUS_PLACES
 
