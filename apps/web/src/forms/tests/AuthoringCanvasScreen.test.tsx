@@ -196,6 +196,11 @@ describe('the canvas on a phone', () => {
     const type = await screen.findByRole('combobox', { name: /^damage type/i })
     await waitFor(() => expect(type).toHaveFocus(), { timeout: 20_000 })
     expect(type).toBeInvalid()
+    // The list of what is wrong waits to be opened, and does not lie over the field.
+    expect(screen.getByRole('button', { name: '1 problem to fix' })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
     const box = screen.getByRole('region', { name: 'Damage' })
     expect(box.dataset.canvasNode).not.toBe(left.dataset.canvasNode)
     expect(path()).toEqual(['Back to Saving Throw', 'Fireball', 'Saving Throw'])
@@ -212,6 +217,10 @@ describe('the canvas on a phone', () => {
 
     const name = await screen.findByRole('textbox', { name: /^name/i })
     await waitFor(() => expect(name).toHaveFocus())
+    expect(screen.getByRole('button', { name: /still needed/ })).toHaveAttribute(
+      'aria-expanded',
+      'false'
+    )
     expect(screen.queryByRole('navigation', { name: 'Path' })).toBeNull()
   }, 90_000)
 

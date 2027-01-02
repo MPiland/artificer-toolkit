@@ -218,6 +218,11 @@ const AuthoringCanvasTree = withForm({
     const refused = useCanvasRefusals(readValues, values)
     const [asksRepeated, setAsksRepeated] = useState(false)
     const [listsIssues, setListsIssues] = useState(false)
+    // A refusal opens the list beside the canvas. On a phone the list would lie over the field the
+    // refusal leads to, so there it waits to be opened.
+    const listFailure = () => {
+      if (!isMobile) setListsIssues(true)
+    }
 
     // The tree is read again only when what it is read from changes: selecting a box, or opening a
     // menu on one, leaves every box as it was, and none of them is drawn again.
@@ -435,7 +440,7 @@ const AuthoringCanvasTree = withForm({
       const isNew = validationIssues.some((issue) => !ledTo.current.includes(issue))
       ledTo.current = validationIssues
       if (!isNew || !refused[0]) return
-      setListsIssues(true)
+      listFailure()
       show(openWhole(), refused[0].fieldName, true)
     }, [validationIssues])
 
@@ -471,7 +476,7 @@ const AuthoringCanvasTree = withForm({
         const stillMissing = listMissing(currentModel, current)
         const [first] = stillMissing
         setFailedNames(() => stillMissing.map((entry) => entry.fieldName))
-        if (first) setListsIssues(true)
+        if (first) listFailure()
         const currentGraph = buildAuthoringCanvasGraph({
           model: currentModel,
           openAll: true,
@@ -483,7 +488,7 @@ const AuthoringCanvasTree = withForm({
           const refused = findRepeatedRecord(currentGraph, current)
           setAsksRepeated(Boolean(refused))
           if (!refused) return true
-          setListsIssues(true)
+          listFailure()
           reveal(currentGraph, [refused.nodeId])
           setSelectedId(refused.nodeId)
           setFocus({ nodeId: refused.nodeId })
@@ -882,25 +887,27 @@ const AuthoringCanvasTree = withForm({
           : undefined
     })
 
+    const issueCount = missing.length + (repeated ? 1 : 0) + refused.length
+    const refusal = (
+      <VisuallyHidden role='status'>
+        {missing[0] && failedNames.has(missing[0].fieldName)
+          ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
+          : repeated
+            ? `Not activated. ${repeated.message}`
+            : refused[0]
+              ? `Not activated. ${refused[0].message}`
+              : ''}
+      </VisuallyHidden>
+    )
     const issues = (
-      <>
-        <AuthoringCanvasIssues
-          count={missing.length + (repeated ? 1 : 0) + refused.length}
-          failed={isRefused}
-          issues={listsIssues ? listIssues() : []}
-          opened={listsIssues}
-          onToggle={() => setListsIssues((lists) => !lists)}
-        />
-        <VisuallyHidden role='status'>
-          {missing[0] && failedNames.has(missing[0].fieldName)
-            ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
-            : repeated
-              ? `Not activated. ${repeated.message}`
-              : refused[0]
-                ? `Not activated. ${refused[0].message}`
-                : ''}
-        </VisuallyHidden>
-      </>
+      <AuthoringCanvasIssues
+        count={issueCount}
+        covers={isMobile}
+        failed={isRefused}
+        issues={listsIssues ? listIssues() : []}
+        opened={listsIssues}
+        onToggle={() => setListsIssues((lists) => !lists)}
+      />
     )
     // Not disabled, which would take the focus off the one that was just used up.
     const undoButton = (
@@ -946,6 +953,7 @@ const AuthoringCanvasTree = withForm({
                   {standalone ? null : <SaveState />}
                 </span>
               </div>
+              {readOnly ? null : refusal}
               {readOnly ? null : undoButton}
               {/* A locked record on its own has nothing to list. */}
               {readOnly && standalone ? null : (
@@ -989,6 +997,7 @@ const AuthoringCanvasTree = withForm({
                 </>
               ) : null}
               {issues}
+              {refusal}
               {undoButton}
               <Tooltip label='Redo (Ctrl+Shift+Z)'>
                 <ActionIcon
@@ -1015,7 +1024,8 @@ const AuthoringCanvasTree = withForm({
               onScreen={setScreen}
               path={screenPath}
             >
-              {readOnly ? null : issues}
+              {/* The path has the line to itself while nothing is left to fill in. */}
+              {readOnly || !issueCount ? null : issues}
             </AuthoringCanvasScreen>
           ) : (
             <div className={styles.canvas} onKeyDown={deselectOnEscape}>

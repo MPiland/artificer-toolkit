@@ -18,11 +18,14 @@ type AuthoringCanvasIssue = {
 export function AuthoringCanvasIssues({
   count,
   failed,
+  covers,
   issues,
   onToggle,
   opened
 }: {
   count: number
+  /** The list lies over what it leads to, as on a phone, so choosing an entry closes it. */
+  covers?: boolean
   /** Activation was refused: the list says why, in the colour of a refusal. */
   failed: boolean
   /** Read only while the list is open. */
@@ -69,7 +72,14 @@ export function AuthoringCanvasIssues({
             return (
               <li key={key}>
                 {onShow ? (
-                  <button type='button' className={styles.issue} onClick={onShow}>
+                  <button
+                    type='button'
+                    className={styles.issue}
+                    onClick={() => {
+                      onShow()
+                      if (covers) onToggle()
+                    }}
+                  >
                     {line}
                   </button>
                 ) : (

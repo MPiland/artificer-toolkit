@@ -124,11 +124,8 @@ export function AuthoringCanvasAddMenu({
   if (sheetTitle !== undefined) {
     return (
       <>
-        {trigger({
-          'aria-haspopup': 'dialog',
-          'aria-expanded': opened,
-          onClick: () => onOpenedChange(true)
-        })}
+        {/* The sheet leaves an empty element where it is written. Before the +, that element lies
+            beside the row's stretching text, and the + stays in one column with the carets. */}
         <Drawer
           position='bottom'
           size='min(85dvh, 44rem)'
@@ -146,6 +143,11 @@ export function AuthoringCanvasAddMenu({
             {options}
           </Combobox>
         </Drawer>
+        {trigger({
+          'aria-haspopup': 'dialog',
+          'aria-expanded': opened,
+          onClick: () => onOpenedChange(true)
+        })}
       </>
     )
   }

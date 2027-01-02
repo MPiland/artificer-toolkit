@@ -58,7 +58,7 @@ test.describe('the authoring canvas in the authoring page', () => {
 
   for (const [surface, width] of [
     ['canvas', 1440],
-    ['phone form', 390]
+    ['phone', 390]
   ] as const) {
     test(`says a keyboard move on the ${surface} by the row's name and place, never by its id`, async ({
       page
@@ -67,11 +67,9 @@ test.describe('the authoring canvas in the authoring page', () => {
       await page.goto(story('owned-feat-draft'))
       const handle = page.getByRole('button', { name: 'Reorder Pin', exact: true })
       await expect(page.getByText('Grappler').first()).toBeVisible({ timeout: 60_000 })
-      // The form shows one step at a time; the list is on a later one.
-      const next = page.getByRole('link', { name: 'Next', exact: true })
-      for (let step = 0; step < 8 && !(await handle.isVisible()); step += 1) {
-        if (!(await next.isVisible())) break
-        await next.click()
+      // A phone shows one box to a screen; the list is the screen its row goes to.
+      if (surface === 'phone') {
+        await page.getByRole('button', { name: 'Open Features', exact: true }).click()
       }
       await expect(handle).toBeVisible({ timeout: 60_000 })
       // Everything a screen reader is told, from every live region, as it is said.
@@ -112,5 +110,74 @@ test.describe('the authoring canvas in the authoring page', () => {
 
     await expect(root.getByRole('textbox', { name: /^Name/ })).toBeFocused()
     await expect(root.getByText('Name is required.')).toBeVisible()
+  })
+})
+
+test.describe('the authoring canvas on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, hasTouch: true })
+
+  test('adds a part, fills it in two screens down, reorders by touch, and keeps it over a save and a reload', async ({
+    page
+  }) => {
+    await page.goto(story('owned-feat-draft'))
+    await expect(page.getByRole('region', { name: 'Grappler', exact: true })).toBeVisible({
+      timeout: 60_000
+    })
+    await page.getByRole('button', { name: 'Open Features', exact: true }).tap()
+    const features = page.getByRole('region', { name: 'Features', exact: true })
+    await expect(features).toBeVisible()
+
+    // Adding goes into what was added.
+    await page.getByRole('button', { name: 'Add feature', exact: true }).tap()
+    const added = page.getByRole('region', { name: /^Feature 3/ })
+    await expect(added).toBeVisible()
+    await added.getByRole('button', { name: 'Basic Info', exact: true }).tap()
+    await added.getByRole('textbox', { name: /^Name/ }).fill('Hold Fast')
+
+    await page.getByRole('button', { name: 'Back to Features', exact: true }).tap()
+    await expect(features).toBeVisible()
+    await expect
+      .poll(() => featureOrder(page))
+      .toEqual(['Reorder Advantage on Grappled Target', 'Reorder Pin', 'Reorder Hold Fast'])
+    // Nothing on the screen is wider than the phone.
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+
+    // A finger drags the last row's handle above the first.
+    const from = await page
+      .getByRole('button', { name: 'Reorder Hold Fast', exact: true })
+      .boundingBox()
+    const to = await page
+      .getByRole('button', { name: 'Reorder Advantage on Grappled Target', exact: true })
+      .boundingBox()
+    if (!from || !to) throw new Error('The reorder handles are not on the screen.')
+    const touch = await page.context().newCDPSession(page)
+    const point = (y: number) => [{ x: from.x + from.width / 2, y }]
+    const start = from.y + from.height / 2
+    const end = to.y + 2
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(start) })
+    await page.waitForTimeout(400)
+    for (let step = 1; step <= 12; step += 1) {
+      await touch.send('Input.dispatchTouchEvent', {
+        type: 'touchMove',
+        touchPoints: point(start + ((end - start) * step) / 12)
+      })
+      await page.waitForTimeout(40)
+    }
+    await touch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+    await expect
+      .poll(() => featureOrder(page))
+      .toEqual(['Reorder Hold Fast', 'Reorder Advantage on Grappled Target', 'Reorder Pin'])
+
+    await page.getByRole('button', { name: 'More actions', exact: true }).tap()
+    await page.getByRole('menuitem', { name: 'Save Draft', exact: true }).tap()
+    await expect
+      .poll(() => page.evaluate(() => sessionStorage.getItem('authoring-canvas-story-draft')))
+      .toContain('Hold Fast')
+
+    await page.reload()
+    await page.getByRole('button', { name: 'Open Features', exact: true }).tap({ timeout: 60_000 })
+    await expect
+      .poll(() => featureOrder(page))
+      .toEqual(['Reorder Hold Fast', 'Reorder Advantage on Grappled Target', 'Reorder Pin'])
   })
 })
