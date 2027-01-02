@@ -7150,9 +7150,12 @@
         {
           "id": "RULES-10",
           "title": "Authoring forms use one field for each idea",
-          "status": "IN_PROGRESS",
-          "journeyTests": [],
-          "journeyStatus": "none",
+          "status": "DONE",
+          "journeyTests": [
+            "apps/session-worker/test/nativeRoomLinkRulings.test.ts",
+            "apps/web/src/domains/creatures/guided/GuidedCreatureAuthoring.test.tsx"
+          ],
+          "journeyStatus": "verified",
           "origin": [
             "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
           ],
@@ -7200,8 +7203,14 @@
             {
               "id": "RULES-10.4",
               "text": "Distances are entered one way and dice one way (\"2d6\") on every form.",
-              "status": "TODO",
-              "proof": [],
+              "status": "DONE",
+              "proof": [
+                "packages/authoring/src/nodeRuntime/diceValueChecks.test.ts",
+                "packages/authoring/src/nodeRuntime/attackReactionTriggersAuthoringParity.test.ts",
+                "packages/authoring/src/nodeRuntime/creaturePackTacticsAuthoringParity.test.ts",
+                "apps/apis/convex/content/pathResultsConversion.test.ts",
+                "Merged m999 (9050666d8)"
+              ],
               "origin": [
                 "User decision (2026-12-31, D246), on the listed field review changes: \"For question 4, from what I can gather your recommendation seems right.\""
               ]
@@ -7299,7 +7308,7 @@
             },
             {
               "id": "RULES-10.T4",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["RULES-10.4"],
               "wsjf": {
                 "bv": 5,
@@ -7350,7 +7359,7 @@
         {
           "id": "RULES-11",
           "title": "A restriction can ask for a target's condition",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -7376,7 +7385,7 @@
           "tasks": [
             {
               "id": "RULES-11.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["RULES-11.1"],
               "wsjf": {
                 "bv": 5,
@@ -7977,7 +7986,7 @@
         {
           "id": "BUILDER-7",
           "title": "Feat prerequisites are enforced",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -8003,7 +8012,7 @@
           "tasks": [
             {
               "id": "BUILDER-7.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["BUILDER-7.1"],
               "wsjf": {
                 "bv": 8,
