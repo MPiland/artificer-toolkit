@@ -8079,7 +8079,7 @@
         {
           "id": "BUILDER-9",
           "title": "Go straight to a missing choice",
-          "status": "TODO",
+          "status": "IN_PROGRESS",
           "journeyTests": [],
           "journeyStatus": "none",
           "origin": [
@@ -8114,6 +8114,18 @@
                 "size": 5
               },
               "text": "Put the choice id on each issue, name choices by feature and level, and give choices from a feat or an option a control; today they can block activation with nowhere to make them (regression test first)."
+            },
+            {
+              "id": "BUILDER-9.T2",
+              "status": "IN_PROGRESS",
+              "closes": ["BUILDER-9.1"],
+              "wsjf": {
+                "bv": 8,
+                "tc": 5,
+                "rr": 3,
+                "size": 5
+              },
+              "text": "Bug found reviewing BUILDER-7: a feat picked in a feat choice is recorded only as a picked id, and only tests create the feat acquisition the rules read, so the feat's own proficiencies, modifiers, effects and choices never reach the Character. Regression test first, then record the acquisition when the feat is granted and remove it when the pick goes, so its choices can be offered (BUILDER-9.T1)."
             }
           ]
         },
