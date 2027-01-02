@@ -456,29 +456,33 @@ function getHeldFeatViews(
   const heldIds = new Set(
     featureAcquisitions.flatMap(({ source }) => (source.kind === 'FEAT' ? [source.featId] : []))
   )
-  return (resolution.registry.feats ?? [])
-    .filter((feat) => heldIds.has(feat.id))
-    .map((feat) => {
-      const isOwn = (source: CharacterProvenance) =>
-        source.kind === 'FEAT' && source.featId === feat.id
-      const acquisitionIds = new Set(
-        featureAcquisitions.filter(({ source }) => isOwn(source)).map(({ id }) => id)
-      )
-      const shared = { character, resolution, presentation, includeSource: isOwn }
-      return {
-        featId: feat.id,
-        label: feat.label,
-        description: presentation.feats[feat.id]?.description,
-        features: getGrantedFeatureViews(shared),
-        grantChoices: getChosenGrantChoiceViews({
-          ...shared,
-          includeSource: (source) =>
-            isOwn(source) ||
-            (source.kind === 'OPTION' && acquisitionIds.has(source.acquiredParentId))
-        }),
-        featureChoices: getFeatureChoiceViews(shared)
-      }
-    })
+  return (
+    (resolution.registry.feats ?? [])
+      .filter((feat) => heldIds.has(feat.id))
+      // The registry lists feats as they were read, which changes once they are stored.
+      .sort((left, right) => left.label.localeCompare(right.label))
+      .map((feat) => {
+        const isOwn = (source: CharacterProvenance) =>
+          source.kind === 'FEAT' && source.featId === feat.id
+        const acquisitionIds = new Set(
+          featureAcquisitions.filter(({ source }) => isOwn(source)).map(({ id }) => id)
+        )
+        const shared = { character, resolution, presentation, includeSource: isOwn }
+        return {
+          featId: feat.id,
+          label: feat.label,
+          description: presentation.feats[feat.id]?.description,
+          features: getGrantedFeatureViews(shared),
+          grantChoices: getChosenGrantChoiceViews({
+            ...shared,
+            includeSource: (source) =>
+              isOwn(source) ||
+              (source.kind === 'OPTION' && acquisitionIds.has(source.acquiredParentId))
+          }),
+          featureChoices: getFeatureChoiceViews(shared)
+        }
+      })
+  )
 }
 
 function getGrantedClassContentViews(params: {

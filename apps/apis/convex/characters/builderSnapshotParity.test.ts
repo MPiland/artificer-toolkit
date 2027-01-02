@@ -244,9 +244,11 @@ describe('Builder resolution from content snapshots', () => {
           { classId: wizard.id, classLevel: 2 }
         ]
       },
-      // A Feat feature and a standalone feature found through the feature source scan.
+      // A Feat feature and a standalone feature found through the feature source scan. The Background
+      // grants a Feat that grants the feature's Feat and asks for a Tool.
       {
         race: { raceId: human.id },
+        background: { backgroundId: mentorBackground.id },
         classes: [{ classId: fighter.id, classLevel: 1 }],
         featureAcquisitions: [
           {
@@ -262,12 +264,6 @@ describe('Builder resolution from content snapshots', () => {
             timing: { kind: 'IMMEDIATE' }
           }
         ]
-      },
-      // A Feat that a Background grants automatically, which grants another and asks for a Tool.
-      {
-        race: { raceId: human.id },
-        background: { backgroundId: mentorBackground.id },
-        classes: [{ classId: fighter.id, classLevel: 1 }]
       },
       // Homebrew parent and child.
       {
@@ -301,7 +297,7 @@ describe('Builder resolution from content snapshots', () => {
 
     const results = []
     for (const intent of scenarios) results.push(await expectParity(intent))
-    const [fighterResult, wizardResult, , , mentorResult, homebrewResult, lossResult] = results
+    const [fighterResult, wizardResult, , mentorResult, homebrewResult, lossResult] = results
     // Documents load per kind as evaluation reads them: a Fighter never fetches Spells or Creatures, and reads the System's Unarmed Strike Equipment.
     expect(new Set(fighterResult!.loadedKinds)).toEqual(
       new Set(['RACE', 'CLASS', 'BACKGROUND', 'EQUIPMENT'])
@@ -318,8 +314,8 @@ describe('Builder resolution from content snapshots', () => {
     )
     expect(JSON.stringify(wizardResult!.fullPool.view)).toContain(cantrip!.label)
     expect(mentorResult!.fullPool.view.feats).toMatchObject([
-      { featId: mentor.id, grantChoices: [{ requiredCount: 1 }] },
-      { featId: grappler.id, grantChoices: [] }
+      { featId: grappler.id, grantChoices: [] },
+      { featId: mentor.id, grantChoices: [{ requiredCount: 1 }] }
     ])
     expect(homebrewResult!.fullPool.resolution.summary.selectedRace).toMatchObject({
       raceLabel: 'Moon Elf',
