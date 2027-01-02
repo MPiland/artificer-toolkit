@@ -55,6 +55,60 @@ export const grantedFeatureRow = style({
   }
 })
 
+export const choiceLinks = style({
+  '@layer': {
+    [app]: {
+      display: 'grid',
+      gap: '4px',
+      listStyle: 'none',
+      margin: 0,
+      padding: 0
+    }
+  }
+})
+
+export const choiceLinkWarning = style({
+  '@layer': { [app]: { color: foundationVars.color.status.warning } }
+})
+
+export const choiceLink = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'center',
+      display: 'inline-flex',
+      fontWeight: foundationVars.fontWeight.semibold,
+      marginRight: '8px',
+      overflowWrap: 'anywhere',
+      '@media': {
+        '(pointer: coarse)': { minHeight: '44px' }
+      }
+    }
+  }
+})
+
+/** A feat's choices inside the feature that gives the feat, set off by a rule and not a second card. */
+export const givenFeat = style({
+  '@layer': {
+    [app]: {
+      borderTop: `1px solid ${foundationVars.color.border.subtle}`,
+      display: 'grid',
+      gap: '12px',
+      minWidth: 0,
+      paddingTop: '12px'
+    }
+  }
+})
+
+export const givenFeatHeader = style({
+  '@layer': {
+    [app]: {
+      alignItems: 'center',
+      display: 'flex',
+      gap: '4px'
+    }
+  }
+})
+
 export const grantedFeatureHeader = style({
   '@layer': {
     [app]: {

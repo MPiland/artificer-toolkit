@@ -646,8 +646,18 @@ markers, but repeated child records can still produce multiple mechanics instanc
 choices address only feature and provenance. This is an open correctness gap, not an accepted repeat
 policy; either duplicates must be rejected or Builder choices must become instance-aware.
 These paths have local native-commit and shared fact/resource/action regressions. The Builder view's
-`feats` lists each held Feat with its features and the choices it asks for. The web Builder does not
-render them yet (BUILDER-9.T1), so a held Feat with a required choice cannot be activated there.
+`feats` lists each held Feat with its features and the choices it asks for. `givenBy` names
+the first thing that gives the Feat (a pick, a feature or another Feat), and the web Builder shows
+the Feat's choices there, once, in that step. A chosen option's own grants stay beside its feature.
+
+Every outstanding choice and fixable blocking validation carries `choice: { id, title }`. The id is
+the one its view entry carries (a chosen grant's selection identity, a feature's options by feature
+and source, a class's Spell list) or a fixed id from `characterBuilderChoices.ts`; the control that
+makes the choice is marked with it, so Review and the step's alert can open and focus it. Every
+source is named by one rule, `builderChoiceTitle`: the choice, then its source and level ("Fighting
+Style, Fighter 1"). `sectionId` is the step of the source, and a Feat's is the step of what gives it.
+`view.review.items` is the one list of what is missing or wrong; do not add a parallel list of text.
+A validation without `choice` has no control that fixes it.
 
 The existing starting-equipment materializer now lives in `rules-runtime/character`. First activation
 ignores proposed `applied` flags and grants the reconciled decisions into empty initial inventory and

@@ -27,6 +27,7 @@ import type {
   CharacterBuilderFeatCatalogRecord,
   CharacterBuilderSpellCatalogRecord
 } from './builderCatalog.js'
+import { builderChoiceTitle } from './builderChoiceTitles.js'
 import { findCurrentCharacterFeatureAcquisition } from './characterBuilderSelections.js'
 import { getChosenProficiencyGroupCategory } from './proficiencyGroups.js'
 
@@ -52,9 +53,15 @@ type ListedTarget<K extends string> =
 export type CharacterChosenGrantOwner = {
   label: string
   ownerFeatureId?: string
+  /** The feature a selected option belongs to. */
+  optionOf?: string
   sourceLabel: string
   source: CharacterProvenance
+  /** Where the owning record comes from: `source`, except that an option comes from its feature's. */
+  recordSource: CharacterProvenance
   timing: CharacterAcquisitionTiming
+  /** The level that gives the Character this record. */
+  level: number
   activeLevel: number
   /** The owning record's choice grants; a record without any asks for none. */
   grants: {
@@ -74,6 +81,7 @@ export type CharacterBuilderChosenGrantChoice = {
     | typeof GRANT_KIND.FEAT_GRANT
     | typeof GRANT_KIND.SENSE_GRANT
   label: string
+  title: string
   ownerFeatureId?: string
   proficiencyKind?: string
   proficiencyLevel?: 'HALF' | 'FULL' | 'DOUBLE'
@@ -81,6 +89,7 @@ export type CharacterBuilderChosenGrantChoice = {
   displayCategory?: string
   sourceLabel: string
   source: CharacterProvenance
+  recordSource: CharacterProvenance
   timing: CharacterAcquisitionTiming
   progressionLevel?: number
   requiredCount: number
@@ -222,29 +231,31 @@ function flattenOwnerGrants(owner: CharacterChosenGrantOwner): ChoiceGrant[] {
   ]
 }
 
-/** The Feats these owners grant: automatic ones from the level that grants them, picked ones as picked. */
-export function collectGrantedFeatIds(
+/** The Feats this owner grants: automatic ones from the level that grants them, picked ones as picked. */
+export function listGrantedFeats(
   character: CharacterAuthored,
-  owners: readonly CharacterChosenGrantOwner[]
-): Set<string> {
-  return new Set(
-    owners.flatMap((owner) =>
-      (owner.grants.feats ?? []).flatMap((grant) => {
-        if (grant.selectionKind === AUTHORING_SELECTION_KIND.CHOSEN)
-          return choiceSlots(grant, owner.activeLevel).flatMap(
-            ({ progressionLevel, candidateIds }) =>
-              (
-                findChosenGrantSelection(character, grant.id, owner.source, progressionLevel)
-                  ?.targetIds ?? []
-              ).filter((featId) => candidateIds === null || candidateIds.includes(featId))
-          )
-        if (grant.scalingKind === SCALING.NONE) return listedIds(grant, 'featIds') ?? []
-        return grant.levels
-          .filter((entry) => entry.level <= owner.activeLevel)
-          .flatMap((entry) => listedIds(entry, 'featIds') ?? [])
+  owner: CharacterChosenGrantOwner
+): { featId: string; choiceId?: string }[] {
+  return (owner.grants.feats ?? []).flatMap((grant) => {
+    if (grant.selectionKind === AUTHORING_SELECTION_KIND.CHOSEN)
+      return choiceSlots(grant, owner.activeLevel).flatMap(({ progressionLevel, candidateIds }) => {
+        const identity = { grantId: grant.id, source: owner.source, progressionLevel }
+        const choiceId = getCharacterChosenGrantSelectionIdentityKey(identity)
+        return (
+          findChosenGrantSelection(character, grant.id, owner.source, progressionLevel)
+            ?.targetIds ?? []
+        )
+          .filter((featId) => candidateIds === null || candidateIds.includes(featId))
+          .map((featId) => ({ featId, choiceId }))
       })
-    )
-  )
+    const featIds =
+      grant.scalingKind === SCALING.NONE
+        ? (listedIds(grant, 'featIds') ?? [])
+        : grant.levels
+            .filter((entry) => entry.level <= owner.activeLevel)
+            .flatMap((entry) => listedIds(entry, 'featIds') ?? [])
+    return featIds.map((featId) => ({ featId }))
+  })
 }
 
 function findChosenGrantSelection(
@@ -353,7 +364,8 @@ function createChoice(
     }),
     grantId: grant.id,
     grantKind: grant.grantKind,
-    label: getGrantChoiceLabel(owner.label, grant),
+    label: getGrantChoiceLabel(owner, grant),
+    title: getGrantChoiceTitle(owner, grant, progressionLevel),
     ownerFeatureId: owner.ownerFeatureId,
     proficiencyKind: proficiency?.proficiencyKind,
     proficiencyLevel: proficiency?.level,
@@ -365,6 +377,7 @@ function createChoice(
       : undefined,
     sourceLabel: owner.sourceLabel,
     source: owner.source,
+    recordSource: owner.recordSource,
     timing: owner.timing,
     progressionLevel,
     requiredCount: slot.count,
@@ -463,9 +476,39 @@ function getProficiencyDisabledReason(
   return undefined
 }
 
-function getGrantChoiceLabel(ownerLabel: string, grant: ChoiceGrant): string {
-  if (grant.grantKind !== GRANT_KIND.PROFICIENCY_GRANT) return ownerLabel
+/** What heads a choice beside its source: a feature's or option's own name unless it is a proficiency. */
+function getGrantChoiceLabel(owner: CharacterChosenGrantOwner, grant: ChoiceGrant): string {
+  return grant.grantKind !== GRANT_KIND.PROFICIENCY_GRANT && owner.ownerFeatureId
+    ? owner.label
+    : getGrantKindLabel(grant)
+}
 
+function getGrantChoiceTitle(
+  owner: CharacterChosenGrantOwner,
+  grant: ChoiceGrant,
+  progressionLevel: number | undefined
+): string {
+  const asksMoreThanOnce =
+    flattenOwnerGrants(owner).filter(
+      (other) => other.selectionKind === AUTHORING_SELECTION_KIND.CHOSEN
+    ).length > 1
+  const record = owner.optionOf ? `${owner.optionOf}: ${owner.label}` : owner.label
+  return builderChoiceTitle({
+    what: !owner.ownerFeatureId
+      ? getGrantKindLabel(grant)
+      : asksMoreThanOnce
+        ? `${record}: ${getGrantKindLabel(grant)}`
+        : record,
+    source: owner.recordSource,
+    sourceLabel: owner.sourceLabel,
+    level: progressionLevel ?? owner.level
+  })
+}
+
+function getGrantKindLabel(grant: ChoiceGrant): string {
+  if (grant.grantKind === GRANT_KIND.SPELL_GRANT) return 'Spells'
+  if (grant.grantKind === GRANT_KIND.FEAT_GRANT) return 'Feats'
+  if (grant.grantKind === GRANT_KIND.SENSE_GRANT) return 'Senses'
   switch (grant.proficiencyKind) {
     case PROFICIENCY_KIND.SKILL:
       return 'Skill Proficiencies'

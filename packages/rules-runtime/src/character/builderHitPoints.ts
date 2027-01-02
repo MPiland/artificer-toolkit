@@ -7,6 +7,7 @@ import type {
 } from '@artificer-toolkit/schema/api/characterRules'
 
 import { characterProgressionCapabilityRegistry } from '../platformPolicyModules.js'
+import { HIT_POINTS_CHOICE } from './builderChoiceTitles.js'
 import type { CharacterBuilderRegistry, CharacterBuilderValidation } from './builderTypes.js'
 
 type CharacterHitpointLevelEntry = CharacterAuthored['intent']['hitpoints']['levels'][number]
@@ -208,7 +209,8 @@ export function appendManualHitpointValidationIssues(
         code: 'MISSING_MANUAL_HITPOINT_ROLL',
         severity: 'blocking',
         sectionId: 'ABILITIES',
-        message: `Character level ${level.level} requires a hit-die roll.`
+        choice: HIT_POINTS_CHOICE,
+        message: `Roll the hit die for character level ${level.level}.`
       })
       continue
     }
@@ -226,6 +228,7 @@ export function appendManualHitpointValidationIssues(
         code: 'INVALID_MANUAL_HITPOINT_ROLL',
         severity: 'blocking',
         sectionId: 'ABILITIES',
+        choice: HIT_POINTS_CHOICE,
         message: `Character level ${level.level} has an invalid hit-die roll.`
       })
     }

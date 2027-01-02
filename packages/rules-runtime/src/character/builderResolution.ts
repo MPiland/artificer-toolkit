@@ -1,4 +1,9 @@
-import { CLASS_CATEGORY, GRANT_KIND, RACE_CATEGORY_CODE } from '@artificer-toolkit/shared/core'
+import {
+  CLASS_CATEGORY,
+  FEATURE_ATTRIBUTE,
+  GRANT_KIND,
+  RACE_CATEGORY_CODE
+} from '@artificer-toolkit/shared/core'
 import {
   getCharacterChosenGrantSelectionIdentityKey,
   isSameCharacterProvenanceIdentity,
@@ -6,6 +11,12 @@ import {
   type CharacterProvenance
 } from '@artificer-toolkit/shared/subjects/authored'
 import type { CompiledFeature } from '@artificer-toolkit/shared/compilers'
+import {
+  CHARACTER_BUILDER_CHOICE_ID,
+  characterClassChoiceId,
+  characterSpecializationChoiceId,
+  characterSubclassChoiceId
+} from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import type { CharacterRulePolicyInput } from '@artificer-toolkit/schema/api/characterRules'
 import {
   getSelectedFeatureOptionIds,
@@ -50,8 +61,15 @@ import {
 import {
   characterBuilderSectionOfSource,
   createReadiness,
+  findMissingBasics,
   resolveRecommendedCharacterBuilderSection
 } from './builderPresentation.js'
+import {
+  builderChoiceTitle,
+  featureOptionsChoice,
+  HIT_POINTS_CHOICE
+} from './builderChoiceTitles.js'
+import { findFeatGivers } from './grantedFeats.js'
 import {
   compileFeatPrerequisiteRuleFacts,
   disableUnmetFeatOptions,
@@ -67,9 +85,30 @@ import type {
   CharacterBuilderGrantedContent,
   CharacterBuilderIssue,
   CharacterBuilderResolution,
+  CharacterBuilderSectionId,
   CharacterBuilderSummary,
   CharacterBuilderValidation
 } from './builderTypes.js'
+
+const INVALID_SELECTION = 'A selection is no longer available. Choose another.'
+const REPEATED_SELECTION = 'Each selection must be different.'
+const tooManySelections = (limit: number) => `Keep only ${limit}.`
+
+const CHOOSE_EQUIPMENT = 'Finish the equipment choices.'
+const RACE_CHOICE = { id: CHARACTER_BUILDER_CHOICE_ID.RACE, title: 'Race' }
+
+/** What is left to choose from a Spell list, as in "Choose 1 cantrip and 2 spells." */
+function chooseSpells(cantrips: number, spells: number): string {
+  const parts = [
+    ...(cantrips > 0 ? [`${cantrips} ${cantrips === 1 ? 'cantrip' : 'cantrips'}`] : []),
+    ...(spells > 0 ? [`${spells} ${spells === 1 ? 'spell' : 'spells'}`] : [])
+  ]
+  return `Choose ${parts.join(' and ')}.`
+}
+
+function chooseRemaining(selected: number, required: number): string {
+  return selected === 0 ? `Choose ${required}.` : `Choose ${required - selected} more.`
+}
 
 export function getCharacterChosenGrantChoiceRegistry(
   context: CharacterBuilderContext
@@ -85,6 +124,7 @@ export function getCharacterChosenGrantChoiceRegistry(
 function appendChosenGrantChoiceIssues(
   character: CharacterAuthored,
   choices: CharacterBuilderChosenGrantChoice[],
+  sectionOf: (source: CharacterProvenance) => CharacterBuilderSectionId,
   outstandingChoices: CharacterBuilderIssue[],
   validations: CharacterBuilderValidation[]
 ): void {
@@ -110,24 +150,28 @@ function appendChosenGrantChoiceIssues(
 
   for (const choice of choices) {
     const selectedIds = choice.selectedTargetIds
+    const about = {
+      sectionId: sectionOf(choice.recordSource),
+      choice: { id: choice.id, title: choice.title },
+      sourceLabel: choice.sourceLabel,
+      source: choice.source
+    }
     const allowedIds = new Set(choice.options.map((option) => option.id))
     const selectedDisabledOption = choice.options.find(
       (option) => selectedIds.includes(option.id) && option.disabledReason
     )
     const disabledReason = selectedDisabledOption?.disabledReason
     if (disabledReason) {
-      const isFeat = choice.grantKind === GRANT_KIND.FEAT_GRANT
       validations.push({
-        code: isFeat
-          ? 'FEAT_PREREQUISITE_UNMET'
-          : disabledReason.startsWith('Requires full proficiency')
-            ? 'EXPERTISE_REQUIRES_PROFICIENCY'
-            : 'REDUNDANT_PROFICIENCY_SELECTION',
+        ...about,
+        code:
+          choice.grantKind === GRANT_KIND.FEAT_GRANT
+            ? 'FEAT_PREREQUISITE_UNMET'
+            : disabledReason.startsWith('Requires full proficiency')
+              ? 'EXPERTISE_REQUIRES_PROFICIENCY'
+              : 'REDUNDANT_PROFICIENCY_SELECTION',
         severity: 'blocking',
-        sectionId: isFeat ? characterBuilderSectionOfSource(choice.source) : 'CLASSES',
-        message: `${choice.label}: ${disabledReason}`,
-        sourceLabel: choice.sourceLabel,
-        source: choice.source
+        message: `${selectedDisabledOption.label}: ${disabledReason}`
       })
     }
     const invalidTarget = selectedIds.some((targetId) => !allowedIds.has(targetId))
@@ -138,46 +182,40 @@ function appendChosenGrantChoiceIssues(
 
     if (choice.options.length === 0) {
       validations.push({
+        ...about,
         code: 'CHOSEN_GRANT_OPTIONS_UNAVAILABLE',
         severity: 'blocking',
-        sectionId: characterBuilderSectionOfSource(choice.source),
-        message: `${choice.label} does not expose selectable targets.`,
-        sourceLabel: choice.sourceLabel,
-        source: choice.source
+        message: 'There is nothing to choose from.'
       })
       continue
     }
 
     if (invalidTarget || isUniqueDuplicate || isOverLimit) {
       validations.push({
+        ...about,
         code: invalidTarget
           ? 'CHOSEN_GRANT_SELECTION_INVALID'
           : isUniqueDuplicate
             ? 'CHOSEN_GRANT_SELECTION_DUPLICATE'
             : 'CHOSEN_GRANT_SELECTION_OVER_LIMIT',
         severity: 'blocking',
-        sectionId: characterBuilderSectionOfSource(choice.source),
         message: invalidTarget
-          ? `${choice.label} includes a selection that is no longer available.`
+          ? INVALID_SELECTION
           : isUniqueDuplicate
-            ? `${choice.label} requires different selections in each slot.`
-            : `${choice.label} has too many selections.`,
-        sourceLabel: choice.sourceLabel,
-        source: choice.source
+            ? REPEATED_SELECTION
+            : tooManySelections(choice.requiredCount)
       })
       continue
     }
 
     if (isIncomplete) {
       outstandingChoices.push({
+        ...about,
         code:
           selectedIds.length === 0
             ? 'CHOSEN_GRANT_SELECTION_REQUIRED'
             : 'CHOSEN_GRANT_SELECTION_INCOMPLETE',
-        sectionId: characterBuilderSectionOfSource(choice.source),
-        message: `${choice.label} requires ${choice.requiredCount} selection${choice.requiredCount === 1 ? '' : 's'}.`,
-        sourceLabel: choice.sourceLabel,
-        source: choice.source,
+        message: chooseRemaining(selectedIds.length, choice.requiredCount),
         required: true
       })
     }
@@ -189,7 +227,7 @@ function appendChosenGrantChoiceIssues(
     validations.push({
       code: 'STALE_CHOSEN_GRANT_SELECTION',
       severity: 'blocking',
-      sectionId: characterBuilderSectionOfSource(selection.source),
+      sectionId: sectionOf(selection.source),
       message: `Grant selection "${selection.grantId}" no longer matches the current build.`,
       source: selection.source
     })
@@ -322,16 +360,20 @@ export async function resolveCharacterBuilder({
       startingEquipment: selectedBackground?.startingEquipment
     })
   ]
+  const grantOwners = getCharacterChosenGrantOwners(
+    character,
+    classSelections,
+    selectedBackground,
+    grantedFeatures,
+    registry.feats ?? []
+  )
+  const featGivers = findFeatGivers(character, grantOwners)
+  const sectionOf = (source: CharacterProvenance) =>
+    characterBuilderSectionOfSource(source, featGivers)
   const offeredGrantChoices = resolveCharacterChosenGrantChoices(
     character,
     getCharacterChosenGrantChoiceRegistry(context),
-    getCharacterChosenGrantOwners(
-      character,
-      classSelections,
-      selectedBackground,
-      grantedFeatures,
-      registry.feats ?? []
-    )
+    grantOwners
   )
   const featureOptionEligibility = await resolveFeatureOptions({
     character,
@@ -520,6 +562,7 @@ export async function resolveCharacterBuilder({
       code: 'INVALID_HITPOINT_PROGRESSION',
       severity: 'blocking',
       sectionId: 'ABILITIES',
+      choice: HIT_POINTS_CHOICE,
       message: 'Hit point entries no longer match the selected class progression.'
     })
   }
@@ -529,6 +572,7 @@ export async function resolveCharacterBuilder({
       code: 'RACE_NOT_FOUND',
       severity: 'blocking',
       sectionId: 'RACE',
+      choice: RACE_CHOICE,
       message: 'The selected race no longer exists.'
     })
   }
@@ -538,6 +582,7 @@ export async function resolveCharacterBuilder({
       code: 'SUBRACE_NOT_FOUND',
       severity: 'blocking',
       sectionId: 'RACE',
+      choice: RACE_CHOICE,
       message: 'The selected subrace no longer exists.'
     })
   }
@@ -547,17 +592,23 @@ export async function resolveCharacterBuilder({
       code: 'BACKGROUND_NOT_FOUND',
       severity: 'blocking',
       sectionId: 'BACKGROUND',
+      choice: { id: CHARACTER_BUILDER_CHOICE_ID.BACKGROUND, title: 'Background' },
       message: 'The selected background no longer exists.'
     })
   }
 
   for (const selection of classSelections) {
+    const choice = {
+      id: characterClassChoiceId(selection.row.classId),
+      title: selection.baseClass?.label ?? 'Class'
+    }
     if (!selection.baseClass) {
       validations.push({
         code: 'CLASS_NOT_FOUND',
         severity: 'blocking',
         sectionId: 'CLASSES',
-        message: `The selected class "${selection.row.classId}" no longer exists.`
+        choice,
+        message: 'The selected class no longer exists.'
       })
     }
 
@@ -566,7 +617,8 @@ export async function resolveCharacterBuilder({
         code: 'SUBCLASS_NOT_FOUND',
         severity: 'blocking',
         sectionId: 'CLASSES',
-        message: `The selected subclass "${selection.row.subclassId}" no longer exists.`
+        choice,
+        message: 'The selected subclass no longer exists.'
       })
     }
 
@@ -579,6 +631,7 @@ export async function resolveCharacterBuilder({
         code: 'SUBCLASS_PARENT_MISMATCH',
         severity: 'blocking',
         sectionId: 'CLASSES',
+        choice,
         message: `${selection.subclass.label} no longer belongs to ${selection.baseClass.label}.`
       })
     }
@@ -594,6 +647,7 @@ export async function resolveCharacterBuilder({
         code: 'SUBCLASS_SELECTION_UNAVAILABLE',
         severity: 'blocking',
         sectionId: 'CLASSES',
+        choice,
         message:
           availableAt === undefined
             ? `${selection.baseClass.label} does not define a subclass selection level.`
@@ -605,14 +659,37 @@ export async function resolveCharacterBuilder({
   validations.push(...validateMulticlass(classSelections, abilityScores))
 
   const outstandingChoices: CharacterBuilderIssue[] = []
-  appendChosenGrantChoiceIssues(character, chosenGrantChoices, outstandingChoices, validations)
-  appendDuplicateSpellSelectionIssues(character, chosenGrantChoices, catalog, validations)
+  appendChosenGrantChoiceIssues(
+    character,
+    chosenGrantChoices,
+    sectionOf,
+    outstandingChoices,
+    validations
+  )
+  const spellRequirements = getClassSpellChoiceRequirements(classSelections)
+  appendDuplicateSpellSelectionIssues(
+    character,
+    chosenGrantChoices,
+    spellRequirements,
+    catalog,
+    sectionOf,
+    validations
+  )
 
   if (selectedRace?.ancestry && !selectedAncestryOption) {
     outstandingChoices.push({
       code: 'ANCESTRY_SELECTION_REQUIRED',
       sectionId: 'RACE',
-      message: `${selectedRace.ancestry.label} requires an option selection.`,
+      choice: {
+        id: CHARACTER_BUILDER_CHOICE_ID.ANCESTRY,
+        title: builderChoiceTitle({
+          what: selectedRace.ancestry.label,
+          source: { kind: 'RACE', raceId: selectedRace.id },
+          sourceLabel: selectedRace.label,
+          level: 1
+        })
+      },
+      message: chooseRemaining(0, 1),
       sourceLabel: selectedRace.label,
       required: true
     })
@@ -625,17 +702,31 @@ export async function resolveCharacterBuilder({
       catalog,
       registry
     })
+    const classSource = {
+      kind: 'CLASS',
+      classId: selection.row.classId,
+      classLevel: selection.row.classLevel
+    } as const
     if (availableSubclasses.length > 0 && !selection.row.subclassId) {
+      const classLabel = selection.baseClass?.label ?? 'Class'
       outstandingChoices.push({
         code: 'SUBCLASS_SELECTION_REQUIRED',
         sectionId: 'CLASSES',
-        message: `${selection.baseClass?.label ?? 'This class'} requires a subclass selection at class level ${selection.baseClass?.subclassSelectionLevel}.`,
-        sourceLabel: selection.baseClass?.label ?? 'Class',
-        source: {
-          kind: 'CLASS',
-          classId: selection.row.classId,
-          classLevel: selection.row.classLevel
+        choice: {
+          id: characterSubclassChoiceId(selection.row.classId),
+          title: builderChoiceTitle({
+            what:
+              selection.features.find((feature) =>
+                feature.attributes?.includes(FEATURE_ATTRIBUTE.SUBCLASS_SELECTION)
+              )?.label ?? 'Subclass',
+            source: classSource,
+            sourceLabel: classLabel,
+            level: selection.baseClass?.subclassSelectionLevel ?? selection.row.classLevel
+          })
         },
+        message: 'Choose a subclass.',
+        sourceLabel: classLabel,
+        source: classSource,
         required: true
       })
     }
@@ -644,14 +735,23 @@ export async function resolveCharacterBuilder({
       outstandingChoices.push({
         code: 'SPECIALIZATION_REQUIRED',
         sectionId: 'CLASSES',
-        message: `${selection.subclass.label} requires a specialization.`,
+        choice: {
+          id: characterSpecializationChoiceId(selection.row.classId),
+          title: builderChoiceTitle({
+            what: 'Specialization',
+            source: classSource,
+            sourceLabel: selection.subclass.label,
+            level: selection.baseClass?.subclassSelectionLevel ?? selection.row.classLevel
+          })
+        },
+        message: 'Choose a specialization.',
         sourceLabel: selection.subclass.label,
         required: true
       })
     }
   }
 
-  for (const requirement of getClassSpellChoiceRequirements(classSelections)) {
+  for (const requirement of spellRequirements) {
     const spellSelection = character.intent.spellSelections?.find((selection) =>
       isSameCharacterProvenanceIdentity(selection.source, requirement.source)
     )
@@ -674,14 +774,18 @@ export async function resolveCharacterBuilder({
           ? 'SPELL_SELECTION_INCOMPLETE'
           : 'SPELL_SELECTION_REQUIRED'
     const spellSelectionIssueMessage = invalidSpells
-      ? `${requirement.label} includes spells outside the allowed class spell list.`
+      ? 'A chosen spell is not on this spell list. Choose another.'
       : overLimit
-        ? `${requirement.label} has too many selected spells for the current class level.`
-        : `${requirement.label} requires spell selections.`
+        ? 'Too many spells are chosen for this level.'
+        : chooseSpells(
+            requirement.cantripLimit - selectedCounts.cantrips,
+            requirement.learnedSpellLimit - selectedCounts.spells
+          )
 
     outstandingChoices.push({
       code: spellSelectionIssueCode,
       sectionId: 'CLASSES',
+      choice: requirement.choice,
       message: spellSelectionIssueMessage,
       sourceLabel: requirement.sourceLabel,
       source: requirement.source,
@@ -702,7 +806,11 @@ export async function resolveCharacterBuilder({
     outstandingChoices.push({
       code: 'CLASS_STARTING_EQUIPMENT_REQUIRED',
       sectionId: 'EQUIPMENT',
-      message: `${primaryClass.label} has starting equipment choices to resolve.`,
+      choice: {
+        id: CHARACTER_BUILDER_CHOICE_ID.CLASS_EQUIPMENT,
+        title: `Starting Equipment, ${primaryClass.label}`
+      },
+      message: CHOOSE_EQUIPMENT,
       sourceLabel: primaryClass.label,
       required: true
     })
@@ -721,7 +829,11 @@ export async function resolveCharacterBuilder({
     outstandingChoices.push({
       code: 'BACKGROUND_STARTING_EQUIPMENT_REQUIRED',
       sectionId: 'EQUIPMENT',
-      message: `${selectedBackground.label} has starting equipment choices to resolve.`,
+      choice: {
+        id: CHARACTER_BUILDER_CHOICE_ID.BACKGROUND_EQUIPMENT,
+        title: `Starting Equipment, ${selectedBackground.label}`
+      },
+      message: CHOOSE_EQUIPMENT,
       sourceLabel: selectedBackground.label,
       required: true
     })
@@ -736,6 +848,10 @@ export async function resolveCharacterBuilder({
       code: 'BACKGROUND_STARTING_EQUIPMENT_UNAVAILABLE',
       severity: 'blocking',
       sectionId: 'EQUIPMENT',
+      choice: {
+        id: CHARACTER_BUILDER_CHOICE_ID.BACKGROUND_EQUIPMENT,
+        title: 'Starting Equipment'
+      },
       message: `${selectedBackground?.label ?? 'The selected background'} has no eligible option for a required starting equipment group.`
     })
   }
@@ -745,6 +861,18 @@ export async function resolveCharacterBuilder({
 
     if (requiredOptionCount <= 0) continue
 
+    const selectedOptionIds = getSelectedFeatureOptionIds(
+      granted.feature,
+      character,
+      granted.source
+    )
+    const about = {
+      sectionId: sectionOf(granted.source),
+      choice: featureOptionsChoice(granted.feature, granted, selectedOptionIds.length),
+      sourceLabel: granted.sourceLabel,
+      source: granted.source
+    }
+
     const acquisition = findCurrentCharacterFeatureAcquisition(
       character,
       granted.feature.id,
@@ -753,21 +881,14 @@ export async function resolveCharacterBuilder({
 
     if (!acquisition) {
       outstandingChoices.push({
+        ...about,
         code: 'FEATURE_SELECTION_REQUIRED',
-        sectionId: characterBuilderSectionOfSource(granted.source),
-        message: `${granted.feature.label} requires a selection.`,
-        sourceLabel: granted.sourceLabel,
-        source: granted.source,
+        message: chooseRemaining(0, requiredOptionCount),
         required: true
       })
       continue
     }
 
-    const selectedOptionIds = getSelectedFeatureOptionIds(
-      granted.feature,
-      character,
-      granted.source
-    )
     const allowedOptionIds = new Set(
       (featureOptionEligibility.optionsByFeatureId.get(granted.feature.id) ?? []).map(
         (option) => option.id
@@ -791,6 +912,7 @@ export async function resolveCharacterBuilder({
       replacementOverage > 0
     ) {
       validations.push({
+        ...about,
         code: hasInvalidOption
           ? 'FEATURE_SELECTION_INVALID'
           : hasDuplicateOption
@@ -799,25 +921,22 @@ export async function resolveCharacterBuilder({
               ? 'FEATURE_SELECTION_OVER_LIMIT'
               : 'FEATURE_SELECTION_REPLACEMENT_OVER_LIMIT',
         severity: 'blocking',
-        sectionId: characterBuilderSectionOfSource(granted.source),
         message: hasInvalidOption
-          ? `${granted.feature.label} includes a selection that is no longer available.`
+          ? INVALID_SELECTION
           : hasDuplicateOption
-            ? `${granted.feature.label} requires different selections in each slot.`
+            ? REPEATED_SELECTION
             : selectedOptionIds.length > requiredOptionCount
-              ? `${granted.feature.label} has too many selections.`
-              : `${granted.feature.label} replaces more previously selected options than this level permits.`
+              ? tooManySelections(requiredOptionCount)
+              : 'More earlier choices were replaced than this level allows.'
       })
       continue
     }
 
     if (selectedOptionIds.length < requiredOptionCount) {
       outstandingChoices.push({
+        ...about,
         code: 'FEATURE_SELECTION_INCOMPLETE',
-        sectionId: characterBuilderSectionOfSource(granted.source),
-        message: `${granted.feature.label} has incomplete selections.`,
-        sourceLabel: granted.sourceLabel,
-        source: granted.source,
+        message: chooseRemaining(selectedOptionIds.length, requiredOptionCount),
         required: true
       })
     }
@@ -897,6 +1016,7 @@ export async function resolveCharacterBuilder({
       code: 'STALE_ANCESTRY_SELECTION',
       severity: 'blocking',
       sectionId: 'RACE',
+      choice: RACE_CHOICE,
       message: 'The selected ancestry option no longer belongs to the current race choice.'
     })
   }
@@ -906,9 +1026,12 @@ export async function resolveCharacterBuilder({
       code: 'ANCESTRY_SOURCE_MISMATCH',
       severity: 'blocking',
       sectionId: 'RACE',
+      choice: RACE_CHOICE,
       message: 'The selected ancestry option no longer matches the current race or subrace.'
     })
   }
+
+  const missingBasics = findMissingBasics(character, summary)
 
   return {
     mode,
@@ -918,9 +1041,11 @@ export async function resolveCharacterBuilder({
     summary,
     grants,
     chosenGrantChoices,
+    missingBasics,
+    featGivers,
     outstandingChoices,
     validations,
-    readiness: createReadiness(character, summary, validations, outstandingChoices),
+    readiness: createReadiness(missingBasics, validations, outstandingChoices),
     recommendedSectionId: resolveRecommendedCharacterBuilderSection(
       character,
       mode,

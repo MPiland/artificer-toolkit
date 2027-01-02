@@ -12,7 +12,8 @@ export function getAllChosenGrantChoices(
   return [
     ...view.race.grantChoices,
     ...view.classes.selectedClasses.flatMap((selectedClass) => selectedClass.grantChoices),
-    ...view.background.grantChoices
+    ...view.background.grantChoices,
+    ...view.feats.flatMap((feat) => feat.grantChoices)
   ]
 }
 

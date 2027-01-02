@@ -74,34 +74,15 @@ export const reviewBlockerGroup = style({
   }
 })
 
-export const reviewBlockerHeader = style({
+export const reviewBlockerTitle = style({
   '@layer': {
     [app]: {
-      alignItems: 'center',
-      display: 'flex',
-      gap: '12px',
-      justifyContent: 'space-between'
+      color: foundationVars.color.text.primary,
+      fontSize: '1rem',
+      fontWeight: 700,
+      margin: '0 0 8px'
     }
   }
-})
-
-export const reviewMessageList = style({
-  '@layer': {
-    [app]: {
-      display: 'grid',
-      gap: '6px',
-      margin: '8px 0 0',
-      paddingLeft: '20px'
-    }
-  }
-})
-
-export const reviewMessageBlocking = style({
-  '@layer': { [app]: { color: foundationVars.color.status.danger } }
-})
-
-export const reviewMessageWarning = style({
-  '@layer': { [app]: { color: foundationVars.color.status.warning } }
 })
 
 globalStyle(`${reviewFact} dt`, {

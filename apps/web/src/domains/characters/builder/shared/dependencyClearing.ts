@@ -6,7 +6,7 @@ type CharacterClassRow = CharacterFormValues['intent']['classes'][number]
 type CharacterFeatureAcquisition = CharacterFormValues['intent']['featureAcquisitions'][number]
 
 export function clearRaceDependents(character: CharacterFormValues): CharacterFormValues {
-  return {
+  return withoutRemovedOptionChoices({
     ...character,
     intent: {
       ...character.intent,
@@ -22,7 +22,7 @@ export function clearRaceDependents(character: CharacterFormValues): CharacterFo
         (selection) => !isRaceOwnedFeatureSource(selection.source)
       )
     }
-  }
+  })
 }
 
 export function clearClassDependents(row: CharacterClassRow): CharacterClassRow {
@@ -40,7 +40,7 @@ export function clearSubclassDependents(row: CharacterClassRow): CharacterClassR
 }
 
 export function clearBackgroundDependents(character: CharacterFormValues): CharacterFormValues {
-  return {
+  return withoutRemovedOptionChoices({
     ...character,
     intent: {
       ...character.intent,
@@ -56,14 +56,14 @@ export function clearBackgroundDependents(character: CharacterFormValues): Chara
         background: undefined
       })
     }
-  }
+  })
 }
 
 export function clearClassOwnedChoices(
   character: CharacterFormValues,
   previousRow: CharacterClassRow
 ): CharacterFormValues {
-  return {
+  return withoutRemovedOptionChoices({
     ...character,
     intent: {
       ...character.intent,
@@ -83,14 +83,14 @@ export function clearClassOwnedChoices(
         (grant) => !isClassOwnedSource(grant.source, previousRow)
       )
     }
-  }
+  })
 }
 
 export function clearSubclassOwnedChoices(
   character: CharacterFormValues,
   previousRow: CharacterClassRow
 ): CharacterFormValues {
-  return {
+  return withoutRemovedOptionChoices({
     ...character,
     intent: {
       ...character.intent,
@@ -108,6 +108,42 @@ export function clearSubclassOwnedChoices(
       resourceGrants: filterOptionalIntentRows(
         character.intent.resourceGrants,
         (grant) => !isSubclassOwnedSource(grant.source, previousRow)
+      )
+    }
+  })
+}
+
+/** Drops the answers of options that are no longer chosen; an option owns what it asks for. */
+export function clearRemovedOptionChoices(
+  selections: CharacterFormValues['intent']['chosenGrantSelections'],
+  acquisitions: CharacterFormValues['intent']['featureAcquisitions']
+): CharacterFormValues['intent']['chosenGrantSelections'] {
+  return filterOptionalIntentRows(selections, ({ source }) => {
+    if (source.kind !== 'OPTION') return true
+    return acquisitions.some(
+      (acquisition) =>
+        acquisition.id === source.acquiredParentId &&
+        acquisition.selections?.some(({ values }) =>
+          values.some((value) =>
+            value.kind === 'ID'
+              ? value.id === source.optionId
+              : value.kind === 'IDS' && value.ids.includes(source.optionId)
+          )
+        )
+    )
+  })
+}
+
+/** For a source that goes with its features: what their chosen options asked for goes too. */
+function withoutRemovedOptionChoices(character: CharacterFormValues): CharacterFormValues {
+  const { intent } = character
+  return {
+    ...character,
+    intent: {
+      ...intent,
+      chosenGrantSelections: clearRemovedOptionChoices(
+        intent.chosenGrantSelections,
+        intent.featureAcquisitions
       )
     }
   }

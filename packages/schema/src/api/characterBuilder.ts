@@ -255,10 +255,16 @@ export const characterBuilderGrantedContentDtoSchema = lazySchema(() =>
   })
 )
 
+/** The choice an issue is about: the id its control carries, and its name for the player. */
+export const characterBuilderChoiceRefDtoSchema = lazySchema(() =>
+  z.object({ id: stringSchema, title: stringSchema })
+)
+
 export const characterBuilderIssueDtoSchema = lazySchema(() =>
   z.object({
     code: stringSchema,
     sectionId: characterBuilderSectionIdDtoSchema,
+    choice: characterBuilderChoiceRefDtoSchema,
     message: stringSchema,
     sourceLabel: stringSchema,
     source: z.optional(characterProvenanceDtoSchema),
@@ -270,6 +276,8 @@ export const characterBuilderValidationDtoSchema = lazySchema(() =>
   z.object({
     code: stringSchema,
     sectionId: characterBuilderSectionIdDtoSchema,
+    /** Absent when no control fixes the error, as for a selection whose source is gone. */
+    choice: z.optional(characterBuilderChoiceRefDtoSchema),
     message: stringSchema,
     severity: z.enum(['blocking', 'warning']),
     sourceLabel: z.optional(stringSchema),
@@ -418,6 +426,8 @@ export const characterBuilderSpellOptionDtoSchema = lazySchema(() =>
 
 export const characterBuilderFeatureChoiceViewDtoSchema = lazySchema(() =>
   z.object({
+    id: stringSchema,
+    title: stringSchema,
     featureId: stringSchema,
     featureLabel: stringSchema,
     sourceLabel: stringSchema,
@@ -436,6 +446,7 @@ export const characterBuilderChosenGrantChoiceViewDtoSchema: z.ZodMiniType<Chara
       grantId: stringSchema,
       grantKind: z.enum(['PROFICIENCY_GRANT', 'SPELL_GRANT', 'FEAT_GRANT', 'SENSE_GRANT']),
       label: stringSchema,
+      title: stringSchema,
       ownerFeatureId: z.optional(stringSchema),
       proficiencyKind: z.optional(stringSchema),
       proficiencyLevel: z.optional(z.enum(['HALF', 'FULL', 'DOUBLE'])),
@@ -549,6 +560,12 @@ export const characterBuilderFeatViewDtoSchema = lazySchema(() =>
     featId: stringSchema,
     label: stringSchema,
     description: z.optional(stringSchema),
+    /** The first thing that gives the feat: a pick, a feature, or another feat itself. */
+    givenBy: z.object({
+      source: characterProvenanceDtoSchema,
+      featureId: z.optional(stringSchema),
+      choiceId: z.optional(stringSchema)
+    }),
     features: z.array(characterBuilderGrantSummaryItemDtoSchema),
     grantChoices: z.array(characterBuilderChosenGrantChoiceViewDtoSchema),
     featureChoices: z.array(characterBuilderFeatureChoiceViewDtoSchema)
@@ -576,10 +593,19 @@ export const characterBuilderEquipmentViewDtoSchema = lazySchema(() =>
   })
 )
 
+/** One thing the player still has to choose or fix. */
+export const characterBuilderReviewItemDtoSchema = lazySchema(() =>
+  z.object({
+    sectionId: characterBuilderSectionIdDtoSchema,
+    severity: z.enum(['blocking', 'warning']),
+    choice: z.optional(characterBuilderChoiceRefDtoSchema),
+    message: stringSchema
+  })
+)
+
 export const characterBuilderReviewViewDtoSchema = lazySchema(() =>
   z.object({
-    blockers: z.array(stringSchema),
-    warnings: z.array(stringSchema),
+    items: z.array(characterBuilderReviewItemDtoSchema),
     ready: booleanSchema
   })
 )
@@ -746,6 +772,8 @@ export type CharacterBuilderChosenGrantChoiceViewDto = {
   grantId: string
   grantKind: 'PROFICIENCY_GRANT' | 'SPELL_GRANT' | 'FEAT_GRANT' | 'SENSE_GRANT'
   label: string
+  /** The choice named with its source and level, where `label` heads it beside its source. */
+  title: string
   ownerFeatureId?: string
   proficiencyKind?: string
   proficiencyLevel?: 'HALF' | 'FULL' | 'DOUBLE'
@@ -788,6 +816,7 @@ export type CharacterBuilderStartingEquipmentViewDto = z.infer<
 export type CharacterBuilderEquipmentViewDto = z.infer<
   typeof characterBuilderEquipmentViewDtoSchema
 >
+export type CharacterBuilderReviewItemDto = z.infer<typeof characterBuilderReviewItemDtoSchema>
 export type CharacterBuilderReviewViewDto = z.infer<typeof characterBuilderReviewViewDtoSchema>
 export type CharacterBuilderViewDto = {
   race: CharacterBuilderRaceViewDto

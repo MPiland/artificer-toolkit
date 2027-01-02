@@ -81,10 +81,18 @@ export interface CharacterBuilderGrantedContent {
   spellcasting: CharacterBuilderGrantSummaryItem[]
 }
 
+/** The choice an issue is about: the id its control carries, and its name for the player. */
+export interface CharacterBuilderChoiceRef {
+  id: string
+  title: string
+}
+
 export interface CharacterBuilderIssue {
   code: string
   /** The Builder section that resolves this choice, set where the choice is produced. */
   sectionId: CharacterBuilderSectionId
+  choice: CharacterBuilderChoiceRef
+  /** What the player does, without repeating the choice's name. */
   message: string
   sourceLabel: string
   source?: CharacterProvenance
@@ -95,10 +103,25 @@ export interface CharacterBuilderValidation {
   code: string
   /** The Builder section that fixes this error, set where the error is produced. */
   sectionId: CharacterBuilderSectionId
+  choice?: CharacterBuilderChoiceRef
   message: string
   severity: 'blocking' | 'warning'
   sourceLabel?: string
   source?: CharacterProvenance
+}
+
+export type CharacterBuilderMissingBasic = Pick<
+  CharacterBuilderIssue,
+  'sectionId' | 'choice' | 'message'
+>
+
+/** The first thing that gives a Feat, beside which the Builder shows the Feat's own choices. */
+export interface CharacterFeatGiver {
+  source: CharacterProvenance
+  featureId?: string
+  /** The chosen grant that picked the Feat; absent when the grant is automatic. */
+  choiceId?: string
+  sectionId: CharacterBuilderSectionId
 }
 
 export interface CharacterBuilderReadiness {
@@ -143,6 +166,10 @@ export interface CharacterBuilderResolution {
   summary: CharacterBuilderSummary
   grants: CharacterBuilderGrantedContent
   chosenGrantChoices: CharacterBuilderChosenGrantChoice[]
+  /** The basics every Character needs that are still blank: name, race, class and so on. */
+  missingBasics: CharacterBuilderMissingBasic[]
+  /** What gives each granted Feat, by Feat id. */
+  featGivers: ReadonlyMap<string, CharacterFeatGiver>
   outstandingChoices: CharacterBuilderIssue[]
   validations: CharacterBuilderValidation[]
   readiness: CharacterBuilderReadiness

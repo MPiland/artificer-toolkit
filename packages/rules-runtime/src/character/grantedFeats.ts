@@ -5,9 +5,10 @@ import type {
 import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
 
 import { collectCharacterGrantOwners } from './builderEligibility.js'
-import type { CharacterBuilderContext } from './builderTypes.js'
+import { characterBuilderSectionOfSource } from './builderPresentation.js'
+import type { CharacterBuilderContext, CharacterFeatGiver } from './builderTypes.js'
 import type { CharacterRuleRegistry } from './characterRuleContext.js'
-import { collectGrantedFeatIds } from './chosenGrantChoiceResolver.js'
+import { listGrantedFeats, type CharacterChosenGrantOwner } from './chosenGrantChoiceResolver.js'
 import { compileFeatPrerequisiteRuleFacts, meetsFeatPrerequisite } from './featPrerequisites.js'
 
 /**
@@ -26,15 +27,44 @@ export function withGrantedFeatAcquisitions(
   let granted = new Set<string>()
   while (true) {
     const next = withFeats(character, granted, known)
-    const reached = collectGrantedFeatIds(
-      withoutFeatPicks(next, withheldPicks),
-      collectCharacterGrantOwners(next, registry)
+    const taken = withoutFeatPicks(next, withheldPicks)
+    const reached = collectCharacterGrantOwners(next, registry).flatMap((owner) =>
+      listGrantedFeats(taken, owner).map(({ featId }) => featId)
     )
     const grown = new Set([...granted, ...reached])
     if (grown.size === granted.size)
       return { character: next, missingFeatIds: [...granted].filter((id) => !known.has(id)) }
     granted = grown
   }
+}
+
+/**
+ * What gives each Feat first. A Feat given by another Feat follows it, so its choices belong to the
+ * Builder section of the race, class or background the chain starts from.
+ */
+export function findFeatGivers(
+  character: CharacterAuthored,
+  owners: readonly CharacterChosenGrantOwner[]
+): ReadonlyMap<string, CharacterFeatGiver> {
+  const givers = new Map<string, CharacterFeatGiver>()
+  let known: number
+  do {
+    known = givers.size
+    for (const owner of owners) {
+      const source = owner.recordSource
+      if (source.kind === 'FEAT' && !givers.has(source.featId)) continue
+      for (const { featId, choiceId } of listGrantedFeats(character, owner)) {
+        if (givers.has(featId)) continue
+        givers.set(featId, {
+          source,
+          featureId: owner.ownerFeatureId,
+          choiceId,
+          sectionId: characterBuilderSectionOfSource(source, givers)
+        })
+      }
+    }
+  } while (givers.size > known)
+  return givers
 }
 
 function withFeats(

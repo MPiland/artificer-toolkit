@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button, Text } from '@mantine/core'
+import { CHARACTER_BUILDER_CHOICE_ID } from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import { withForm } from '#forms/app-form/AppForm'
 import { stripHtml } from '#components/AuthoredDetail/detailFormatters'
 import { renderSanitizedRichHtml } from '#lib/richText'
@@ -12,7 +13,8 @@ import * as styles from './characterBackground.css'
 import { CharacterSelectionModal } from '../../selection/CharacterSelectionModal'
 import { buildBackgroundSelectionGroups } from '../../selection/characterSelectionOptions'
 import { CharacterChosenGrantChoices } from '../../choices/CharacterChosenGrantChoices'
-import { CharacterGrantedFeatures } from '../../choices/CharacterGrantedFeatures'
+import { CharacterFeatures } from '../../choices/CharacterFeatures'
+import { choiceAnchor } from '../../choices/choiceAnchor'
 import { CharacterProficiencyGroups } from '../../choices/CharacterProficiencyGroups'
 import { summarizeStartingEquipment } from '../equipment/startingEquipmentChoices'
 import type { CharacterBuilderStepProps } from '../../core/CharacterBuilderStep.types'
@@ -32,9 +34,6 @@ export const CharacterBackgroundStep = withForm({
       payload.references.backgrounds,
       backgroundView.backgroundOptions
     )
-    const featureGrantChoices = backgroundView.grantChoices.filter(
-      (choice) => choice.ownerFeatureId
-    )
     const standaloneGrantChoices = backgroundView.grantChoices.filter(
       (choice) => !choice.ownerFeatureId
     )
@@ -50,7 +49,10 @@ export const CharacterBackgroundStep = withForm({
 
     return (
       <section className={sharedStyles.section} aria-labelledby='character-background-title'>
-        <div className={sharedStyles.sectionHeader}>
+        <div
+          className={sharedStyles.sectionHeader}
+          {...choiceAnchor(CHARACTER_BUILDER_CHOICE_ID.BACKGROUND)}
+        >
           <h3 id='character-background-title' className={sharedStyles.sectionTitle}>
             {selectedBackground?.label ?? 'No background selected'}
           </h3>
@@ -108,34 +110,17 @@ export const CharacterBackgroundStep = withForm({
                 readOnly={readOnly}
                 onChange={grantField.handleChange}
               />
-              <form.AppField name='intent.featureAcquisitions'>
-                {(featureField) => (
-                  <CharacterGrantedFeatures
-                    features={backgroundView.features}
-                    choices={backgroundView.featureChoices}
-                    acquisitions={featureField.state.value}
-                    readOnly={readOnly}
-                    showSourceBadge={false}
-                    showTitle={false}
-                    renderFeatureControls={(feature) => (
-                      <CharacterChosenGrantChoices
-                        allChoices={allGrantChoices}
-                        choices={featureGrantChoices.filter(
-                          (choice) => choice.ownerFeatureId === feature.id
-                        )}
-                        presentation='controls'
-                        selections={grantField.state.value}
-                        readOnly={readOnly}
-                        onChange={grantField.handleChange}
-                      />
-                    )}
-                    onChange={featureField.handleChange}
-                  />
-                )}
-              </form.AppField>
             </>
           )}
         </form.AppField>
+        <CharacterFeatures
+          form={form}
+          featureChoices={backgroundView.featureChoices}
+          features={backgroundView.features}
+          grantChoices={backgroundView.grantChoices}
+          payload={payload}
+          readOnly={readOnly}
+        />
         {backgroundView.detailSections.length ? (
           <details className={styles.suggestedCharacteristics}>
             <summary className={styles.suggestedCharacteristicsSummary}>

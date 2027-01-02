@@ -29,6 +29,7 @@ function StartingGoldHarness() {
 
   return (
     <CharacterStartingEquipmentChoices
+      choiceId='class-equipment'
       currencyOptions={[{ id: 'gp', label: 'Gold' }]}
       decision={decision}
       equipmentOptions={[]}
@@ -50,6 +51,7 @@ function ChoiceHarness({
 
   return (
     <CharacterStartingEquipmentChoices
+      choiceId='class-equipment'
       currencyOptions={[{ id: 'gp', label: 'gp' }]}
       decision={decision}
       equipmentOptions={[]}

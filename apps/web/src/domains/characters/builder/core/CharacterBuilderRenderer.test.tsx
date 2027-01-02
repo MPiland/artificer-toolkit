@@ -36,6 +36,123 @@ beforeAll(() => {
   Element.prototype.scrollIntoView = () => undefined
 })
 
+const linguistSource = { kind: 'FEAT' as const, featId: 'feat-linguist' }
+const sageSource = { kind: 'BACKGROUND' as const, backgroundId: 'background-sage' }
+const grantChoice = {
+  grantKind: 'PROFICIENCY_GRANT' as const,
+  proficiencyKind: 'LANGUAGE',
+  proficiencyLevel: 'FULL' as const,
+  timing: { kind: 'IMMEDIATE' as const },
+  requiredCount: 1,
+  duplicatePolicy: 'UNIQUE' as const,
+  selectedTargetIds: [],
+  options: [{ id: 'elvish', label: 'Elvish' }]
+}
+/** A Background feature picks a feat that asks for a language, an option, and the option's own. */
+const featChoicesPayload: CharacterBuilderPayloadDto = {
+  ...characterBuilderPayloadFixture,
+  view: {
+    ...characterBuilderPayloadFixture.view,
+    background: {
+      ...characterBuilderPayloadFixture.view.background,
+      features: [
+        {
+          id: 'feature-training',
+          label: 'Special Training',
+          description: 'You gain a feat.',
+          sourceLabel: 'Sage',
+          source: sageSource
+        }
+      ],
+      featureChoices: [],
+      grantChoices: [
+        {
+          id: 'choice-feat',
+          grantId: 'grant-feat',
+          grantKind: 'FEAT_GRANT',
+          label: 'Special Training',
+          title: 'Special Training, Sage',
+          ownerFeatureId: 'feature-training',
+          sourceLabel: 'Sage',
+          source: sageSource,
+          timing: { kind: 'IMMEDIATE' },
+          requiredCount: 1,
+          duplicatePolicy: 'UNIQUE',
+          selectedTargetIds: ['feat-linguist'],
+          options: [{ id: 'feat-linguist', label: 'Linguist' }]
+        }
+      ]
+    },
+    feats: [
+      {
+        featId: 'feat-linguist',
+        label: 'Linguist',
+        description: '<p>You study words.</p>',
+        givenBy: { source: sageSource, featureId: 'feature-training', choiceId: 'choice-feat' },
+        features: [
+          {
+            id: 'feature-specialty',
+            label: 'Specialty',
+            description: 'Pick one.',
+            sourceLabel: 'Linguist',
+            source: linguistSource
+          }
+        ],
+        grantChoices: [
+          {
+            ...grantChoice,
+            id: 'choice-language',
+            grantId: 'grant-language',
+            label: 'Languages',
+            title: 'Languages, Linguist',
+            sourceLabel: 'Linguist',
+            source: linguistSource
+          },
+          {
+            ...grantChoice,
+            id: 'choice-guide',
+            grantId: 'grant-guide',
+            label: 'Languages',
+            title: 'Specialty: Guide, Linguist',
+            ownerFeatureId: 'feature-specialty',
+            sourceLabel: 'Linguist',
+            source: {
+              kind: 'OPTION',
+              acquiredParentId: 'acquisition-specialty',
+              optionId: 'option-guide'
+            }
+          }
+        ],
+        featureChoices: [
+          {
+            id: 'options:feature-specialty',
+            title: 'Specialty, Linguist',
+            featureId: 'feature-specialty',
+            featureLabel: 'Specialty',
+            sourceLabel: 'Linguist',
+            source: linguistSource,
+            selectionKey: 'options',
+            requiredCount: 1,
+            selectedOptionIds: ['option-guide'],
+            options: [{ id: 'option-guide', label: 'Guide' }]
+          }
+        ]
+      }
+    ],
+    review: {
+      items: [
+        {
+          sectionId: 'BACKGROUND',
+          severity: 'blocking',
+          choice: { id: 'choice-language', title: 'Languages, Linguist' },
+          message: 'Choose 1.'
+        }
+      ],
+      ready: false
+    }
+  }
+}
+
 describe('CharacterBuilderRenderer', () => {
   it('keeps a pristine form clean when navigating between steps', async () => {
     const user = userEvent.setup()
@@ -223,6 +340,7 @@ describe('CharacterBuilderRenderer', () => {
             {
               code: 'CLASS_STARTING_EQUIPMENT_REQUIRED',
               sectionId: 'EQUIPMENT',
+              choice: { id: 'class-equipment', title: 'Starting Equipment, Wizard' },
               message: 'Wizard has starting equipment choices to resolve.',
               sourceLabel: 'Wizard',
               required: true
@@ -247,6 +365,113 @@ describe('CharacterBuilderRenderer', () => {
     expect(screen.getByLabelText('builder step statuses')).toHaveTextContent(
       '"EQUIPMENT":"incomplete"'
     )
+  })
+
+  it("places a picked feat's choices under the pick and opens one from Review", async () => {
+    const user = userEvent.setup()
+    renderCharacterBuilderHarness({ payload: featChoicesPayload })
+
+    await user.click(screen.getByRole('link', { name: 'Review' }))
+    await user.click(screen.getByRole('link', { name: 'Languages, Linguist' }))
+
+    expect(screen.getByRole('heading', { level: 2, name: 'Background' })).toBeInTheDocument()
+    const language = screen.getByRole('group', { name: 'Languages, Linguist' })
+    expect(within(language).getByRole('combobox')).toHaveFocus()
+
+    const feat = screen.getByRole('region', { name: 'Linguist' })
+    const pick = screen.getByRole('group', { name: 'Special Training, Sage' })
+    expect(feat).toContainElement(language)
+    expect(pick.compareDocumentPosition(feat)).toBe(Node.DOCUMENT_POSITION_FOLLOWING)
+    expect(
+      within(within(feat).getByRole('group', { name: 'Specialty, Linguist' })).getByRole('combobox')
+    ).toBeInTheDocument()
+    expect(
+      within(within(feat).getByRole('group', { name: 'Specialty: Guide, Linguist' })).getByRole(
+        'combobox'
+      )
+    ).toBeInTheDocument()
+  })
+
+  it('opens the Spells tab for a missing spell choice', async () => {
+    const user = userEvent.setup()
+    const spells = { id: 'class-wizard:spellcasting', title: 'Spellcasting, Wizard 5' }
+    renderCharacterBuilderHarness({
+      payload: {
+        ...characterBuilderPayloadFixture,
+        view: {
+          ...characterBuilderPayloadFixture.view,
+          classes: {
+            ...characterBuilderPayloadFixture.view.classes,
+            selectedClasses: [
+              {
+                ...characterBuilderPayloadFixture.view.classes.selectedClasses[0],
+                spellChoices: [
+                  {
+                    id: spells.id,
+                    label: 'Wizard Spellcasting',
+                    sourceLabel: 'Wizard',
+                    source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 5 },
+                    cantripLimit: 1,
+                    learnedSpellLimit: 0,
+                    spellCollectionLabel: 'Spellbook',
+                    selectedCantripIds: [],
+                    selectedSpellIds: [],
+                    cantripOptions: [{ id: 'spell-mage-hand', label: 'Mage Hand' }],
+                    spellOptions: []
+                  }
+                ]
+              }
+            ]
+          },
+          review: {
+            items: [
+              {
+                sectionId: 'CLASSES',
+                severity: 'blocking',
+                choice: spells,
+                message: 'Choose 1 cantrip.'
+              }
+            ],
+            ready: false
+          }
+        }
+      }
+    })
+
+    await user.click(screen.getByRole('link', { name: 'Review' }))
+    await user.click(screen.getByRole('link', { name: spells.title }))
+
+    expect(screen.getByRole('tab', { name: 'Spells' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getByRole('tabpanel', { name: 'Spells' })).toContainElement(
+      document.activeElement as HTMLElement
+    )
+  })
+
+  it('links a blocking error on another step to the choice that fixes it', async () => {
+    const user = userEvent.setup()
+    renderCharacterBuilderHarness({
+      payload: {
+        ...characterBuilderPayloadFixture,
+        resolution: {
+          ...characterBuilderPayloadFixture.resolution,
+          validations: [
+            {
+              code: 'STALE_RACE_SELECTION',
+              sectionId: 'RACE',
+              severity: 'blocking',
+              choice: { id: 'race', title: 'Race' },
+              message: 'The selected race no longer exists.'
+            }
+          ]
+        }
+      }
+    })
+
+    const alert = screen.getByRole('alert')
+    expect(alert).toHaveTextContent('The selected race no longer exists.')
+    await user.click(within(alert).getByRole('link', { name: 'Race' }))
+
+    expect(screen.getByRole('button', { name: /change race/i })).toHaveFocus()
   })
 
   it('routes service validations to the section the service names', async () => {
@@ -512,6 +737,7 @@ describe('CharacterBuilderRenderer', () => {
                 proficiencyLevel: 'FULL',
                 displayCategory: 'LANGUAGES',
                 label: 'Language Proficiencies',
+                title: 'Language Proficiencies',
                 sourceLabel: 'Sage',
                 source: { kind: 'BACKGROUND', backgroundId: 'background-sage' },
                 timing: { kind: 'IMMEDIATE' },
@@ -853,6 +1079,8 @@ describe('CharacterBuilderRenderer', () => {
             ],
             featureChoices: [
               {
+                id: 'options:feature-elven-training',
+                title: 'Elven Training',
                 featureId: 'feature-elven-training',
                 featureLabel: 'Elven Training',
                 sourceLabel: 'Elf',
@@ -895,6 +1123,7 @@ describe('CharacterBuilderRenderer', () => {
                 grantId: 'grant-high-elf-cantrip',
                 grantKind: 'SPELL_GRANT',
                 label: 'Cantrip',
+                title: 'Cantrip',
                 ownerFeatureId: 'feature-high-elf-cantrip',
                 sourceLabel: 'High Elf',
                 source: { kind: 'SUBRACE', subraceId: 'race-high-elf' },
@@ -962,6 +1191,7 @@ describe('CharacterBuilderRenderer', () => {
             {
               code: 'ANCESTRY_SELECTION_REQUIRED',
               sectionId: 'RACE',
+              choice: { id: 'ancestry', title: 'Draconic Ancestry, Dragonborn' },
               message: 'Choose a Draconic Ancestry option.',
               sourceLabel: 'Draconic Ancestry',
               required: true
@@ -1262,6 +1492,8 @@ describe('CharacterBuilderRenderer', () => {
                 ],
                 featureChoices: [
                   {
+                    id: 'options:feature-arcane-training',
+                    title: 'Arcane Training',
                     featureId: 'feature-arcane-training',
                     featureLabel: 'Arcane Training',
                     sourceLabel: 'Wizard',
@@ -1554,6 +1786,7 @@ describe('CharacterBuilderRenderer', () => {
                         proficiencyLevel: 'FULL',
                         displayCategory: 'SKILLS',
                         label: 'Skill Proficiencies',
+                        title: 'Skill Proficiencies',
                         sourceLabel: 'Wizard',
                         source: { kind: 'CLASS', classId: 'class-wizard', classLevel: 1 },
                         timing: { kind: 'CLASS_LEVEL', classId: 'class-wizard', classLevel: 1 },

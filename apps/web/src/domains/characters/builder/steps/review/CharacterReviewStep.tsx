@@ -1,27 +1,24 @@
-import { Button, Text } from '@mantine/core'
-import { useLocation } from '@tanstack/react-router'
+import { Text } from '@mantine/core'
+import type { CharacterBuilderReviewItemDto } from '@artificer-toolkit/schema/api/characterBuilder'
 import { withForm } from '#forms/app-form/AppForm'
-import { useAuthoringNavigation } from '#forms/layout/AuthoringFormContext'
-import { characterBuilderSteps, type CharacterBuilderStepId } from '../../core/stepNavigation'
+import { CharacterChoiceLinks } from '../../choices/CharacterChoiceLinks'
+import { characterBuilderSteps } from '../../core/stepNavigation'
 import { EMPTY_CHARACTER_FORM_VALUES } from '../../shared/formNormalization'
 import * as sharedStyles from '../../shared/builderShared.css'
 import * as styles from './characterReview.css'
 import type { CharacterBuilderStepProps } from '../../core/CharacterBuilderStep.types'
-import { getAuthoringStepHref } from '#forms/layout/authoringSearch'
-
-type ReviewMessage = {
-  message: string
-  severity: 'blocking' | 'warning'
-}
 
 export const CharacterReviewStep = withForm({
   defaultValues: EMPTY_CHARACTER_FORM_VALUES,
-  props: {} as CharacterBuilderStepProps,
-  render: function RenderCharacterReview({ payload }) {
-    const { goToStep } = useAuthoringNavigation()
-    const currentHref = useLocation({ select: (location) => location.href })
+  props: {} as CharacterBuilderStepProps & {
+    onOpenChoice: (item: CharacterBuilderReviewItemDto) => void
+  },
+  render: function RenderCharacterReview({ onOpenChoice, payload }) {
     const summary = payload.resolution.summary
-    const groupedMessages = buildReviewGroups(payload)
+    const groups = characterBuilderSteps.flatMap((step) => {
+      const items = payload.view.review.items.filter((item) => item.sectionId === step.id)
+      return items.length ? [{ step, items }] : []
+    })
 
     return (
       <div className={sharedStyles.section}>
@@ -66,40 +63,12 @@ export const CharacterReviewStep = withForm({
             value={`${Object.keys(summary.abilities).length} of 6 assigned`}
           />
         </dl>
-        {groupedMessages.length ? (
+        {groups.length ? (
           <div className={styles.reviewBlockers}>
-            {groupedMessages.map(([stepId, messages]) => (
-              <section key={stepId} className={styles.reviewBlockerGroup}>
-                <div className={styles.reviewBlockerHeader}>
-                  <Text fw={700}>{getStepLabel(stepId)}</Text>
-                  <Button
-                    component='a'
-                    href={getAuthoringStepHref(currentHref, stepId)}
-                    size='compact-sm'
-                    variant='subtle'
-                    onClick={(event) => {
-                      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return
-                      event.preventDefault()
-                      goToStep(stepId)
-                    }}
-                  >
-                    Review step
-                  </Button>
-                </div>
-                <ul className={styles.reviewMessageList}>
-                  {messages.map((entry) => (
-                    <li
-                      key={`${entry.severity}:${entry.message}`}
-                      className={
-                        entry.severity === 'warning'
-                          ? styles.reviewMessageWarning
-                          : styles.reviewMessageBlocking
-                      }
-                    >
-                      {entry.message}
-                    </li>
-                  ))}
-                </ul>
+            {groups.map(({ step, items }) => (
+              <section key={step.id} className={styles.reviewBlockerGroup}>
+                <h4 className={styles.reviewBlockerTitle}>{step.label}</h4>
+                <CharacterChoiceLinks items={items} onOpen={onOpenChoice} />
               </section>
             ))}
           </div>
@@ -116,41 +85,4 @@ function ReviewFact({ label, value }: { label: string; value: string }) {
       <dd>{value}</dd>
     </div>
   )
-}
-
-function buildReviewGroups(
-  payload: CharacterBuilderStepProps['payload']
-): Array<[CharacterBuilderStepId, ReviewMessage[]]> {
-  const groups = new Map<CharacterBuilderStepId, ReviewMessage[]>()
-  const seen = new Set<string>()
-  const add = (stepId: CharacterBuilderStepId, entry: ReviewMessage) => {
-    if (seen.has(entry.message)) return
-    seen.add(entry.message)
-    groups.set(stepId, [...(groups.get(stepId) ?? []), entry])
-  }
-
-  for (const issue of payload.resolution.outstandingChoices) {
-    add(issue.sectionId, { message: issue.message, severity: 'blocking' })
-  }
-  for (const validation of payload.resolution.validations) {
-    add(validation.sectionId, {
-      message: validation.message,
-      severity: validation.severity === 'warning' ? 'warning' : 'blocking'
-    })
-  }
-  for (const message of payload.view.review.blockers) {
-    add('REVIEW', { message, severity: 'blocking' })
-  }
-  for (const message of payload.view.review.warnings) {
-    add('REVIEW', { message, severity: 'warning' })
-  }
-
-  return characterBuilderSteps.flatMap((step) => {
-    const messages = groups.get(step.id)
-    return messages?.length ? [[step.id, messages]] : []
-  })
-}
-
-function getStepLabel(stepId: CharacterBuilderStepId): string {
-  return characterBuilderSteps.find((step) => step.id === stepId)?.label ?? 'Review'
 }
