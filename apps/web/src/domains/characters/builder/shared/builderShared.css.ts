@@ -2,11 +2,16 @@ import { style } from '@vanilla-extract/css'
 import { foundationVars } from '#css/foundations.css'
 import { app } from '#css/layers.css'
 
+/**
+ * Positioned, so that visually hidden labels and inputs scroll with the step. Otherwise they hang
+ * below the fixed page frame, which then scrolls as well when a control is brought into view.
+ */
 export const builderRoot = style({
   '@layer': {
     [app]: {
       display: 'grid',
-      gap: '24px'
+      gap: '24px',
+      position: 'relative'
     }
   }
 })

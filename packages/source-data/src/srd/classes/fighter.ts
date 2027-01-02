@@ -97,9 +97,34 @@ export const fighter: ClassAuthored = {
         selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
         scalingKind: SCALING.NONE,
         authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
-        properties: ['LIGHT'],
+        properties: ['LIGHT', 'MEDIUM'],
         category: 'ARMOR',
         order: 0
+      },
+      // Shields
+      {
+        id: classRowId(F, 99, 7),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.EQUIPMENT,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        scalingKind: SCALING.NONE,
+        authoringModeKind: AUTHORING_MODE_KIND.ALL,
+        category: 'SHIELD',
+        order: 1
+      },
+      // Simple and martial weapons
+      {
+        id: classRowId(F, 99, 8),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.EQUIPMENT_PROPERTY,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        scalingKind: SCALING.NONE,
+        authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
+        properties: ['SIMPLE', 'MARTIAL'],
+        category: 'WEAPON',
+        order: 2
       }
     ]
   },

@@ -68,6 +68,17 @@ function equipmentId(index: number): string {
 
 const RA = 8 // Ranger class index
 
+const RANGER_SKILL_IDS = [
+  skillId('ANIMAL_HANDLING'),
+  skillId('ATHLETICS'),
+  skillId('INSIGHT'),
+  skillId('INVESTIGATION'),
+  skillId('NATURE'),
+  skillId('PERCEPTION'),
+  skillId('STEALTH'),
+  skillId('SURVIVAL')
+]
+
 const abilityScoreImprovementDescription =
   "When you reach 4th level, and again at 8th, 12th, 16th, and 19th level, you can increase one ability score of your choice by 2, or you can increase two ability scores of your choice by 1. As normal, you can't increase an ability score above 20 using this feature."
 
@@ -302,6 +313,45 @@ export const ranger: ClassAuthored = {
         properties: ['LIGHT', 'MEDIUM'],
         category: 'ARMOR',
         order: 0
+      },
+      // Shields
+      {
+        id: classRowId(RA, 99, 6),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.EQUIPMENT,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        scalingKind: SCALING.NONE,
+        authoringModeKind: AUTHORING_MODE_KIND.ALL,
+        category: 'SHIELD',
+        order: 1
+      },
+      // Simple and martial weapons
+      {
+        id: classRowId(RA, 99, 7),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.EQUIPMENT_PROPERTY,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        scalingKind: SCALING.NONE,
+        authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
+        properties: ['SIMPLE', 'MARTIAL'],
+        category: 'WEAPON',
+        order: 2
+      },
+      // One skill from the Class's own list
+      {
+        id: classRowId(RA, 99, 8),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.SKILL,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.CHOSEN,
+        scalingKind: SCALING.NONE,
+        count: 1,
+        selectionDuplicatePolicy: AUTHORING_SELECTION_DUPLICATE_POLICY.UNIQUE,
+        authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
+        skillIds: RANGER_SKILL_IDS,
+        order: 3
       }
     ]
   },
@@ -586,16 +636,7 @@ export const ranger: ClassAuthored = {
       count: 3,
       selectionDuplicatePolicy: AUTHORING_SELECTION_DUPLICATE_POLICY.UNIQUE,
       authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
-      skillIds: [
-        skillId('ANIMAL_HANDLING'),
-        skillId('ATHLETICS'),
-        skillId('INSIGHT'),
-        skillId('INVESTIGATION'),
-        skillId('NATURE'),
-        skillId('PERCEPTION'),
-        skillId('STEALTH'),
-        skillId('SURVIVAL')
-      ],
+      skillIds: RANGER_SKILL_IDS,
       order: 6
     }
   ],

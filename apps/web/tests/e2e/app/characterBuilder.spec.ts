@@ -721,8 +721,23 @@ function grantedItem(page: Page, label: string): Locator {
 }
 
 async function openSource(page: Page, item: string, source: string, step: string): Promise<void> {
-  await grantedItem(page, item).getByRole('link', { name: source, exact: true }).click()
+  const link = grantedItem(page, item).getByRole('link', { name: source, exact: true })
+  await followToStep(page, link, step)
+}
+
+/** Follows a Review link. Only the step's content scrolls: the page header and Back / Next stay. */
+async function followToStep(page: Page, link: Locator, step: string): Promise<void> {
+  const frame = () =>
+    Promise.all(
+      [
+        page.getByRole('button', { name: 'Activate', exact: true }),
+        page.getByLabel('Back', { exact: true })
+      ].map(async (control) => (await control.boundingBox())?.y)
+    )
+  const before = await frame()
+  await link.click()
   await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible()
+  await expect.poll(frame).toEqual(before)
 }
 
 async function expectOpened(target: Locator): Promise<void> {
@@ -742,8 +757,7 @@ async function openMissingChoice(
   const desktop = page.viewportSize()
   if (phone) await page.setViewportSize(phone)
 
-  await page.getByRole('link', { name: title, exact: true }).click()
-  await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible()
+  await followToStep(page, page.getByRole('link', { name: title, exact: true }), step)
   const combobox = page.getByRole('group', { name: title, exact: true }).getByRole('combobox')
   await expect(combobox).toBeFocused()
   await expect(combobox).toBeInViewport()

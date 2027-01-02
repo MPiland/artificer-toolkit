@@ -419,6 +419,18 @@ export const cleric: ClassAuthored = {
         properties: ['LIGHT', 'MEDIUM'],
         category: 'ARMOR',
         order: 0
+      },
+      // Shields
+      {
+        id: classRowId(C, 99, 5),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.EQUIPMENT,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        scalingKind: SCALING.NONE,
+        authoringModeKind: AUTHORING_MODE_KIND.ALL,
+        category: 'SHIELD',
+        order: 1
       }
     ]
   },

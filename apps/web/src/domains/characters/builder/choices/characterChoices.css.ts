@@ -256,6 +256,7 @@ export const grantSummaryCard = style({
 export const proficiencyRow = style({
   '@layer': {
     [app]: {
+      alignContent: 'center',
       alignItems: 'start',
       display: 'grid',
       gap: '12px',

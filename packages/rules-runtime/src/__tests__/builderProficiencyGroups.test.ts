@@ -1,12 +1,29 @@
 import { acolyte } from '@artificer-toolkit/source-data/srd/backgrounds/acolyte.js'
 import { bard } from '@artificer-toolkit/source-data/srd/classes/bard.js'
-import { rogue } from '@artificer-toolkit/source-data/srd/classes/rogue.js'
-import { wizard } from '@artificer-toolkit/source-data/srd/classes/wizard.js'
+import { srdClasses } from '@artificer-toolkit/source-data/srd/classes/index.js'
 import { human } from '@artificer-toolkit/source-data/srd/races/human.js'
+import { SRD_SKILLS } from '@artificer-toolkit/source-data/srd/vocabulary.js'
 import { describe, expect, it } from 'vitest'
 
-import { PROFICIENCY_GROUPS } from '../character/proficiencyGroups.js'
+import type { ProficiencyGroupCategory } from '../character/proficiencyGroups.js'
 import { srdBuilderPayload, srdCharacter } from '../testing/srdBuilder.js'
+
+type Groups = Partial<Record<ProficiencyGroupCategory, string[]>>
+
+const INSTRUMENTS = [
+  'Bagpipes',
+  'Drum',
+  'Dulcimer',
+  'Flute',
+  'Lute',
+  'Lyre',
+  'Horn',
+  'Pan Flute',
+  'Shawm',
+  'Viol'
+]
+
+const srdClassId = (label: string) => srdClasses.find((record) => record.label === label)!.id
 
 const acolyteBard = () =>
   srdCharacter({
@@ -76,55 +93,107 @@ describe('Builder proficiency groups', () => {
     expect(bardView?.proficiencyGroups.map((group) => group.category)).not.toContain('OTHER')
   }, 30_000)
 
-  it.each([
+  // SRD 5.1, Multiclassing Proficiencies. A new Class gives these and nothing else it starts with.
+  it.each<{ second: string; granted?: Groups; asks?: Groups }>([
+    {
+      second: 'Barbarian',
+      granted: { ARMOR: ['Shields'], WEAPONS: ['Martial weapons', 'Simple weapons'] }
+    },
     {
       second: 'Bard',
-      classId: bard.id,
       granted: { ARMOR: ['Light armor'] },
-      asks: { TOOLS: /^Choose 1 from /, SKILLS: /^Choose any 1$/ }
+      asks: { SKILLS: SRD_SKILLS.map(({ label }) => label), TOOLS: INSTRUMENTS }
+    },
+    { second: 'Cleric', granted: { ARMOR: ['Light armor', 'Medium armor', 'Shields'] } },
+    { second: 'Druid', granted: { ARMOR: ['Light armor', 'Medium armor', 'Shields'] } },
+    {
+      second: 'Fighter',
+      granted: {
+        ARMOR: ['Light armor', 'Medium armor', 'Shields'],
+        WEAPONS: ['Martial weapons', 'Simple weapons']
+      }
+    },
+    { second: 'Monk', granted: { WEAPONS: ['Shortsword', 'Simple weapons'] } },
+    {
+      second: 'Paladin',
+      granted: {
+        ARMOR: ['Light armor', 'Medium armor', 'Shields'],
+        WEAPONS: ['Martial weapons', 'Simple weapons']
+      }
+    },
+    {
+      second: 'Ranger',
+      granted: {
+        ARMOR: ['Light armor', 'Medium armor', 'Shields'],
+        WEAPONS: ['Martial weapons', 'Simple weapons']
+      },
+      asks: {
+        SKILLS: [
+          'Animal Handling',
+          'Athletics',
+          'Insight',
+          'Investigation',
+          'Nature',
+          'Perception',
+          'Stealth',
+          'Survival'
+        ]
+      }
     },
     {
       second: 'Rogue',
-      classId: rogue.id,
       granted: { ARMOR: ['Light armor'], TOOLS: ["Thieves' Tools"] },
-      asks: { SKILLS: /^Choose 1 from / }
-    }
+      asks: {
+        SKILLS: [
+          'Acrobatics',
+          'Athletics',
+          'Deception',
+          'Insight',
+          'Intimidation',
+          'Investigation',
+          'Perception',
+          'Performance',
+          'Persuasion',
+          'Sleight of Hand',
+          'Stealth'
+        ]
+      }
+    },
+    { second: 'Sorcerer' },
+    { second: 'Warlock', granted: { ARMOR: ['Light armor'], WEAPONS: ['Simple weapons'] } },
+    { second: 'Wizard' }
   ])(
-    'lists what a second class gives, not what $second gives at level 1',
-    async ({ classId, granted, asks }) => {
+    'gives a second class $second its multiclass proficiencies and no others',
+    async ({ second, granted = {}, asks = {} }) => {
+      const classId = srdClassId(second)
       const { view } = await srdBuilderPayload(
         srdCharacter({
           classes: [
-            { classId: wizard.id, classLevel: 1 },
+            { classId: srdClassId(second === 'Wizard' ? 'Sorcerer' : 'Wizard'), classLevel: 1 },
             { classId, classLevel: 1 }
           ]
         })
       )
-      const groups = view.classes.selectedClasses[1]!.proficiencyGroups
+      const { grantChoices, proficiencyGroups } = view.classes.selectedClasses[1]!
+      const byGroup = (list: (group: (typeof proficiencyGroups)[number]) => string[]) =>
+        Object.fromEntries(
+          proficiencyGroups
+            .map((group) => [group.category, list(group).toSorted()] as const)
+            .filter(([, labels]) => labels.length)
+        )
+      const asked = (group: (typeof proficiencyGroups)[number]) =>
+        grantChoices.filter(({ id }) => group.choiceIds.includes(id))
 
-      expect(groups.map(({ category }) => category)).toEqual(
-        PROFICIENCY_GROUPS.map(({ category }) => category).filter(
-          (category) => category in granted || category in asks
-        )
-      )
+      expect(byGroup((group) => group.granted.map(({ label }) => label))).toEqual(granted)
       expect(
-        Object.fromEntries(
-          groups
-            .filter((group) => group.granted.length)
-            .map((group) => [group.category, group.granted.map(({ label }) => label)])
+        byGroup((group) => asked(group).flatMap(({ options }) => options.map((o) => o.label)))
+      ).toEqual(Object.fromEntries(Object.entries(asks).map(([id, list]) => [id, list.toSorted()])))
+      for (const group of proficiencyGroups) {
+        expect(asked(group).map(({ requiredCount }) => requiredCount)).toEqual(
+          group.category in asks ? [1] : []
         )
-      ).toEqual(granted)
-      expect(
-        Object.fromEntries(
-          groups
-            .filter((group) => group.choiceInstructions.length)
-            .map((group) => [group.category, group.choiceInstructions[0]!.label])
-        )
-      ).toEqual(
-        Object.fromEntries(
-          Object.entries(asks).map(([category, label]) => [category, expect.stringMatching(label)])
-        )
-      )
+        expect(group.choiceInstructions).toHaveLength(group.category in asks ? 1 : 0)
+      }
     },
     30_000
   )

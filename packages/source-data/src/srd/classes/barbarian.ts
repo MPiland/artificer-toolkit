@@ -444,6 +444,19 @@ export const barbarian: ClassAuthored = {
         authoringModeKind: AUTHORING_MODE_KIND.ALL,
         category: 'SHIELD',
         order: 0
+      },
+      // Simple and martial weapons
+      {
+        id: classRowId(B, 99, 5),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.EQUIPMENT_PROPERTY,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        scalingKind: SCALING.NONE,
+        authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
+        properties: ['SIMPLE', 'MARTIAL'],
+        category: 'WEAPON',
+        order: 1
       }
     ]
   },

@@ -490,7 +490,33 @@ export const druid: ClassAuthored = {
           requirements: [{ id: classRowId(D, 99, 3), ability: ABILITY_CODE.WISDOM, min: 13 }]
         }
       ]
-    }
+    },
+    proficiencies: [
+      {
+        id: classRowId(D, 99, 4),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.EQUIPMENT_PROPERTY,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        scalingKind: SCALING.NONE,
+        authoringModeKind: AUTHORING_MODE_KIND.SELECTED,
+        properties: ['LIGHT', 'MEDIUM'],
+        category: 'ARMOR',
+        order: 0
+      },
+      // Shields
+      {
+        id: classRowId(D, 99, 5),
+        grantKind: GRANT_KIND.PROFICIENCY_GRANT,
+        proficiencyKind: PROFICIENCY_KIND.EQUIPMENT,
+        level: SCALING_AMOUNT_KIND.FULL,
+        selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
+        scalingKind: SCALING.NONE,
+        authoringModeKind: AUTHORING_MODE_KIND.ALL,
+        category: 'SHIELD',
+        order: 1
+      }
+    ]
   },
 
   startingEquipment: {
