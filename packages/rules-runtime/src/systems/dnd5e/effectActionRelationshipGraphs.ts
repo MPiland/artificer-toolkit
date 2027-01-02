@@ -92,7 +92,7 @@ export function relationshipRecurrencePlan(relationship: ActorRelationshipAuthor
     unsupported('D&D relationship recurrence counts only at the start of a turn.')
   // The hold's own roll is no saving throw, so it settles no caster's DC for the recurrence.
   const save =
-    savingThrow?.dcMethod === 'FIXED_DC' && !savingThrow.bonuses?.length
+    savingThrow?.dcMethod === 'FIXED_DC'
       ? dnd5eRepeatSave({
           abilityDefinitionId: savingThrow.abilityDefinitionId,
           savingThrow,
