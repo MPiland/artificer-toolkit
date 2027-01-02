@@ -16,7 +16,7 @@ import { rollModeCapabilityRegistry } from '@artificer-toolkit/rules-runtime/pla
 import {
   requireAreaActionAnswer,
   requireAreaActionForcedMovement,
-  requireAreaActionLegendaryResistance,
+  requireAreaActionFailedSaveChoice,
   requireAreaActionPendingRoot
 } from './actionAreaPending.js'
 import { writePendingSnapshot } from './pendingSnapshots.js'
@@ -103,8 +103,8 @@ export async function persistEncounterActionPending(
           requestId: resolution.requestId,
           position: resolution.position
         })
-      else if (resolution?.kind === 'AREA_LEGENDARY_RESISTANCE')
-        requireAreaActionLegendaryResistance({
+      else if (resolution?.kind === 'AREA_FAILED_SAVE_CHOICE')
+        requireAreaActionFailedSaveChoice({
           stored: resume.area.snapshot,
           next: snapshot,
           actorId: resume.area.actorId
@@ -213,8 +213,8 @@ export async function persistEncounterActionPending(
       snapshot.graph.source.gameSystemId !== state.gameSystemId ||
       snapshot.deferredCleaving !== undefined ||
       snapshot.applicationContext.contest !== undefined ||
-      (pause?.kind === 'LEGENDARY_RESISTANCE' &&
-        pause.payload.resistance.targetActorId !== target.actorId) ||
+      (pause?.kind === 'FAILED_SAVE_CHOICE' &&
+        pause.payload.pin.targetActorId !== target.actorId) ||
       ((pause?.kind === 'ON_HIT' || pause?.kind === 'FORCED_MOVEMENT') &&
         snapshot.applicationContext.rollerActorId !== admission.input.actorId) ||
       !heldActionContinues({

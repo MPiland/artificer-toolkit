@@ -9,7 +9,7 @@ import { resistance } from '@artificer-toolkit/source-data/srd/spells/resistance
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
-import { plainWolf } from '../src/testing/movementPlannerFixture.js'
+import { legendaryWolf, plainWolf } from '../src/testing/movementPlannerFixture.js'
 import { actionRoom, biteWolf } from './actionRoomFixture.js'
 import { heldSaveDieEffect, seedModifierGrant } from './grantSeed.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
@@ -35,12 +35,21 @@ afterEach(() => {
  * owes the holder a repeat save with Advantage, answered by the GM. With `endsOnDamage`, the
  * Laughter is authored to end outright on damage as well (`endOnTriggers DAMAGE_TAKEN`).
  */
-async function laughingRoom(heldDie = false, endsOnDamage = false) {
-  const attacker = biteWolf('ATTACK')
+async function laughingRoom(
+  heldDie = false,
+  endsOnDamage = false,
+  config: Partial<Parameters<typeof actionRoom>[0]> & {
+    holder?: typeof plainWolf
+    damage?: number
+  } = {}
+) {
+  const { damage, holder = plainWolf, ...room } = config
+  const attacker = biteWolf('ATTACK', damage === undefined ? undefined : { damage })
   return actionRoom({
+    ...room,
     actors: [
       srdCreatureActor({ id: ATTACKER_ID, creature: attacker }),
-      srdCreatureActor({ id: HOLDER_ID, creature: plainWolf }),
+      srdCreatureActor({ id: HOLDER_ID, creature: holder }),
       srdCreatureActor({ id: CASTER_ID, creature: plainWolf })
     ],
     ownerFeatureId: creatureFeature(attacker, 'Bite').id,
@@ -146,6 +155,52 @@ describe('room Hideous Laughter damage repeat save', () => {
     const { room, after } = await biteAndAnswer(1)
     expect(repeatSaveChecks(after)).toMatchObject([{ outcome: 'SAVE_FAILURE' }])
     expect(effectIds(after)).toContain(LAUGHTER_EFFECT_ID)
+    expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
+  })
+})
+
+describe('room Hideous Laughter repeat save its creature turns into a success (RULES-9.T11)', () => {
+  it('ends the effect, and the next save of the same damage counts the use', async () => {
+    const room = await laughingRoom(false, false, {
+      holder: legendaryWolf,
+      damage: 6,
+      optionalCombatKinds: ['MASSIVE_DAMAGE']
+    })
+    await room.startAction(HOLDER_ID)
+    const roll = async (faces: number[]) => {
+      const decision = await room.pendingDecision()
+      if (decision.pending.kind !== 'D20_EVIDENCE')
+        throw new Error(`Expected a d20, got ${decision.pending.kind}.`)
+      const { request } = decision.pending
+      const answer = await room.resolve(decision, {
+        kind: 'ENTER_DICE',
+        requestId: request.requestId,
+        rawFaces: faces,
+        rollMode: request.rollMode
+      })
+      expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+    }
+    const succeedInstead = async (remaining: number) => {
+      const decision = await room.pendingDecision()
+      if (decision.pending.kind !== 'FAILED_SAVE_CHOICE')
+        throw new Error(`Expected the failed-save choice, got ${decision.pending.kind}.`)
+      expect(decision.pending.options).toMatchObject([{ remaining }])
+      const answer = await room.resolve(decision, {
+        kind: 'OPTION',
+        optionId: decision.pending.options[0]!.optionId
+      })
+      expect(answer.type, JSON.stringify(answer)).toBe('COMMAND_COMMITTED')
+      return readRoomHistory(room.room.base.stub)
+    }
+    await roll([19])
+    await roll([1, 1])
+    const repeated = await succeedInstead(3)
+    expect(repeatSaveChecks(repeated)).toMatchObject([
+      { outcome: 'SAVE_SUCCESS', d20: { selectedNatural: 1 } }
+    ])
+    expect(effectIds(repeated)).not.toContain(LAUGHTER_EFFECT_ID)
+    await roll([1])
+    await succeedInstead(2)
     expect(await readPendingActionDecision(room.room.base.stub)).toBeNull()
   })
 })

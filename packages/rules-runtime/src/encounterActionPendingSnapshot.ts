@@ -103,7 +103,7 @@ export function restoreEncounterActionPending(
   const { pause } = context
   const graphPause =
     pause?.kind === 'ROLL_WINDOW' ||
-    pause?.kind === 'LEGENDARY_RESISTANCE' ||
+    pause?.kind === 'FAILED_SAVE_CHOICE' ||
     pause?.kind === 'ON_HIT' ||
     pause?.kind === 'FORCED_MOVEMENT'
       ? pause

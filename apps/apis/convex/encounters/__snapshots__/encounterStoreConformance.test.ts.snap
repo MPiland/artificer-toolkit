@@ -33,6 +33,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > applies a
   "result": {
     "characterStreamVersion": null,
     "endedGrants": [],
+    "failedSavePoolConsumptions": [],
     "itemDegradationTransition": null,
     "itemDrawTransition": null,
     "itemReleaseTransition": null,
@@ -597,6 +598,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > corrects 
   },
   "result": {
     "evidenceRoll": null,
+    "failedSaveUseGone": null,
     "occurrence": null,
     "projection": {
       "actors": [
@@ -1203,6 +1205,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > removes a
   },
   "result": {
     "evidenceRoll": null,
+    "failedSaveUseGone": null,
     "occurrence": null,
     "projection": {
       "actors": [
@@ -1566,6 +1569,7 @@ exports[`Encounter store conformance: Convex and the in-memory store > voids a p
     "kind": "COMPLETE",
     "result": {
       "evidenceRoll": null,
+      "failedSaveUseGone": null,
       "occurrence": {
         "occurrenceId": "<uuid:0>",
         "occurrenceVersion": 1,

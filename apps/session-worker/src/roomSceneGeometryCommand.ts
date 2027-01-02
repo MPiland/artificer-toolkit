@@ -44,6 +44,7 @@ import {
 } from './roomSceneGeometryPublication.js'
 import { readRoomEncounterTurnCapture } from './roomEncounterTurnCapture.js'
 import { answeringDecision } from './roomStaleDecision.js'
+import { readEmptiedFailedSaveUse } from './roomEmptiedFailedSaveUse.js'
 import { readRoomSceneEntities, readRoomSceneHeader } from './roomSceneRead.js'
 import { prepareRoomLiveCharacterSheet } from './roomCharacterRules.js'
 import { readRoomMaintenanceCapture } from './roomMaintenanceCapture.js'
@@ -127,6 +128,8 @@ async function commitSceneGeometry(
   const { store, transaction, inputs, authorization, campaignId, epoch, userId, command, context } =
     input
   const { ctx, observed, actor } = input
+  const failedSaveUseGone =
+    command.type === 'RESOLVE_RULE_OCCURRENCE' ? await readEmptiedFailedSaveUse(ctx, command) : null
   const begun = await stageRoomSceneGeometry({
     ctx,
     transaction,
@@ -435,7 +438,8 @@ async function commitSceneGeometry(
     sceneId: scene.sceneId,
     sightings: prepared.zoneSightings
   })
-  let encounter = resolution ? await readMovementResponseResult(ctx, resolution.command) : null
+  const answered = resolution ? await readMovementResponseResult(ctx, resolution.command) : null
+  let encounter = answered && { ...answered, failedSaveUseGone }
   if (plan.voidCommand) {
     await postMovementDecisionSkipped(ctx, {
       campaignId,

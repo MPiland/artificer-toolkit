@@ -14,7 +14,8 @@ function clampInteger(
   return Math.floor(Math.min(Math.max(value, minimum ?? -Infinity), maximum ?? Infinity))
 }
 
-function resolveMaximum(
+/** How many uses a Creature's Feature has; null for a limit that only a Character resolves. */
+export function resolveFeatureUseMaximum(
   charge: EncounterActorRuleInput['actors'][number]['featureResources'][number]['charge'],
   abilities: EncounterActorRuleInput['actors'][number]['resourceAbilityScores']
 ): number | null {
@@ -73,7 +74,7 @@ export function evaluateDnd5e2014EncounterActors(candidate: unknown): EncounterA
           contributors: []
         })),
       featureResources: actor.featureResources.map((feature) => {
-        const maximum = resolveMaximum(feature.charge, actor.resourceAbilityScores)
+        const maximum = resolveFeatureUseMaximum(feature.charge, actor.resourceAbilityScores)
         const used = maximum === null ? 0 : feature.used
         return {
           featureId: feature.featureId,

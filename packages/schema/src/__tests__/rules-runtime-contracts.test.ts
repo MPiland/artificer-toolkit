@@ -3089,12 +3089,20 @@ describe('rules runtime contracts', () => {
         beforeRemaining: 3,
         afterRemaining: 2
       },
-      legendaryResistance: {
+      failedSaveChoice: {
         selectedIndex: 1 as const,
         use: true,
-        ownerFeatureId: 'feature:legendary-resistance',
-        chargeId: 'charge:legendary-resistance',
-        featureCost: 1,
+        selection: 'USE' as const,
+        chosen: {
+          label: 'Legendary Resistance',
+          source: {
+            kind: 'CREATURE_FEATURE' as const,
+            ownerFeatureId: 'feature:legendary-resistance',
+            chargeId: 'charge:legendary-resistance'
+          },
+          cost: 1
+        },
+        spent: true,
         lifecycle: {
           definitionId: turnBatchIds.effect,
           definitionVersion: 1,
@@ -3109,7 +3117,8 @@ describe('rules runtime contracts', () => {
         execution: choiceExecution,
         originalExecution: execution,
         originalExecutionChecksum,
-        originalD20
+        originalD20,
+        followUpD20: null
       },
       d20: originalD20,
       targetTransition: {
@@ -3132,14 +3141,14 @@ describe('rules runtime contracts', () => {
       applications: []
     }
     expect(serverRuleExecutionApplicationOutputsDtoSchema.parse(receipt)).toMatchObject({
-      legendaryResistance: { selectedIndex: 1, use: true }
+      failedSaveChoice: { selectedIndex: 1, use: true }
     })
     expect(() =>
       serverRuleExecutionApplicationOutputsDtoSchema.parse({
         ...receipt,
-        legendaryResistance: { ...receipt.legendaryResistance, selectedIndex: 0 }
+        failedSaveChoice: { ...receipt.failedSaveChoice, selectedIndex: 0 }
       })
-    ).toThrow('Legendary Resistance')
+    ).toThrow('Failed-save choice evidence is invalid')
     const terminal = {
       status: 'COMPLETE' as const,
       occurrenceId: turnBatchIds.occurrence,
@@ -3150,7 +3159,7 @@ describe('rules runtime contracts', () => {
     }
     expect(storedRuleExecutionResultDtoSchema.parse(terminal)).toMatchObject({
       status: 'COMPLETE',
-      applicationOutputs: { legendaryResistance: { use: true } }
+      applicationOutputs: { failedSaveChoice: { use: true } }
     })
     expect(() =>
       storedRuleExecutionResultDtoSchema.parse({
@@ -3159,6 +3168,28 @@ describe('rules runtime contracts', () => {
         evidence: choiceExecution.evidence
       })
     ).toThrow('terminal action binding')
+    // A follow-up save's record is the very roll the OUTCOME keeps, turned into a success.
+    const followUpD20 = {
+      ...originalD20,
+      requestNodeId: 'nested-save-d20',
+      resultPath: 'ON_SAVE_FAIL' as const
+    }
+    const withFollowUp = (nestedD20: unknown) => ({
+      ...terminal,
+      applicationOutputs: {
+        ...receipt,
+        failedSaveChoice: { ...receipt.failedSaveChoice, followUpD20 },
+        nestedD20
+      }
+    })
+    const succeeded = { ...followUpD20, resultPath: 'ON_SAVE_SUCCESS' as const }
+    expect(storedRuleExecutionResultDtoSchema.parse(withFollowUp(succeeded))).toMatchObject({
+      applicationOutputs: { nestedD20: { resultPath: 'ON_SAVE_SUCCESS' } }
+    })
+    for (const unbound of [followUpD20, { ...succeeded, requestId: 'another-save' }, null])
+      expect(() => storedRuleExecutionResultDtoSchema.parse(withFollowUp(unbound))).toThrow(
+        'terminal action binding'
+      )
     for (const d20 of [
       { ...originalD20, modifier: 4, total: 16 },
       { ...originalD20, defenseOrDc: 11 },
@@ -3171,7 +3202,7 @@ describe('rules runtime contracts', () => {
           applicationOutputs: {
             ...receipt,
             d20,
-            legendaryResistance: { ...receipt.legendaryResistance, originalD20: d20 }
+            failedSaveChoice: { ...receipt.failedSaveChoice, originalD20: d20 }
           }
         })
       ).toThrow('terminal action binding')
@@ -3189,8 +3220,8 @@ describe('rules runtime contracts', () => {
         ...terminal,
         applicationOutputs: {
           ...receipt,
-          legendaryResistance: {
-            ...receipt.legendaryResistance,
+          failedSaveChoice: {
+            ...receipt.failedSaveChoice,
             execution: {
               ...choiceExecution,
               evidence: {
@@ -3207,7 +3238,7 @@ describe('rules runtime contracts', () => {
         ...receipt,
         targetFeatureResourceConsumption: null
       })
-    ).toThrow('Legendary Resistance')
+    ).toThrow('Target Feature resource consumption does not match')
     expect(() =>
       serverRuleExecutionApplicationOutputsDtoSchema.parse({
         ...receipt,
@@ -3216,7 +3247,7 @@ describe('rules runtime contracts', () => {
           chargeId: 'other-charge'
         }
       })
-    ).toThrow('Legendary Resistance')
+    ).toThrow('Target Feature resource consumption does not match')
   })
 })
 

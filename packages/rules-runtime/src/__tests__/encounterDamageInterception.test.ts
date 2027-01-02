@@ -119,8 +119,8 @@ describe('held damage interceptions', () => {
     ]
     const spent = { ...effects[2]!, lifecycle: { ...effects[2]!.lifecycle, remainingUses: 0 } }
     expect(heldDamageInterceptions([effects[0]!, effects[1]!, spent])).toEqual([
-      { effectId: testUuid(0xe201), dropToHitPoints: 1, negatesKill: true },
-      { effectId: testUuid(0xe202), dropToHitPoints: 3, negatesKill: false }
+      { effectId: testUuid(0xe201), uses: 1, dropToHitPoints: 1, negatesKill: true },
+      { effectId: testUuid(0xe202), uses: 1, dropToHitPoints: 3, negatesKill: false }
     ])
   })
 
@@ -133,7 +133,9 @@ describe('held damage interceptions', () => {
       })
     ).toEqual({
       effectiveMaximumHitPoints: 11,
-      damageInterceptions: [{ effectId: testUuid(0xe205), dropToHitPoints: 1, negatesKill: true }]
+      damageInterceptions: [
+        { effectId: testUuid(0xe205), uses: 1, dropToHitPoints: 1, negatesKill: true }
+      ]
     })
     expect(
       heldBatchInputs({ baseMaximumHitPoints: 11, maximumFraction: null, effects: [] })
@@ -470,6 +472,7 @@ describe('damage interception with a save, exclusions and a cap', () => {
     ).toEqual([
       {
         effectId: testUuid(0xe210),
+        uses: 1,
         dropToHitPoints: 1,
         negatesKill: true,
         save: fortitude.save,

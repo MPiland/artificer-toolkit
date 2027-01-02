@@ -22,15 +22,15 @@ describe('offeredDecisionOptionIds', () => {
     ).toEqual(['low', 'high'])
   })
 
-  it('offers a Legendary Resistance option alone', () => {
+  it('offers every source that may turn a failed save into a success', () => {
     expect(
       offeredDecisionOptionIds({
         pause: {
-          kind: 'LEGENDARY_RESISTANCE' as const,
-          payload: { resistance: { useOptionId: 'resist' } }
+          kind: 'FAILED_SAVE_CHOICE' as const,
+          payload: { pin: { options: [{ useOptionId: 'feature' }, { useOptionId: 'feat' }] } }
         }
       })
-    ).toEqual(['resist'])
+    ).toEqual(['feature', 'feat'])
   })
 
   it('offers each way of paying for an on-hit rider', () => {

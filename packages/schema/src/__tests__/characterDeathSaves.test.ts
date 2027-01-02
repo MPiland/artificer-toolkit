@@ -185,6 +185,11 @@ describe('Character death saves (D96)', () => {
     })
 
     it('stabilizes on the third success with the counts reset', () => {
+      // A failure turned into a success is one plain success, a natural 1 included.
+      expect(deathSavesAfterRoll(NO_DEATH_SAVES, 1, 0, true)).toEqual({
+        deathSaves: { successes: 1, failures: 0, stable: false },
+        regainsHitPoint: false
+      })
       expect(deathSavesAfterRoll({ successes: 2, failures: 2, stable: false }, 12)).toEqual({
         deathSaves: { successes: 0, failures: 0, stable: true },
         regainsHitPoint: false

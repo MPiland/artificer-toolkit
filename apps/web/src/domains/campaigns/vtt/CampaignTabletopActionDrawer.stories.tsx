@@ -149,7 +149,8 @@ async function resolveActionCommand(
       status: 'COMPLETE',
       pending: null
     },
-    evidenceRoll: null
+    evidenceRoll: null,
+    failedSaveUseGone: null
   }
 }
 
@@ -208,7 +209,8 @@ function resolvedCommand(): EncounterCommandResultDto {
     projection: { ...tabletopGmEncounter, version: tabletopGmEncounter.version + 1 },
     roll: null,
     occurrence: null,
-    evidenceRoll: null
+    evidenceRoll: null,
+    failedSaveUseGone: null
   }
 }
 

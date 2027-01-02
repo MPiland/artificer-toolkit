@@ -9,7 +9,10 @@ import type {
   CharacterRuleActionApplication
 } from './characterRuleActionSystemAdapter.js'
 import type { prepareEncounterActionMechanics } from './encounterActionMechanicsPreparation.js'
-import { planEncounterMechanicsBatch } from './encounterMechanicsBatchPlan.js'
+import {
+  characterFailedSaveSpends,
+  planEncounterMechanicsBatch
+} from './encounterMechanicsBatchPlan.js'
 import { encounterStowedItemInstanceId } from './encounterWieldConflict.js'
 import { movesEncounterWeapon } from './encounterWeaponDraw.js'
 import type {
@@ -17,6 +20,7 @@ import type {
   EncounterMechanicsBatchPlan
 } from './encounterMechanicsBatchPlan.js'
 import type { CharacterMovementFacts } from './encounterMovementTargets.js'
+import type { FailedSaveSpendDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import type { CharacterAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import type { CharacterSheetState } from '@artificer-toolkit/schema/projections/characterSheetState'
 import type { SpellSlotConsumptionReceiptDto } from '@artificer-toolkit/schema/shared/ruleExecutionEncounterApplications'
@@ -66,6 +70,8 @@ export type NativeEncounterActionMechanicsInput = {
   degradeTargetItem?: EncounterMechanicsBatchInput['degradeItem']
   /** The weapon the source hit with that the target's passive corrodes (Black Pudding Corrosive Form). */
   degradeSourceItem?: EncounterMechanicsBatchInput['degradeItem']
+  /** What the target spends to turn its failed save into a success; a Sheet pool's use rides its batch. */
+  failedSaveSpend?: FailedSaveSpendDto | null
   /** The form the target takes with this outcome (D130), when the action created the effect holding it. */
   enterForm?: EncounterMechanicsBatchInput['enterForm']
   eventPhases?: {
@@ -253,6 +259,7 @@ function prepareNativeActionMechanicsBatches(
       ? { releaseHeldItemInstanceId: input.releaseTargetItemInstanceId }
       : {}),
     ...(input.degradeTargetItem ? { degradeItem: input.degradeTargetItem } : {}),
+    ...(input.failedSaveSpend ? characterFailedSaveSpends([input.failedSaveSpend]) : {}),
     ...(onTargetBatch
       ? source.kind === 'CHARACTER_ACTION'
         ? sourceMutation
@@ -272,6 +279,7 @@ type SettledMechanicsPlan = Pick<
   | 'itemReleaseTransition'
   | 'itemDrawTransition'
   | 'itemDegradationTransition'
+  | 'failedSavePoolConsumptions'
 >
 
 /** The receipts of the source's one spend, read from what the action prepared. */
@@ -446,6 +454,7 @@ export function finishNativeActionMechanicsSettlement(
     sourceItemDegradation: sourceResourceMechanics?.itemDegradationTransition ?? null,
     targetItemUseStateTransition: mechanics.itemReleaseTransition,
     targetItemDegradation: mechanics.itemDegradationTransition,
+    targetPoolConsumption: mechanics.failedSavePoolConsumptions[0] ?? null,
     sourceApplications: settledSourceApplications,
     ...(spendsSource
       ? nativeSourceSpendReceipts(prepared)

@@ -1,21 +1,16 @@
 import { describe, expect, it } from 'vitest'
 
-import { discoverEncounterLegendaryResistanceCandidate } from '@artificer-toolkit/rules-runtime/encounterLegendaryResistanceDiscovery'
 import { dnd5eCoreCodeAdapter } from '@artificer-toolkit/rules-runtime/systems/dnd5e/coreCodes'
 import {
   installedSrdCreature,
-  srdActorRules,
-  srdCreatureActor,
-  srdDefinitions
+  srdCreatureActor
 } from '@artificer-toolkit/rules-runtime/testing/dnd5eSrdEncounter'
-import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
 import {
-  AUTHORING_SELECTION_KIND,
-  GRANT_KIND,
-  MODIFIER_KIND,
-  MODIFIER_SCOPE_KIND,
-  VALUE_DOMAIN_REGISTRY
-} from '@artificer-toolkit/shared/core'
+  discoverCreatureFailedSave,
+  failedSaveSuccessGrant
+} from '@artificer-toolkit/rules-runtime/testing/failedSaveSuccess'
+import { creatureAuthoredDtoSchema } from '@artificer-toolkit/schema/subjects/creature'
+import { VALUE_DOMAIN_REGISTRY } from '@artificer-toolkit/shared/core'
 import type { CreatureAuthored } from '@artificer-toolkit/shared/subjects/authored'
 import { getValueAtPath } from '@artificer-toolkit/shared/utils'
 import { lich } from '@artificer-toolkit/source-data/srd/creatures/lich.js'
@@ -48,15 +43,8 @@ async function authored(creature: CreatureAuthored): Promise<CreatureAuthored> {
   return result.values as unknown as CreatureAuthored
 }
 
-function offered(creature: CreatureAuthored) {
-  const actor = srdCreatureActor({ id: ACTOR_ID, creature })
-  return discoverEncounterLegendaryResistanceCandidate({
-    encounter: { gameSystemId: srdSystemRecord.id },
-    targetActor: actor,
-    actorRules: srdActorRules([actor]),
-    definitions: srdDefinitions
-  })
-}
+const offered = (creature: CreatureAuthored) =>
+  discoverCreatureFailedSave(srdCreatureActor({ id: ACTOR_ID, creature }))
 
 describe('turning a failed save into a success, authored as a modifier (RULES-9.T3, D245)', () => {
   it('names the modifier as an author reads it', () => {
@@ -86,18 +74,7 @@ describe('turning a failed save into a success, authored as a modifier (RULES-9.
         amount: 2
       },
       grants: {
-        modifiers: [
-          {
-            id: '00000000-0000-4000-8000-00000000d004',
-            order: 0,
-            grantKind: GRANT_KIND.MODIFIER_GRANT,
-            selectionKind: AUTHORING_SELECTION_KIND.GRANTED,
-            scope: MODIFIER_SCOPE_KIND.GLOBAL,
-            modifierKind: MODIFIER_KIND.ENABLE,
-            valueDomainCode: 'FAILED_SAVE_SUCCESS' as const,
-            domain: {}
-          }
-        ]
+        modifiers: [failedSaveSuccessGrant('00000000-0000-4000-8000-00000000d004')]
       }
     }
     const base = installedSrdCreature(wolf)
@@ -109,7 +86,7 @@ describe('turning a failed save into a success, authored as a modifier (RULES-9.
     })
     expect(await offered(creature)).toMatchObject({
       targetActorId: ACTOR_ID,
-      ownerFeatureId: FEATURE_ID
+      uses: [{ source: { ownerFeatureId: FEATURE_ID }, maximum: 2 }]
     })
   })
 })

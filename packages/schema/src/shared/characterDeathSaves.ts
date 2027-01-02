@@ -136,20 +136,22 @@ export function deathSaveShortfall(rawDie: number, addedTotal = 0): number | nul
 /**
  * The death saves after a dying Character's death save roll (a d20 with no modifier, plus any added
  * dice). A natural 20 regains 1 hit point, which resets the saves, and a natural 1 is two failures;
- * otherwise a total of 10 or more is a success and less a failure. A third success makes the Character stable (counts reset) and a third failure dead.
+ * otherwise a total of 10 or more is a success and less a failure. A failure its Character turned into a
+ * success (`turnedIntoSuccess`) is one success, whatever the die. A third success makes the Character stable (counts reset) and a third failure dead.
  */
 export function deathSavesAfterRoll(
   deathSaves: CharacterDeathSaves,
   rawDie: number,
   /** The signed total of the save's added dice (D156): a 1 and a 20 stay natural. */
-  addedTotal = 0
+  addedTotal = 0,
+  turnedIntoSuccess = false
 ): { deathSaves: CharacterDeathSaves; regainsHitPoint: boolean } {
   if (rawDie === 20) return { deathSaves: NO_DEATH_SAVES, regainsHitPoint: true }
-  const succeeded = rawDie + addedTotal >= DEATH_SAVE_DIFFICULTY_CLASS
-  const successes = deathSaves.successes + (rawDie !== 1 && succeeded ? 1 : 0)
+  const succeeded = turnedIntoSuccess || deathSaveShortfall(rawDie, addedTotal) === null
+  const successes = deathSaves.successes + (succeeded ? 1 : 0)
   const failures = Math.min(
     DEATH_SAVE_LIMIT,
-    deathSaves.failures + (rawDie === 1 ? 2 : succeeded ? 0 : 1)
+    deathSaves.failures + (succeeded ? 0 : rawDie === 1 ? 2 : 1)
   )
   if (failures >= DEATH_SAVE_LIMIT) return { deathSaves: DEAD, regainsHitPoint: false }
   return {

@@ -1545,9 +1545,9 @@ export function CampaignVttStage({
               onLoadItemChoices={loadActionItemChoices}
             />
           ) : null}
-          {drawerDecision && activeEncounter ? (
+          {activeEncounter ? (
             <CampaignTabletopDecisionDrawer
-              canVoid={campaign.role === 'OWNER'}
+              viewer={{ campaign, currentUserId }}
               connected
               encounter={activeEncounter}
               latestRoll={latestEvidenceRoll}
@@ -1564,7 +1564,6 @@ export function CampaignVttStage({
           ) : null}
           {preparedPendingEncounters.map(({ encounter, pending }) => (
             <CampaignEncounterDecision
-              canVoid={campaign.role === 'OWNER'}
               connected={campaign.status === 'ACTIVE' && live.commandReady}
               encounter={encounter}
               key={encounter.id}
@@ -1572,6 +1571,7 @@ export function CampaignVttStage({
               readEncounter={live.readEncounter}
               room={room}
               sendCommand={live.sendEncounterCommand}
+              viewer={{ campaign, currentUserId }}
             />
           ))}
           {campaign.capabilities.readTableChat ? (

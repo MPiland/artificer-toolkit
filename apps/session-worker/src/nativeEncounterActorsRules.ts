@@ -1,3 +1,4 @@
+import { encounterHitTarget } from '@artificer-toolkit/rules-runtime/encounterHitCarry'
 import type {
   ResolveEncounterActionInputDto,
   ResolveEncounterActionTargetDto
@@ -207,7 +208,7 @@ export async function planNativeLiveEncounterActorsAction(
     rollsPerTarget: allowRepeatedTargets,
     targets: prepared.map(({ actor, prepared: entry }) => ({
       actorId: actor.id,
-      binding: entry.binding
+      ...encounterHitTarget(entry)
     }))
   })
   return completeAreaCommit({

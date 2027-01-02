@@ -218,9 +218,11 @@ describe('mid-Run chat save (ADR 0035 Amendment 32)', () => {
   it('splits an oversize full save below the chat watermark, drops the chat already published, and publishes every prefix', async () => {
     const { store, storage } = open()
     const { checkpoints, fulls } = recorders(store, storage)
+    // Four commands that together change just more rows than one full save may hold.
+    const rowsPerCommand = Math.floor(LIVE_SESSION_CHECKPOINT_MAX_CHANGES / 4) + 1
     for (let ordinal = 1; ordinal <= 4; ordinal += 1) {
       await store.transact(async () => {
-        for (let row = 0; row < 1000; row += 1)
+        for (let row = 0; row < rowsPerCommand; row += 1)
           await store.store.insert('encounterTurnMovements', {
             encounterId,
             round: ordinal * 1000 + row,

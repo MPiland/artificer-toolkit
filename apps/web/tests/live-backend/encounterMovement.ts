@@ -22,6 +22,7 @@ import {
   watchAuthenticatedSession
 } from './campaignCollaboration'
 import { captureLegacyRequests, expectSceneMenuToken } from './sceneLive'
+import { openPendingDecision } from './pendingDecision'
 import { isExpectedSceneLiveDiagnostic } from './sceneLiveDiagnostics'
 import { routeFromClientAddress } from './clientAddress'
 
@@ -286,8 +287,8 @@ export async function verifyEncounterMovementBrowser(
       await expect(
         owner.getByRole('button', { name: 'Open pending decision', exact: true })
       ).toBeVisible()
-      await player.getByRole('button', { name: 'Open pending decision', exact: true }).click()
-      await expect(player.getByText('Passage choice', { exact: true })).toBeVisible()
+      const passage = await openPendingDecision(player)
+      await expect(passage.getByText('Passage choice', { exact: true })).toBeVisible()
       // Passage options name the rule, the mover's authored check and its cost (MOVE-4.T1).
       await player
         .getByRole('button', { name: 'Overrun · Strength (Athletics) · Action', exact: true })
@@ -302,7 +303,7 @@ export async function verifyEncounterMovementBrowser(
         owner.getByRole('button', { name: 'Open pending decision', exact: true })
       ).toBeVisible()
       await expect.poll(input.readPlayerPending).toBeNull()
-      await owner.getByRole('button', { name: 'Open pending decision', exact: true }).click()
+      await openPendingDecision(owner)
       // The Passage continuation offers the reaction once the contest resolves.
       reactionIssuedAfter = Date.now()
       await resolveEvidence(owner, input.readPending, 'min', true)
@@ -313,9 +314,8 @@ export async function verifyEncounterMovementBrowser(
       player.getByRole('button', { name: 'Open pending decision', exact: true })
     ).toHaveCount(0)
     await expect(player.getByText('Reaction available', { exact: true })).toHaveCount(0)
-    if (!(await owner.getByText('Reaction available', { exact: true }).isVisible()))
-      await owner.getByRole('button', { name: 'Open pending decision', exact: true }).click()
-    await expect(owner.getByText('Reaction available', { exact: true })).toBeVisible()
+    const offer = await openPendingDecision(owner)
+    await expect(offer.getByText('Reaction available', { exact: true })).toBeVisible()
     // One offered reaction reads "Use reaction" (the shared Reaction choice wording).
     const reaction = owner.getByRole('button', { name: 'Use reaction', exact: true })
     await expect(reaction).toBeVisible()

@@ -38,10 +38,10 @@ export type LiveSessionEncounterConcentrationCommitInput = Omit<
   >
 
 /**
- * An admitted concentration check's roll that opened a d20 window (D168): the window the same
- * occurrence now pends on. Nothing settles, so there is no result and no document patch.
+ * An admitted concentration check whose answer leaves it waiting: on the d20 window its roll opened
+ * (D168), or on its creature's choice about the failed save (D245). The same occurrence pends on it. Nothing settles, so there is no result and no document patch.
  */
-export type LiveSessionEncounterConcentrationWindowInput = Omit<
+export type LiveSessionEncounterConcentrationPauseInput = Omit<
   z.infer<typeof liveSessionEncounterRulesInputSchema>,
   'request' | 'action' | 'movement' | 'concentrationResponse'
 > & {
@@ -51,7 +51,7 @@ export type LiveSessionEncounterConcentrationWindowInput = Omit<
   snapshot: z.infer<typeof serverKernelRuleExecutionPendingSnapshotDtoSchema>
 }
 
-export const liveSessionEncounterConcentrationWindowInputSchema: z.ZodMiniType<LiveSessionEncounterConcentrationWindowInput> =
+export const liveSessionEncounterConcentrationPauseInputSchema: z.ZodMiniType<LiveSessionEncounterConcentrationPauseInput> =
   lazySchema(() =>
     z.extend(
       z.omit(liveSessionEncounterRulesInputSchema, {

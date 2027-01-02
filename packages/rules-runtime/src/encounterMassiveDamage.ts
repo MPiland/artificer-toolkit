@@ -6,6 +6,7 @@ import {
   type ConcentrationDamageApplicationDto
 } from '@artificer-toolkit/schema/shared/ruleExecutionConcentration'
 import type { ServerRuleExecutionContinuationDto } from '@artificer-toolkit/schema/shared/rulesExecution'
+import type { DamageSaveFailedSaveChoiceDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
 import { storedRuleExecutionResultDtoSchema } from '@artificer-toolkit/schema/shared/ruleExecutionResults'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import {
@@ -225,6 +226,7 @@ export function completeMassiveDamageSaveResult(input: {
   context: NativeMassiveDamageSaveContext
   continuation: ServerRuleExecutionContinuationDto
   evidence: DamageSaveD20Evidence
+  failedSaveChoice?: DamageSaveFailedSaveChoiceDto | undefined
   occurrenceVersion: number
   initialFactsChecksum: string
 }) {
@@ -245,7 +247,11 @@ export function completeMassiveDamageSaveResult(input: {
       optionalCombatDefinitionId: context.optionalCombatDefinition.id
     },
     trigger: context.trigger,
-    outcome: evidence.failed ? 'SAVE_FAILURE' : 'SAVE_SUCCESS',
+    outcome:
+      evidence.failed && input.failedSaveChoice?.decision.selection !== 'USE'
+        ? 'SAVE_FAILURE'
+        : 'SAVE_SUCCESS',
+    ...(input.failedSaveChoice ? { failedSaveChoice: input.failedSaveChoice } : {}),
     d20: damageSaveD20Record({
       requestId: continuation.request.requestId,
       save: context.save,

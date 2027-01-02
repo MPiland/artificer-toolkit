@@ -89,6 +89,13 @@ import {
   type NativeOutcomePhase,
   type NativePhaseReceipts
 } from './encounterActionCompletion.js'
+import type { FailedFollowUpSaveDto } from '@artificer-toolkit/schema/shared/ruleExecutionFailedSaveChoice'
+import { replayRolledDice, rolledDice } from './encounterRolledDice.js'
+import {
+  holdForFailedSaveChoice,
+  succeedingSaveBinding,
+  type EncounterFailedSaveChoiceSource
+} from './encounterFailedSaveChoice.js'
 import type { z } from 'zod'
 import { holdForOnHitChoice, type EncounterOnHitCandidate } from './encounterOnHitChoice.js'
 import { nextRollInt } from './random.js'
@@ -108,7 +115,10 @@ export async function executeNativeActionGraphs(input: {
   initialPublished: ServerPublishedRuleDefinitionDto
   initialFactsChecksum: string
   phaseReceipts: z.infer<typeof ruleExecutionPhaseReceiptsDtoSchema> | undefined
+  /** The TEST's roll, with the path it rolled. */
   d20: ServerRuleExecutionD20EvidenceDto | null
+  /** The TEST as it counts: a success when its target turned the failed save into one. */
+  settledD20: ServerRuleExecutionD20EvidenceDto | null
   nestedD20: ServerRuleExecutionNestedD20EvidenceDto | null
   /** The OUTCOME phase with the decisions it was sealed against, which a later hold retains. */
   outcomePhase: NativeOutcomePhase | null
@@ -296,7 +306,7 @@ export type PendingNativeActionGraphs = {
   pause?: Extract<
     EncounterActionPauseDto,
     {
-      kind: 'ROLL_WINDOW' | 'LEGENDARY_RESISTANCE' | 'CAST_REACTION' | 'ON_HIT' | 'FORCED_MOVEMENT'
+      kind: 'ROLL_WINDOW' | 'FAILED_SAVE_CHOICE' | 'CAST_REACTION' | 'ON_HIT' | 'FORCED_MOVEMENT'
     }
   >
 }
@@ -676,8 +686,8 @@ export async function prepareNativeActionTest(
   return boundary
 }
 
-type NativeActionLegendaryResistanceAudit = NonNullable<
-  Extract<NativeTwoPhase, { phase: 'OUTCOME' }>['legendaryResistance']
+type NativeActionFailedSaveChoiceAudit = NonNullable<
+  Extract<NativeTwoPhase, { phase: 'OUTCOME' }>['failedSaveChoice']
 >
 
 export const isHitPath = (resultPath: string | null | undefined) =>
@@ -688,7 +698,14 @@ export async function continueNativeActionAfterTest(
   input: NativeActionBaseInput & {
     boundary: NativeActionTestBoundary
     effectivePath?: string
-    legendaryResistance?: NativeActionLegendaryResistanceAudit | null
+    failedSaveChoice?: NativeActionFailedSaveChoiceAudit | null
+    /**
+     * What the target may turn a failed follow-up save into a success with. A found candidate holds the
+     * OUTCOME before anything the failure does, once: a target that answered for this action is not asked again.
+     */
+    followUpSaveChoice?: EncounterFailedSaveChoiceSource
+    /** The follow-up save an answered offer held, whose dice the OUTCOME reads back instead of rolling. */
+    followUp?: FailedFollowUpSaveDto | null
     /** The ways the attacker could pay for an optional on-hit rider; any found holds a hit for the attacker's choice. */
     onHitCandidates?: readonly EncounterOnHitCandidate[]
     /** The attacker's decision about those riders, once made. */
@@ -719,24 +736,24 @@ export async function continueNativeActionAfterTest(
     source: { ...input, binding: input.testBinding ?? input.binding },
     boundary: input.boundary
   })
-  const audit = input.legendaryResistance ?? null
+  const audit = input.failedSaveChoice ?? null
+  const testAudit = audit?.followUpD20 ? null : audit
   if (
     audit &&
     (audit.originalExecutionChecksum !== checksumRuleDocument(input.boundary.execution) ||
-      checksumRuleDocument(audit.d20) !== checksumRuleDocument(input.boundary.d20Policy))
+      (testAudit &&
+        checksumRuleDocument(testAudit.d20) !== checksumRuleDocument(input.boundary.d20Policy)))
   )
-    throw new Error('The Legendary Resistance outcome audit is stale.')
-  if (input.effectivePath !== undefined && !audit)
+    throw new Error('The failed-save choice outcome audit is stale.')
+  if (input.effectivePath !== undefined && !testAudit)
     throw new Error('A native action effective path requires its sealed interstitial audit.')
-  const effectivePath = audit
-    ? audit.selection === 'USE'
+  const effectivePath = testAudit
+    ? testAudit.selection === 'USE'
       ? 'ON_SAVE_SUCCESS'
       : 'ON_SAVE_FAIL'
     : undefined
   if (input.effectivePath !== undefined && input.effectivePath !== effectivePath)
-    throw new Error(
-      'The native action effective path does not match its Legendary Resistance decision.'
-    )
+    throw new Error('The native action effective path does not match its failed-save decision.')
   const outcome = resolveEncounterActionPhaseExecution({
     plan: current.plan,
     phase: 'TEST',
@@ -765,7 +782,8 @@ export async function continueNativeActionAfterTest(
       initialFactsChecksum: current.factsChecksum,
       phaseReceipts: input.boundary.phaseReceipts,
       d20: input.boundary.d20,
-      nestedD20: null
+      nestedD20: null,
+      failedSaveChoice: audit
     })
   }
   if (outcome.kind !== 'OUTCOME')
@@ -794,6 +812,21 @@ export async function continueNativeActionAfterTest(
     published,
     bound
   })
+  const followUpAudit = audit?.followUpD20 ? audit : null
+  if (
+    followUpAudit &&
+    checksumRuleDocument(followUpAudit.d20) !== checksumRuleDocument(nestedPolicy)
+  )
+    throw new Error('The failed-save choice outcome audit is stale.')
+  // A failed follow-up save its target turned into a success runs the OUTCOME again on the same dice,
+  // as a save that succeeds whatever it rolled.
+  const followUpSucceeds = followUpAudit?.selection === 'USE'
+  const facts = followUpSucceeds
+    ? input.adapter.bindFacts({
+        ...onHitOutcomeBinding(succeedingSaveBinding(input.binding, followUpAudit.d20), onHit),
+        published
+      }).facts
+    : bound.facts
   let twoPhase: Extract<NativeTwoPhase, { phase: 'OUTCOME' }> = {
     phase: 'OUTCOME',
     compilerSourceChecksum: current.plan.compilerSource.compilerSourceChecksum,
@@ -804,7 +837,7 @@ export async function continueNativeActionAfterTest(
     testExecutionChecksum: checksumRuleDocument(input.boundary.execution),
     nestedOutcomeD20: nestedPolicy,
     nestedOutcomeD20Evidence: null,
-    legendaryResistance: audit,
+    failedSaveChoice: audit,
     onHit,
     testRollEvidence: {
       requestId: input.boundary.d20.requestId,
@@ -888,15 +921,45 @@ export async function continueNativeActionAfterTest(
         addedDice: response.addedDice
       })
       twoPhase = { ...twoPhase, nestedOutcomeD20Evidence: nestedD20 }
+      const candidate =
+        audit === null && nestedD20.resultPath === 'ON_SAVE_FAIL'
+          ? await input.followUpSaveChoice?.discover()
+          : null
+      if (candidate && input.followUpSaveChoice)
+        return holdForFailedSaveChoice({
+          runtime: input.runtime,
+          occurrenceId: input.occurrenceId,
+          candidate,
+          targetStateChecksum: input.followUpSaveChoice.targetStateChecksum,
+          test: input.boundary,
+          failedPolicy: policy,
+          twoPhase,
+          followUp: {
+            d20: nestedD20,
+            dice: rolledDice(resumed.status === 'PAUSED' ? resumed.continuation : resumed.evidence)
+          }
+        })
     }
     return resumed
   }
 
   if (!input.resume) {
     result = await input.runtime.executeResolved({
-      command: { definitionId: published.id, occurrenceId: input.occurrenceId, facts: bound.facts },
+      command: { definitionId: published.id, occurrenceId: input.occurrenceId, facts },
       published
     })
+    if (input.followUp && followUpAudit) {
+      result = await replayRolledDice({
+        result,
+        dice: input.followUp.dice,
+        resume: (step) => input.runtime.resume(step)
+      })
+      nestedD20 = {
+        ...input.followUp.d20,
+        resultPath: followUpSucceeds ? 'ON_SAVE_SUCCESS' : 'ON_SAVE_FAIL'
+      }
+      twoPhase = { ...twoPhase, nestedOutcomeD20Evidence: nestedD20 }
+    }
   } else {
     const pending = input.resume.pending
     if (
@@ -909,8 +972,8 @@ export async function continueNativeActionAfterTest(
       pending.twoPhase.outcomeTemplateChecksum !== twoPhase.outcomeTemplateChecksum ||
       pending.twoPhase.boundFactsChecksum !== twoPhase.boundFactsChecksum ||
       pending.twoPhase.testExecutionChecksum !== twoPhase.testExecutionChecksum ||
-      checksumRuleDocument(pending.twoPhase.legendaryResistance) !==
-        checksumRuleDocument(twoPhase.legendaryResistance) ||
+      checksumRuleDocument(pending.twoPhase.failedSaveChoice) !==
+        checksumRuleDocument(twoPhase.failedSaveChoice) ||
       checksumRuleDocument(pending.twoPhase.onHit) !== checksumRuleDocument(twoPhase.onHit) ||
       checksumRuleDocument(pending.twoPhase.nestedOutcomeD20) !== checksumRuleDocument(nestedPolicy)
     )
@@ -928,7 +991,7 @@ export async function continueNativeActionAfterTest(
         runtime: input.runtime,
         occurrenceId: input.occurrenceId,
         published,
-        facts: bound.facts,
+        facts,
         window,
         rerolled: resolution.rerolled
       })
@@ -939,7 +1002,7 @@ export async function continueNativeActionAfterTest(
         continuation,
         occurrenceId: input.occurrenceId,
         published,
-        facts: bound.facts
+        facts
       })
       const policy = actionD20Policy({ phase: 'OUTCOME', continuation, bound, twoPhase })
       if (!windowed && checksumRuleDocument(policy) !== checksumRuleDocument(pending.d20Policy))
@@ -995,7 +1058,7 @@ export async function continueNativeActionAfterTest(
     {
       phase: 'OUTCOME',
       template: outcome.template,
-      boundFactsChecksum: checksumRuleDocument(bound.facts),
+      boundFactsChecksum: checksumRuleDocument(facts),
       specializedChecksum: published.checksum,
       execution: result
     }

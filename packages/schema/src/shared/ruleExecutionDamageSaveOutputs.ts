@@ -13,6 +13,7 @@ import {
   concentrationCleanupDtoSchema,
   ruleCheckD20EvidenceDtoSchema
 } from './ruleExecutionEncounterApplications.js'
+import { damageSaveFailedSaveChoiceDtoSchema } from './ruleExecutionFailedSaveChoice.js'
 import {
   ruleExecutionAggregateVersionSchema as aggregateVersionSchema,
   ruleExecutionChecksumSchema as checksumSchema,
@@ -20,8 +21,12 @@ import {
   ruleExecutionUuidSchema as uuidSchema
 } from './ruleExecutionPrimitives.js'
 
-/** The pins every settled damage save keeps: the saving throw, the vocabulary and the holder's stream. */
-const damageSaveHolderPinFields = () => ({
+/**
+ * What every settled damage save keeps: the saving throw, the vocabulary and the holder's stream as it
+ * was pinned, and the holder's choice about a save it failed.
+ */
+const damageSaveHolderFields = () => ({
+  failedSaveChoice: z.optional(damageSaveFailedSaveChoiceDtoSchema),
   savingThrowAbilityDefinitionId: uuidSchema,
   systemVocabularySnapshot: z.strictObject({
     id: uuidSchema,
@@ -51,7 +56,7 @@ export const concentrationCheckApplicationOutputDtoSchema = lazySchema(() =>
         id: uuidSchema,
         checksum: checksumSchema
       }),
-      ...damageSaveHolderPinFields(),
+      ...damageSaveHolderFields(),
       application: concentrationMaintainedDamageApplicationDtoSchema,
       /** The context's display trigger, so every settled check can be logged without its context. */
       trigger: concentrationCheckTriggerDtoSchema,
@@ -128,7 +133,7 @@ export const effectRepeatSaveApplicationOutputDtoSchema = lazySchema(() =>
         version: integerSchema.check(z.gte(0)),
         lifecycleChecksum: checksumSchema
       }),
-      ...damageSaveHolderPinFields(),
+      ...damageSaveHolderFields(),
       application: concentrationDamageApplicationDtoSchema,
       trigger: concentrationCheckTriggerDtoSchema,
       outcome: z.enum(['SAVE_SUCCESS', 'SAVE_FAILURE']),
@@ -186,7 +191,7 @@ export const massiveDamageSaveApplicationOutputDtoSchema = lazySchema(() =>
         version: integerSchema.check(z.gte(1)),
         checksum: checksumSchema
       }),
-      ...damageSaveHolderPinFields(),
+      ...damageSaveHolderFields(),
       application: massiveDamageSaveDamageApplicationDtoSchema,
       trigger: concentrationCheckTriggerDtoSchema,
       outcome: z.enum(['SAVE_SUCCESS', 'SAVE_FAILURE']),
@@ -237,9 +242,15 @@ export function damageSaveCheckBoundApplication(
 
 /**
  * Whether a settled check changed Run state, so its commit advances the Run version once (D23): a
- * lost Concentration, or an effect a made repeat save ended.
+ * lost Concentration, an effect a made repeat save ended, or a use that turned its failure into a
+ * success.
  */
 export function damageSaveCheckMutatesRun(output: DamageSaveCheckApplicationOutput) {
+  return damageSaveEndsEffect(output) || Boolean(output.failedSaveChoice?.spent)
+}
+
+/** Whether a settled check ended the Concentration or the effect it was made for. */
+export function damageSaveEndsEffect(output: DamageSaveCheckApplicationOutput) {
   switch (output.source) {
     case 'CONCENTRATION':
       return output.outcome === 'SAVE_FAILURE'

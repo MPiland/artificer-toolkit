@@ -16,6 +16,7 @@ import {
   watchAuthenticatedSession
 } from './campaignCollaboration'
 import { captureLegacyRequests } from './sceneLive'
+import { openPendingDecision, setPendingDecisionAside } from './pendingDecision'
 import { captureEncounterCommands, waitForCommand } from './encounterCommandCapture'
 import { routeFromClientAddress } from './clientAddress'
 
@@ -110,6 +111,8 @@ export async function verifyEncounterEffectsBrowser(
         await expect(
           ownerPage.getByText('Action paused for a required decision.', { exact: true })
         ).toBeVisible()
+        // The GM's own roll opened over the actions drawer.
+        await setPendingDecisionAside(ownerPage)
         await ownerPage.getByRole('button', { name: 'Close actions', exact: true }).click()
         return { command: result.command, result: result.result }
       },
@@ -130,7 +133,7 @@ export async function verifyEncounterEffectsBrowser(
         stage = 'submit owner d20 evidence'
         if (expected.resolution.kind !== 'ENTER_DICE')
           throw new Error('Action-effect browser proof requires physical dice.')
-        await ownerPage.getByRole('button', { name: 'Open pending decision', exact: true }).click()
+        await openPendingDecision(ownerPage)
         for (const [index, face] of expected.resolution.rawFaces.entries()) {
           const die = ownerPage.getByLabel('Die ' + (index + 1), { exact: true })
           await expect(die).toBeVisible()

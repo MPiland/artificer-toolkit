@@ -231,7 +231,7 @@ the GM (`NOT_ACTOR_CONTROLLER` otherwise).
   still waits on another creature it writes no command receipt and leaves the Run version alone; only the
   occurrence version moves. A removal that leaves nothing to wait on writes nothing itself and the room commits
   the area through the same path as a last save answer; its admission carries the committed reaction children
-  of the rays the list keeps, as a resume's does (D219). Area saves and `AREA_LEGENDARY_RESISTANCE` decisions
+  of the rays the list keeps, as a resume's does (D219). Area saves and `AREA_FAILED_SAVE_CHOICE` decisions
   are routed to the pending area occurrence and answered by each creature's controller or the GM in any order.
   The last answer, the last decision, a settling removal, or the open when every save auto-rolls commits the
   area in one transaction: a root receipt with the source spend plus one child receipt per kept creature
@@ -281,7 +281,8 @@ the GM (`NOT_ACTOR_CONTROLLER` otherwise).
   `DECISION_STALE` and a message its player can act on, and a GM void, which the rule above would
   refuse or decline, cancels it (`readStaleDecision` in
   [roomStaleDecision.ts](../../apps/session-worker/src/roomStaleDecision.ts), with the pins from
-  `encounterSealedCharacters`). While every pin still matches, the rule above holds unchanged.
+  `encounterSealedCharacters`). A use spent from a Sheet pool that a failed save was offered is no such
+  change. While every pin still matches, the rule above holds unchanged.
   Cancelling writes nothing else. A turn change had persisted nothing, so the GM ends the turn (or
   starts the Encounter) again and every save of it is rolled again. A move keeps the steps and
   contacts already committed, and its token stays where the walk paused. A damage save leaves the

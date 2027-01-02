@@ -6,7 +6,7 @@ import {
 } from '@artificer-toolkit/schema/shared/reaction'
 import {
   movementReactionResolutionCommandDtoSchema,
-  movementReactionActionEvidenceCommandDtoSchema,
+  movementRuleResolutionCommandDtoSchema,
   serverKernelRuleExecutionPendingSnapshotDtoSchema,
   type ServerPublishedRuleDefinitionDto,
   type ServerRuleExecutionPendingApplicationContextDto,
@@ -60,21 +60,21 @@ export function appendEncounterMovementReactionResolutionCommand(input: {
   return [...input.history, command]
 }
 
-/** Appends the dice answer to a Concentration check the move's own contact caused. */
-export function appendEncounterMovementConcentrationEvidenceCommand(input: {
+/** Appends the answer to a save the move's own contact caused: its dice, or its creature's choice. */
+export function appendEncounterMovementDamageSaveCommand(input: {
   history: MovementReactionPendingContext['root']['resolutionCommands']
   command: MovementReactionPendingContext['root']['resolutionCommands'][number]
   actorUserId: string
   proposedOccurrenceVersion: number
 }): MovementReactionPendingContext['root']['resolutionCommands'] {
-  const command = movementReactionActionEvidenceCommandDtoSchema.parse(input.command)
+  const command = movementRuleResolutionCommandDtoSchema.parse(input.command)
   if (
     input.proposedOccurrenceVersion !== input.history.length + 1 ||
     command.expectedOccurrenceVersion !== input.proposedOccurrenceVersion - 1 ||
     command.actorUserId !== input.actorUserId ||
     input.history.some((entry) => entry.commandId === command.commandId)
   ) {
-    throw new EncounterConflictError('The movement Concentration evidence command is stale.')
+    throw new EncounterConflictError('The movement damage-save command is stale.')
   }
   return [...input.history, command]
 }

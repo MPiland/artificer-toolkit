@@ -10,7 +10,7 @@ import {
 
 type ActionSource = Omit<
   Parameters<typeof continueNativeActionAfterTest>[0],
-  'boundary' | 'effectivePath' | 'legendaryResistance' | 'onHit' | 'onHitCandidates' | 'resume'
+  'boundary' | 'effectivePath' | 'failedSaveChoice' | 'onHit' | 'onHitCandidates' | 'resume'
 >
 type CurrentOnHit = {
   /** The ways the attacker could pay for an optional on-hit rider, as things stand now. */

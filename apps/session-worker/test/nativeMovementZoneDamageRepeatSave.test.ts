@@ -6,7 +6,7 @@ import { hideousLaughter } from '@artificer-toolkit/source-data/srd/spells/hideo
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { testUuid } from '../src/testing/liveCaptureFixture.js'
-import { plainWolf } from '../src/testing/movementPlannerFixture.js'
+import { legendaryWolf, plainWolf } from '../src/testing/movementPlannerFixture.js'
 import { closeTrackedSockets } from './liveRoomFixture.js'
 import { movementRoom } from './movementRoomFixture.js'
 import {
@@ -72,11 +72,12 @@ afterEach(() => {
 function laughingRoom(
   zones: NonNullable<Parameters<typeof movementRoom>[0]['spatialEffects']>,
   dice: Pick<Parameters<typeof movementRoom>[0], 'autoRoll' | 'rolls' | 'fallbackRoll'>,
-  held: readonly HeldEffect[] = [laughter]
+  held: readonly HeldEffect[] = [laughter],
+  mover = plainWolf
 ) {
   return movementRoom({
     actors: [
-      srdCreatureActor({ id: WOLF_ID, creature: plainWolf }),
+      srdCreatureActor({ id: WOLF_ID, creature: mover }),
       srdCreatureActor({ id: CASTER_ID, creature: plainWolf })
     ],
     moverActorId: WOLF_ID,
@@ -226,6 +227,39 @@ describe('zone damage against an effect it both ends and offers a save against (
     expect(repeatSaveChecks(history).map(({ outcome }) => outcome)).toEqual(['SAVE_SUCCESS'])
     expect(history.activeEffects.map(({ id }) => id)).toEqual([])
   }, 60_000)
+})
+
+describe('a zone damage repeat save its mover may turn into a success (RULES-9.T11)', () => {
+  it.each([
+    { use: true, outcome: 'SAVE_SUCCESS', laughing: false },
+    { use: false, outcome: 'SAVE_FAILURE', laughing: true }
+  ])(
+    'records $outcome when use is $use',
+    async ({ use, outcome, laughing }) => {
+      const room = await laughingRoom(
+        [firstZone],
+        { autoRoll: 'GAME_MASTER', fallbackRoll: 0 },
+        [laughter],
+        legendaryWolf
+      )
+      const hitPointsBefore = readActorHitPoints(await readRoomHistory(room.base.stub), WOLF_ID)
+      expect((await room.move(PAST_FIRST_ZONE)).type).toBe('COMMAND_COMMITTED')
+      const asked = await room.pendingFor(true)
+      if (asked?.kind !== 'FAILED_SAVE_CHOICE')
+        throw new Error(`Expected the failed-save choice, got ${asked?.kind}.`)
+      const answered = await room.respond(
+        use ? { kind: 'OPTION', optionId: asked.options[0]!.optionId } : { kind: 'DECLINE' }
+      )
+      expect(answered.type, JSON.stringify(answered)).toBe('COMMAND_COMMITTED')
+      expect(await settled(room, hitPointsBefore)).toEqual({
+        outcomes: [outcome],
+        laughing,
+        damageTaken: 1,
+        pending: null
+      })
+    },
+    60_000
+  )
 })
 
 describe('a zone damage repeat save nobody auto-rolls (QUALITY-14.T2c)', () => {

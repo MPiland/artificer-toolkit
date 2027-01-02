@@ -89,6 +89,7 @@ async function startOfGoblinTurn(sight: {
     actors,
     boundary: START,
     loadScene: async () => ({ effects: zones, tokens: nearTokens, actorIdByTokenId }),
+    discoverFailedSave: async () => null,
     loadTarget: async (actorId) => srdCreatureTarget(actors.find((actor) => actor.id === actorId)!),
     loadSourceSight: async () => sight,
     createRuntime: async () => runtime,

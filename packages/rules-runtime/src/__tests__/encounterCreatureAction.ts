@@ -282,7 +282,7 @@ export function creatureActor(input: {
             saveProficiencyBonuses: {},
             resourceAbilityScores: wolf.abilityScores,
             initiativeAbilityDefinitionId: srdAbilityId('DEXTERITY'),
-            modifiers: foldDnd5eCreatureFeatureGrants({ ...wolf, features: defenses })
+            modifiers: foldDnd5eCreatureFeatureGrants(payload)
           }
     }
   })

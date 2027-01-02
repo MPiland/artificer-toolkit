@@ -6,7 +6,6 @@ import {
 } from '@artificer-toolkit/shared/vtt/spatial'
 import { type ScenePoint } from '@artificer-toolkit/shared/vtt/scene'
 
-import type { CharacterHitPointOutcomeApplication } from './characterRuleActionSystemAdapter.js'
 import { encounterActorBody } from './encounterActorBody.js'
 import { advanceNativeActionGraphs } from './encounterActionAdvance.js'
 import {
@@ -18,7 +17,8 @@ import {
 import type { EncounterActionAutoRoll } from './encounterActionRequest.js'
 import type { EncounterActionWindowAnswer } from './encounterActionSaveWindow.js'
 import type { EncounterEvidenceAnswer } from './encounterEvidenceAnswer.js'
-import type { EncounterLegendaryResistanceCandidate } from './encounterLegendaryResistanceDiscovery.js'
+import type { EncounterFailedSaveChoiceCandidate } from './encounterFailedSaveDiscovery.js'
+import { createEncounterHitCarry, type EncounterHitTarget } from './encounterHitCarry.js'
 import { nextRollInt } from './random.js'
 
 type NativeActionInput = Parameters<typeof prepareNativeActionTest>[0]
@@ -26,8 +26,8 @@ type TestBoundary = Exclude<
   Awaited<ReturnType<typeof prepareNativeActionTest>>,
   PendingNativeActionGraphs
 >
-export type EncounterAreaLegendaryResistanceAudit = NonNullable<
-  Parameters<typeof continueNativeActionAfterTest>[0]['legendaryResistance']
+export type EncounterAreaFailedSaveChoiceAudit = NonNullable<
+  Parameters<typeof continueNativeActionAfterTest>[0]['failedSaveChoice']
 >
 
 /**
@@ -60,14 +60,14 @@ export type EncounterAreaTarget = {
   /** The dice its kept answer's TEST rolled after the d20, replayed rather than rolled again. */
   testDice?: readonly { requestId: string; value: number }[]
   autoRoll: EncounterActionAutoRoll
-  /** The creature's Legendary Resistance on its current pool, asked for only once its save has failed. */
-  discoverLegendaryResistance: () => Promise<EncounterLegendaryResistanceCandidate | null>
+  /** What the creature may turn its failed save into a success with, asked for only once it has failed. */
+  discoverFailedSaveChoice: () => Promise<EncounterFailedSaveChoiceCandidate | null>
 }
 
 /**
  * One entry's roll: awaiting its roller, or answered and sealed. A roll a held die could still change
- * stays pending, on the d20 window that shows it. A failed save carries the Legendary Resistance its
- * creature may use, which must be decided before the area settles.
+ * stays pending, on the d20 window that shows it. A failed save carries what its creature may turn it
+ * into a success with, which must be decided before the area settles.
  */
 export type EncounterAreaTargetTest =
   | { actorId: string; occurrenceId: string; kind: 'PENDING'; pending: PendingNativeActionGraphs }
@@ -76,7 +76,7 @@ export type EncounterAreaTargetTest =
       occurrenceId: string
       kind: 'TESTED'
       boundary: TestBoundary
-      legendaryResistance: EncounterLegendaryResistanceCandidate | null
+      failedSaveChoice: EncounterFailedSaveChoiceCandidate | null
     }
 
 /** The actors that are out of play, whom no area catches (D178). */
@@ -156,9 +156,7 @@ async function testTarget(
     resolution: EncounterEvidenceAnswer | EncounterActionWindowAnswer
   }
 ): Promise<EncounterAreaTargetTest> {
-  const resistance: { candidate: EncounterLegendaryResistanceCandidate | null } = {
-    candidate: null
-  }
+  const failedSave: { candidate: EncounterFailedSaveChoiceCandidate | null } = { candidate: null }
   const result = await prepareNativeActionTest({
     ...source,
     occurrenceId: target.occurrenceId,
@@ -170,7 +168,7 @@ async function testTarget(
     // Runs after any completed TEST, whether it was answered or rolled for the creature.
     afterTest: async (execution) => {
       if (execution.outputs.resultPath === 'ON_SAVE_FAIL')
-        resistance.candidate = await target.discoverLegendaryResistance()
+        failedSave.candidate = await target.discoverFailedSaveChoice()
     },
     ...(resume ? { resume } : {})
   })
@@ -186,7 +184,7 @@ async function testTarget(
         occurrenceId: target.occurrenceId,
         kind: 'TESTED',
         boundary: result,
-        legendaryResistance: resistance.candidate
+        failedSaveChoice: failedSave.candidate
       }
 }
 
@@ -248,39 +246,17 @@ export function createFrozenRollTape(
 }
 
 /**
- * The binding a creature's next entry finds it with: the hit points its latest hit point outcome
- * left it, or the binding it had when it has none.
- */
-export function bindingAfterHitPoints<Binding extends object>(
-  binding: Binding,
-  applications: readonly object[]
-): Binding {
-  const last = applications
-    .filter(
-      (application): application is CharacterHitPointOutcomeApplication =>
-        'afterCurrentHitPoints' in application
-    )
-    .pop()
-  return last
-    ? {
-        ...binding,
-        currentHitPoints: last.afterCurrentHitPoints,
-        temporaryHitPoints: last.afterTemporaryHitPoints
-      }
-    : binding
-}
-
-/**
  * Settles the whole action once every save is answered: each creature takes the outcome its own roll
  * selected, with its own resistance, immunity and vulnerability. A point area (`rollsPerTarget`
  * false) rolls its damage once and freezes it across the creatures; a save settled on its own rolls
- * its own. A creature may carry a Legendary Resistance decision sealed against its own failed save.
+ * its own. A creature may carry a decision to succeed instead, sealed against its own failed save.
  */
 export async function settleEncounterAreaAction(
   input: AreaActionSource & {
     targets: readonly EncounterAreaTarget[]
     tests: readonly EncounterAreaTargetTest[]
-    legendaryResistance?: ReadonlyMap<string, EncounterAreaLegendaryResistanceAudit>
+    /** The decided failed saves, by their entry's occurrence. */
+    failedSaveChoice?: ReadonlyMap<string, EncounterAreaFailedSaveChoiceAudit>
     rollsPerTarget?: boolean
     /** The shared tape a point area rolls on (`createFrozenRollTape`), when the caller keeps it. */
     sharedRolls?: EncounterFrozenRoll[]
@@ -296,11 +272,11 @@ export async function settleEncounterAreaAction(
     input.tests.some(
       (test) =>
         test.kind === 'TESTED' &&
-        test.legendaryResistance &&
-        !input.legendaryResistance?.has(test.actorId)
+        test.failedSaveChoice &&
+        !input.failedSaveChoice?.has(test.occurrenceId)
     )
   )
-    throw new Error('A Legendary Resistance choice is undecided; the area cannot settle.')
+    throw new Error('A failed-save choice is undecided; the area cannot settle.')
   const random = input.random ?? nextRollInt
   const sharedRolls = createFrozenRollTape(random, input.sharedRolls)
   const settled = []
@@ -317,7 +293,7 @@ export async function settleEncounterAreaAction(
       afterTest: async () => undefined,
       random: input.rollsPerTarget ? createFrozenRollTape(random)() : sharedRolls(),
       boundary: test.boundary,
-      legendaryResistance: input.legendaryResistance?.get(target.actorId) ?? null
+      failedSaveChoice: input.failedSaveChoice?.get(target.occurrenceId) ?? null
     })
     if (result.kind !== 'COMPLETE')
       throw new Error('An area outcome cannot ask for evidence beyond its damage.')
@@ -346,15 +322,13 @@ type EncounterListAttackSource = Pick<
  * One attack roll of a list its caster rolls one at a time (a ray): the creature it is aimed at and
  * how its sealed roll advances.
  */
-type EncounterListAttack = Pick<
-  EncounterAreaTarget,
-  'actorId' | 'occurrenceId' | 'binding' | 'attackSight'
-> & {
-  /** The facts an answered roll was made against, when a reaction's child action changed them since (D219). */
-  testBinding?: EncounterAreaTarget['binding']
-  /** The roll tape kept with an earlier answer, replayed; null for the ray advanced now, which rolls. */
-  rolls: readonly EncounterFrozenRoll[] | null
-} & (
+type EncounterListAttack = Pick<EncounterAreaTarget, 'actorId' | 'occurrenceId' | 'attackSight'> &
+  EncounterHitTarget & {
+    /** The facts an answered roll was made against, when a reaction's child action changed them since (D219). */
+    testBinding?: EncounterAreaTarget['binding']
+    /** The roll tape kept with an earlier answer, replayed; null for the ray advanced now, which rolls. */
+    rolls: readonly EncounterFrozenRoll[] | null
+  } & (
     | {
         /**
          * The sealed roll resumed with its answer, or rebuilt from the rolled d20 or the hit a reaction
@@ -389,11 +363,11 @@ export async function advanceEncounterListAttacks(
   input: AreaActionSource & { attacks: readonly EncounterListAttack[] }
 ) {
   const random = input.random ?? nextRollInt
-  const bindings = new Map<string, EncounterAreaTarget['binding']>()
+  const hits = createEncounterHitCarry()
   const settled = []
   for (const [index, attack] of input.attacks.entries()) {
     const rolls = [...(attack.rolls ?? [])]
-    const binding = bindings.get(attack.actorId) ?? attack.binding
+    const { binding } = hits.next(attack.actorId, attack)
     const source: EncounterListAttackSource = {
       runtime: input.runtime,
       adapter: input.adapter,
@@ -425,7 +399,7 @@ export async function advanceEncounterListAttacks(
     }
     if (attack.rolls && rolls.length !== attack.rolls.length)
       throw new Error('A kept ray is never rolled again.')
-    bindings.set(attack.actorId, bindingAfterHitPoints(binding, result.applications))
+    hits.land(attack.actorId, attack, result.applications)
     settled.push({
       actorId: attack.actorId,
       occurrenceId: attack.occurrenceId,

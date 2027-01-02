@@ -8,6 +8,7 @@ import type { AttackProfileCapabilityAdapter } from './attackProfileCapability.j
 import type { ContestCheckCapabilityAdapter } from './contestCheckCapability.js'
 import type { D20TestDefinitionCapabilityAdapter } from './d20TestDefinitionCapability.js'
 import type { EncounterFeatureActionCapabilityAdapter } from './encounterFeatureActionCapabilityDiscovery.js'
+import type { FailedSavePublicationAdapter } from './encounterFailedSaveSuccesses.js'
 import type { RechargeRollAdapter } from './encounterRechargeLifecycle.js'
 import type { ExecutionOutcomeCapabilityAdapter } from './executionOutcomeCapability.js'
 import type { InitiativeFactAdapter } from './initiativeFactAdapter.js'
@@ -25,6 +26,7 @@ import {
   installedEncounterActorPolicies,
   installedEncounterFeatureActions,
   installedExecutionOutcomes,
+  installedFailedSavePublications,
   installedInitiatives,
   installedLegendaryActionEligibilities,
   installedModifierScopes,
@@ -48,6 +50,7 @@ export interface GameSystemEncounterTier {
   readonly d20TestDefinition?: D20TestDefinitionCapabilityAdapter
   readonly encounterFeatureAction?: EncounterFeatureActionCapabilityAdapter
   readonly executionOutcome?: ExecutionOutcomeCapabilityAdapter
+  readonly failedSavePublication?: FailedSavePublicationAdapter
   readonly initiative?: InitiativeFactAdapter
   readonly legendaryActionEligibility?: LegendaryActionEligibilityAdapter
   readonly modifierScope?: ModifierScopeCapabilityAdapter
@@ -56,6 +59,12 @@ export interface GameSystemEncounterTier {
   readonly rechargeRoll?: RechargeRollAdapter
   readonly sceneGridPolicy?: EncounterSceneGridPolicyAdapter
 }
+
+export const failedSavePublicationCapabilityRegistry =
+  /* @__PURE__ */ createSystemCapabilityRegistry<FailedSavePublicationAdapter>(
+    'failed-save-publication',
+    installedFailedSavePublications
+  )
 
 export const initiativeCapabilityRegistry =
   /* @__PURE__ */ createSystemCapabilityRegistry<InitiativeFactAdapter>(

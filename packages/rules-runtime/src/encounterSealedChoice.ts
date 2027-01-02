@@ -47,7 +47,7 @@ export function openEncounterSealedChoice(input: {
 
 /**
  * Opens an authored two-option choice (index 0 declines, 1 uses) whose graph a feature publishes
- * itself, such as a creature's Legendary Resistance.
+ * itself, such as what may turn its failed save into a success.
  */
 export async function openEncounterAuthoredChoice(input: {
   runtime: RulesRuntimeService

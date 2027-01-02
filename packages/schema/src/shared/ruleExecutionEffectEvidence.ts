@@ -13,6 +13,7 @@ import {
 } from './ruleExecutionMechanics.js'
 import { encounterActionEconomyTransitionDtoSchema } from './ruleExecutionEncounterApplications.js'
 import { serverRuleExecutionD20EvidenceDtoSchema } from './ruleExecutionEvidence.js'
+import { effectFailedSaveChoiceDtoSchema } from './ruleExecutionFailedSaveChoice.js'
 import { serverCompletedRuleExecutionDtoSchema } from './ruleExecutionProtocol.js'
 import {
   ruleExecutionAggregateVersionSchema as aggregateVersionSchema,
@@ -482,6 +483,8 @@ export const turnEffectExecutionDtoSchema = lazySchema(() =>
     }),
     execution: serverCompletedRuleExecutionDtoSchema,
     d20: z.nullable(serverRuleExecutionD20EvidenceDtoSchema),
+    /** Present when the save failed on its dice and its holder was asked to succeed instead. */
+    failedSaveChoice: z.optional(effectFailedSaveChoiceDtoSchema),
     targetTransition: characterMechanicsTargetTransitionDtoSchema,
     applications: z
       .array(characterMechanicsApplicationDtoSchema)

@@ -22,9 +22,7 @@ import { createReactionChoiceDefinition } from './reactionChoiceDefinition.js'
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { SceneGrid, SceneToken } from '@artificer-toolkit/shared/vtt/scene'
-import { retainedMovementSpatialExecutions } from './encounterSpatialMovementResult.js'
 import type { EncounterAutoRollByActorId } from './encounterEvidenceMode.js'
-export { retainedMovementSpatialExecutions } from './encounterSpatialMovementResult.js'
 
 type Outcome = Exclude<SceneSpatialPreparation['outcome'], { kind: 'UNINTERRUPTED' }>
 type Boundary = Extract<SpatialMovementRuleEvaluation, { kind: 'REACTION_BOUNDARY' }>
@@ -64,7 +62,6 @@ export type MovementContinuationInput<
     SpatialMovementPreparationInput,
     'pendingSnapshot' | 'resolution' | 'resolutionCommand'
   >
-  retained?: Outcome
 }
 
 type SpatialStepInput<TProjection> = SpatialMovementPreparationInput & {
@@ -156,10 +153,6 @@ export async function prepareEncounterMovementContinuation<
       targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
       projection?: TProjection
       executionOrdinal: number
-      retainedSaves?: Pick<
-        FrozenMovementReactionRemainder['completedSpatialExecutions'][number],
-        'concentrationChecks' | 'repeatSaves' | 'massiveDamageSaves'
-      >
     }): Promise<{
       remainder: FrozenMovementReactionRemainder
       targets: ReadonlyMap<string, MovementTarget<TCharacterFacts>>
@@ -265,12 +258,7 @@ export async function prepareEncounterMovementContinuation<
           (remainder
             ? { frozenReactionRemainder: remainder }
             : { initialReactionTimeline: timeline })),
-        ...(distance === undefined ? {} : { interruptAfterPathDistance: distance }),
-        ...(input.retained
-          ? {
-              retainedExecutions: retainedMovementSpatialExecutions(input.retained)
-            }
-          : {})
+        ...(distance === undefined ? {} : { interruptAfterPathDistance: distance })
       },
       targets,
       (plan) => settlements.push(callbacks.spatialSettlement(plan))
@@ -346,15 +334,7 @@ export async function prepareEncounterMovementContinuation<
         remainder,
         targets,
         projection: maintenanceProjection,
-        executionOrdinal: boundary.concentrationExecutionOrdinal,
-        ...(input.retained
-          ? {
-              retainedSaves:
-                retainedMovementSpatialExecutions(input.retained).find(
-                  (entry) => entry.ordinal === boundary.concentrationExecutionOrdinal
-                ) ?? {}
-            }
-          : {})
+        executionOrdinal: boundary.concentrationExecutionOrdinal
       })
       remainder = concentration.remainder
       targets = concentration.targets

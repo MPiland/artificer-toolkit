@@ -165,6 +165,7 @@ function target(
     conditionImmunityIds: [],
     sourceConditionImmunities: [],
     sourceSaves: [],
+    failedSaveSuccesses: [],
     spellSchoolImmunityIds: [],
     characterCurrentness: null,
     attackAgainstContributors: [],

@@ -2,6 +2,7 @@ import { deriveEncounterCharacterMechanicsEventCommandId } from './encounterChar
 import { checksumRuleDocument } from '@artificer-toolkit/shared/rules'
 import type { FrozenMovementReactionRemainder } from './encounterSpatialMovementRuleService.js'
 import {
+  characterFailedSaveSpends,
   planEncounterMechanicsBatch,
   type EncounterMechanicsBatchInput,
   type EncounterMechanicsBatchPlan
@@ -10,10 +11,15 @@ import {
   projectEncounterActionTarget,
   type ProjectableCharacterFacts
 } from './encounterActionProjection.js'
+import {
+  creatureAfterFailedSaveSpends,
+  failedSavesOf,
+  failedSaveSpendsOf
+} from './encounterEffectFailedSave.js'
 import type { MovementTarget } from './encounterMovementTargets.js'
 import type { ActiveRuleEffectRecord } from '@artificer-toolkit/schema/projections/activeRuleEffectPersistence'
 import type { EncounterActorDispositionDto } from '@artificer-toolkit/schema/api/encounterData'
-import { spatialDamageReached } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
+import { spatialContactsSettle } from '@artificer-toolkit/schema/shared/ruleExecutionMechanics'
 import { prepareNativeIncomingDamageGrantTriggers } from './encounterActionEffects.js'
 import { incomingDamageGrantRecords } from './encounterEndedEffectRelease.js'
 import { turnEffectOwner } from './encounterTurnEffectState.js'
@@ -30,7 +36,9 @@ type SpatialExecution = Pick<
   MovementSpatialExecution,
   'ordinal' | 'targetTransition' | 'applications'
 > & {
-  candidate: { candidate: { targetActorId: string; sourceActorId: string | null } }
+  candidate: Pick<MovementSpatialExecution['candidate'], 'failedSaveChoice'> & {
+    candidate: { targetActorId: string; sourceActorId: string | null }
+  }
 }
 
 /**
@@ -86,7 +94,7 @@ export function planNativeSpatialMovementPrefix<
   }
   /**
    * Which targets settle: every creature the contacts caught (a turn boundary), or those the contacts
-   * changed or reached with damage (`spatialDamageReached`), so an interception such as Death Ward
+   * changed or otherwise settle on (`spatialContactsSettle`), so an interception such as Death Ward
    * that left a creature as it was still spends and the creature's damage raises.
    */
   settle: 'EVERY_TARGET' | 'CHANGED_OR_DAMAGED'
@@ -128,6 +136,14 @@ export function planNativeSpatialMovementPrefix<
     executionsByTarget.set(targetActorId, grouped)
   }
 
+  // A turn spends its failed saves' uses when it commits whole, so its plan leaves them out.
+  const failedSaveSpends = (targetActorId: string) =>
+    input.settle === 'CHANGED_OR_DAMAGED'
+      ? failedSaveSpendsOf(
+          failedSavesOf(executionsByTarget.get(targetActorId)!.map(({ candidate }) => candidate)),
+          targetActorId
+        )
+      : []
   const changed = [...executionsByTarget].flatMap(([targetActorId, executions]) => {
     const target = input.targets.get(targetActorId)
     const first = executions[0]
@@ -135,7 +151,7 @@ export function planNativeSpatialMovementPrefix<
     if (!target || !first || !last) throw new Error('Spatial execution target is unavailable.')
     assertInitialTransition(targetActorId, target, first)
     return input.settle === 'CHANGED_OR_DAMAGED' &&
-      !spatialDamageReached(executions) &&
+      !spatialContactsSettle(executions) &&
       sameState(first.targetTransition.before, last.targetTransition.after)
       ? []
       : [[targetActorId, target] as const]
@@ -184,6 +200,7 @@ export function planNativeSpatialMovementPrefix<
       ),
       ...(ends?.releases ?? [])
     ]
+    const spends = failedSaveSpends(targetActorId)
     const batch: EncounterMechanicsBatchInput = {
       encounterId: input.encounterId,
       targetActorId,
@@ -208,14 +225,19 @@ export function planNativeSpatialMovementPrefix<
       damageInterceptions: target.damageInterceptions,
       sheetMaximumHitPoints: target.sheetMaximumHitPoints,
       effectiveScalarValues: target.effectiveScalarValues,
-      forceVersionAdvance: target.actor.kind === 'CHARACTER'
+      forceVersionAdvance: target.actor.kind === 'CHARACTER',
+      ...characterFailedSaveSpends(spends)
     }
-    const plan = planEncounterMechanicsBatch({
+    const settled = planEncounterMechanicsBatch({
       batch,
       actor: target.actor,
       userId: input.userId,
       ...(target.characterFacts ? { characterFacts: target.characterFacts } : {})
     })
+    const plan = {
+      ...settled,
+      updatedActor: creatureAfterFailedSaveSpends(settled.updatedActor, spends)
+    }
     const last = executions.at(-1)
     if (
       !last ||

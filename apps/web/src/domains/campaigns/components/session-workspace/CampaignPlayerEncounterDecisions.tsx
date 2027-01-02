@@ -17,7 +17,13 @@ import { mergeEncounterSummary } from '../../vtt/liveCampaignSummary'
 import { useCampaignLiveSession } from '../../vtt/useCampaignLiveSession'
 import * as styles from '../../campaignSessions.css'
 
-export function CampaignPlayerEncounterDecisions({ campaign }: { campaign: CampaignDetailDto }) {
+export function CampaignPlayerEncounterDecisions({
+  campaign,
+  currentUserId
+}: {
+  campaign: CampaignDetailDto
+  currentUserId: string
+}) {
   const encounters = useQuery(getCampaignEncounters(campaign.id))
   const live = useCampaignLiveSession({
     campaignId: campaign.id,
@@ -86,13 +92,13 @@ export function CampaignPlayerEncounterDecisions({ campaign }: { campaign: Campa
               </Badge>
               {pendingProjection ? (
                 <CampaignEncounterDecision
-                  canVoid={false}
                   connected={live.commandReady}
                   encounter={pendingProjection.encounter}
                   pending={pendingProjection.pending}
                   readEncounter={live.readEncounter}
                   room={room}
                   sendCommand={live.sendEncounterCommand}
+                  viewer={{ campaign, currentUserId }}
                 />
               ) : null}
             </Group>

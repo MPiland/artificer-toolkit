@@ -13,6 +13,7 @@ import {
   projectNativeD20WindowPending
 } from '@artificer-toolkit/encounter-persistence/basicActionCheckPending'
 import { projectNativeCleavingPending } from '@artificer-toolkit/encounter-persistence/cleavingPending'
+import { waitingFailedSavePins } from '@artificer-toolkit/rules-runtime/encounterSealedCharacters'
 import { readEncounterActorConditionState } from '@artificer-toolkit/rules-runtime/encounterCharacterMechanicsBatch'
 import { projectNativeConcentrationPending } from '@artificer-toolkit/encounter-persistence/concentrationPending'
 import { readPendingSnapshot } from '@artificer-toolkit/encounter-persistence/pendingSnapshots'
@@ -226,15 +227,29 @@ export function readPendingAreaChoices(stub: RoomStub) {
     if (!occurrence) throw new Error('No area is pending.')
     const { targets } = await readNativeAreaActionPending({ db: room.store }, occurrence)
     return targets.flatMap((target) =>
-      target.legendaryResistance
+      target.failedSaveChoice
         ? [
             {
               actorId: target.actorId,
-              selection: target.legendaryResistance.decision?.selection ?? null
+              selection: target.failedSaveChoice.decision?.selection ?? null
             }
           ]
         : []
     )
+  })
+}
+
+/** What the held action's failed save was offered, as its pending snapshot seals it. */
+export function readPendingFailedSavePin(stub: RoomStub) {
+  return runInDurableObject(stub, async (_instance, context) => {
+    const room = new RoomEncounterStore(context.storage)
+    const occurrence = room
+      .documents('encounterRuleOccurrences')
+      .find((candidate) => candidate.state === 'PENDING')
+    const snapshot = occurrence && (await readPendingSnapshot({ db: room.store }, occurrence))
+    const [pin] = snapshot ? waitingFailedSavePins(snapshot) : []
+    if (!pin) throw new Error('No failed-save choice is pending.')
+    return pin
   })
 }
 

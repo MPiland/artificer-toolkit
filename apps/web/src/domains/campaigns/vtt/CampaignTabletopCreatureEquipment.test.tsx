@@ -63,7 +63,8 @@ function GmTable({
           projection,
           roll: null,
           occurrence: null,
-          evidenceRoll: null
+          evidenceRoll: null,
+          failedSaveUseGone: null
         } satisfies EncounterCommandResultDto
       }}
     />

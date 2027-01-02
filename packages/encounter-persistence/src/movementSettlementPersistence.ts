@@ -13,6 +13,8 @@ import {
   type MovementConcentrationEndDto,
   type MovementContactChildren
 } from '@artificer-toolkit/schema/shared/ruleExecutionMovementConcentration'
+import { damageSaveCheckMutatesRun } from '@artificer-toolkit/schema/shared/ruleExecutionDamageSaveOutputs'
+import { isServerKernelRuleExecutionPendingSnapshot } from '@artificer-toolkit/schema/shared/rulesExecution'
 import { checksumCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import { retainedMovementSpatialExecutions } from '@artificer-toolkit/rules-runtime/encounterSpatialMovementResult'
 import { spatialMovementEffectBeforeTransition } from '@artificer-toolkit/rules-runtime/encounterSpatialMovementEffects'
@@ -27,6 +29,7 @@ import { consumeNativeActionEconomy } from './actionEconomyPersistence.js'
 import type { endHolderStateGrants } from './concentrationEnd.js'
 import { deleteGrants } from './consumedGrantPersistence.js'
 import { createActiveRuleEffectStore } from './effectStore.js'
+import { settleFailedDamageSaveSpend } from './failedSaveSpends.js'
 import { sourceEncounterIdForDefinition } from '@artificer-toolkit/rules-runtime/activeRuleEffectRecords'
 import { deriveEncounterCharacterMechanicsEventCommandId } from '@artificer-toolkit/rules-runtime/encounterCharacterMechanicsBatch'
 import {
@@ -380,14 +383,19 @@ export async function persistMovementContacts(
       : undefined
   let passageSettled = false
   const damagedActorIds = new Set<string>()
-  // A damage save that kept its Concentration or effect, and any massive-damage save, changes nothing.
+  // A damage save that ended nothing and spent no use changes nothing.
   const mechanicsChanged = input.settlements.some((step) =>
-    step.kind === 'CONCENTRATION'
-      ? step.execution.result.applicationOutputs.cleanup !== null
-      : step.kind === 'REPEAT_SAVE'
-        ? step.execution.release !== null
-        : step.kind !== 'MASSIVE_DAMAGE_SAVE'
+    step.kind === 'CONCENTRATION' ||
+    step.kind === 'REPEAT_SAVE' ||
+    step.kind === 'MASSIVE_DAMAGE_SAVE'
+      ? damageSaveCheckMutatesRun(step.execution.result.applicationOutputs)
+      : true
   )
+  // The save this command answered: what its failure was offered, which the save must have decided.
+  const answeredSave =
+    resolution && isServerKernelRuleExecutionPendingSnapshot(resolution.snapshot)
+      ? resolution.snapshot
+      : null
   const effectOriginals = new Map<string, EncounterSpatialRuleEffectRecord>()
   if (spatial.length) {
     const effects = await createSpatialRuleEffectStore(ctx).scope({
@@ -648,6 +656,45 @@ export async function persistMovementContacts(
         checksumOnce(expected.execution) !== checksumCanonicalJson(step.execution)
       )
         throw new Error('Movement Concentration differs from its retained contact.')
+      const { occurrenceId, applicationOutputs } = step.execution.result
+      const held =
+        answeredSave?.occurrenceId === occurrenceId ? answeredSave.heldDamageSave : undefined
+      const choice = applicationOutputs.failedSaveChoice
+      if (
+        checksumCanonicalJson(choice?.pin ?? null) !== checksumCanonicalJson(held?.pin ?? null) ||
+        (held &&
+          checksumCanonicalJson(held.d20.rawFaces) !==
+            checksumCanonicalJson(applicationOutputs.d20.rawFaces))
+      )
+        throw new Error('Movement failed-save choice differs from its pending evidence.')
+      if (choice) {
+        const creature = actors.find(({ id }) => id === choice.pin.targetActorId)
+        if (!creature) throw new Error('Movement failed-save creature is unavailable.')
+        const settled = await settleFailedDamageSaveSpend(
+          ctx,
+          {
+            encounter: input.state,
+            occurrenceId,
+            creature,
+            choice,
+            occurredAt: preparation.occurredAt
+          },
+          callbacks.applyMechanics
+        )
+        actors = actors.map((actor) => (actor.id === settled.id ? settled : actor))
+        const version = choice.spent?.characterStreamVersion
+        if (creature.kind === 'CHARACTER' && version != null)
+          transitions.push({
+            kind: 'FAILED_SAVE_SPEND',
+            characterTransitions: [
+              {
+                characterId: creature.sourceId,
+                beforeStreamVersion: version - 1,
+                afterStreamVersion: version
+              }
+            ]
+          })
+      }
       const child = {
         ...common,
         state: {

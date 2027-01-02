@@ -4,7 +4,8 @@ import { makeFunctionReference } from 'convex/server'
 import {
   type EncounterCommandResultDto,
   type EncounterExecuteInput,
-  encounterGmProjectionDtoSchema
+  encounterGmProjectionDtoSchema,
+  resolveEncounterActionInputDtoSchema
 } from '@artificer-toolkit/schema/api/encounters'
 import type {
   EncounterActionChoicesResponseDto,
@@ -335,10 +336,15 @@ export async function startPlayerEncounterJourney({
     return choices
   }
   /**
-   * Stands in for every die of an action: each d20 shows `d20`, each damage roll its minimum. Stops at a
-   * pending decision of kind `stopAt`, which the journey answers itself.
+   * Stands in for every die of an action: each d20 shows `d20`, or what it gives for the actor that
+   * rolls; each damage roll shows its minimum. Stops at a pending decision of kind `stopAt`, which the
+   * journey answers itself.
    */
-  const settle = async (start: EncounterCommandResultDto, d20: number, stopAt?: string) => {
+  const settle = async (
+    start: EncounterCommandResultDto,
+    d20: number | ((rollerActorId: string | null) => number),
+    stopAt?: string
+  ) => {
     let current = start
     for (let answers = 0; current.occurrence?.status === 'PENDING'; answers++) {
       assert.ok(answers < 10, `The ${name} dice did not settle.`)
@@ -353,10 +359,11 @@ export async function startPlayerEncounterJourney({
       if (stopAt && pending?.kind === stopAt) break
       let resolution: Resolution
       if (pending?.kind === 'D20_EVIDENCE') {
+        const face = typeof d20 === 'number' ? d20 : d20(pending.rollerActorId)
         resolution = {
           kind: 'ENTER_DICE',
           requestId: pending.request.requestId,
-          rawFaces: pending.request.rollMode === 'NORMAL' ? [d20] : [d20, d20],
+          rawFaces: pending.request.rollMode === 'NORMAL' ? [face] : [face, face],
           rollMode: pending.request.rollMode
         }
       } else if (pending?.kind === 'ACTION_OUTCOME_EVIDENCE') {
@@ -381,6 +388,46 @@ export async function startPlayerEncounterJourney({
     return current
   }
 
+  /** Stands in for the creature's turn: the owner's API issues its attack named `label` at the Character. */
+  const creatureAttacksHero = async (label: string) => {
+    await execute({
+      type: 'SET_CURRENT_ACTOR',
+      encounterId: run.id,
+      commandId: crypto.randomUUID(),
+      expectedVersion: (await readProjection()).version,
+      actorId: creature.id
+    })
+    const action = (await readChoices(creature.id)).actions.find((choice) =>
+      choice.label.startsWith(label)
+    )
+    if (!action) throw new Error(`The ${creature.label} has no ${label} action choice.`)
+    const { gmRollVisibility } = await owner.query(api.account.rollPreferences, {})
+    const header = await owner.query(api.scenes.recipientReads.header, {
+      sceneId: preparedScene.liveSceneId
+    })
+    return execute(
+      resolveEncounterActionInputDtoSchema.parse({
+        type: 'RESOLVE_ACTION',
+        encounterId: run.id,
+        commandId: crypto.randomUUID(),
+        expectedVersion: (await readProjection()).version,
+        actorId: creature.id,
+        target: { kind: 'ACTOR', actorId: hero.id },
+        actionId: action.id,
+        sceneContext: {
+          sceneId: preparedScene.liveSceneId,
+          expectedSceneVersion: header.version,
+          sourceTokenId: creaturePlacement.tokenId,
+          targetTokenId: heroPlacement.tokenId
+        },
+        visibility: gmRollVisibility,
+        acknowledgedWarnings: [],
+        acceptedWieldConflict: null,
+        optionalCombatIntent: null
+      })
+    )
+  }
+
   return {
     encounterId: run.id,
     hero,
@@ -391,6 +438,7 @@ export async function startPlayerEncounterJourney({
     execute,
     readProjection,
     readChoices,
+    creatureAttacksHero,
     settle
   }
 }

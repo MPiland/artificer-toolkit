@@ -34,8 +34,8 @@ export const menuScroller = style({
 export const shell = style({
   '@layer': {
     [app]: {
-      display: 'grid',
-      gridTemplateRows: 'auto auto minmax(0, 1fr)',
+      display: 'flex',
+      flexDirection: 'column',
       overflow: 'hidden',
       blockSize: '100%',
       border: `1px solid ${foundationVars.color.border.strong}`,
@@ -128,8 +128,9 @@ export const stageLayout = style({
   '@layer': {
     [app]: {
       display: 'grid',
+      // The map takes all the height the header and any alerts leave.
+      flex: '1 0 0',
       gridTemplateColumns: '3.25rem minmax(0, 1fr)',
-      blockSize: '100%',
       minBlockSize: 'min(68vh, 44rem)',
       '@media': {
         [compact]: {

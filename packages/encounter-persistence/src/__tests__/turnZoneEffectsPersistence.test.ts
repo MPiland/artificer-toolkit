@@ -210,6 +210,7 @@ async function stagedPlan(
       tokens: sceneTokens,
       actorIdByTokenId: sceneBindings
     }),
+    discoverFailedSave: async () => null,
     loadTarget,
     createRuntime: async () => runtime,
     definitions: srdDefinitions,
@@ -264,7 +265,8 @@ function persist(
       commandType: input.commandType ?? 'ADVANCE_TURN',
       occurredAt: OCCURRED_AT,
       boundary: input.boundary ?? START,
-      plan: input.plan
+      plan: input.plan,
+      offeredActorIds: new Set()
     },
     { applyMechanics, readSceneTokens: input.readSceneTokens ?? (async () => tokens) }
   )
