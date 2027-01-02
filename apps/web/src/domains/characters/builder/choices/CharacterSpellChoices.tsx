@@ -4,6 +4,7 @@ import { isSameCharacterProvenanceIdentity } from '@artificer-toolkit/shared/sub
 import type { CharacterFormValues } from '../core/characterBuilder.types'
 import { compareCharacterBuilderLabels } from '../selection/optionProjection'
 import * as sharedStyles from '../shared/builderShared.css'
+import { choiceAnchor } from './choiceAnchor'
 import * as styles from './characterChoices.css'
 import type { CharacterBuilderSpellChoiceViewDto } from '@artificer-toolkit/schema/api/characters'
 
@@ -35,7 +36,7 @@ export function CharacterSpellChoices({
         const selectedSpellIds = getSelectedSpellIds(currentSelections, choice)
 
         return (
-          <Stack key={choice.id} gap='sm'>
+          <Stack key={choice.id} gap='sm' {...choiceAnchor(choice.id)}>
             {showSourceHeadings ? <Text fw={600}>{formatSpellSourceHeading(choice)}</Text> : null}
             <div className={styles.spellChoiceLists}>
               {choice.cantripLimit > 0 ? (

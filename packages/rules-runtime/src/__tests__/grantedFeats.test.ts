@@ -3,7 +3,11 @@ import type {
   ModifierGrantAuthored,
   ProficiencyGrantAuthored
 } from '@artificer-toolkit/shared/authored'
-import type { CharacterAuthored, FeatAuthored } from '@artificer-toolkit/shared/subjects/authored'
+import type {
+  CharacterAuthored,
+  CharacterProvenance,
+  FeatAuthored
+} from '@artificer-toolkit/shared/subjects/authored'
 import { fireBolt } from '@artificer-toolkit/source-data/srd/spells/fire-bolt.js'
 import {
   SRD_LANGUAGES,
@@ -54,6 +58,19 @@ const skillGrant = (id: number, skill: Skill): ProficiencyGrantAuthored => ({
   level: 'FULL',
   authoringModeKind: 'SELECTED',
   skillIds: [skill.id],
+  order: 0
+})
+
+const skillChoice = (id: number): ProficiencyGrantAuthored => ({
+  id: testUuid(id),
+  grantKind: 'PROFICIENCY_GRANT',
+  proficiencyKind: 'SKILL',
+  scalingKind: 'NONE',
+  selectionKind: 'CHOSEN',
+  level: 'FULL',
+  count: 1,
+  selectionDuplicatePolicy: 'UNIQUE',
+  authoringModeKind: 'ALL',
   order: 0
 })
 
@@ -495,6 +512,8 @@ describe("a picked feat's own choices in the Builder view", () => {
   const LANGUAGE_CHOICE = 0xf971
   const SPECIALTY_ID = testUuid(0xf972)
   const OPTION_ID = testUuid(0xf973)
+  const ASKING_OPTION_ID = testUuid(0xf975)
+  const OPTION_CHOICE = 0xf976
   const linguist = feat(0xf970, 'Linguist', {
     grants: {
       proficiencies: [
@@ -526,6 +545,13 @@ describe("a picked feat's own choices in the Builder view", () => {
             description: 'You know Arcana.',
             order: 0,
             grants: { proficiencies: [skillGrant(0xf974, arcana)] }
+          },
+          {
+            id: ASKING_OPTION_ID,
+            label: 'Guide',
+            description: 'You learn a skill of your choice.',
+            order: 1,
+            grants: { proficiencies: [skillChoice(OPTION_CHOICE)] }
           }
         ]
       }
@@ -571,10 +597,121 @@ describe("a picked feat's own choices in the Builder view", () => {
         features: [{ label: 'Specialty' }],
         grantChoices: [{ grantId: testUuid(LANGUAGE_CHOICE), requiredCount: 1, source }],
         featureChoices: [
-          { featureId: SPECIALTY_ID, requiredCount: 1, source, options: [{ id: OPTION_ID }] }
+          {
+            featureId: SPECIALTY_ID,
+            requiredCount: 1,
+            source,
+            options: [{ id: OPTION_ID }, { id: ASKING_OPTION_ID }]
+          }
         ]
       }
     ])
+  })
+
+  /** What Review lists, and the id of every control the Builder shows. */
+  async function missing(fixture: Fixture) {
+    const { view: shown } = await view(fixture)
+    const controls = [shown.race, shown.background, ...shown.feats].flatMap((holder) => [
+      ...holder.grantChoices.map(({ id }) => id),
+      ...holder.featureChoices.map(({ id }) => id)
+    ])
+    return shown.review.items.map(({ sectionId, choice, message }) => ({
+      place: `${sectionId}: ${choice?.title}`,
+      message,
+      hasControl: controls.filter((id) => id === choice?.id).length === 1
+    }))
+  }
+
+  const specialty = (source: CharacterProvenance, optionId: string) => ({
+    id: 'specialty',
+    featureId: SPECIALTY_ID,
+    source,
+    timing: { kind: 'IMMEDIATE' as const },
+    selections: [{ selectionKey: 'options', values: [{ kind: 'ID' as const, id: optionId }] }]
+  })
+
+  it('names every missing choice by what asks for it, in the step that gives the feat', async () => {
+    const fixture = fighterWith([linguist], [featChoice(FIRST_CHOICE)])
+    const background = fixture.documents.BACKGROUND[0]!.label
+    expect(await missing(fixture)).toEqual([
+      {
+        place: `BACKGROUND: Special Training, ${background}`,
+        message: 'Choose 1.',
+        hasControl: true
+      }
+    ])
+
+    const picked = pick(fixture.character, { grant: FIRST_CHOICE, targetIds: [linguist.id] })
+    expect(await missing({ ...fixture, character: picked })).toEqual([
+      { place: 'BACKGROUND: Languages, Linguist', message: 'Choose 1.', hasControl: true },
+      { place: 'BACKGROUND: Specialty, Linguist', message: 'Choose 1.', hasControl: true }
+    ])
+
+    const answeredOption: CharacterAuthored = {
+      ...picked,
+      intent: { ...picked.intent, featureAcquisitions: [specialty(source, ASKING_OPTION_ID)] }
+    }
+    expect(await missing({ ...fixture, character: answeredOption })).toEqual([
+      { place: 'BACKGROUND: Specialty: Guide, Linguist', message: 'Choose 1.', hasControl: true },
+      { place: 'BACKGROUND: Languages, Linguist', message: 'Choose 1.', hasControl: true }
+    ])
+  })
+
+  it("shows what a chosen option of the Background's own feature asks for", async () => {
+    const fixture = fighterWith([], [])
+    const [background] = fixture.documents.BACKGROUND
+    const documents = {
+      ...fixture.documents,
+      BACKGROUND: [{ ...background!, features: linguist.features }]
+    }
+    const character: CharacterAuthored = {
+      ...fixture.character,
+      intent: {
+        ...fixture.character.intent,
+        featureAcquisitions: [
+          specialty({ kind: 'BACKGROUND', backgroundId: background!.id }, ASKING_OPTION_ID)
+        ]
+      }
+    }
+    expect(await missing({ character, documents })).toEqual([
+      {
+        place: `BACKGROUND: Specialty: Guide, ${background!.label}`,
+        message: 'Choose 1.',
+        hasControl: true
+      }
+    ])
+  })
+
+  it('places a feat once, by what gives it first, and a nested feat in the same step', async () => {
+    const mentor = feat(0xf930, 'Mentor', { grants: { feats: [fixedFeats(0xf931, linguist)] } })
+    const nested = fighterWith([mentor, linguist], [featChoice(FIRST_CHOICE)])
+    const character = pick(nested.character, { grant: FIRST_CHOICE, targetIds: [mentor.id] })
+    expect(await missing({ ...nested, character })).toEqual([
+      { place: 'BACKGROUND: Languages, Linguist', message: 'Choose 1.', hasControl: true },
+      { place: 'BACKGROUND: Specialty, Linguist', message: 'Choose 1.', hasControl: true }
+    ])
+    const shown = await view({ ...nested, character })
+    expect(shown.view.feats.map(({ featId, givenBy }) => [featId, givenBy])).toEqual([
+      [linguist.id, { source: { kind: 'FEAT', featId: mentor.id } }],
+      [
+        mentor.id,
+        {
+          source: { kind: 'BACKGROUND', backgroundId: character.intent.background.backgroundId },
+          featureId: testUuid(0xf9a0),
+          choiceId: shown.view.background.grantChoices[0]!.id
+        }
+      ]
+    ])
+
+    const twice = fighterWith(
+      [linguist],
+      [fixedFeats(FIRST_CHOICE, linguist), featChoice(SECOND_CHOICE)]
+    )
+    const both = pick(twice.character, { grant: SECOND_CHOICE, targetIds: [linguist.id] })
+    const shownTwice = await view({ ...twice, character: both })
+    expect(shownTwice.view.feats).toHaveLength(1)
+    expect(shownTwice.view.feats[0]!.givenBy.choiceId).toBeUndefined()
+    expect(shownTwice.view.review.items).toHaveLength(2)
   })
 
   it('applies the answers to the Character', async () => {

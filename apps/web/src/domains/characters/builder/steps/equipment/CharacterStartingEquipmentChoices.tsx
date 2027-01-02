@@ -7,6 +7,7 @@ import { AppSelect } from '#ui/primitives/Select'
 import type { CharacterStartingEquipmentDecision } from '../../core/characterBuilder.types'
 import { DiceRollPresentation } from '#app/components/dice/DiceRollPresentation'
 import { useDismissRollOnClick } from '#app/components/dice/useDismissRollOnClick'
+import { choiceAnchor } from '../../choices/choiceAnchor'
 import { createStartingEquipmentDecision } from './startingEquipment'
 import * as sharedStyles from '../../shared/builderShared.css'
 import * as styles from './characterEquipment.css'
@@ -33,6 +34,7 @@ import type {
 } from '@artificer-toolkit/schema/api/characters'
 
 export function CharacterStartingEquipmentChoices({
+  choiceId,
   currencyOptions,
   decision,
   equipmentOptions,
@@ -40,6 +42,7 @@ export function CharacterStartingEquipmentChoices({
   readOnly,
   view
 }: {
+  choiceId: string
   currencyOptions: CharacterBuilderChoiceOptionDto[]
   decision: unknown
   equipmentOptions: CharacterBuilderChoiceOptionDto[]
@@ -78,7 +81,11 @@ export function CharacterStartingEquipmentChoices({
   }, [currentDecision, equipmentDecision, onChange, readOnly, selectedMode])
 
   return (
-    <Stack gap='sm' className={`${sharedStyles.inlinePanel} ${styles.startingEquipmentPanel}`}>
+    <Stack
+      gap='sm'
+      className={`${sharedStyles.inlinePanel} ${styles.startingEquipmentPanel}`}
+      {...choiceAnchor(choiceId)}
+    >
       <div className={styles.startingEquipmentHeader}>
         <Text fw={700}>{view.sourceLabel}</Text>
       </div>

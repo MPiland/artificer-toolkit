@@ -4,6 +4,7 @@ import {
   HITPOINT_CALCULATION_METHOD_CODE
 } from '@artificer-toolkit/shared/core'
 import { parseStandaloneDiceConfiguration } from '@artificer-toolkit/shared/rolls'
+import { CHARACTER_BUILDER_CHOICE_ID } from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import type { RollResultDto } from '@artificer-toolkit/schema/api/rolls'
 import { withForm } from '#forms/app-form/AppForm'
 import { useExecuteDiceConfigurationMutation } from '#app/data/rolls'
@@ -18,6 +19,7 @@ import {
 } from './abilityGeneration'
 import { selectOptions } from '../../selection/optionProjection'
 import { EMPTY_CHARACTER_FORM_VALUES } from '../../shared/formNormalization'
+import { choiceAnchor } from '../../choices/choiceAnchor'
 import * as sharedStyles from '../../shared/builderShared.css'
 import { syncHitpointLevels } from './characterAbilities'
 import { CharacterAbilityAssignments } from './CharacterAbilityAssignments'
@@ -201,60 +203,62 @@ export const CharacterAbilitiesStep = withForm({
                     </form.AppField>
                   </div>
                 </div>
-                <CharacterAbilityAssignments
-                  abilityMethod={abilityMethod}
-                  abilityOptions={abilityOptions}
-                  assignmentOptions={assignmentOptions}
-                  configuration={configuration}
-                  configurationError={
-                    configurationError ??
-                    (executeConfiguration.error
-                      ? 'Unable to roll dice. Please try again.'
-                      : undefined)
-                  }
-                  getPointBuyCost={getPointBuyCost}
-                  isRolling={executeConfiguration.isPending}
-                  pointBuySpent={pointBuySpent}
-                  pointBuyTotalPoints={pointBuyTotalPoints}
-                  readOnly={readOnly}
-                  rollingSlotIndex={activeRollSlot}
-                  slots={slots}
-                  onChange={updateSlots}
-                  onConfigurationChange={(nextConfiguration) => {
-                    if (
-                      abilityField.state.value.method !==
-                      CHARACTER_ABILITY_GENERATION_METHOD.MANUAL_ROLLED
-                    )
-                      return
-                    executeConfiguration.reset()
-                    preloadAbilityDice(nextConfiguration)
-                    const abilities = {
-                      ...abilityField.state.value,
-                      state: {
-                        ...abilityField.state.value.state,
-                        configuration: nextConfiguration
-                      }
+                <div {...choiceAnchor(CHARACTER_BUILDER_CHOICE_ID.ABILITIES)}>
+                  <CharacterAbilityAssignments
+                    abilityMethod={abilityMethod}
+                    abilityOptions={abilityOptions}
+                    assignmentOptions={assignmentOptions}
+                    configuration={configuration}
+                    configurationError={
+                      configurationError ??
+                      (executeConfiguration.error
+                        ? 'Unable to roll dice. Please try again.'
+                        : undefined)
                     }
-                    abilityField.handleChange(abilities)
-                    form.setFieldValue(
-                      'builderIntent.abilities',
-                      cacheActiveAbilityIntent(
-                        form.state.values.builderIntent?.abilities,
-                        abilities
+                    getPointBuyCost={getPointBuyCost}
+                    isRolling={executeConfiguration.isPending}
+                    pointBuySpent={pointBuySpent}
+                    pointBuyTotalPoints={pointBuyTotalPoints}
+                    readOnly={readOnly}
+                    rollingSlotIndex={activeRollSlot}
+                    slots={slots}
+                    onChange={updateSlots}
+                    onConfigurationChange={(nextConfiguration) => {
+                      if (
+                        abilityField.state.value.method !==
+                        CHARACTER_ABILITY_GENERATION_METHOD.MANUAL_ROLLED
                       )
-                    )
-                  }}
-                  onRoll={(slotIndex) => {
-                    if (configurationError) return
-                    setPresentedRoll(undefined)
-                    setActiveRollSlot(slotIndex)
-                    preloadAbilityDice(configuration)
-                    void executeConfiguration
-                      .mutateAsync({ configuration })
-                      .then(setPresentedRoll)
-                      .catch(() => setActiveRollSlot(undefined))
-                  }}
-                />
+                        return
+                      executeConfiguration.reset()
+                      preloadAbilityDice(nextConfiguration)
+                      const abilities = {
+                        ...abilityField.state.value,
+                        state: {
+                          ...abilityField.state.value.state,
+                          configuration: nextConfiguration
+                        }
+                      }
+                      abilityField.handleChange(abilities)
+                      form.setFieldValue(
+                        'builderIntent.abilities',
+                        cacheActiveAbilityIntent(
+                          form.state.values.builderIntent?.abilities,
+                          abilities
+                        )
+                      )
+                    }}
+                    onRoll={(slotIndex) => {
+                      if (configurationError) return
+                      setPresentedRoll(undefined)
+                      setActiveRollSlot(slotIndex)
+                      preloadAbilityDice(configuration)
+                      void executeConfiguration
+                        .mutateAsync({ configuration })
+                        .then(setPresentedRoll)
+                        .catch(() => setActiveRollSlot(undefined))
+                    }}
+                  />
+                </div>
                 <DiceRollPresentation
                   pending={executeConfiguration.isPending}
                   roll={presentedRoll}
@@ -288,18 +292,20 @@ export const CharacterAbilitiesStep = withForm({
           {(hitpointField) => (
             <form.AppField name='intent.hitpoints.levels' mode='array'>
               {(field) => (
-                <CharacterHitpointProgression
-                  abilityOptions={abilityOptions}
-                  character={form.state.values}
-                  classReferences={payload.references.classes}
-                  isManual={
-                    hitpointField.state.value.method === HITPOINT_CALCULATION_METHOD_CODE.MANUAL
-                  }
-                  readOnly={readOnly}
-                  resolvedAbilityScores={payload.resolution.summary.abilities}
-                  rows={hitpointRows}
-                  onChange={field.handleChange}
-                />
+                <div {...choiceAnchor(CHARACTER_BUILDER_CHOICE_ID.HIT_POINTS)}>
+                  <CharacterHitpointProgression
+                    abilityOptions={abilityOptions}
+                    character={form.state.values}
+                    classReferences={payload.references.classes}
+                    isManual={
+                      hitpointField.state.value.method === HITPOINT_CALCULATION_METHOD_CODE.MANUAL
+                    }
+                    readOnly={readOnly}
+                    resolvedAbilityScores={payload.resolution.summary.abilities}
+                    rows={hitpointRows}
+                    onChange={field.handleChange}
+                  />
+                </div>
               )}
             </form.AppField>
           )}

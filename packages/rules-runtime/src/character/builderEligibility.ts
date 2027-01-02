@@ -8,7 +8,9 @@ import type {
   CharacterRulePolicyInput,
   CharacterRulePolicyOutput
 } from '@artificer-toolkit/schema/api/characterRules'
+import { characterClassChoiceId } from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import { evaluateMulticlassRequirements } from '@artificer-toolkit/shared/character'
+import { ABILITIES_CHOICE } from './builderChoiceTitles.js'
 import {
   getSelectedFeatureOptionIds,
   type CharacterChosenGrantOwner
@@ -68,6 +70,7 @@ export function appendAbilityIntentValidationIssues(
       code: 'UNKNOWN_ABILITY_ASSIGNMENT',
       severity: 'blocking',
       sectionId: 'ABILITIES',
+      choice: ABILITIES_CHOICE,
       message: `The Game System does not define the ability "${unlisted[0]}".`
     })
   }
@@ -77,6 +80,7 @@ export function appendAbilityIntentValidationIssues(
       code: 'MALFORMED_ABILITY_ASSIGNMENTS',
       severity: 'blocking',
       sectionId: 'ABILITIES',
+      choice: ABILITIES_CHOICE,
       message: 'Each ability can be assigned only once.'
     })
   }
@@ -88,6 +92,7 @@ export function appendAbilityIntentValidationIssues(
         code: 'STANDARD_ARRAY_SCORE_REUSE',
         severity: 'blocking',
         sectionId: 'ABILITIES',
+        choice: ABILITIES_CHOICE,
         message: 'Each Standard Array score can be used only once.'
       })
     }
@@ -103,6 +108,7 @@ export function appendAbilityIntentValidationIssues(
         code: 'POINT_BUY_OVERSPEND',
         severity: 'blocking',
         sectionId: 'ABILITIES',
+        choice: ABILITIES_CHOICE,
         message: `Point Buy assignments exceed the ${POINT_BUY_TOTAL_POINTS}-point maximum.`
       })
     }
@@ -151,7 +157,8 @@ export function validateMulticlass(
         code: 'MULTICLASS_PREREQUISITE_UNMET',
         severity: 'blocking',
         sectionId: 'CLASSES',
-        message: `Multiclass prerequisites are not met for ${baseClass.label}.`
+        choice: { id: characterClassChoiceId(baseClass.id), title: baseClass.label },
+        message: 'The ability scores do not meet the multiclass requirements.'
       })
     }
   }
@@ -381,11 +388,13 @@ export function getCharacterChosenGrantOwners(
         label: selection.baseClass.label,
         sourceLabel: selection.baseClass.label,
         source,
+        recordSource: source,
         timing: {
           kind: 'CLASS_LEVEL',
           classId: selection.baseClass.id,
           classLevel: 1
         },
+        level: 1,
         activeLevel: selection.row.classLevel,
         grants: { proficiencies: classProficiencies }
       })
@@ -402,11 +411,13 @@ export function getCharacterChosenGrantOwners(
         label: selection.subclass.label,
         sourceLabel: selection.subclass.label,
         source,
+        recordSource: source,
         timing: {
           kind: 'CLASS_LEVEL',
           classId: selection.row.classId,
           classLevel: subclassSelectionLevel
         },
+        level: subclassSelectionLevel,
         activeLevel: selection.row.classLevel,
         grants: { proficiencies: selection.subclass.proficiencies }
       })
@@ -414,11 +425,14 @@ export function getCharacterChosenGrantOwners(
   })
 
   if (selectedBackground?.proficiencies?.length) {
+    const source = { kind: 'BACKGROUND', backgroundId: selectedBackground.id } as const
     owners.push({
       label: selectedBackground.label,
       sourceLabel: selectedBackground.label,
-      source: { kind: 'BACKGROUND', backgroundId: selectedBackground.id },
+      source,
+      recordSource: source,
       timing: { kind: 'IMMEDIATE' },
+      level: 1,
       activeLevel: Math.max(
         character.intent.classes.reduce((total, row) => total + row.classLevel, 0),
         1
@@ -428,14 +442,18 @@ export function getCharacterChosenGrantOwners(
   }
 
   for (const granted of grantedFeatures) {
-    const timing = getChosenGrantOwnerTiming(character, granted)
-    owners.push({
-      label: granted.feature.label,
+    const shared = {
       ownerFeatureId: granted.feature.id,
       sourceLabel: granted.sourceLabel,
+      recordSource: granted.source,
+      timing: getChosenGrantOwnerTiming(character, granted),
+      level: granted.feature.availableAtLevel ?? 1,
+      activeLevel: granted.level
+    }
+    owners.push({
+      ...shared,
+      label: granted.feature.label,
       source: granted.source,
-      timing,
-      activeLevel: granted.level,
       grants: granted.feature
     })
 
@@ -450,16 +468,14 @@ export function getCharacterChosenGrantOwners(
     for (const option of granted.feature.options ?? []) {
       if (!acquisition || !selectedOptionIds.has(option.id)) continue
       owners.push({
+        ...shared,
         label: option.label,
-        ownerFeatureId: granted.feature.id,
-        sourceLabel: granted.sourceLabel,
+        optionOf: granted.feature.label,
         source: {
           kind: 'OPTION',
           acquiredParentId: acquisition.id,
           optionId: option.id
         },
-        timing,
-        activeLevel: granted.level,
         grants: option
       })
     }
@@ -481,7 +497,9 @@ export function getCharacterChosenGrantOwners(
       label: feat.label,
       sourceLabel: feat.label,
       source: acquisition.source,
+      recordSource: acquisition.source,
       timing: acquisition.timing,
+      level: 1,
       activeLevel: Math.max(
         character.intent.classes.reduce((sum, row) => sum + row.classLevel, 0),
         1

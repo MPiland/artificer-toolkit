@@ -80,6 +80,7 @@ const meta = {
     return (
       <div style={{ maxWidth: 760 }}>
         <CharacterStartingEquipmentChoices
+          choiceId='class-equipment'
           currencyOptions={[{ id: 'gp', label: 'gp' }]}
           decision={decision}
           equipmentOptions={[

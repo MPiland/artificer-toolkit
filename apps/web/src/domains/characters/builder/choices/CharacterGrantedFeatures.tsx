@@ -9,6 +9,7 @@ import { formatEnumLabel } from '#components/AuthoredDetail'
 import { renderSanitizedRichHtml } from '#lib/richText'
 import { AppMultiSelect, AppSelect } from '#ui/primitives/Select'
 import type { CharacterFormValues } from '../core/characterBuilder.types'
+import { choiceAnchor } from './choiceAnchor'
 import { choiceOptions } from './choiceOptions'
 import * as sharedStyles from '../shared/builderShared.css'
 import * as styles from './characterChoices.css'
@@ -92,12 +93,11 @@ export function CharacterGrantedFeatures({
                   ))}
                 </div>
               ) : null}
-              {renderFeatureControls?.(feature)}
               {featureChoices.length ? (
                 <div className={styles.grantedFeatureChoices}>
                   {featureChoices.map((choice) => (
                     <CharacterFeatureChoiceControl
-                      key={`${choice.featureId}-${choice.sourceLabel}-${choice.selectionKey}`}
+                      key={choice.id}
                       acquisitions={acquisitions}
                       choice={choice}
                       readOnly={readOnly}
@@ -106,6 +106,7 @@ export function CharacterGrantedFeatures({
                   ))}
                 </div>
               ) : null}
+              {renderFeatureControls?.(feature)}
             </article>
           )
         })}
@@ -128,36 +129,42 @@ function CharacterFeatureChoiceControl({
 }) {
   const selectedOptionIds = getSelectedFeatureOptionIds(acquisitions, choice)
   const options = choiceOptions(choice.options)
+  const control =
+    choice.requiredCount === 1 ? (
+      <AppSelect
+        label='Choose 1'
+        data={options}
+        value={selectedOptionIds[0] ?? null}
+        required
+        disabled={readOnly}
+        clearable
+        onChange={(optionId) => {
+          if (readOnly) return
+          onChange(setFeatureChoiceValue(acquisitions, choice, optionId ? [optionId] : []))
+        }}
+      />
+    ) : (
+      <AppMultiSelect
+        label={`Choose ${choice.requiredCount}`}
+        data={options}
+        value={selectedOptionIds}
+        required
+        disabled={readOnly}
+        clearable
+        maxValues={choice.requiredCount}
+        onChange={(optionIds) => {
+          if (readOnly) return
+          onChange(
+            setFeatureChoiceValue(acquisitions, choice, optionIds.slice(0, choice.requiredCount))
+          )
+        }}
+      />
+    )
 
-  return choice.requiredCount === 1 ? (
-    <AppSelect
-      label='Choose 1'
-      data={options}
-      value={selectedOptionIds[0] ?? null}
-      required
-      disabled={readOnly}
-      clearable
-      onChange={(optionId) => {
-        if (readOnly) return
-        onChange(setFeatureChoiceValue(acquisitions, choice, optionId ? [optionId] : []))
-      }}
-    />
-  ) : (
-    <AppMultiSelect
-      label={`Choose ${choice.requiredCount}`}
-      data={options}
-      value={selectedOptionIds}
-      required
-      disabled={readOnly}
-      clearable
-      maxValues={choice.requiredCount}
-      onChange={(optionIds) => {
-        if (readOnly) return
-        onChange(
-          setFeatureChoiceValue(acquisitions, choice, optionIds.slice(0, choice.requiredCount))
-        )
-      }}
-    />
+  return (
+    <div role='group' aria-label={choice.title} {...choiceAnchor(choice.id)}>
+      {control}
+    </div>
   )
 }
 

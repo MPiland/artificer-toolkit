@@ -1,5 +1,11 @@
 import { useState } from 'react'
 import { Button, Group, Stack, Text } from '@mantine/core'
+import {
+  CHARACTER_BUILDER_CHOICE_ID,
+  characterClassChoiceId,
+  characterSpecializationChoiceId,
+  characterSubclassChoiceId
+} from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import { withForm } from '#forms/app-form/AppForm'
 import { AppSelect } from '#ui/primitives/Select'
 import {
@@ -24,7 +30,8 @@ import {
   buildClassSelectionGroups
 } from '../../selection/characterSelectionOptions'
 import { CharacterChosenGrantChoices } from '../../choices/CharacterChosenGrantChoices'
-import { CharacterGrantedFeatures } from '../../choices/CharacterGrantedFeatures'
+import { CharacterFeatures } from '../../choices/CharacterFeatures'
+import { choiceAnchor } from '../../choices/choiceAnchor'
 import { CharacterSpellChoices } from '../../choices/CharacterSpellChoices'
 import type { CharacterBuilderStepProps } from '../../core/CharacterBuilderStep.types'
 import { CharacterClassCard } from './CharacterClassCard'
@@ -33,8 +40,8 @@ import { toClassLevel } from './characterClasses'
 
 export const CharacterClassesStep = withForm({
   defaultValues: EMPTY_CHARACTER_FORM_VALUES,
-  props: {} as CharacterBuilderStepProps,
-  render: function RenderCharacterClasses({ form, payload, readOnly }) {
+  props: {} as CharacterBuilderStepProps & { requestedChoiceId?: string },
+  render: function RenderCharacterClasses({ form, payload, readOnly, requestedChoiceId }) {
     const [classChooserOpened, setClassChooserOpened] = useState(false)
     const [classReplacementIndex, setClassReplacementIndex] = useState<number | null>(null)
     const [stagedClassId, setStagedClassId] = useState<string | null>(null)
@@ -75,7 +82,7 @@ export const CharacterClassesStep = withForm({
             return (
               <Stack gap='md'>
                 {!readOnly ? (
-                  <Group>
+                  <Group {...choiceAnchor(CHARACTER_BUILDER_CHOICE_ID.CLASSES)}>
                     <Button
                       type='button'
                       onClick={() => {
@@ -101,8 +108,6 @@ export const CharacterClassesStep = withForm({
                       rowClassOptions.find((option) => option.value === row.classId)?.label ??
                       row.classId ??
                       `Class ${index + 1}`
-                    const featureGrantChoices =
-                      view?.grantChoices.filter((choice) => choice.ownerFeatureId) ?? []
                     const standaloneGrantChoices =
                       view?.grantChoices.filter((choice) => !choice.ownerFeatureId) ?? []
                     const proficiencyChoiceIds = new Set(
@@ -114,6 +119,7 @@ export const CharacterClassesStep = withForm({
                     const subclassControls = view?.subclassOptions.length ? (
                       <Stack gap='sm' className={choiceStyles.grantedFeatureChoices}>
                         <AppSelect
+                          wrapperProps={choiceAnchor(characterSubclassChoiceId(row.classId))}
                           label='Subclass'
                           data={choiceOptions(view.subclassOptions)}
                           value={row.subclassId}
@@ -145,6 +151,9 @@ export const CharacterClassesStep = withForm({
                         />
                         {view.specializationOptions.length ? (
                           <AppSelect
+                            wrapperProps={choiceAnchor(
+                              characterSpecializationChoiceId(row.classId)
+                            )}
                             label='Specialization'
                             data={choiceOptions(view.specializationOptions)}
                             value={row.specializationId}
@@ -183,59 +192,50 @@ export const CharacterClassesStep = withForm({
                                 readOnly={readOnly}
                                 onChange={grantField.handleChange}
                               />
-                              <form.AppField name='intent.featureAcquisitions'>
-                                {(featureField) => (
-                                  <CharacterGrantedFeatures
-                                    features={view?.features ?? []}
-                                    choices={view?.featureChoices ?? []}
-                                    acquisitions={featureField.state.value}
-                                    readOnly={readOnly}
-                                    presentation='cards'
-                                    showSourceBadge={false}
-                                    showTitle={false}
-                                    renderFeatureControls={(feature) => (
-                                      <>
-                                        {feature.id === view?.subclassSelectionFeatureId
-                                          ? subclassControls
-                                          : null}
-                                        <CharacterChosenGrantChoices
-                                          allChoices={allGrantChoices}
-                                          choices={featureGrantChoices.filter(
-                                            (choice) => choice.ownerFeatureId === feature.id
-                                          )}
-                                          presentation='controls'
-                                          selections={grantField.state.value}
-                                          readOnly={readOnly}
-                                          onChange={grantField.handleChange}
-                                        />
-                                      </>
-                                    )}
-                                    onChange={featureField.handleChange}
-                                  >
-                                    {subclassControls && !view?.subclassSelectionFeatureId ? (
-                                      <article className={choiceStyles.grantedFeatureItem}>
-                                        <div className={choiceStyles.grantedFeatureHeader}>
-                                          <Text fw={700}>Subclass</Text>
-                                        </div>
-                                        {subclassControls}
-                                      </article>
-                                    ) : null}
-                                  </CharacterGrantedFeatures>
-                                )}
-                              </form.AppField>
                             </>
                           )}
                         </form.AppField>
+                        <CharacterFeatures
+                          form={form}
+                          featureChoices={view?.featureChoices ?? []}
+                          features={view?.features ?? []}
+                          grantChoices={view?.grantChoices ?? []}
+                          payload={payload}
+                          presentation='cards'
+                          readOnly={readOnly}
+                          renderFeatureControls={(feature) =>
+                            feature.id === view?.subclassSelectionFeatureId
+                              ? subclassControls
+                              : null
+                          }
+                        >
+                          {subclassControls && !view?.subclassSelectionFeatureId ? (
+                            <article className={choiceStyles.grantedFeatureItem}>
+                              <div className={choiceStyles.grantedFeatureHeader}>
+                                <Text fw={700}>Subclass</Text>
+                              </div>
+                              {subclassControls}
+                            </article>
+                          ) : null}
+                        </CharacterFeatures>
                       </>
                     )
 
                     return (
                       <CharacterClassCard
                         key={`${row.classId}-${index}`}
+                        choiceId={characterClassChoiceId(row.classId)}
                         featureContent={featureContent}
                         label={rowLabel}
                         level={row.classLevel}
                         readOnly={readOnly}
+                        requestedTab={
+                          requestedChoiceId === undefined
+                            ? undefined
+                            : view?.spellChoices.some(({ id }) => id === requestedChoiceId)
+                              ? 'spells'
+                              : 'features'
+                        }
                         spellContent={
                           view?.spellChoices.length ? (
                             <form.AppField name='intent.spellSelections'>

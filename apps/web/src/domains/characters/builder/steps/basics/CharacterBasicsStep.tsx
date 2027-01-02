@@ -1,6 +1,8 @@
+import { CHARACTER_BUILDER_CHOICE_ID } from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import { withForm } from '#forms/app-form/AppForm'
 import { EMPTY_CHARACTER_FORM_VALUES } from '../../shared/formNormalization'
 import { selectOptions } from '../../selection/optionProjection'
+import { choiceAnchor } from '../../choices/choiceAnchor'
 import * as styles from '../../shared/builderShared.css'
 import type { CharacterBuilderStepProps } from '../../core/CharacterBuilderStep.types'
 
@@ -11,7 +13,7 @@ export const CharacterBasicsStep = withForm({
     return (
       <div className={styles.section}>
         <div className={styles.fieldGrid}>
-          <div className={styles.fieldSpan6}>
+          <div className={styles.fieldSpan6} {...choiceAnchor(CHARACTER_BUILDER_CHOICE_ID.NAME)}>
             <form.AppField name='label'>
               {(field) => (
                 <field.TextField

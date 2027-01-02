@@ -9,6 +9,7 @@ import {
   Tooltip
 } from '@mantine/core'
 import { IconTrash } from '@tabler/icons-react'
+import { CHARACTER_BUILDER_CHOICE_ID } from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import { withForm } from '#forms/app-form/AppForm'
 import { AppSelect } from '#ui/primitives/Select'
 import { choiceOptions } from '../../choices/choiceOptions'
@@ -37,6 +38,7 @@ export const CharacterEquipmentStep = withForm({
           <form.AppField name='intent.startingEquipment.class'>
             {(field) => (
               <CharacterStartingEquipmentChoices
+                choiceId={CHARACTER_BUILDER_CHOICE_ID.CLASS_EQUIPMENT}
                 view={classStartingEquipment}
                 decision={field.state.value}
                 equipmentOptions={payload.view.equipment.equipmentOptions}
@@ -51,6 +53,7 @@ export const CharacterEquipmentStep = withForm({
           <form.AppField name='intent.startingEquipment.background'>
             {(field) => (
               <CharacterStartingEquipmentChoices
+                choiceId={CHARACTER_BUILDER_CHOICE_ID.BACKGROUND_EQUIPMENT}
                 view={backgroundStartingEquipment}
                 decision={field.state.value}
                 equipmentOptions={payload.view.equipment.equipmentOptions}

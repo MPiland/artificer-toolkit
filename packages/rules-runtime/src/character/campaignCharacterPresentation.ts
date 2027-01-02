@@ -77,7 +77,6 @@ const plainTextKeys = new Set([
 ])
 
 const plainTextArrayKeys = new Set([
-  'blockers',
   'blockingIssues',
   'classLabels',
   'featureLabels',
@@ -88,8 +87,7 @@ const plainTextArrayKeys = new Set([
   'speedLabels',
   'spellcastingLabels',
   'summaryLines',
-  'entries',
-  'warnings'
+  'entries'
 ])
 
 const privateNoteHistoryEventTypes = new Set([

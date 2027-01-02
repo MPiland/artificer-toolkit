@@ -19,7 +19,7 @@ import {
   recordConvexTraffic,
   type ConvexCall
 } from './support/convexTraffic'
-import { publishFeatChoiceBackground } from './support/featBackground'
+import { publishFeatChoiceBackground, publishFeatWithChoices } from './support/featBackground'
 import { CHARACTER_BUILDER_TIMING_MEASURE } from '../../../src/domains/characters/builder/core/characterBuilder.performance'
 import { CLIENT_PERFORMANCE_MEASURE } from '../../../src/lib/clientPerformanceMeasures'
 import { recordThrottledClientLatency } from '../../throttledClientLatency'
@@ -419,6 +419,75 @@ test.describe('MVP character Builder to Sheet', () => {
     )
   })
 
+  test("opens each of a feat's missing choices from Review and finalizes once they are made", async ({
+    authenticatedPage: page,
+    characterCleanup
+  }) => {
+    test.setTimeout(900_000)
+    const characterName = `MVP Feat Choices ${Date.now()}`
+    const featLabel = `Wayfarer ${Date.now()}`
+    const backgroundLabel = `Wayfaring Scholar ${Date.now()}`
+    const featChoiceLabel = 'Feat Training'
+    characterCleanup.trackLabel(characterName)
+    await publishFeatChoiceBackground(
+      backgroundLabel,
+      featChoiceLabel,
+      await publishFeatWithChoices(featLabel)
+    )
+
+    const editPhase = await startNewCharacter(
+      page,
+      { name: 'Feat Choices', classCount: 1 },
+      characterName,
+      characterCleanup
+    )
+
+    await goToBuilderStep(page, 'Race')
+    await selectBuilderCatalogOptionAndResolve(page, 'Choose Race', 'Choose a race', 'Human')
+    await selectBuilderGrantChoiceAndResolve(page, 'Extra Language', 'Dwarvish')
+
+    await goToBuilderStep(page, 'Classes')
+    await selectBuilderCatalogOptionAndResolve(page, 'Add Class', 'Choose a class', 'Fighter')
+    await selectBuilderProficiencyAndResolve(page, 'Athletics')
+    await selectBuilderProficiencyAndResolve(page, 'Perception')
+
+    await completeStandardAbilitiesAndHitPoints(page)
+    await goToBuilderStep(page, 'Background')
+    await selectBuilderCatalogOptionAndResolve(
+      page,
+      'Choose Background',
+      'Choose a background',
+      backgroundLabel
+    )
+    await selectBuilderProficiencyAndResolve(page, 'Celestial')
+    await selectBuilderProficiencyAndResolve(page, 'Infernal')
+    await selectBuilderGrantChoiceAndResolve(page, featChoiceLabel, featLabel)
+    await goToBuilderStep(page, 'Equipment & Currency')
+    await completeFighterAndAcolyteEquipment(page)
+
+    await openMissingChoice(page, 'Fighting Style, Fighter 1', 'Classes', 'Defense')
+    await openMissingChoice(page, `Languages, ${featLabel}`, 'Background', 'Elvish')
+    await openMissingChoice(page, `Specialty, ${featLabel}`, 'Background', 'Guide', {
+      width: 390,
+      height: 844
+    })
+    await openMissingChoice(page, `Specialty: Guide, ${featLabel}`, 'Background', 'Arcana')
+
+    await saveReloadPreviewAndFinalize(
+      page,
+      characterName,
+      characterCleanup,
+      async () => {
+        await goToBuilderStep(page, 'Background')
+        await expect(
+          page.getByRole('group', { name: `Languages, ${featLabel}` }).getByRole('combobox')
+        ).toHaveValue('Elvish')
+      },
+      editPhase
+    )
+    await expect(page.getByText('Elvish', { exact: false }).first()).toBeVisible()
+  })
+
   // PERF-6.3: evidence only. Each pass records its measures and never fails the run (D210).
   test('records content parse and Builder evaluation latency under CPU throttling', async ({
     authenticatedPage: page,
@@ -583,6 +652,30 @@ async function completeFighterAndAcolyteEquipment(page: Page): Promise<void> {
   await selectBuilderOptionAndResolve(page, /^Choose 1 martial weapon$/i, 'Longsword')
   await selectBuilderOptionAndResolve(page, /^Choose 1 shield$/i, 'Shield')
   await selectBuilderOptionAndResolve(page, /^Choose 1 Prayer Book or Prayer Wheel/, 'Prayer Book')
+}
+
+/** Follows a choice from Review to its own control, at the given screen size, and makes it. */
+async function openMissingChoice(
+  page: Page,
+  title: string,
+  step: string,
+  option: string,
+  phone?: { width: number; height: number }
+): Promise<void> {
+  await goToBuilderStep(page, 'Review')
+  const desktop = page.viewportSize()
+  if (phone) await page.setViewportSize(phone)
+
+  await page.getByRole('link', { name: title, exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2, name: step, exact: true })).toBeVisible()
+  const combobox = page.getByRole('group', { name: title, exact: true }).getByRole('combobox')
+  await expect(combobox).toBeFocused()
+  await expect(combobox).toBeInViewport()
+
+  await combobox.fill(option)
+  await page.getByRole('option', { name: option, exact: true }).first().click()
+  await waitForBuilderResolution(page)
+  if (phone && desktop) await page.setViewportSize(desktop)
 }
 
 async function saveReloadPreviewAndFinalize(

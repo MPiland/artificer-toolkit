@@ -10,6 +10,8 @@ import {
 } from '@artificer-toolkit/shared/subjects/authored'
 
 import type { CharacterBuilderCatalog } from './builderCatalog.js'
+import { CHARACTER_BUILDER_CHOICE_ID } from '@artificer-toolkit/schema/api/characterBuilderChoices'
+import { ABILITIES_CHOICE, HIT_POINTS_CHOICE } from './builderChoiceTitles.js'
 import { systemCoreCodeRegistry } from '../platformSystemCoreCodes.js'
 import { isCharacterHitpointProgressionValid } from './builderHitPoints.js'
 import type { CharacterStartingEquipmentDecision } from './builderStartingEquipment.js'
@@ -17,11 +19,13 @@ import type {
   CharacterBuilderChangePreview,
   CharacterBuilderContext,
   CharacterBuilderIssue,
+  CharacterBuilderMissingBasic,
   CharacterBuilderReadiness,
   CharacterBuilderRegistry,
   CharacterBuilderSectionId,
   CharacterBuilderSummary,
-  CharacterBuilderValidation
+  CharacterBuilderValidation,
+  CharacterFeatGiver
 } from './builderTypes.js'
 
 type BuilderMode = 'create' | 'edit'
@@ -35,37 +39,69 @@ export const hasEveryAbilityScore = (
     .abilityCodes(character.systemId)
     .every((code) => summary.abilities[code] !== undefined)
 
-export function createReadiness(
+/** The basics every Character needs that this one still lacks. */
+export function findMissingBasics(
   character: CharacterAuthored,
-  summary: CharacterBuilderSummary,
+  summary: CharacterBuilderSummary
+): CharacterBuilderMissingBasic[] {
+  const { intent } = character
+  const missing: CharacterBuilderMissingBasic[] = []
+  if (!character.label.trim())
+    missing.push({
+      sectionId: 'BASICS',
+      choice: { id: CHARACTER_BUILDER_CHOICE_ID.NAME, title: 'Name' },
+      message: 'Name this character.'
+    })
+  if (!intent.race.raceId)
+    missing.push({
+      sectionId: 'RACE',
+      choice: { id: CHARACTER_BUILDER_CHOICE_ID.RACE, title: 'Race' },
+      message: 'Choose a race.'
+    })
+  if (summary.classes.length === 0)
+    missing.push({
+      sectionId: 'CLASSES',
+      choice: { id: CHARACTER_BUILDER_CHOICE_ID.CLASSES, title: 'Class' },
+      message: 'Add a class.'
+    })
+  if (!intent.background.backgroundId)
+    missing.push({
+      sectionId: 'BACKGROUND',
+      choice: { id: CHARACTER_BUILDER_CHOICE_ID.BACKGROUND, title: 'Background' },
+      message: 'Choose a background.'
+    })
+  if (!hasEveryAbilityScore(character, summary))
+    missing.push({
+      sectionId: 'ABILITIES',
+      choice: ABILITIES_CHOICE,
+      message: 'Assign every ability score.'
+    })
+  if (
+    summary.classes.length > 0 &&
+    !isCharacterHitpointProgressionValid(intent.classes, intent.hitpoints.levels, true)
+  )
+    missing.push({
+      sectionId: 'ABILITIES',
+      choice: HIT_POINTS_CHOICE,
+      message: 'Set the hit points for every level.'
+    })
+  return missing
+}
+
+export function createReadiness(
+  missingBasics: CharacterBuilderMissingBasic[],
   validations: CharacterBuilderValidation[],
   outstandingChoices: CharacterBuilderIssue[]
 ): CharacterBuilderReadiness {
-  const blockingIssues = validations
-    .filter((validation) => validation.severity === 'blocking')
-    .map((validation) => validation.message)
-
-  if (!character.label.trim()) blockingIssues.push('Character name is required.')
-  if (!character.intent.race.raceId) blockingIssues.push('A race selection is required.')
-  if (!character.intent.background.backgroundId)
-    blockingIssues.push('A background selection is required.')
-  if (summary.classes.length === 0) blockingIssues.push('At least one class is required.')
-  if (!hasEveryAbilityScore(character, summary)) {
-    blockingIssues.push('Every ability score must be assigned.')
-  }
-  if (
-    !isCharacterHitpointProgressionValid(
-      character.intent.classes,
-      character.intent.hitpoints.levels,
-      true
-    )
-  ) {
-    blockingIssues.push('Hit point entries are required for each character level.')
-  }
-
+  const named = ({ choice, message }: Pick<CharacterBuilderValidation, 'choice' | 'message'>) =>
+    choice ? `${choice.title}: ${message}` : message
+  const blockingIssues = [
+    ...validations.filter((validation) => validation.severity === 'blocking'),
+    ...missingBasics
+  ].map(named)
   const outstandingRequiredChoices = outstandingChoices
     .filter((choice) => choice.required)
-    .map((choice) => choice.message)
+    .map(named)
 
   return {
     ready: blockingIssues.length === 0 && outstandingRequiredChoices.length === 0,
@@ -83,11 +119,12 @@ function hasOutstandingCode(outstandingChoices: CharacterBuilderIssue[], codes: 
 }
 
 /**
- * The Builder section that owns a choice from this source. Feats, features, options and manual
- * entries have no step of their own, so the Review section lists them.
+ * The Builder section that owns a choice from this source. A Feat's choices belong with what gives
+ * the Feat. Features, options and manual entries have no step of their own, so Review lists them.
  */
 export function characterBuilderSectionOfSource(
-  source: CharacterProvenance | undefined
+  source: CharacterProvenance | undefined,
+  featGivers: ReadonlyMap<string, Pick<CharacterFeatGiver, 'sectionId'>> = new Map()
 ): CharacterBuilderSectionId {
   switch (source?.kind) {
     case 'RACE':
@@ -100,6 +137,7 @@ export function characterBuilderSectionOfSource(
     case 'BACKGROUND':
       return 'BACKGROUND'
     case 'FEAT':
+      return featGivers.get(source.featId)?.sectionId ?? 'REVIEW'
     case 'FEATURE':
     case 'OPTION':
     case 'MANUAL':

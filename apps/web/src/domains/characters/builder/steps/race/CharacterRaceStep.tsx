@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Button } from '@mantine/core'
 import { useSelector } from '@tanstack/react-form'
+import { CHARACTER_BUILDER_CHOICE_ID } from '@artificer-toolkit/schema/api/characterBuilderChoices'
 import { withForm } from '#forms/app-form/AppForm'
 import type { CharacterBuilderGrantSummaryItemDto } from '@artificer-toolkit/schema/api/characters'
 import { AppSelect } from '#ui/primitives/Select'
@@ -18,7 +19,8 @@ import {
 import { CharacterSelectionModal } from '../../selection/CharacterSelectionModal'
 import { buildRaceSelectionGroups } from '../../selection/characterSelectionOptions'
 import { CharacterChosenGrantChoices } from '../../choices/CharacterChosenGrantChoices'
-import { CharacterGrantedFeatures } from '../../choices/CharacterGrantedFeatures'
+import { CharacterFeatures } from '../../choices/CharacterFeatures'
+import { choiceAnchor } from '../../choices/choiceAnchor'
 import { mergeRaceFeaturePresentation } from './raceFeaturePresentation'
 import type { CharacterBuilderStepProps } from '../../core/CharacterBuilderStep.types'
 
@@ -49,7 +51,6 @@ export const CharacterRaceStep = withForm({
     const hasAncestryFeature = raceView.ancestry
       ? raceView.features.some((feature) => isAncestryFeature(feature, raceView.ancestry?.label))
       : false
-    const featureGrantChoices = raceView.grantChoices.filter((choice) => choice.ownerFeatureId)
     const standaloneGrantChoices = raceView.grantChoices.filter((choice) => !choice.ownerFeatureId)
     const selectedAncestryOptionId = raceView.ancestry
       ? getSelectedAncestryOptionId(ancestrySelections, raceView.ancestry.ancestryId, raceIntent)
@@ -81,7 +82,7 @@ export const CharacterRaceStep = withForm({
 
     return (
       <section className={styles.section} aria-labelledby='character-race-title'>
-        <div className={styles.sectionHeader}>
+        <div className={styles.sectionHeader} {...choiceAnchor(CHARACTER_BUILDER_CHOICE_ID.RACE)}>
           <h3 id='character-race-title' className={styles.sectionTitle}>
             {selectedRaceLabel ?? 'No race selected'}
           </h3>
@@ -102,47 +103,28 @@ export const CharacterRaceStep = withForm({
         ) : null}
         <form.AppField name='intent.chosenGrantSelections'>
           {(field) => (
-            <>
-              <CharacterChosenGrantChoices
-                allChoices={allGrantChoices}
-                choices={standaloneGrantChoices}
-                selections={field.state.value}
-                readOnly={readOnly}
-                onChange={field.handleChange}
-              />
-              <form.AppField name='intent.featureAcquisitions'>
-                {(featureField) => (
-                  <CharacterGrantedFeatures
-                    features={raceFeatures}
-                    choices={raceView.featureChoices}
-                    acquisitions={featureField.state.value}
-                    readOnly={readOnly}
-                    showTitle={false}
-                    showSourceBadge={false}
-                    renderFeatureControls={(feature) => (
-                      <>
-                        {isAncestryFeature(feature, raceView.ancestry?.label)
-                          ? renderAncestryChoiceControl()
-                          : null}
-                        <CharacterChosenGrantChoices
-                          allChoices={allGrantChoices}
-                          choices={featureGrantChoices.filter(
-                            (choice) => choice.ownerFeatureId === feature.id
-                          )}
-                          presentation='controls'
-                          selections={field.state.value}
-                          readOnly={readOnly}
-                          onChange={field.handleChange}
-                        />
-                      </>
-                    )}
-                    onChange={featureField.handleChange}
-                  />
-                )}
-              </form.AppField>
-            </>
+            <CharacterChosenGrantChoices
+              allChoices={allGrantChoices}
+              choices={standaloneGrantChoices}
+              selections={field.state.value}
+              readOnly={readOnly}
+              onChange={field.handleChange}
+            />
           )}
         </form.AppField>
+        <CharacterFeatures
+          form={form}
+          featureChoices={raceView.featureChoices}
+          features={raceFeatures}
+          grantChoices={raceView.grantChoices}
+          payload={payload}
+          readOnly={readOnly}
+          renderFeatureControls={(feature) =>
+            isAncestryFeature(feature, raceView.ancestry?.label)
+              ? renderAncestryChoiceControl()
+              : null
+          }
+        />
         <CharacterSelectionModal
           title='Choose a race'
           description='Compare playable races and subraces before adding one to this character.'
@@ -195,6 +177,7 @@ export const CharacterRaceStep = withForm({
 
             return (
               <AppSelect
+                wrapperProps={choiceAnchor(CHARACTER_BUILDER_CHOICE_ID.ANCESTRY)}
                 label={`${ancestry.label} option`}
                 data={choiceOptions(ancestry.options)}
                 value={selectedAncestryOptionId}

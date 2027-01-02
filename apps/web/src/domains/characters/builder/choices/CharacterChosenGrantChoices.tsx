@@ -1,7 +1,9 @@
+import { Fragment, type ReactNode } from 'react'
 import { Text } from '@mantine/core'
 import type { CharacterBuilderChosenGrantChoiceViewDto } from '@artificer-toolkit/schema/api/characters'
 import { AppMultiSelect, AppSelect } from '#ui/primitives/Select'
 import type { CharacterFormValues } from '../core/characterBuilder.types'
+import { choiceAnchor } from './choiceAnchor'
 import { choiceOptions } from './choiceOptions'
 import * as styles from './characterChoices.css'
 import {
@@ -18,6 +20,7 @@ export function CharacterChosenGrantChoices({
   onChange,
   presentation = 'feature',
   readOnly,
+  renderGivenFeats,
   selections,
   showControlLabels = true
 }: {
@@ -26,6 +29,8 @@ export function CharacterChosenGrantChoices({
   onChange: (selections: CharacterFormValues['intent']['chosenGrantSelections']) => void
   presentation?: 'controls' | 'feature' | 'row'
   readOnly: boolean
+  /** The choices of a feat this choice picked, shown under it. */
+  renderGivenFeats?: (choiceId: string) => ReactNode
   selections: CharacterFormValues['intent']['chosenGrantSelections']
   showControlLabels?: boolean
 }) {
@@ -35,7 +40,7 @@ export function CharacterChosenGrantChoices({
     const choice = applyLocalProficiencyEligibility(rawChoice, allChoices ?? choices, selections)
     const selectedTargetIds = getSelectedChosenGrantTargetIds(selections, choice)
 
-    const fields =
+    const controls =
       choice.duplicatePolicy === 'UNIQUE' && choice.requiredCount > 1 ? (
         <AppMultiSelect
           key={choice.id}
@@ -92,13 +97,28 @@ export function CharacterChosenGrantChoices({
 
     return {
       choice,
-      fields
+      fields: (
+        <div role='group' aria-label={choice.title} {...choiceAnchor(choice.id)}>
+          {controls}
+        </div>
+      )
     }
   })
 
   if (presentation === 'controls') {
     return (
-      <div className={styles.grantedFeatureChoices}>{choiceFields.map(({ fields }) => fields)}</div>
+      <div className={styles.grantedFeatureChoices}>
+        {choiceFields.map(({ choice, fields }) => (
+          <Fragment key={choice.id}>
+            {/* One feature can ask for several things, and its chosen option for more. */}
+            {showControlLabels && (choices.length > 1 || choice.source.kind === 'OPTION') ? (
+              <Text fw={600}>{choice.label}</Text>
+            ) : null}
+            {fields}
+            {renderGivenFeats?.(choice.id)}
+          </Fragment>
+        ))}
+      </div>
     )
   }
 
@@ -111,6 +131,7 @@ export function CharacterChosenGrantChoices({
         <Text fw={700}>{choice.label}</Text>
       </div>
       {fields}
+      {renderGivenFeats?.(choice.id)}
     </article>
   ))
 }

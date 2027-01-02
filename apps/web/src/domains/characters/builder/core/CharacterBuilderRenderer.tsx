@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Alert, Text } from '@mantine/core'
 import { useSelector } from '@tanstack/react-form'
 import { useRouterState } from '@tanstack/react-router'
+import type { CharacterBuilderReviewItemDto } from '@artificer-toolkit/schema/api/characterBuilder'
 import { withForm } from '#forms/app-form/AppForm'
 import { useAuthoringNavigation, useAuthoringSession } from '#forms/layout/AuthoringFormContext'
 import { readAuthoringStep } from '#forms/layout/authoringSearch'
@@ -21,6 +22,8 @@ import {
   startCharacterBuilderTiming
 } from './characterBuilder.performance'
 import * as styles from '../shared/builderShared.css'
+import { CharacterChoiceLinks } from '../choices/CharacterChoiceLinks'
+import { focusBuilderChoice } from '../choices/choiceAnchor'
 import { CharacterBasicsStep } from '../steps/basics/CharacterBasicsStep'
 import { CharacterRaceStep } from '../steps/race/CharacterRaceStep'
 import { CharacterClassesStep } from '../steps/classes/CharacterClassesStep'
@@ -151,6 +154,19 @@ export const CharacterBuilderRenderer = withForm({
         goToStep(recommendedStepId)
     }, [activeStepId, goToStep, recommendedStepId, urlStepId])
 
+    // A choice the player asked to open is focused once its step is on screen.
+    const [requestedChoice, setRequestedChoice] = useState<CharacterBuilderReviewItemDto>()
+    const contentRef = useRef<HTMLDivElement>(null)
+    const openChoice = (item: CharacterBuilderReviewItemDto) => {
+      setRequestedChoice(item)
+      goToStep(item.sectionId)
+    }
+    useEffect(() => {
+      if (!requestedChoice?.choice || requestedChoice.sectionId !== activeStep.id) return
+      if (contentRef.current) focusBuilderChoice(contentRef.current, requestedChoice.choice.id)
+      setRequestedChoice(undefined)
+    }, [activeStep.id, requestedChoice])
+
     return (
       <div ref={markBuilderShellReady} className={styles.builderRoot}>
         <div className={styles.builderHeader}>
@@ -161,12 +177,14 @@ export const CharacterBuilderRenderer = withForm({
             <Text className={styles.stepDescription}>{activeStep.description}</Text>
           </div>
         </div>
-        {payload.resolution.validations.length ? (
+        {/* Review lists these itself, beside the choices still missing. */}
+        {payload.resolution.validations.length && activeStep.id !== 'REVIEW' ? (
           <Alert color='yellow'>
-            {payload.resolution.validations.map((validation) => validation.message).join(' ')}
+            <CharacterChoiceLinks items={payload.resolution.validations} onOpen={openChoice} />
           </Alert>
         ) : null}
         <div
+          ref={contentRef}
           className={styles.resolverContent}
           aria-busy={isResolving}
           aria-labelledby='character-builder-active-step-title'
@@ -178,7 +196,12 @@ export const CharacterBuilderRenderer = withForm({
             <CharacterRaceStep form={form} payload={payload} readOnly={readOnly} />
           ) : null}
           {activeStep.id === 'CLASSES' ? (
-            <CharacterClassesStep form={form} payload={payload} readOnly={readOnly} />
+            <CharacterClassesStep
+              form={form}
+              payload={payload}
+              readOnly={readOnly}
+              requestedChoiceId={requestedChoice?.choice?.id}
+            />
           ) : null}
           {activeStep.id === 'BACKGROUND' ? (
             <CharacterBackgroundStep form={form} payload={payload} readOnly={readOnly} />
@@ -196,7 +219,12 @@ export const CharacterBuilderRenderer = withForm({
             <CharacterEquipmentStep form={form} payload={payload} readOnly={readOnly} />
           ) : null}
           {activeStep.id === 'REVIEW' ? (
-            <CharacterReviewStep form={form} payload={payload} readOnly={readOnly} />
+            <CharacterReviewStep
+              form={form}
+              payload={payload}
+              readOnly={readOnly}
+              onOpenChoice={openChoice}
+            />
           ) : null}
         </div>
       </div>

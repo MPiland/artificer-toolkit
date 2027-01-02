@@ -1,9 +1,13 @@
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import { ActionIcon, Group, NumberInput, Tabs, Tooltip } from '@mantine/core'
 import { IconReplace, IconTrash } from '@tabler/icons-react'
+import { choiceAnchor } from '../../choices/choiceAnchor'
 import * as styles from './characterClasses.css'
 
+type ClassCardTab = 'features' | 'spells'
+
 export function CharacterClassCard({
+  choiceId,
   featureContent,
   label,
   level,
@@ -11,8 +15,10 @@ export function CharacterClassCard({
   onLevelChange,
   onRemove,
   readOnly,
+  requestedTab,
   spellContent
 }: {
+  choiceId: string
   featureContent: ReactNode
   label: string
   level: number
@@ -20,11 +26,16 @@ export function CharacterClassCard({
   onLevelChange: (level: number | string) => void
   onRemove: () => void
   readOnly: boolean
+  /** The tab holding the choice the player asked to open. */
+  requestedTab?: ClassCardTab
   spellContent?: ReactNode
 }) {
+  const [tab, setTab] = useState<ClassCardTab>('features')
+  if (requestedTab && requestedTab !== tab) setTab(requestedTab)
+
   return (
     <section className={styles.classSection}>
-      <div className={styles.classHeader}>
+      <div className={styles.classHeader} {...choiceAnchor(choiceId)}>
         <div className={styles.classIdentity}>
           <h3 className={styles.classTitle}>{label}</h3>
           <span className={styles.classLevelLabel}>Level</span>
@@ -68,7 +79,7 @@ export function CharacterClassCard({
         ) : null}
       </div>
       {spellContent ? (
-        <Tabs defaultValue='features'>
+        <Tabs value={tab} onChange={(value) => setTab(value === 'spells' ? 'spells' : 'features')}>
           <Tabs.List>
             <Tabs.Tab value='features'>Features</Tabs.Tab>
             <Tabs.Tab value='spells'>Spells</Tabs.Tab>

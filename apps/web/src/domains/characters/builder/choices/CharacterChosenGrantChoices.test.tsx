@@ -180,6 +180,7 @@ function createChoice(
     proficiencyKind: 'SKILL',
     proficiencyLevel: 'FULL',
     label: 'Skill Proficiencies',
+    title: 'Skill Proficiencies, Barbarian 1',
     sourceLabel: 'Barbarian',
     source: { kind: 'CLASS', classId: 'class-barbarian', classLevel: 1 },
     timing: { kind: 'CLASS_LEVEL', classId: 'class-barbarian', classLevel: 1 },

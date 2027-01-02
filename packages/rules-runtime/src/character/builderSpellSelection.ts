@@ -9,10 +9,15 @@ import type { CompiledSpellcasting } from '@artificer-toolkit/shared/subjects/co
 import type { CharacterBuilderChosenGrantChoice } from './chosenGrantChoiceResolver.js'
 import type { CharacterBuilderCatalog } from './builderCatalog.js'
 import type { ResolvedClassSelection } from './characterBuilderSelections.js'
-import type { CharacterBuilderValidation } from './builderTypes.js'
+import { builderChoiceTitle } from './builderChoiceTitles.js'
+import type {
+  CharacterBuilderChoiceRef,
+  CharacterBuilderSectionId,
+  CharacterBuilderValidation
+} from './builderTypes.js'
 
 interface CharacterSpellChoiceRequirement {
-  label: string
+  choice: CharacterBuilderChoiceRef
   sourceLabel: string
   source: CharacterSpellSelectionRecord['source']
   cantripLimit: number
@@ -75,6 +80,24 @@ export function getInvalidSpellSelectionIds(
   })
 }
 
+export const spellListChoiceId = (classId: string) => `${classId}:spellcasting`
+
+/** A class's own Spell list grows with the class, so its current level names it. */
+function spellListChoice(
+  record: { id: string; label: string; spellcasting?: CompiledSpellcasting },
+  source: Extract<CharacterProvenance, { kind: 'CLASS' | 'SUBCLASS' }> & { classLevel: number }
+): CharacterBuilderChoiceRef {
+  return {
+    id: spellListChoiceId(record.id),
+    title: builderChoiceTitle({
+      what: record.spellcasting?.magicName ?? 'Spellcasting',
+      source,
+      sourceLabel: record.label,
+      level: source.classLevel
+    })
+  }
+}
+
 export function getClassSpellChoiceRequirements(
   classSelections: ResolvedClassSelection[]
 ): CharacterSpellChoiceRequirement[] {
@@ -92,14 +115,16 @@ export function getClassSpellChoiceRequirements(
       ) {
         const spellSlotLevels = activeLimit.slots.map((slot) => slot.spellLevel)
 
+        const source = {
+          kind: 'CLASS',
+          classId: selection.baseClass.id,
+          classLevel: selection.row.classLevel
+        } as const
+
         requirements.push({
-          label: selection.baseClass.spellcasting.magicName ?? 'Spellcasting',
+          choice: spellListChoice(selection.baseClass, source),
           sourceLabel: selection.baseClass.label,
-          source: {
-            kind: 'CLASS',
-            classId: selection.baseClass.id,
-            classLevel: selection.row.classLevel
-          },
+          source,
           cantripLimit: activeLimit.cantripsLimit ?? 0,
           learnedSpellLimit: activeLimit.learnedSpellsLimit ?? 0,
           maxSpellLevel:
@@ -121,14 +146,16 @@ export function getClassSpellChoiceRequirements(
       ) {
         const spellSlotLevels = activeLimit.slots.map((slot) => slot.spellLevel)
 
+        const source = {
+          kind: 'SUBCLASS',
+          subclassId: selection.subclass.id,
+          classLevel: selection.row.classLevel
+        } as const
+
         requirements.push({
-          label: selection.subclass.spellcasting.magicName ?? 'Spellcasting',
+          choice: spellListChoice(selection.subclass, source),
           sourceLabel: selection.subclass.label,
-          source: {
-            kind: 'SUBCLASS',
-            subclassId: selection.subclass.id,
-            classLevel: selection.row.classLevel
-          },
+          source,
           cantripLimit: activeLimit.cantripsLimit ?? 0,
           learnedSpellLimit: activeLimit.learnedSpellsLimit ?? 0,
           maxSpellLevel:
@@ -146,43 +173,55 @@ export function getClassSpellChoiceRequirements(
 export function appendDuplicateSpellSelectionIssues(
   character: CharacterAuthored,
   choices: CharacterBuilderChosenGrantChoice[],
+  spellRequirements: readonly CharacterSpellChoiceRequirement[],
   catalog: CharacterBuilderCatalog,
+  sectionOf: (source: CharacterProvenance) => CharacterBuilderSectionId,
   validations: CharacterBuilderValidation[]
 ): void {
-  const sourcesBySpellId = new Map<string, CharacterProvenance[]>()
-  const addSelections = (spellIds: readonly string[], source: CharacterProvenance): void => {
-    for (const spellId of spellIds) {
-      const sources = sourcesBySpellId.get(spellId) ?? []
-      sources.push(source)
-      sourcesBySpellId.set(spellId, sources)
-    }
+  type Selected = {
+    source: CharacterProvenance
+    sectionId: CharacterBuilderSectionId
+    choice?: CharacterBuilderChoiceRef
+  }
+  const selectedBySpellId = new Map<string, Selected[]>()
+  const addSelections = (spellIds: readonly string[], selected: Selected): void => {
+    for (const spellId of spellIds)
+      selectedBySpellId.set(spellId, [...(selectedBySpellId.get(spellId) ?? []), selected])
   }
 
   for (const choice of choices) {
     if (choice.grantKind === GRANT_KIND.SPELL_GRANT) {
-      addSelections(choice.selectedTargetIds, choice.source)
+      addSelections(choice.selectedTargetIds, {
+        source: choice.source,
+        sectionId: sectionOf(choice.recordSource),
+        choice: { id: choice.id, title: choice.title }
+      })
     }
   }
   for (const selection of character.intent.spellSelections ?? []) {
-    addSelections(selection.spells, selection.source)
+    addSelections(selection.spells, {
+      source: selection.source,
+      sectionId: sectionOf(selection.source),
+      choice: spellRequirements.find((requirement) =>
+        isSameCharacterProvenanceIdentity(requirement.source, selection.source)
+      )?.choice
+    })
   }
 
-  for (const [spellId, sources] of sourcesBySpellId) {
-    const hasDifferentSources = sources.some((source, index) =>
-      sources
-        .slice(index + 1)
-        .some((otherSource) => !isSameCharacterProvenanceIdentity(source, otherSource))
+  for (const [spellId, selected] of selectedBySpellId) {
+    const first = selected[0]!
+    const repeat = selected.find(
+      ({ source }) => !isSameCharacterProvenanceIdentity(first.source, source)
     )
-    if (!hasDifferentSources) continue
+    if (!repeat) continue
 
-    const spellLabel = catalog.spells.find((spell) => spell.id === spellId)?.label
+    const spellLabel = catalog.spells.find((spell) => spell.id === spellId)?.label ?? spellId
     validations.push({
       code: 'DUPLICATE_SPELL_SELECTION',
       severity: 'blocking',
-      sectionId: 'CLASSES',
-      message: spellLabel
-        ? `Spell selection "${spellLabel}" is selected by multiple sources.`
-        : `Spell selection "${spellId}" is selected by multiple sources.`
+      sectionId: repeat.sectionId,
+      choice: repeat.choice,
+      message: `${spellLabel} is already chosen from another source. Choose a different spell.`
     })
   }
 }

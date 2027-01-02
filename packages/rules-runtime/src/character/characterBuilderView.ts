@@ -47,6 +47,8 @@ import type {
   CharacterBuilderProficiencyGroup
 } from './builderCatalog.js'
 import { findCurrentCharacterFeatureAcquisition } from './characterBuilderSelections.js'
+import { featureOptionsChoice } from './builderChoiceTitles.js'
+import { spellListChoiceId } from './builderSpellSelection.js'
 import { PROFICIENCY_GROUPS } from './proficiencyGroups.js'
 
 type CharacterFeatureAcquisition = CharacterAuthored['intent']['featureAcquisitions'][number]
@@ -292,8 +294,8 @@ function getChosenGrantChoiceViews(params: {
   includeSource: (source: CharacterProvenance) => boolean
 }): CharacterBuilderChosenGrantChoiceViewDto[] {
   return params.resolution.chosenGrantChoices
-    .filter((choice) => params.includeSource(choice.source))
-    .map((choice) => {
+    .filter((choice) => params.includeSource(choice.recordSource))
+    .map(({ recordSource: _recordSource, ...choice }) => {
       const spellIdsSelectedElsewhere =
         choice.grantKind === GRANT_KIND.SPELL_GRANT
           ? getSpellSourceLabelsSelectedElsewhere(
@@ -413,21 +415,21 @@ function getFeatureChoiceViews(params: {
       })
       if (requiredCount <= 0) return []
 
-      const acquisition = findCurrentCharacterFeatureAcquisition(
-        params.character,
-        grant.id,
-        grant.source
+      const selectedOptionIds = getSelectedFeatureOptionIds(
+        findCurrentCharacterFeatureAcquisition(params.character, grant.id, grant.source)
       )
+      const level = getFeatureChoiceLevel(params.character, params.resolution, grant.source)
 
       return [
         {
+          ...featureOptionsChoice(feature, { ...grant, level }, selectedOptionIds.length),
           featureId: grant.id,
           featureLabel: grant.label,
           sourceLabel: grant.sourceLabel,
           source: grant.source,
           selectionKey: FEATURE_CHOICE_SELECTION_KEY,
           requiredCount,
-          selectedOptionIds: getSelectedFeatureOptionIds(acquisition),
+          selectedOptionIds,
           options: feature.options.map((option) =>
             toChoiceOption({ id: option.id, label: option.label })
           )
@@ -458,27 +460,27 @@ function getHeldFeatViews(
   )
   return (
     (resolution.registry.feats ?? [])
-      .filter((feat) => heldIds.has(feat.id))
+      .flatMap((feat) => {
+        const giver = heldIds.has(feat.id) ? resolution.featGivers.get(feat.id) : undefined
+        return giver ? [{ feat, giver }] : []
+      })
       // The registry lists feats as they were read, which changes once they are stored.
-      .sort((left, right) => left.label.localeCompare(right.label))
-      .map((feat) => {
-        const isOwn = (source: CharacterProvenance) =>
-          source.kind === 'FEAT' && source.featId === feat.id
-        const acquisitionIds = new Set(
-          featureAcquisitions.filter(({ source }) => isOwn(source)).map(({ id }) => id)
-        )
-        const shared = { character, resolution, presentation, includeSource: isOwn }
+      .sort((left, right) => left.feat.label.localeCompare(right.feat.label))
+      .map(({ feat, giver: { sectionId: _sectionId, ...givenBy } }) => {
+        const shared = {
+          character,
+          resolution,
+          presentation,
+          includeSource: (source: CharacterProvenance) =>
+            source.kind === 'FEAT' && source.featId === feat.id
+        }
         return {
           featId: feat.id,
           label: feat.label,
           description: presentation.feats[feat.id]?.description,
+          givenBy,
           features: getGrantedFeatureViews(shared),
-          grantChoices: getChosenGrantChoiceViews({
-            ...shared,
-            includeSource: (source) =>
-              isOwn(source) ||
-              (source.kind === 'OPTION' && acquisitionIds.has(source.acquiredParentId))
-          }),
+          grantChoices: getChosenGrantChoiceViews(shared),
           featureChoices: getFeatureChoiceViews(shared)
         }
       })
@@ -693,7 +695,7 @@ function getSpellChoiceViews(params: {
 
   return [
     {
-      id: `${params.classRecord?.id ?? params.classId}:spellcasting`,
+      id: spellListChoiceId(params.classRecord?.id ?? params.classId),
       label: spellcasting.magicName ?? 'Spellcasting',
       sourceLabel: params.sourceLabel,
       source: params.source,
@@ -1007,13 +1009,18 @@ function buildCharacterBuilderView(
         ) ?? []
     },
     review: {
-      blockers: [
-        ...resolution.readiness.blockingIssues,
-        ...resolution.readiness.outstandingRequiredChoices
-      ],
-      warnings: resolution.validations
-        .filter((validation) => validation.severity === 'warning')
-        .map((validation) => validation.message),
+      items: [
+        ...[...resolution.missingBasics, ...resolution.outstandingChoices].map((item) => ({
+          ...item,
+          severity: 'blocking' as const
+        })),
+        ...resolution.validations
+      ].map(({ sectionId, severity, choice, message }) => ({
+        sectionId,
+        severity,
+        choice,
+        message
+      })),
       ready: resolution.readiness.ready
     }
   }
