@@ -304,6 +304,12 @@ export const grantSummaryList = style({
 /** A feature or proficiency group opened from Review shows which one it is, however it was opened. */
 globalStyle(`${grantedFeatureItem}:focus, ${grantedFeatureRow}:focus, ${proficiencyRow}:focus`, {
   borderRadius: foundationVars.radius.lg,
-  outline: `2px solid ${foundationVars.color.border.focus}`,
+  outline: `2px solid ${foundationVars.color.input.border.focus}`,
   outlineOffset: '2px'
+})
+
+/** A row has no padding of its own, so its outline stands clear of the text. */
+globalStyle(`${proficiencyRow}:focus`, {
+  borderRadius: foundationVars.radius.sm,
+  outlineOffset: '6px'
 })
