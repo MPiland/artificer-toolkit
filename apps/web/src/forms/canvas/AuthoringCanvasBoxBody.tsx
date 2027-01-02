@@ -10,8 +10,8 @@ import * as styles from './AuthoringCanvas.css'
 
 /**
  * What a box holds under its title: its fields, then its rows. Drawn on the canvas with the
- * connectors its lines start at, and on a phone sheet without them, where every part is listed and
- * a row has no boxes to show or hide.
+ * connectors its lines start at, and as a phone's screen without them, where a row goes to the box
+ * it leads to and lists its boxes under it when there are several.
  */
 export function AuthoringCanvasBoxBody({
   data,
@@ -38,7 +38,12 @@ export function AuthoringCanvasBoxBody({
                   missing={row.missing}
                   removeLabel={[row.label, row.value].filter(Boolean).join(', ')}
                   onRemove={row.onRemove}
-                  jump={inFlow ? undefined : row.onJump}
+                  jump={inFlow ? undefined : row.jump?.onGo}
+                  fold={
+                    !inFlow && !row.jump && row.onToggle
+                      ? { open: Boolean(row.open), onToggle: row.onToggle }
+                      : undefined
+                  }
                   branch={
                     inFlow && row.onToggle
                       ? { open: Boolean(row.open), onToggle: row.onToggle }
@@ -56,6 +61,7 @@ export function AuthoringCanvasBoxBody({
                   key={row.place?.itemId ?? row.id}
                   className={styles.port}
                   data-row-fields={row.fieldNames.join(' ')}
+                  data-row-part={inFlow ? undefined : row.jump?.toId}
                 >
                   {row.join ? <p className={styles.joinRule}>{row.join}</p> : null}
                   {segment.arranged && row.place ? (
@@ -71,6 +77,15 @@ export function AuthoringCanvasBoxBody({
                   ) : (
                     line
                   )}
+                  {!inFlow && row.parts ? (
+                    <ul className={styles.rowParts} aria-label={row.label}>
+                      {row.parts.map((part) => (
+                        <li key={part.id} data-row-part={part.id}>
+                          <AuthoringCanvasRow label={part.title} jump={part.onGo} />
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
                   {inFlow && !row.plain ? (
                     <Handle
                       className={styles.handle}

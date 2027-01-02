@@ -204,7 +204,7 @@ describe('a publication the server refuses, activated from the canvas', () => {
     expect(box()).not.toHaveTextContent(refused.message)
   }, 120_000)
 
-  it('opens the sheet of the refused part on a phone, at the field the refusal names', async () => {
+  it('opens the screen of the refused part on a phone, at the field the refusal names', async () => {
     // The platform is a phone: the screen answers the app's own phone query.
     const matchMedia = window.matchMedia
     const phone = vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
@@ -213,12 +213,12 @@ describe('a publication the server refuses, activated from the canvas', () => {
     }))
     try {
       renderRefusedFireball()
-      await screen.findByRole('list', { name: 'Spell parts' }, { timeout: 30_000 })
-      expect(screen.queryByRole('dialog')).toBeNull()
+      await screen.findByRole('region', { name: 'Fireball' }, { timeout: 30_000 })
+      expect(screen.queryByRole('region', { name: 'Damage' })).toBeNull()
 
       await userEvent.setup().click(screen.getByRole('button', { name: 'Activate' }))
 
-      const sheet = await screen.findByRole('dialog', { name: 'Damage' }, { timeout: 30_000 })
+      const sheet = await screen.findByRole('region', { name: 'Damage' }, { timeout: 30_000 })
       expect(network.mutation).toHaveBeenCalledTimes(2)
       const damageType = within(sheet).getByRole('combobox', { name: /^damage type/i })
       await waitFor(() => expect(damageType).toHaveFocus())

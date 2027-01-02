@@ -893,161 +893,211 @@ globalStyle(`.${row} > [data-required-note], .${ports} > li > [data-required-not
   }
 })
 
-export const outline = style({
-  '@layer': {
-    [app]: { flex: 1, minBlockSize: 0, overflowY: 'auto', padding: foundationVars.space[3] }
-  }
-})
+/** The bar over a phone's screens: the record's name and state, then what is done to the record. */
+export const phoneBar = style([
+  bar,
+  { '@layer': { [app]: { gap: foundationVars.space[1], paddingInline: foundationVars.space[3] } } }
+])
 
-export const outlineList = style({
+export const phoneBarName = style({
   '@layer': {
     [app]: {
       display: 'flex',
+      flex: 1,
       flexDirection: 'column',
-      gap: foundationVars.space[2],
-      margin: 0,
-      padding: 0,
-      listStyle: 'none'
-    }
-  }
-})
-
-/** A part in the phone's list: the box it is on the canvas, shut. */
-export const outlineRow = style([
-  node,
-  { '@layer': { [app]: { display: 'flex', alignItems: 'stretch' } } }
-])
-
-export const outlinePart = style({
-  '@layer': {
-    [app]: {
-      display: 'flex',
-      flex: 1,
-      alignItems: 'center',
-      gap: foundationVars.space[3],
       minInlineSize: 0,
-      minBlockSize: '3.5rem',
-      padding: `${foundationVars.space[2]} ${foundationVars.space[3]}`,
-      border: 0,
-      borderRadius: foundationVars.radius.lg,
-      color: 'inherit',
-      font: 'inherit',
-      textAlign: 'start',
-      background: 'transparent',
-      cursor: 'pointer',
-      selectors: { ...focusRing }
+      marginInlineEnd: foundationVars.space[1]
     }
   }
 })
 
-export const outlineCaret = style([
-  rowCaret,
-  {
-    '@layer': {
-      [app]: {
-        inlineSize: '3rem',
-        blockSize: 'auto',
-        minBlockSize: '2.75rem',
-        borderInlineStart: `1px solid ${foundationVars.color.authoring.border}`,
-        borderRadius: 0
-      }
-    }
-  }
-])
-
-export const outlineText = style({
-  '@layer': {
-    [app]: { display: 'flex', flex: 1, flexDirection: 'column', minInlineSize: 0 }
-  }
-})
-
-export const outlineSummary = style({
-  '@layer': {
-    [app]: {
-      color: foundationVars.color.text.secondary,
-      fontSize: foundationVars.typography.bodySm.fontSize,
-      selectors: { '&[data-problem="true"]': { color: foundationVars.color.status.danger } }
-    }
-  }
-})
-
-/** Marks the button of a sheet's row that opens what the row leads to. */
-export const rowJump = style({})
-
-export const sheet = style({
-  '@layer': {
-    [app]: { display: 'flex', flexDirection: 'column', gap: foundationVars.space[3], padding: 0 }
-  }
-})
-
-export const sheetTitle = style({
+export const phoneBarState = style({
   '@layer': {
     [app]: {
       display: 'flex',
+      alignItems: 'center',
+      gap: foundationVars.space[1],
+      minInlineSize: 0,
+      overflow: 'hidden',
+      color: foundationVars.color.text.secondary,
+      fontSize: foundationVars.typography.caption.fontSize,
+      whiteSpace: 'nowrap'
+    }
+  }
+})
+
+/** Under the bar: the way back, then how much is left before activation. */
+export const pathBar = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      alignItems: 'center',
+      justifyContent: 'flex-end',
+      gap: foundationVars.space[1],
+      minBlockSize: '2.75rem',
+      paddingInline: foundationVars.space[1],
+      borderBlockEnd: `1px solid ${foundationVars.color.authoring.border}`,
+      backgroundColor: foundationVars.color.authoring.header,
+      selectors: { '&:empty': { display: 'none' } }
+    }
+  }
+})
+
+export const path = style({
+  '@layer': {
+    [app]: {
+      position: 'relative',
+      display: 'flex',
       flex: 1,
       alignItems: 'center',
-      gap: foundationVars.space[2],
       minInlineSize: 0
     }
   }
 })
 
-export const sheetBody = style({
-  '@layer': { [app]: { paddingInline: foundationVars.space[2] } }
-})
-
-/** Stays in reach under a long part. */
-export const sheetActions = style({
+export const pathSteps = style({
   '@layer': {
     [app]: {
-      position: 'sticky',
-      // Above the rows' own buttons.
-      zIndex: 3,
-      insetBlockEnd: 0,
       display: 'flex',
-      flexWrap: 'wrap',
-      gap: foundationVars.space[2],
-      padding: foundationVars.space[3],
-      borderBlockStart: `1px solid ${foundationVars.color.authoring.border}`,
+      flex: 1,
+      alignItems: 'center',
+      minInlineSize: 0,
+      margin: 0,
+      padding: 0,
+      listStyle: 'none',
+      color: foundationVars.color.text.secondary,
+      selectors: {
+        // The whole path, measured where it cannot be seen, to know whether it fits.
+        '&[data-measure]': {
+          position: 'absolute',
+          flex: 'none',
+          insetInlineStart: '2.75rem',
+          visibility: 'hidden',
+          pointerEvents: 'none'
+        }
+      }
+    }
+  }
+})
+
+export const pathStepItem = style({
+  '@layer': {
+    [app]: {
+      display: 'flex',
+      flexShrink: 0,
+      alignItems: 'center',
+      // Only the step nearest the screen gives way, and is cut before it pushes anything out.
+      selectors: { '&:last-child': { flexShrink: 1, minInlineSize: 0 } }
+    }
+  }
+})
+
+export const pathStep = style({
+  '@layer': {
+    [app]: {
+      minInlineSize: '2.75rem',
+      maxInlineSize: '100%',
+      minBlockSize: '2.75rem',
+      padding: `0 ${foundationVars.space[1]}`,
+      overflow: 'hidden',
+      border: 0,
+      borderRadius: foundationVars.radius.sm,
+      background: 'transparent',
+      color: foundationVars.color.text.primary,
+      font: 'inherit',
+      fontSize: foundationVars.typography.bodySm.fontSize,
+      textOverflow: 'ellipsis',
+      whiteSpace: 'nowrap',
+      cursor: 'pointer',
+      selectors: {
+        '&:focus-visible': {
+          outline: `2px solid ${foundationVars.color.accent.tertiarySolid}`,
+          outlineOffset: -2
+        }
+      }
+    }
+  }
+})
+
+// The first step follows the back arrow, and nothing it would be set apart from.
+globalStyle(`${pathStepItem}:first-child > svg`, { '@layer': { [app]: { display: 'none' } } })
+
+/** A step in the list of the whole path, which is where the reader is when it is marked. */
+export const pathListStep = style({
+  '@layer': {
+    [app]: {
+      minBlockSize: '2.75rem',
+      selectors: { '&[aria-current]': { fontWeight: foundationVars.fontWeight.bold } }
+    }
+  }
+})
+
+/** The boxes a row leads to when there are several, each a row of its own under it. */
+export const rowParts = style({
+  '@layer': {
+    [app]: {
+      margin: 0,
+      padding: 0,
+      listStyle: 'none',
       backgroundColor: foundationVars.color.authoring.header
     }
   }
 })
 
-export const sheetDone = style({
-  '@layer': { [app]: { marginInlineStart: 'auto' } }
+/** One box of the tree as a phone's whole screen, scrolled by itself under the bars. */
+export const screen = style({
+  '@layer': {
+    [app]: {
+      flex: 1,
+      minBlockSize: 0,
+      overflowY: 'auto',
+      overscrollBehavior: 'contain',
+      backgroundColor: foundationVars.color.authoring.panel
+    }
+  }
 })
 
-// A finger needs more room than a pointer: a sheet's controls are at least 44 px each way.
-globalStyle(`${sheet} input, ${sheet} [role="combobox"], ${sheetActions} button`, {
+/** Takes the focus as its screen is reached, which is said and not drawn. */
+export const screenTitle = style({
+  '@layer': { [app]: { selectors: { '&:focus': { outline: 'none' } } } }
+})
+
+/** Marks the button of a row that goes to the box the row leads to. */
+export const rowJump = style({
+  '@layer': { [app]: { color: foundationVars.color.accent.tertiarySolid } }
+})
+
+// A finger needs more room than a pointer: a screen's controls are at least 44 px each way.
+globalStyle(`${screen} input, ${screen} [role="combobox"]`, {
   '@layer': { [app]: { minBlockSize: '2.75rem' } }
 })
-globalStyle(`${sheet} ${rowCaret}, ${sheet} ${rowRemove}`, {
+globalStyle(`${screen} ${rowCaret}, ${screen} ${rowRemove}, ${screen} ${removeAction}`, {
   '@layer': { [app]: { minInlineSize: '2.75rem', minBlockSize: '2.75rem' } }
 })
-// No box stands to the right of a sheet, so the round buttons sit in their row, in one column with
-// the carets, and not on the border. They keep their size on the canvas and take a finger around it.
-globalStyle(`${sheet} ${addButton}`, {
+// No box stands to the right of a screen, so the round + sits in its row, in one column with the
+// carets, and not on the border. It keeps its size on the canvas and takes a finger around it.
+globalStyle(`${screen} ${addButton}`, {
   '@layer': {
     [app]: { inset: 'auto', flexShrink: 0, marginInline: '0.5rem', transform: 'none' }
   }
 })
-globalStyle(`${sheet} ${addButton}:not(${rowJump})::after`, {
+globalStyle(`${screen} ${addButton}::after`, {
   '@layer': { [app]: { content: '""', position: 'absolute', inset: '-0.5rem' } }
 })
-globalStyle(`${sheet} ${row}`, {
+globalStyle(`${screen} ${row}`, {
   '@layer': { [app]: { minBlockSize: '2.75rem', paddingInlineEnd: foundationVars.space[2] } }
 })
-globalStyle(`${sheet} ${addRow}`, { '@layer': { [app]: { minBlockSize: '2.75rem' } } })
-// The whole row opens what it leads to; its other controls stay in reach above that.
-globalStyle(`${sheet} ${rowJump}::before`, {
+globalStyle(`${screen} ${addRow}`, { '@layer': { [app]: { minBlockSize: '2.75rem' } } })
+// The whole row goes to what it leads to; its other controls stay in reach above that.
+globalStyle(`${screen} ${rowJump}::before`, {
   '@layer': { [app]: { content: '""', position: 'absolute', inset: 0 } }
 })
-globalStyle(`${sheet} ${rowJump}`, { '@layer': { [app]: { position: 'static' } } })
-globalStyle(`${sheet} ${row} button:not(${rowJump})`, {
+globalStyle(`${screen} ${rowJump}`, { '@layer': { [app]: { position: 'static' } } })
+globalStyle(`${screen} ${row} button:not(${rowJump})`, {
   '@layer': { [app]: { position: 'relative', zIndex: 1 } }
 })
-
+// Nothing on a phone is set in from what it is under: a screen is as wide as the phone.
+globalStyle(`${screen} ${openGroup}`, { '@layer': { [app]: { paddingInlineStart: 0 } } })
 export const addSheet = style({ '@layer': { [app]: { paddingBlockStart: 0 } } })
 // The sheet scrolls as a whole, and its search field spans it.
 globalStyle(`${addSheet} ${menuOptions}`, { '@layer': { [app]: { maxBlockSize: 'none' } } })

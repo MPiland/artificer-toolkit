@@ -22,6 +22,7 @@ import {
 import '#test/canvasMeasurements'
 import { TestRouterProvider } from '#test/TestRouterProvider'
 import { AuthoringLayout } from '../layout/AuthoringLayout'
+import { AUTHORING_COMPACT_WORKSPACE_QUERY } from '../layout/authoringWorkspace.constants'
 
 const convexMocks = vi.hoisted(() => ({
   action: vi.fn(),
@@ -162,11 +163,11 @@ describe('the canvas inside the authoring layout', () => {
     expect(screen.queryByRole('menuitem', { name: 'Reset step' })).toBeNull()
   }, 60_000)
 
-  it('leaves the form as it is on a phone', async () => {
+  it('shows one box to a screen on a phone, under its own bar, in place of the form', async () => {
     const matchMedia = window.matchMedia
     vi.spyOn(window, 'matchMedia').mockImplementation((query) => ({
       ...matchMedia(query),
-      matches: query === media.mobile
+      matches: query === media.mobile || query === AUTHORING_COMPACT_WORKSPACE_QUERY
     }))
     render(
       <TestRouterProvider user={author}>
@@ -174,13 +175,25 @@ describe('the canvas inside the authoring layout', () => {
       </TestRouterProvider>
     )
 
-    expect(await screen.findByRole('textbox', { name: /^name/i }, { timeout: 20_000 })).toHaveValue(
-      'Fireball'
-    )
-    // The form's own steps and step buttons, and no box of the canvas.
-    expect(screen.getByRole('button', { name: 'Expand Effects' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Back' })).toBeInTheDocument()
+    const box = await screen.findByRole('region', { name: 'Fireball' }, { timeout: 20_000 })
+    expect(within(box).getByRole('textbox', { name: /^name/i })).toHaveValue('Fireball')
+    // Neither the form's steps and step buttons nor the canvas, and the record named and acted on once.
+    expect(screen.queryByRole('button', { name: 'Expand Effects' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Back' })).toBeNull()
     expect(screen.queryByRole('group', { name: 'Fireball' })).toBeNull()
+    expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1)
+    expect(screen.getAllByRole('button', { name: 'Activate' })).toHaveLength(1)
+    expect(screen.getByText('All changes saved')).toBeVisible()
+
+    await userEvent.setup().click(screen.getByRole('button', { name: 'More actions' }))
+    expect((await screen.findAllByRole('menuitem')).map((item) => item.textContent)).toEqual([
+      'Redo',
+      'Save Draft',
+      'Duplicate to edit',
+      'Show preview',
+      'Reset form',
+      'Delete'
+    ])
   }, 60_000)
 
   it('opens from a link that names a step of the form', async () => {
@@ -242,7 +255,7 @@ describe('the canvas inside the authoring layout', () => {
     expect(button('Save Draft')).toBeDisabled()
   }, 90_000)
 
-  it('takes its blanks with it when the window narrows to the form', async () => {
+  it('keeps its blanks out of the draft when the window narrows to a phone', async () => {
     const matchMedia = window.matchMedia
     let isPhone = false
     const told = new Set<EventListener>()
@@ -284,9 +297,15 @@ describe('the canvas inside the authoring layout', () => {
     isPhone = true
     act(() => told.forEach((tell) => tell(Object.assign(new Event('change'), { matches: true }))))
     await waitFor(() => expect(screen.queryByRole('group', { name: /^Fireball/ })).toBeNull())
-    expect(await screen.findByRole('button', { name: 'Back' }, { timeout: 20_000 })).toBeVisible()
+    expect(
+      await screen.findByRole('region', { name: 'Fireball!' }, { timeout: 20_000 })
+    ).toBeVisible()
 
-    const payload = (await saveDraft(user)) as typeof stored
+    convexMocks.mutation.mockClear()
+    await user.click(screen.getByRole('button', { name: 'More actions' }))
+    await user.click(await screen.findByRole('menuitem', { name: 'Save Draft' }))
+    await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled(), { timeout: 10_000 })
+    const { payload } = convexMocks.mutation.mock.calls.at(-1)![1] as { payload: typeof stored }
     expect(payload.label).toBe('Fireball!')
     expect(payload.effects[0]).toEqual(stored.effects[0])
   }, 90_000)

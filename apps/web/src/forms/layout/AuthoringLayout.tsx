@@ -93,12 +93,13 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
     session?.system !== null &&
     session?.system !== undefined
   const { isMobile } = useBreakpoints()
-  // The one place that chooses the canvas over the form. Phones keep the form.
+  // The one place that chooses the canvas. A phone shows it one box to a screen, under its own bar.
   const canvasSystemId =
-    !isGuided && !isMobile && session && !session.invalidDraftOnly && !session.notFound
+    !isGuided && session && !session.invalidDraftOnly && !session.notFound
       ? session.systemId
       : undefined
   const usesCanvas = canvasSystemId !== undefined && !session?.systemRequired
+  const canvasOwnsHeader = usesCanvas && isMobile
   const guidedModeButtonRef = useRef<HTMLButtonElement>(null)
   const previousGuidedRef = useRef(isGuided)
   const guidedModeFocusPendingRef = useRef(false)
@@ -202,7 +203,7 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
       />
     ) : (
       <Stack gap='xs' h={usesCanvas ? '100%' : undefined}>
-        {guidedAvailable ? (
+        {guidedAvailable && !canvasOwnsHeader ? (
           <Group justify='flex-end' px={usesCanvas ? 'md' : undefined}>
             <Button
               disabled={isExperienceUpdating}
@@ -220,6 +221,11 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
           <AuthoringCanvasWorkspace
             key={session.key}
             form={form}
+            onGuided={
+              guidedAvailable && !isExperienceUpdating
+                ? () => void setExperience('guided')
+                : undefined
+            }
             rootKindLabel={session.subjectKindLabel}
             systemId={canvasSystemId}
           />
@@ -254,6 +260,7 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
     guidedAvailable,
     isDiscardingDraft,
     isExperienceUpdating,
+    canvasOwnsHeader,
     canvasSystemId,
     isGuided,
     session,
@@ -272,6 +279,7 @@ export function AuthoringLayoutShell({ children }: { children?: ReactNode }) {
           {isGuided || usesCanvas ? null : <Steps />}
           <Editor
             fullBleed={usesCanvas}
+            ownsHeader={canvasOwnsHeader}
             showActivate={!isGuided || guidedState.isReview}
             showStepNavigation={!isGuided && !usesCanvas}
             showStepReset={!usesCanvas}

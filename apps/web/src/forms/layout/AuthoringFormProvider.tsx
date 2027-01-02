@@ -51,7 +51,7 @@ import { useAuthoredFormDerivedState } from './useAuthoredFormDerivedState'
 import {
   areAuthoringStepIdsEqual,
   isAuthoringStepNavigationState,
-  isAuthoringStepOnlyNavigation,
+  staysOnAuthoredRecord,
   markAuthoringStepNavigationState,
   readAuthoringStep,
   toAuthoringStepSearchValue
@@ -453,7 +453,7 @@ export function AuthoringFormProvider({
     }) =>
       hasUnsavedAuthoredChanges &&
       !intentionalNavigationRef.current &&
-      !isAuthoringStepOnlyNavigation(current, next),
+      !staysOnAuthoredRecord(current, next),
     [hasUnsavedAuthoredChanges]
   )
   const navigationBlocker = useBlocker({

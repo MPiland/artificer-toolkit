@@ -13,6 +13,7 @@ import {
   ActionIcon,
   Button,
   Group,
+  Menu,
   Modal,
   Text,
   Tooltip,
@@ -20,7 +21,7 @@ import {
   VisuallyHidden
 } from '@mantine/core'
 import { Background, BackgroundVariant, Controls, ReactFlow } from '@xyflow/react'
-import { Redo2, Undo2 } from 'lucide-react'
+import { Ellipsis, Redo2, Undo2 } from 'lucide-react'
 import '@xyflow/react/style.css'
 import type { NodeRuntimeResolveResponseDto } from '@artificer-toolkit/schema/api/nodeRuntime'
 import { expandNodeRuntimeResponse } from '@artificer-toolkit/schema/api/nodeRuntimeTransport'
@@ -31,10 +32,13 @@ import {
   useAuthoringSession,
   type AuthoringSubmitGate
 } from '../layout/AuthoringFormContext'
+import { ActivateAction, AuthoringMenuItems } from '../layout/Actions/Actions'
+import { SaveState } from '../layout/Header/SaveState'
 import { useBreakpoints } from '#app/ui/hooks/useBreakpoints'
 import { AuthoringCanvasIssues } from './AuthoringCanvasIssues'
-import { AuthoringCanvasOutline } from './AuthoringCanvasOutline'
-import { listCanvasOutline, listsCanvasEntries } from './listCanvasOutline'
+import { AuthoringCanvasScreen } from './AuthoringCanvasScreen'
+import { listCanvasScreenPath } from './canvasScreenPath'
+import { useCanvasScreenHistory } from './useCanvasScreenHistory'
 import { toResolvedNodeValues } from '../node-map/nodeFormUtils'
 import { describeIssuePath } from '../rendering/authoringIssueLabel'
 import { MissingFieldMarking } from '../rendering/missingFieldMarking'
@@ -76,7 +80,7 @@ import { CANVAS_NODE_OPEN_WIDTH, CANVAS_NODE_WIDTH } from './authoringCanvasLayo
 import { AuthoringCanvasNode } from './AuthoringCanvasNode'
 import type { AuthoringCanvasFlowNode, AuthoringCanvasNodeData } from './authoringCanvasNode.types'
 import { getKeysOpening } from './canvasFieldGroups'
-import { holdOpenCanvasKeys } from './canvasCarry'
+import { holdCanvasPlace } from './canvasCarry'
 import { changesOneValue, useCanvasHistory } from './useCanvasHistory'
 import { useCanvasParts } from './useCanvasParts'
 import { useCanvasRefusals } from './useCanvasRefusals'
@@ -104,6 +108,10 @@ type AuthoringCanvasProps = {
   standalone?: boolean
   /** What is open to begin with, by row id. */
   openAtFirst?: ReadonlySet<string>
+  /** The box a phone shows to begin with, by row id. */
+  screenAtFirst?: string
+  /** Changes to the guided steps, while the record can be written that way. */
+  onGuided?: () => void
 }
 
 const nodeTypes = { authoring: AuthoringCanvasNode }
@@ -118,8 +126,10 @@ export const AuthoringCanvas = withForm({
   render: function AuthoringCanvas({
     form,
     model,
+    onGuided,
     openAtFirst,
     rootKindLabel,
+    screenAtFirst,
     standalone,
     systemId
   }) {
@@ -139,8 +149,10 @@ export const AuthoringCanvas = withForm({
       <AuthoringCanvasDrawing
         form={form}
         model={isBehind ? earlierModel : model}
+        onGuided={onGuided}
         openAtFirst={openAtFirst}
         rootKindLabel={rootKindLabel}
+        screenAtFirst={screenAtFirst}
         standalone={standalone}
         systemId={systemId}
         values={values}
@@ -160,8 +172,10 @@ const AuthoringCanvasTree = withForm({
   render: function AuthoringCanvasTree({
     form,
     model,
+    onGuided,
     openAtFirst,
     rootKindLabel,
+    screenAtFirst,
     standalone,
     systemId,
     values,
@@ -185,14 +199,17 @@ const AuthoringCanvasTree = withForm({
     const colorScheme = useComputedColorScheme('dark')
     const { isMobile } = useBreakpoints()
     const containerRef = useRef<HTMLDivElement>(null)
-    /** The open part's sheet on a phone, which is drawn outside the workspace. */
-    const [sheet, setSheet] = useState<HTMLElement | null>(null)
-    /** The sheets a phone's reader came through, to go back to as each one closes. */
-    const [trail, setTrail] = useState<readonly string[]>([])
-    const [outlineSpot, setOutlineSpot] = useState<string>()
+    /** The box a phone shows as its screen. */
+    const [screen, setScreen] = useState<HTMLElement | null>(null)
     const readValues = () => form.state.values
     const [expanded, setExpanded, open] = useRowStableKeys(values, readValues, openAtFirst)
-    const [selection, setSelection] = useRowStableKeys(values, readValues)
+    const [selection, setSelection] = useRowStableKeys(
+      values,
+      readValues,
+      screenAtFirst === undefined ? undefined : new Set([screenAtFirst])
+    )
+    /** The boxes a phone came through to its screen, to stay among when the screen's own box goes. */
+    const [way, setWay] = useRowStableKeys(values, readValues)
     const [selectedId] = selection
     const setSelectedId = (id: string | undefined) =>
       setSelection(() => (id === undefined ? [] : [id]))
@@ -255,13 +272,27 @@ const AuthoringCanvasTree = withForm({
       [drawn, recordModels, unread]
     )
     const missing = useMemo(() => listMissing(model, values), [model, values])
+    const nodesById = useMemo(() => new Map(graph.map((node) => [node.id, node])), [graph])
     const { measure, positions, setFlow, setFocus, sizes } = useCanvasView({
       container: containerRef,
       form: canvasForm,
       graph,
-      selectedId,
-      sheet
+      screen,
+      selectedId
     })
+    // A phone shows one box at a time: the selected one, and the record's own when none is.
+    const screenPath = useMemo(
+      () => (isMobile ? listCanvasScreenPath(nodesById, selectedId, way) : []),
+      [isMobile, nodesById, selectedId, way]
+    )
+    const screenId = screenPath.at(-1)?.id
+    useEffect(() => {
+      const ids = screenPath.map((node) => node.id)
+      if (ids.length && ids.join() !== [...way].join()) setWay(() => ids)
+    }, [screenPath])
+    useCanvasScreenHistory(Math.max(screenPath.length - 1, 0), (depth) =>
+      setSelectedId(screenPath[depth]?.id)
+    )
 
     const toggleExpanded = (key: string) =>
       setExpanded((current) => {
@@ -373,15 +404,6 @@ const AuthoringCanvasTree = withForm({
       // Brings the box that was just shown into view.
       if (!toggle.open) setFocus({ nodeId: toggle.holds?.[0] ?? toggle.fieldName })
     }
-    /** Names a list's entries in the outline, or takes them and what they show away again. */
-    const toggleEntries = (list: CanvasNode) =>
-      setExpanded((current) => {
-        const next = new Set(current)
-        if (!listsCanvasEntries(list, current)) return next.add(getOpenKey(list.id))
-        next.delete(getOpenKey(list.id))
-        for (const { toggle } of list.rows) if (toggle?.open) flip(next, toggle)
-        return next
-      })
 
     /** Where a value is with everything open: the box publication refused, or the field's own. */
     const locate = (whole: readonly CanvasNode[], fieldName: string, refused: boolean) => {
@@ -438,7 +460,10 @@ const AuthoringCanvasTree = withForm({
             setExpanded((keys) => new Set([...keys].filter((key) => !dropped.includes(key))))
           // Saving a new record draws a new canvas at its own address, which goes on from here.
           if (mode === 'create')
-            holdOpenCanvasKeys(new Set([...open].filter((key) => !dropped.includes(key))))
+            holdCanvasPlace({
+              open: new Set([...open].filter((key) => !dropped.includes(key))),
+              screen: screenId === undefined ? undefined : toRowIdKey(screenId, form.state.values)
+            })
           return true
         }
         const current = toResolvedNodeValues(form.state.values)
@@ -495,14 +520,13 @@ const AuthoringCanvasTree = withForm({
       latestSettle.current = settle
     })
     // Whatever draws in its place has read what it left by the time it is taken down.
-    useEffect(() => () => holdOpenCanvasKeys(undefined), [])
+    useEffect(() => () => holdCanvasPlace(undefined), [])
     const { setSubmitGate } = useAuthoringActions()
     useEffect(() => {
       setSubmitGate((submit) => latestSettle.current(submit))
       return () => setSubmitGate(undefined)
     }, [setSubmitGate])
 
-    const nodesById = useMemo(() => new Map(graph.map((node) => [node.id, node])), [graph])
     // Read from the live values, so the message leaves as soon as the two differ.
     const repeated = useMemo(
       () => (asksRepeated ? findRepeatedRecord(graph, values) : undefined),
@@ -648,6 +672,13 @@ const AuthoringCanvasTree = withForm({
             const { choice, slot, toggle } = row
             const rowRemoval = readOnly ? undefined : row.removal
             const leadsTo = ledToBy.get(`${node.id} ${row.id}`) ?? []
+            // The boxes the row shows, or would once it is opened.
+            const held =
+              toggle && !toggle.open
+                ? toggle.holds?.length
+                  ? toggle.holds
+                  : [toggle.fieldName]
+                : leadsTo
             return {
               id: row.id,
               label: row.label,
@@ -666,20 +697,24 @@ const AuthoringCanvasTree = withForm({
               ),
               open: toggle?.open,
               onToggle: toggle && (() => latest.current.toggleRow(toggle)),
-              onJump:
-                isMobile && (toggle || leadsTo.length)
-                  ? () => {
-                      // A closed row is opened on the way, and shows its box first.
-                      const shown = toggle && !toggle.open
-                      if (shown) latest.current.toggleRow(toggle)
-                      const [first, ...rest] = shown
-                        ? [toggle.holds?.[0] ?? toggle.fieldName]
-                        : leadsTo
-                      // Several parts are shown where they stand in the list, to pick from.
-                      setTrail(rest.length ? [] : [...trail, node.id])
-                      latest.current.setSelectedId(rest.length ? undefined : first)
-                      setOutlineSpot(first)
+              // A row that is closed is opened on the way to its one box.
+              jump:
+                isMobile && held.length === 1
+                  ? {
+                      toId: held[0]!,
+                      onGo: () => {
+                        if (toggle && !toggle.open) latest.current.toggleRow(toggle)
+                        latest.current.setSelectedId(held[0])
+                      }
                     }
+                  : undefined,
+              parts:
+                isMobile && leadsTo.length > 1
+                  ? leadsTo.map((id) => ({
+                      id,
+                      title: nodesById.get(id)?.title ?? '',
+                      onGo: () => latest.current.setSelectedId(id)
+                    }))
                   : undefined,
               onRemove:
                 rowRemoval &&
@@ -793,8 +828,7 @@ const AuthoringCanvasTree = withForm({
       readOnly,
       refused,
       repeated,
-      systemId,
-      trail
+      systemId
     ])
     const flowNodes: AuthoringCanvasFlowNode[] = graph.map((node) => ({
       id: node.id,
@@ -848,11 +882,103 @@ const AuthoringCanvasTree = withForm({
           : undefined
     })
 
+    const issues = (
+      <>
+        <AuthoringCanvasIssues
+          count={missing.length + (repeated ? 1 : 0) + refused.length}
+          failed={isRefused}
+          issues={listsIssues ? listIssues() : []}
+          opened={listsIssues}
+          onToggle={() => setListsIssues((lists) => !lists)}
+        />
+        <VisuallyHidden role='status'>
+          {missing[0] && failedNames.has(missing[0].fieldName)
+            ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
+            : repeated
+              ? `Not activated. ${repeated.message}`
+              : refused[0]
+                ? `Not activated. ${refused[0].message}`
+                : ''}
+        </VisuallyHidden>
+      </>
+    )
+    // Not disabled, which would take the focus off the one that was just used up.
+    const undoButton = (
+      <Tooltip label='Undo (Ctrl+Z)'>
+        <ActionIcon
+          type='button'
+          variant='subtle'
+          color='gray'
+          size={isMobile ? 44 : 'lg'}
+          className={styles.barAction}
+          aria-label='Undo'
+          aria-disabled={!undo}
+          data-disabled={!undo || undefined}
+          onClick={undo}
+        >
+          <Undo2 size={18} aria-hidden='true' />
+        </ActionIcon>
+      </Tooltip>
+    )
+    const activateButton = (
+      <Button
+        type='button'
+        loading={isBusy}
+        disabled={guard.blocked}
+        onClick={async () => {
+          if (await settle('activate')) await form.handleSubmit()
+        }}
+      >
+        Activate
+      </Button>
+    )
     return (
       <ShortRows value={{ systemId }}>
         <div ref={containerRef} className={styles.workspace} data-standalone={standalone}>
-          {/* Nothing is undone or activated on a locked record. */}
-          {readOnly ? null : (
+          {isMobile ? (
+            <div className={styles.phoneBar}>
+              <div className={styles.phoneBarName}>
+                <h1 className={styles.barTitle}>
+                  <AuthoringCanvasText text={graph[0]?.title ?? ''} />
+                </h1>
+                <span className={styles.phoneBarState}>
+                  {rootKindLabel}
+                  {standalone ? null : <SaveState />}
+                </span>
+              </div>
+              {readOnly ? null : undoButton}
+              {/* A locked record on its own has nothing to list. */}
+              {readOnly && standalone ? null : (
+                <Menu position='bottom-end' withinPortal>
+                  <Menu.Target>
+                    <ActionIcon
+                      type='button'
+                      variant='subtle'
+                      color='gray'
+                      size={44}
+                      aria-label='More actions'
+                    >
+                      <Ellipsis size={20} aria-hidden='true' />
+                    </ActionIcon>
+                  </Menu.Target>
+                  <Menu.Dropdown>
+                    {readOnly ? null : (
+                      <Menu.Item
+                        disabled={!redo}
+                        leftSection={<Redo2 size={16} aria-hidden='true' />}
+                        onClick={redo}
+                      >
+                        Redo
+                      </Menu.Item>
+                    )}
+                    {standalone ? null : <AuthoringMenuItems onGuided={onGuided} />}
+                  </Menu.Dropdown>
+                </Menu>
+              )}
+              {standalone ? readOnly ? null : activateButton : <ActivateAction />}
+            </div>
+          ) : readOnly ? null : (
+            // Nothing is undone or activated on a locked record.
             <div className={styles.bar}>
               {standalone ? (
                 <>
@@ -862,38 +988,8 @@ const AuthoringCanvasTree = withForm({
                   <span className={styles.barKind}>{rootKindLabel}</span>
                 </>
               ) : null}
-              <AuthoringCanvasIssues
-                count={missing.length + (repeated ? 1 : 0) + refused.length}
-                failed={isRefused}
-                issues={listsIssues ? listIssues() : []}
-                opened={listsIssues}
-                onToggle={() => setListsIssues((lists) => !lists)}
-              />
-              <VisuallyHidden role='status'>
-                {missing[0] && failedNames.has(missing[0].fieldName)
-                  ? `Not activated. ${missing[0].invalid ? 'Correct' : 'Fill in'} the highlighted fields, starting with ${missing[0].label}.`
-                  : repeated
-                    ? `Not activated. ${repeated.message}`
-                    : refused[0]
-                      ? `Not activated. ${refused[0].message}`
-                      : ''}
-              </VisuallyHidden>
-              {/* Not disabled, which would take the focus off the one that was just used up. */}
-              <Tooltip label='Undo (Ctrl+Z)'>
-                <ActionIcon
-                  type='button'
-                  variant='subtle'
-                  color='gray'
-                  size='lg'
-                  className={styles.barAction}
-                  aria-label='Undo'
-                  aria-disabled={!undo}
-                  data-disabled={!undo || undefined}
-                  onClick={undo}
-                >
-                  <Undo2 size={18} aria-hidden='true' />
-                </ActionIcon>
-              </Tooltip>
+              {issues}
+              {undoButton}
               <Tooltip label='Redo (Ctrl+Shift+Z)'>
                 <ActionIcon
                   type='button'
@@ -909,76 +1005,18 @@ const AuthoringCanvasTree = withForm({
                   <Redo2 size={18} aria-hidden='true' />
                 </ActionIcon>
               </Tooltip>
-              {standalone ? (
-                <Button
-                  type='button'
-                  loading={isBusy}
-                  disabled={guard.blocked}
-                  onClick={async () => {
-                    if (await settle('activate')) await form.handleSubmit()
-                  }}
-                >
-                  Activate
-                </Button>
-              ) : null}
+              {standalone ? activateButton : null}
             </div>
           )}
           {isMobile ? (
-            <AuthoringCanvasOutline
-              label={`${rootKindLabel} parts`}
-              openId={selectedId}
-              spot={outlineSpot}
-              onClose={() => {
-                setSelectedId(trail.at(-1))
-                setTrail(trail.slice(0, -1))
-              }}
-              onSheet={setSheet}
-              parts={listCanvasOutline(graph, expanded).map(({ depth, lead, node }) => {
-                const row =
-                  lead && flowData.get(lead.nodeId)?.rows.find(({ id }) => id === lead.row.id)
-                const toggle = lead?.row.toggle
-                const rowKey = lead ? `${lead.nodeId}>${lead.row.id}` : ''
-                const openSheet = (id: string) => {
-                  setTrail([])
-                  setSelectedId(id)
-                  setOutlineSpot(id)
-                }
-                // The caret is the round button of the row on the canvas, in the same state.
-                const caret = toggle && { open: toggle.open, onToggle: () => toggleRow(toggle) }
-                if (!node) {
-                  const [first, ...rest] = toggle?.holds ?? (toggle ? [toggle.fieldName] : [])
-                  return {
-                    key: rowKey,
-                    depth,
-                    title: lead?.row.label ?? '',
-                    summary: row?.value,
-                    caret,
-                    // A closed row that leads to one box opens it; another only shows its boxes.
-                    onOpen: () => {
-                      if (toggle) toggleRow(toggle)
-                      if (first !== undefined && !rest.length && !toggle?.open) openSheet(first)
-                    }
-                  }
-                }
-                return {
-                  key: toggle ? rowKey : node.id,
-                  id: node.id,
-                  depth,
-                  data: flowData.get(node.id)!,
-                  title: flowData.get(node.id)!.title,
-                  summary: row?.value,
-                  caret:
-                    caret ??
-                    (node.isList && node.rows.some((entry) => entry.toggle)
-                      ? {
-                          open: listsCanvasEntries(node, expanded),
-                          onToggle: () => toggleEntries(node)
-                        }
-                      : undefined),
-                  onOpen: () => openSheet(node.id)
-                }
-              })}
-            />
+            <AuthoringCanvasScreen
+              data={flowData.get(screenId ?? '')}
+              onGo={setSelectedId}
+              onScreen={setScreen}
+              path={screenPath}
+            >
+              {readOnly ? null : issues}
+            </AuthoringCanvasScreen>
           ) : (
             <div className={styles.canvas} onKeyDown={deselectOnEscape}>
               <ReactFlow

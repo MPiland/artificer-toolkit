@@ -1,6 +1,15 @@
 import type { ReactNode } from 'react'
 import { ActionIcon, Button, Menu, Tooltip } from '@mantine/core'
-import { Ellipsis, Eye, PanelLeft, RotateCcw, Trash2 } from 'lucide-react'
+import {
+  CopyPlus,
+  Ellipsis,
+  Eye,
+  ListChecks,
+  PanelLeft,
+  RotateCcw,
+  Save,
+  Trash2
+} from 'lucide-react'
 import clsx from 'clsx'
 import {
   useAuthoringActions,
@@ -211,5 +220,77 @@ export function OverflowActionMenu() {
         </Menu.Item>
       </Menu.Dropdown>
     </Menu>
+  )
+}
+
+/**
+ * Everything the header offers besides Activate, as the entries of one menu. A phone's bar has room
+ * for the record's name and two buttons, so the rest is listed here.
+ */
+export function AuthoringMenuItems({ onGuided }: { onGuided?: () => void }) {
+  const {
+    canCopy,
+    canDelete,
+    canSaveDraft,
+    copyLabel,
+    deleteLabel,
+    isDeleting,
+    readOnly,
+    saveDraftLabel
+  } = useAuthoringSession()
+  const { copy, deleteRecord, saveDraft } = useAuthoringActions()
+  const { canResetForm, hasChanges, isSubmitting } = useAuthoringFormStatus()
+  const { isWideDesktop, togglePreview, toggleResetFormConfirm } = useAuthoringPanels()
+  const { previewContent } = useAuthoringPreview()
+
+  return (
+    <>
+      {readOnly || !canSaveDraft ? null : (
+        <Menu.Item
+          disabled={!hasChanges || isSubmitting}
+          leftSection={<Save size={16} aria-hidden='true' />}
+          onClick={() => void saveDraft()}
+        >
+          {saveDraftLabel}
+        </Menu.Item>
+      )}
+      {canCopy ? (
+        <Menu.Item
+          leftSection={<CopyPlus size={16} aria-hidden='true' />}
+          onClick={() => void copy()}
+        >
+          {copyLabel}
+        </Menu.Item>
+      ) : null}
+      {onGuided ? (
+        <Menu.Item leftSection={<ListChecks size={16} aria-hidden='true' />} onClick={onGuided}>
+          Use guided authoring
+        </Menu.Item>
+      ) : null}
+      {previewContent && !isWideDesktop ? (
+        <Menu.Item leftSection={<Eye size={16} aria-hidden='true' />} onClick={togglePreview}>
+          Show preview
+        </Menu.Item>
+      ) : null}
+      {readOnly ? null : (
+        <Menu.Item
+          disabled={!canResetForm}
+          leftSection={<RotateCcw size={16} aria-hidden='true' />}
+          onClick={toggleResetFormConfirm}
+        >
+          Reset form
+        </Menu.Item>
+      )}
+      {canDelete ? (
+        <Menu.Item
+          color='red'
+          disabled={isDeleting}
+          leftSection={<Trash2 size={16} aria-hidden='true' />}
+          onClick={() => void deleteRecord()}
+        >
+          {deleteLabel}
+        </Menu.Item>
+      ) : null}
+    </>
   )
 }

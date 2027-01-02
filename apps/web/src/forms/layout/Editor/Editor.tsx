@@ -8,6 +8,7 @@ import type { ReactNode } from 'react'
 export function Editor({
   children,
   fullBleed = false,
+  ownsHeader = false,
   showActivate = true,
   showStepNavigation = true,
   showStepReset = true,
@@ -16,6 +17,8 @@ export function Editor({
   children: ReactNode
   /** The content pans and scrolls by itself, so it is given the whole area with no padding. */
   fullBleed?: boolean
+  /** The content draws the record's name and actions itself, as the canvas does on a phone. */
+  ownsHeader?: boolean
   showActivate?: boolean
   showStepNavigation?: boolean
   showStepReset?: boolean
@@ -26,12 +29,14 @@ export function Editor({
 
   return (
     <section id='authoring-form' className={styles.canvas}>
-      <Header
-        showActivate={showActivate}
-        showStepReset={showStepReset}
-        showStepsNavigation={showStepNavigation}
-        title={title}
-      />
+      {ownsHeader ? null : (
+        <Header
+          showActivate={showActivate}
+          showStepReset={showStepReset}
+          showStepsNavigation={showStepNavigation}
+          title={title}
+        />
+      )}
       <div
         className={styles.content}
         data-full-bleed={fullBleed ? 'true' : undefined}

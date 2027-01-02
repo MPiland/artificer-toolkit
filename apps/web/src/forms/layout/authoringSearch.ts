@@ -54,17 +54,17 @@ export function areAuthoringStepIdsEqual(
   )
 }
 
-export function isAuthoringStepOnlyNavigation(
+/**
+ * A move that leaves the author on the record they are editing: to another step of its form, or
+ * between history entries of the same page, as the phone's screens are.
+ */
+export function staysOnAuthoredRecord(
   current: { pathname: string; search: unknown },
   next: { pathname: string; search: unknown }
 ): boolean {
-  if (current.pathname !== next.pathname) return false
-
-  const currentSearch = withoutStep(current.search)
-  const nextSearch = withoutStep(next.search)
   return (
-    readAuthoringStep(current.search) !== readAuthoringStep(next.search) &&
-    areSearchValuesEqual(currentSearch, nextSearch)
+    current.pathname === next.pathname &&
+    areSearchValuesEqual(withoutStep(current.search), withoutStep(next.search))
   )
 }
 

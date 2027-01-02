@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   getAuthoringStepHref,
   isAuthoringStepNavigationState,
-  isAuthoringStepOnlyNavigation,
+  staysOnAuthoredRecord,
   markAuthoringStepNavigationState,
   readAuthoringStep
 } from './authoringSearch'
@@ -32,21 +32,28 @@ describe('authoring search', () => {
     expect(isAuthoringStepNavigationState({ __TSR_index: 2 })).toBe(false)
   })
 
-  it('identifies only same-record navigation where step is the sole change', () => {
+  it('identifies a move that stays on the record: another step, or the same page again', () => {
     expect(
-      isAuthoringStepOnlyNavigation(
+      staysOnAuthoredRecord(
         { pathname: '/characters/new', search: { source: 'owned', step: 'BASICS' } },
         { pathname: '/characters/new', search: { source: 'owned', step: 'RACE' } }
       )
     ).toBe(true)
+    // Another entry of the same page, as a phone's screens are.
     expect(
-      isAuthoringStepOnlyNavigation(
+      staysOnAuthoredRecord(
+        { pathname: '/spells/new', search: { system: 'srd' } },
+        { pathname: '/spells/new', search: { system: 'srd' } }
+      )
+    ).toBe(true)
+    expect(
+      staysOnAuthoredRecord(
         { pathname: '/characters/new', search: { source: 'owned', step: 'BASICS' } },
         { pathname: '/characters/new', search: { source: 'all', step: 'RACE' } }
       )
     ).toBe(false)
     expect(
-      isAuthoringStepOnlyNavigation(
+      staysOnAuthoredRecord(
         { pathname: '/characters/new', search: { step: 'BASICS' } },
         { pathname: '/characters/other', search: { step: 'RACE' } }
       )

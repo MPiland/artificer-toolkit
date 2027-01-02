@@ -14,21 +14,21 @@ type CanvasFocus = { nodeId: string; fieldName?: string }
 /**
  * Where the tree is drawn and what of it is in view: each box's measured size and place, the first
  * fit, the view kept still around the box being edited, and the box or field that was asked for
- * brought into view and given the focus, on the canvas or in a phone's sheet.
+ * brought into view and given the focus, on the canvas or on a phone's screen.
  */
 export function useCanvasView({
   container,
   form,
   graph,
-  selectedId,
-  sheet
+  screen,
+  selectedId
 }: {
   container: RefObject<HTMLDivElement | null>
   form: CanvasForm
   graph: readonly CanvasNode[]
+  /** The box a phone shows, which is a new element for each box. */
+  screen: HTMLElement | null
   selectedId: string | undefined
-  /** The open part's sheet on a phone, which is drawn outside the workspace. */
-  sheet: HTMLElement | null
 }) {
   const [flow, setFlow] = useState<ReactFlowInstance<AuthoringCanvasFlowNode>>()
   const [sizes, setSizes] = useState<Record<string, CanvasSize>>({})
@@ -111,19 +111,16 @@ export function useCanvasView({
   }, [container, flow, selectedId])
 
   useEffect(() => {
-    if (!sheet || !focus || handledFocus.current === focus) return
-    // A sheet takes the focus itself when it opens, so only a field that was asked for is given it.
-    const element = findFocusElement(sheet, focus)
+    if (!screen || !focus || handledFocus.current === focus) return
+    // A screen gives the focus to its title as it is reached, so only a field that was asked for
+    // is given it here.
+    const element = findFocusElement(screen.parentElement, focus)
     if (!element) return
     handledFocus.current = focus
     if (!focus.fieldName) return
-    // A sheet that is still opening gives its focus to the first element marked so, once it is
-    // open: the field takes the mark from where a sheet starts.
-    sheet.querySelector('[data-autofocus]')?.removeAttribute('data-autofocus')
-    element.dataset.autofocus = 'true'
     element.focus()
     form.validateField(focus.fieldName, 'blur')
-  }, [form, focus, sheet])
+  }, [form, focus, screen])
 
   useEffect(() => {
     if (!flow || !focus || handledFocus.current === focus) return

@@ -343,6 +343,8 @@ export const manualOrderingHandle = style({
       background: 'transparent',
       color: foundationVars.color.text.secondary,
       cursor: 'grab',
+      // A finger on the handle moves the row, and does not scroll the page under it.
+      touchAction: 'none',
 
       ':focus-visible': {
         outline: `2px solid ${foundationVars.color.input.border.focus}`,

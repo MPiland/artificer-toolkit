@@ -1,5 +1,4 @@
 import { Text } from '@mantine/core'
-import { CircleCheck } from 'lucide-react'
 import type { ReactNode } from 'react'
 import * as styles from './Header.css'
 import {
@@ -11,7 +10,7 @@ import {
   StepsNavigationAction
 } from '../Actions/Actions'
 import { useAuthoringSession } from '../AuthoringFormContext'
-import { useAuthoringFormStatus } from '../useAuthoringFormStatus'
+import { SaveState } from './SaveState'
 import { getAuthoringStatus } from '../AuthoringLayout.utils'
 
 export function Header({
@@ -25,16 +24,8 @@ export function Header({
   showStepsNavigation?: boolean
   title?: ReactNode
 }) {
-  const {
-    authoredSession,
-    draftSaveStatus,
-    hasActiveDraft,
-    isDraft,
-    mode,
-    subjectKindLabel,
-    subjectLabel
-  } = useAuthoringSession()
-  const { hasChanges } = useAuthoringFormStatus()
+  const { authoredSession, hasActiveDraft, isDraft, mode, subjectKindLabel, subjectLabel } =
+    useAuthoringSession()
   const status = getAuthoringStatus(mode, isDraft || hasActiveDraft)
 
   const title = titleOverride ?? subjectLabel ?? subjectKindLabel
@@ -44,27 +35,6 @@ export function Header({
       : authoredSession?.provenanceKind === 'OWNED'
         ? 'Homebrew'
         : undefined
-  const isNeverSaved = authoredSession?.mode === 'create' && draftSaveStatus !== 'saved'
-  // An autosaving form reports its save; others report unsaved edits.
-  const saveStateLabel =
-    draftSaveStatus === 'saving'
-      ? 'Saving…'
-      : draftSaveStatus === 'retrying'
-        ? 'Couldn’t save, retrying'
-        : draftSaveStatus === 'replaced'
-          ? 'Opened elsewhere'
-          : hasChanges
-            ? 'Unsaved changes'
-            : draftSaveStatus === 'saved'
-              ? 'Saved'
-              : isNeverSaved
-                ? 'Not saved yet'
-                : 'All changes saved'
-  const isUnsaved =
-    draftSaveStatus === 'retrying' ||
-    draftSaveStatus === 'replaced' ||
-    (draftSaveStatus !== 'saving' && hasChanges)
-  const isSaved = draftSaveStatus !== 'saving' && !isUnsaved && !isNeverSaved
   return (
     <header className={styles.header}>
       <div className={styles.contextBar}>
@@ -89,16 +59,7 @@ export function Header({
           </div>
         </div>
         <div className={styles.formActions}>
-          <span
-            aria-label={saveStateLabel}
-            className={styles.saveState}
-            data-dirty={isUnsaved ? 'true' : 'false'}
-            data-saving={draftSaveStatus === 'saving' ? 'true' : undefined}
-            aria-live='polite'
-          >
-            {isSaved ? <CircleCheck size={15} aria-hidden='true' /> : null}
-            {saveStateLabel}
-          </span>
+          <SaveState />
           <div className={styles.utilityActions}>
             <ResetActionMenu showStepReset={showStepReset} />
             <OverflowActionMenu />
