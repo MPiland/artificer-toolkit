@@ -22893,22 +22893,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -22917,18 +22901,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -26556,22 +26543,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -26580,18 +26551,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -27870,22 +27844,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -27894,18 +27852,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -32936,22 +32897,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -32960,18 +32905,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -36544,22 +36492,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -36568,18 +36500,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -37835,22 +37770,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -37859,18 +37778,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -42911,22 +42833,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -42935,18 +42841,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -46519,22 +46428,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -46543,18 +46436,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -47810,22 +47706,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -47834,18 +47714,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -52942,22 +52825,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -52966,18 +52833,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -56605,22 +56475,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -56629,18 +56483,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -57919,22 +57776,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -57943,18 +57784,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -62985,22 +62829,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -63009,18 +62837,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -66593,22 +66424,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -66617,18 +66432,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -67884,22 +67702,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -67908,18 +67710,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -72960,22 +72765,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -72984,18 +72773,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -76568,22 +76360,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -76592,18 +76368,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -77859,22 +77638,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -77883,18 +77646,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -83000,22 +82766,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -83024,18 +82774,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -86663,22 +86416,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -86687,18 +86424,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -87977,22 +87717,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -88001,18 +87725,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -93043,22 +92770,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -93067,18 +92778,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -96651,22 +96365,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -96675,18 +96373,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -97942,22 +97643,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -97966,18 +97651,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -103018,22 +102706,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -103042,18 +102714,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -106626,22 +106301,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -106650,18 +106309,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -107917,22 +107579,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -107941,18 +107587,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -113049,22 +112698,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -113073,18 +112706,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -116712,22 +116348,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -116736,18 +116356,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -118026,22 +117649,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -118050,18 +117657,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -123092,22 +122702,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -123116,18 +122710,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -126700,22 +126297,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -126724,18 +126305,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -127991,22 +127575,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -128015,18 +127583,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -133067,22 +132638,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -133091,18 +132646,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -136675,22 +136233,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -136699,18 +136241,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -137966,22 +137511,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -137990,18 +137519,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -143133,22 +142665,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -143157,18 +142673,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -146796,22 +146315,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -146820,18 +146323,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -148110,22 +147616,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -148134,18 +147624,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -153176,22 +152669,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -153200,18 +152677,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -156784,22 +156264,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -156808,18 +156272,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -158075,22 +157542,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -158099,18 +157550,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -163151,22 +162605,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -163175,18 +162613,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -166759,22 +166200,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -166783,18 +166208,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -168050,22 +167478,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -168074,18 +167486,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -173182,22 +172597,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -173206,18 +172605,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -176845,22 +176247,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -176869,18 +176255,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -178159,22 +177548,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -178183,18 +177556,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -183225,22 +182601,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -183249,18 +182609,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -186833,22 +186196,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -186857,18 +186204,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -188124,22 +187474,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -188148,18 +187482,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -193200,22 +192537,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -193224,18 +192545,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -196808,22 +196132,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -196832,18 +196140,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -198099,22 +197410,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -198123,18 +197418,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -203232,22 +202530,6 @@ export declare const api: {
                                 | {
                                     abilityDefinitionId: string;
                                     baseDc: number;
-                                    bonuses?: Array<
-                                      | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
-                                          id: string;
-                                        }
-                                      | {
-                                          bonusKind: "PROFICIENCY_BONUS";
-                                          id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
-                                        }
-                                    >;
                                     dcMethod: "FIXED_DC";
                                     id: string;
                                   }
@@ -203256,18 +202538,21 @@ export declare const api: {
                                     baseDc: number;
                                     bonuses: Array<
                                       | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
+                                          ability: string;
+                                          bonusKind: "ABILITY_BONUS";
                                           id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                       | {
                                           bonusKind: "PROFICIENCY_BONUS";
                                           id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                     >;
                                     dcMethod: "DERIVED_DC";
@@ -206886,22 +206171,6 @@ export declare const api: {
                                 | {
                                     abilityDefinitionId: string;
                                     baseDc: number;
-                                    bonuses?: Array<
-                                      | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
-                                          id: string;
-                                        }
-                                      | {
-                                          bonusKind: "PROFICIENCY_BONUS";
-                                          id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
-                                        }
-                                    >;
                                     dcMethod: "FIXED_DC";
                                     id: string;
                                   }
@@ -206910,18 +206179,21 @@ export declare const api: {
                                     baseDc: number;
                                     bonuses: Array<
                                       | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
+                                          ability: string;
+                                          bonusKind: "ABILITY_BONUS";
                                           id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                       | {
                                           bonusKind: "PROFICIENCY_BONUS";
                                           id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                     >;
                                     dcMethod: "DERIVED_DC";
@@ -208192,22 +207464,6 @@ export declare const api: {
                                 | {
                                     abilityDefinitionId: string;
                                     baseDc: number;
-                                    bonuses?: Array<
-                                      | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
-                                          id: string;
-                                        }
-                                      | {
-                                          bonusKind: "PROFICIENCY_BONUS";
-                                          id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
-                                        }
-                                    >;
                                     dcMethod: "FIXED_DC";
                                     id: string;
                                   }
@@ -208216,18 +207472,21 @@ export declare const api: {
                                     baseDc: number;
                                     bonuses: Array<
                                       | {
-                                          abilityDefinitionId: string;
-                                          bonusKind: "ABILITY_MODIFIER";
+                                          ability: string;
+                                          bonusKind: "ABILITY_BONUS";
                                           id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                       | {
                                           bonusKind: "PROFICIENCY_BONUS";
                                           id: string;
-                                        }
-                                      | {
-                                          amount: number;
-                                          bonusKind: "STATIC_BONUS";
-                                          id: string;
+                                          max?: number;
+                                          min?: number;
+                                          multiplier?: number;
+                                          order: number;
                                         }
                                     >;
                                     dcMethod: "DERIVED_DC";
@@ -213230,19 +212489,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -213251,15 +212497,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -216793,19 +216045,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -216814,15 +216053,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -218061,19 +217306,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -218082,15 +217314,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -223074,19 +222312,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -223095,15 +222320,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -226637,19 +225868,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -226658,15 +225876,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -227905,19 +227129,6 @@ export declare const api: {
                           | {
                               abilityDefinitionId: string;
                               baseDc: number;
-                              bonuses?: Array<
-                                | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
-                                    id: string;
-                                  }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
-                                | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
-                                    id: string;
-                                  }
-                              >;
                               dcMethod: "FIXED_DC";
                               id: string;
                             }
@@ -227926,15 +227137,21 @@ export declare const api: {
                               baseDc: number;
                               bonuses: Array<
                                 | {
-                                    abilityDefinitionId: string;
-                                    bonusKind: "ABILITY_MODIFIER";
+                                    ability: string;
+                                    bonusKind: "ABILITY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
-                                | { bonusKind: "PROFICIENCY_BONUS"; id: string }
                                 | {
-                                    amount: number;
-                                    bonusKind: "STATIC_BONUS";
+                                    bonusKind: "PROFICIENCY_BONUS";
                                     id: string;
+                                    max?: number;
+                                    min?: number;
+                                    multiplier?: number;
+                                    order: number;
                                   }
                               >;
                               dcMethod: "DERIVED_DC";
@@ -232982,22 +232199,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -233006,18 +232207,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -236645,22 +235849,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -236669,18 +235857,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -237959,22 +237150,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -237983,18 +237158,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -243025,22 +242203,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -243049,18 +242211,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -246633,22 +245798,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -246657,18 +245806,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -247924,22 +247076,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -247948,18 +247084,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -253000,22 +252139,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -253024,18 +252147,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -256608,22 +255734,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -256632,18 +255742,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -257899,22 +257012,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -257923,18 +257020,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -263031,22 +262131,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -263055,18 +262139,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -266694,22 +265781,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -266718,18 +265789,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -268008,22 +267082,6 @@ export declare const api: {
                                   | {
                                       abilityDefinitionId: string;
                                       baseDc: number;
-                                      bonuses?: Array<
-                                        | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
-                                            id: string;
-                                          }
-                                        | {
-                                            bonusKind: "PROFICIENCY_BONUS";
-                                            id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
-                                          }
-                                      >;
                                       dcMethod: "FIXED_DC";
                                       id: string;
                                     }
@@ -268032,18 +267090,21 @@ export declare const api: {
                                       baseDc: number;
                                       bonuses: Array<
                                         | {
-                                            abilityDefinitionId: string;
-                                            bonusKind: "ABILITY_MODIFIER";
+                                            ability: string;
+                                            bonusKind: "ABILITY_BONUS";
                                             id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                         | {
                                             bonusKind: "PROFICIENCY_BONUS";
                                             id: string;
-                                          }
-                                        | {
-                                            amount: number;
-                                            bonusKind: "STATIC_BONUS";
-                                            id: string;
+                                            max?: number;
+                                            min?: number;
+                                            multiplier?: number;
+                                            order: number;
                                           }
                                       >;
                                       dcMethod: "DERIVED_DC";
@@ -273074,22 +272135,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -273098,18 +272143,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -276682,22 +275730,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -276706,18 +275738,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -277973,22 +277008,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -277997,18 +277016,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -283049,22 +282071,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -283073,18 +282079,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -286657,22 +285666,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -286681,18 +285674,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";
@@ -287948,22 +286944,6 @@ export declare const api: {
                             | {
                                 abilityDefinitionId: string;
                                 baseDc: number;
-                                bonuses?: Array<
-                                  | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
-                                      id: string;
-                                    }
-                                  | {
-                                      bonusKind: "PROFICIENCY_BONUS";
-                                      id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
-                                    }
-                                >;
                                 dcMethod: "FIXED_DC";
                                 id: string;
                               }
@@ -287972,18 +286952,21 @@ export declare const api: {
                                 baseDc: number;
                                 bonuses: Array<
                                   | {
-                                      abilityDefinitionId: string;
-                                      bonusKind: "ABILITY_MODIFIER";
+                                      ability: string;
+                                      bonusKind: "ABILITY_BONUS";
                                       id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                   | {
                                       bonusKind: "PROFICIENCY_BONUS";
                                       id: string;
-                                    }
-                                  | {
-                                      amount: number;
-                                      bonusKind: "STATIC_BONUS";
-                                      id: string;
+                                      max?: number;
+                                      min?: number;
+                                      multiplier?: number;
+                                      order: number;
                                     }
                                 >;
                                 dcMethod: "DERIVED_DC";

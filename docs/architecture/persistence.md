@@ -1231,6 +1231,10 @@ Compiled projections and Run snapshots keep the activation each effect runs with
 version, for canonical roots too. Removing `ROUND` narrows `authoredRoots.catalogue` and
 `authoredSpellClasses.entry`, so the deploy that carries it is a two-deploy narrowing migration.
 
+The same run writes every outcome bonus row in its one shape (RULES-10.T2): `ABILITY_BONUS` with an ability code on
+charges and save DCs, and a derived DC's flat rows added to its base DC. It refuses a fixed DC that holds rows and an
+ability it cannot name.
+
 The same run makes a stat block's defenses modifiers (RULES-9, D245) in every store. A creature's former lists
 (`damageResistances`, `damageImmunities`, `damageVulnerabilities`, `qualifiedDamageDefenses`, or the later
 `damageDefenses`, and `conditionImmunities`) become one feature after its own, and a summoned stat block's become its

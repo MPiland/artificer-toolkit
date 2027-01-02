@@ -1,4 +1,4 @@
-import type { DurationAuthored, HealBonusAuthored, SavingThrowAuthored } from '#authored'
+import type { DurationAuthored, OutcomeBonusAuthored, SavingThrowAuthored } from '#authored'
 import type {
   AttackDomainCode,
   OffTurnChargeResetKind,
@@ -710,7 +710,7 @@ export type ModifierIncomingDamageAuthored =
       incomingDamageKind: 'REDUCE'
       count?: number
       faces?: (typeof ROLLED_DIE_FACES)[number]
-      bonuses: HealBonusAuthored[]
+      bonuses: OutcomeBonusAuthored<'DAMAGE_REDUCTION'>[]
     }
 
 export type ModifierPayloadFor<V extends ValueDomainCode, K extends ModifierKind> =

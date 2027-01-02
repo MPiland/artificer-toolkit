@@ -2,7 +2,7 @@ import {
   ACTIVATION_CODE,
   AUTHORING_MODE_KIND,
   AUTHORING_SELECTION_KIND,
-  DAMAGE_BONUS_KIND,
+  OUTCOME_BONUS_KIND,
   DAMAGE_DEFENSE_BYPASS_CODE,
   DAMAGE_VALUE_KIND,
   DURATION_KIND,
@@ -173,7 +173,7 @@ export function lifedrinkerEffect(
                 bonuses: [
                   {
                     id: rowId(0x87),
-                    bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                    bonusKind: OUTCOME_BONUS_KIND.ABILITY_BONUS,
                     ability: ABILITY_CODE.CHARISMA,
                     min: 1,
                     order: 1

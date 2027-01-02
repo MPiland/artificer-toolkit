@@ -34,5 +34,6 @@ export const playedFeatureLabels = [
   'Effects',
   'Charges',
   'Option Choices',
-  'Options'
+  'Options',
+  'Usage'
 ] as const

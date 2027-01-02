@@ -18,7 +18,6 @@ import {
   RANGE_KIND,
   RACE_CATEGORY_CODE,
   RACE_SELECTION_MODE,
-  SAVING_THROW_DC_BONUS_KIND,
   SAVING_THROW_DC_METHOD,
   SCALING,
   SCALING_AMOUNT_KIND,
@@ -114,12 +113,14 @@ function dragonbornAncestryFeatures(
               bonuses: [
                 {
                   id: ancestryFeatureId(optionIndex, 19),
-                  bonusKind: SAVING_THROW_DC_BONUS_KIND.ABILITY_MODIFIER,
-                  abilityDefinitionId: SRD_EFFECT_ABILITY_DEFINITION_IDS.CONSTITUTION
+                  bonusKind: 'ABILITY_BONUS',
+                  ability: 'CONSTITUTION',
+                  order: 1
                 },
                 {
                   id: ancestryFeatureId(optionIndex, 20),
-                  bonusKind: SAVING_THROW_DC_BONUS_KIND.PROFICIENCY_BONUS
+                  bonusKind: 'PROFICIENCY_BONUS',
+                  order: 2
                 }
               ]
             },

@@ -1,6 +1,6 @@
 import { DND5E_ACTIVE_EFFECT_SAVE_ABILITY_DEFINITION_FACT_KEY } from '@artificer-toolkit/schema/systems/dnd5e/schemaExtension'
 import { MAX_ACTIVE_EFFECT_TURNS } from '@artificer-toolkit/schema/shared/activeRuleEffectLifecycle'
-import type { SavingThrowDcBonusAuthored } from '@artificer-toolkit/shared/authored'
+import type { OutcomeBonusAuthored } from '@artificer-toolkit/shared/authored'
 import { equalCanonicalJson } from '@artificer-toolkit/shared/canonicalJson'
 import type { CompiledDuration, CompiledEffectGroup } from '@artificer-toolkit/shared/compilers'
 import { actionSettledSavingThrow } from '../../actionSettledSavingThrow.js'
@@ -110,7 +110,7 @@ export function amountTurns(
 export function dnd5eRepeatSave(input: {
   abilityDefinitionId: string | null | undefined
   savingThrow:
-    | { dcMethod: string; baseDc?: number; bonuses?: readonly SavingThrowDcBonusAuthored[] }
+    | { dcMethod: string; baseDc?: number; bonuses?: readonly OutcomeBonusAuthored<'SAVE_DC'>[] }
     | undefined
   /** The action's compiled Effect, for the save whose DC its use settles. */
   actionEffect?: CompiledEffectGroup
@@ -132,7 +132,7 @@ export function dnd5eRepeatSave(input: {
   // The ability saved with may differ from the settled save's; the DC is what must be the same.
   const dcFormula = (save: {
     baseDc?: number
-    bonuses?: readonly SavingThrowDcBonusAuthored[]
+    bonuses?: readonly OutcomeBonusAuthored<'SAVE_DC'>[]
   }) => ({
     baseDc: save.baseDc,
     bonuses: (save.bonuses ?? []).map(({ id: _id, ...bonus }) => bonus)

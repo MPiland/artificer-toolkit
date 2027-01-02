@@ -125,7 +125,7 @@ export const halfRedDragonVeteran: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(158, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -192,7 +192,7 @@ export const halfRedDragonVeteran: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(158, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

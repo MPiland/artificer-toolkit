@@ -87,7 +87,7 @@ export const hobgoblin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(165, 4),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -151,7 +151,7 @@ export const hobgoblin: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(165, 8),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

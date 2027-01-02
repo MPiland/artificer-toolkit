@@ -94,11 +94,12 @@ export function incomingGateSaveDc(
 ): number | null {
   const derived = owner.effectiveRulePolicyOutput?.derivedStats
   const { abilityModifier } = abilityScoreCapabilityRegistry.require(gameSystemId)
-  return savingThrowCapabilityRegistry.require(gameSystemId).resolveDc(savingThrow, {
+  const savingThrows = savingThrowCapabilityRegistry.require(gameSystemId)
+  return savingThrows.resolveDc(savingThrow, {
     spellSaveDc: derived?.spellcasting?.saveDc.effective ?? null,
     proficiencyBonus: derived?.proficiencyBonus.effective ?? null,
-    abilityModifier: (abilityDefinitionId) => {
-      const score = owner.effectiveScalarValues[abilityDefinitionId]
+    abilityModifier: (ability) => {
+      const score = owner.effectiveScalarValues[savingThrows.abilityDefinitionId(ability) ?? '']
       return score === undefined ? null : abilityModifier(score)
     }
   })

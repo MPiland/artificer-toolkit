@@ -116,7 +116,7 @@ export const dragonTurtle: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(85, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -182,7 +182,7 @@ export const dragonTurtle: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(85, 11),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -248,7 +248,7 @@ export const dragonTurtle: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(85, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

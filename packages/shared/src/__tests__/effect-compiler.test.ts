@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import {
   ACTIVATION_CODE,
   AUTHORING_SELECTION_KIND,
-  DAMAGE_BONUS_KIND,
+  OUTCOME_BONUS_KIND,
   DAMAGE_VALUE_KIND,
   EFFECT_KIND,
   FORCED_MOVEMENT_ACTION_ECONOMY,
@@ -137,7 +137,7 @@ describe('effect compiler', () => {
                   bonuses: [
                     {
                       id: 'canonical-damage-bonus',
-                      bonusKind: DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                      bonusKind: OUTCOME_BONUS_KIND.ABILITY_BONUS,
                       ability: 'STRENGTH',
                       order: 1
                     }

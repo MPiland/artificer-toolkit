@@ -125,7 +125,7 @@ export const adultBrassDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5, 15),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -188,7 +188,7 @@ export const adultBrassDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5, 19),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -251,7 +251,7 @@ export const adultBrassDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(5, 23),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

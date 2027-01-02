@@ -248,7 +248,7 @@ export const erinyes: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(98, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

@@ -82,7 +82,7 @@ export const noble: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(206, 960),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.DEXTERITY,
                           order: 1
                         }

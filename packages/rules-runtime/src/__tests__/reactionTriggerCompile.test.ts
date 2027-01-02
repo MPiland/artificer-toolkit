@@ -228,7 +228,7 @@ describe('a reaction authored with the ATTACK_ON_OTHER trigger (SPELLS-31.T4k1, 
           dcMethod: 'DERIVED_DC',
           abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM,
           baseDc: 8,
-          bonuses: [{ id: id(6), bonusKind: 'PROFICIENCY_BONUS' }]
+          bonuses: [{ id: id(6), bonusKind: 'PROFICIENCY_BONUS', order: 1 }]
         },
         activation: { code: ACTIVATION_CODE.REACTION, amount: 1 },
         reactionTrigger,

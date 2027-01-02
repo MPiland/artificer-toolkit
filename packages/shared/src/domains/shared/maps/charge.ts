@@ -1,6 +1,5 @@
-import { ChargeBonusAuthored, type ChargeAuthored, type ChargeLimitPayload } from '#authored'
+import type { ChargeAuthored, ChargeLimitPayload } from '#authored'
 import {
-  CHARGE_BONUS_OPTIONS,
   CHARGE_LIMIT_OPTIONS,
   CHARGE_RECHARGE_ROLL_RANGE,
   CHARGE_RESET_KIND,
@@ -11,86 +10,7 @@ import {
 } from '#core'
 import { buildNodeMap, type ConditionIfExpr } from '#utils'
 import { AllUnionFields } from 'type-fest'
-
-const chargeBonus = buildNodeMap<ChargeBonusAuthored>()
-
-const CHARGE_BONUS_NODE_MAP = chargeBonus.define('chargeBonus', ({ map, nodes, cond, data }) => {
-  const { selectSingle, number } = nodes
-  const { table } = data
-  const local = cond.local()
-
-  map
-    .set(
-      'bonusKind',
-      selectSingle(
-        ['bonusKind'],
-        'Bonus Kind',
-        {
-          kind: 'INLINE_OPTIONS',
-          options: CHARGE_BONUS_OPTIONS
-        },
-        {
-          order: 1,
-          requiredIf: true
-        }
-      )
-    )
-    .set(
-      'ability',
-      selectSingle(
-        ['ability'],
-        'Ability',
-        {
-          kind: 'DATA',
-          relationship: data.table('abilities', { selectColumns: ['id', 'label', 'description'] })
-        },
-        {
-          order: 2,
-          requiredIf: true,
-          showIf: local.field(['bonusKind']).eq('ABILITY_MODIFIER')
-        }
-      )
-    )
-    .set(
-      'skill',
-      selectSingle(
-        ['skillId'],
-        'Skill',
-        {
-          kind: 'DATA',
-          relationship: table('skills', {
-            selectColumns: ['id', 'label', 'description']
-          })
-        },
-        {
-          order: 2,
-          requiredIf: true,
-          showIf: local.field(['bonusKind']).eq('SKILL_BONUS')
-        }
-      )
-    )
-    .set(
-      'min',
-      number(['min'], 'Minimum', {
-        constraints: { minimum: 0 },
-        order: 3
-      })
-    )
-    .set(
-      'max',
-      number(['max'], 'Maximum', {
-        constraints: { minimum: 0 },
-        order: 3
-      })
-    )
-    .set(
-      'multiplier',
-      number(['multiplier'], 'Multiplier', {
-        constraints: { minimum: 0 },
-        order: 3
-      })
-    )
-})
+import { OUTCOME_BONUS_NODE_MAPS } from './outcomeBonus.js'
 
 const chargeLevelScaling =
   buildNodeMap<NonNullable<AllUnionFields<ChargeLimitPayload>['levels']>[number]>()
@@ -195,7 +115,7 @@ export const CHARGE_NODE_MAP = charges.define('charges', ({ map, nodes, logic, c
     )
     .set(
       'bonuses',
-      groupArray(['bonuses'], 'Bonuses', () => CHARGE_BONUS_NODE_MAP, {
+      groupArray(['bonuses'], 'Bonuses', () => OUTCOME_BONUS_NODE_MAPS.CHARGES, {
         presentation: 'inline',
         order: 2,
         showIf: and([not(isSourceCharges), limitKindChosenOr(local.holds(['bonuses']))]),

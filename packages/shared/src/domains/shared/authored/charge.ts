@@ -1,4 +1,5 @@
-import { type CHARGE_BONUS_KIND, type SCALING, type ChargeResetKind } from '#core'
+import type { SCALING, ChargeResetKind } from '#core'
+import type { OutcomeBonusAuthored } from './outcomeBonus.js'
 
 export type ChargeLimitPayload =
   | {
@@ -46,40 +47,12 @@ export type ChargeLimitPayload =
       }[]
     }
 
-export type ChargeBonusAuthored =
-  | {
-      id: string
-      bonusKind: typeof CHARGE_BONUS_KIND.ABILITY_MODIFIER
-      ability: string
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-  | {
-      id: string
-      bonusKind: typeof CHARGE_BONUS_KIND.SKILL_BONUS
-      skillId: string
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-  | {
-      id: string
-      bonusKind: typeof CHARGE_BONUS_KIND.PROFICIENCY_BONUS
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-
 export type OwnedChargeAuthored = {
   id: string
   resetKind: ChargeResetKind
   /** The lowest d6 roll that restores the uses; present only when `resetKind` is `RECHARGE_ROLL`. */
   rechargeMinimumRoll?: number
-  bonuses?: ChargeBonusAuthored[]
+  bonuses?: OutcomeBonusAuthored<'CHARGES'>[]
 } & ChargeLimitPayload
 
 export type SourceChargeAuthored = {

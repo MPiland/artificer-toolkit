@@ -48,11 +48,15 @@ Every group declares structural presentation explicitly. Object groups support `
 
 A focused leaf renders its descendants inside the same editor; drawers never stack. The renderer does not infer these modes from map IDs, paths, or child shape.
 
+### Outcome bonus rows
+
+One row adds to an amount: an ability modifier, the proficiency bonus, a skill's total bonus or a class level, each with an optional minimum, maximum and multiplier (`core/outcomeBonus.ts`). Damage, healing, damage reduction, charges and a save DC share the row's contract, node map and compile. `OUTCOME_BONUS_PLACES` lists the kinds each place's readers know, and the form offers and the contract accepts exactly those. A flat number is never a row: it belongs to the amount itself, so a derived save DC adds it to its base DC. A fixed DC takes no rows.
+
 ### Authoring semantics
 
 Authoring metadata carries product intent, never platform implementation:
 
-- `actions` is an ordered list of closed `collection.add`, `collection.edit`, `collection.duplicate`, and `collection.remove` commands. Object groups accept only add/remove. Duplicate command types in one scope are invalid.
+- `actions` is an ordered list of closed `collection.add`, `collection.edit`, `collection.duplicate`, and `collection.remove` commands. Object groups accept only add/remove, and a map states only the one it words differently: the other keeps its default, so an optional group that can be added can be removed. Duplicate command types in one scope are invalid.
 - Every action has a label and complete `default` appearance, with optional complete `compact` and `wide` overrides. Appearance uses typed display, emphasis, density, and width semantics; clients map them to controls.
 - `ordering.mode: 'derived'` keeps resolver order and exposes no reorder control. `manual` requires a stable one-segment `identityPath`, optionally renumbers `orderPath`, and enables accessible drag/keyboard ordering.
 - Collection semantics own item/empty labels, AND/OR joins, heading visibility, row layout/expansion, and a closed row-summary vocabulary.

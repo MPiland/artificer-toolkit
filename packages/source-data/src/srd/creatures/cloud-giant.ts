@@ -193,7 +193,7 @@ export const cloudGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(66, 109),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -257,7 +257,7 @@ export const cloudGiant: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(66, 114),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

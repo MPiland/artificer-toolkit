@@ -124,25 +124,25 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
     const { text, richText, selectMulti, selectSingle, groupArray, groupObject, number } = nodes
     const local = cond.local()
     // System-owned, not hidden: what no form shows keeps its stored value, and a hidden field may not.
-    const exposure =
-      holder && !FEATURE_HOLDERS[holder].offersActions
-        ? AUTHORING_EXPOSURE.SYSTEM
-        : AUTHORING_EXPOSURE.AUTHOR
+    const offersActions = !holder || FEATURE_HOLDERS[holder].offersActions
+    const exposure = offersActions ? AUTHORING_EXPOSURE.AUTHOR : AUTHORING_EXPOSURE.SYSTEM
+    // With no charges to author there is no usage to name: the rolls join the basics.
+    const basics = offersActions
+      ? FEATURE_SECTIONS.basics
+      : {
+          ...FEATURE_SECTIONS.basics,
+          step: { ...FEATURE_STEPS.basics, description: 'Define this feature.' }
+        }
+    const usage = offersActions ? FEATURE_SECTIONS.usage : basics
 
     map
       .set('id', text(['id'], 'ID', SYSTEM_FIELD_AUTHORING))
-      .set(
-        'label',
-        text(['label'], 'Name', { section: FEATURE_SECTIONS.basics, order: 10, requiredIf: true })
-      )
-      .set(
-        'description',
-        richText(['description'], 'Description', { section: FEATURE_SECTIONS.basics, order: 20 })
-      )
+      .set('label', text(['label'], 'Name', { section: basics, order: 10, requiredIf: true }))
+      .set('description', richText(['description'], 'Description', { section: basics, order: 20 }))
       .set(
         'availableAtLevel',
         number(['availableAtLevel'], 'Available At Level', {
-          section: FEATURE_SECTIONS.basics,
+          section: basics,
           order: 30
         })
       )
@@ -155,7 +155,7 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
             kind: 'INLINE_OPTIONS',
             options: FEATURE_SECTION_OPTIONS
           },
-          { section: FEATURE_SECTIONS.basics, order: 35 }
+          { section: basics, order: 35 }
         )
       )
       .set(
@@ -167,14 +167,14 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
             kind: 'INLINE_OPTIONS',
             options: FEATURE_ATTRIBUTE_OPTIONS
           },
-          { section: FEATURE_SECTIONS.basics, order: 40, authoring: { exposure } }
+          { section: basics, order: 40, authoring: { exposure } }
         )
       )
       .set(
         'details',
         groupArray(['details'], 'Details', () => DETAIL_NODE_MAP, {
           presentation: 'inline',
-          section: FEATURE_SECTIONS.basics,
+          section: basics,
           order: 50
         })
       )
@@ -182,7 +182,7 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
         'order',
         number(['order'], 'Order', {
           ...SYSTEM_FIELD_AUTHORING,
-          section: FEATURE_SECTIONS.basics,
+          section: basics,
           order: 60
         })
       )
@@ -250,16 +250,16 @@ function defineFeatureNodeMap(mapId: string, holder?: FeatureHolder) {
         'rollDefinitions',
         groupArray(['rollDefinitions'], 'Rolls', () => FEATURE_ROLL_DEFINITION_NODE_MAP, {
           presentation: 'inline',
-          section: FEATURE_SECTIONS.usage,
-          order: 10
+          section: usage,
+          order: 70
         })
       )
       .set(
         'charges',
         groupObject(['charges'], 'Charges', () => CHARGE_NODE_MAP, {
           presentation: 'inline',
-          section: FEATURE_SECTIONS.usage,
-          order: 20,
+          section: usage,
+          order: 80,
           authoring: { exposure },
           // Compile reads held charges with or without the attribute (Relentless Rage).
           showIf: logic.or([

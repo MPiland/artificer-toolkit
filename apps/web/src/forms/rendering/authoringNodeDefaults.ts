@@ -13,7 +13,7 @@ import type {
   StartingEquipmentOptionDto,
   StartingEquipmentSetDto
 } from '@artificer-toolkit/schema/shared/startingEquipment'
-import type { ChargeBonusDto, ChargeDto } from '@artificer-toolkit/schema/shared/charge'
+import type { ChargeDto } from '@artificer-toolkit/schema/shared/charge'
 import type { DetailDto } from '@artificer-toolkit/schema/shared/detail'
 import type { DiceExpressionDto } from '@artificer-toolkit/schema/shared/dice'
 import type {
@@ -59,7 +59,6 @@ import type {
   CheckAuthored,
   CheckChoiceAuthored,
   DamageBreakpointProgressionLevel,
-  DamageBonusAuthored,
   DegradeEquipmentDestroyWhenAuthored,
   DurationAuthored,
   EndEffectsSelectorAuthored,
@@ -124,7 +123,7 @@ import type {
   SavingThrowAuthored,
   SizeRangeAuthored,
   SparesCreaturesAuthored,
-  SavingThrowDcBonusAuthored,
+  OutcomeBonusAuthored,
   ScalarReductionAuthored,
   SenseGrantAuthored,
   ShapeAuthored,
@@ -233,8 +232,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<FeatureGrantedSpellCastAuthored>
     case 'featureWeaponAttack':
       return {} satisfies FeatureWeaponAttackAuthored
-    case 'chargeBonus':
-      return createChargeBonus(order)
     case 'chargeLevelScaling':
       return {} satisfies Unfinished<
         Partial<Extract<ChargeDto, { levels: unknown }>['levels'][number]>
@@ -563,7 +560,7 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return {} satisfies Unfinished<OutcomeBreakpoint['value']>
     case 'outcomeBonus':
       return { id: crypto.randomUUID(), order } satisfies Unfinished<
-        Extract<DamageBonusAuthored, { bonusKind: 'PROFICIENCY_BONUS' }>
+        OutcomeBonusAuthored<'SAVE_DC'>
       >
     case 'forcedMovement':
       return {
@@ -740,10 +737,6 @@ function createDefaultAuthoringNodeValue(childMapId: string, order = 1): Authori
       return { breakpoints: [] } satisfies Unfinished<BreakpointScalingAuthored>
     case 'savingThrow':
       return createSavingThrow()
-    case 'savingThrowDcBonus':
-      return { id: crypto.randomUUID() } satisfies Unfinished<
-        Extract<SavingThrowDcBonusAuthored, { bonusKind: 'PROFICIENCY_BONUS' }>
-      >
     case 'scalarReductionAmount':
       return {} satisfies Unfinished<ScalarReductionAuthored['amount']>
     case 'senseGrant':
@@ -880,12 +873,6 @@ function createDefaultPath(order: number) {
   }
 }
 
-function createChargeBonus(order: number) {
-  return { id: crypto.randomUUID(), order } satisfies Unfinished<
-    Extract<ChargeBonusDto, { bonusKind: 'PROFICIENCY_BONUS' }>
-  >
-}
-
 function createChargeRules() {
   return { id: crypto.randomUUID(), bonuses: [] } satisfies Unfinished<
     Extract<ChargeDto, { limitKind: 'FIXED_AMOUNT'; scalingKind: 'NONE' }>
@@ -991,7 +978,7 @@ function createRecurrenceOutcome() {
 }
 
 function createSavingThrow() {
-  return { id: crypto.randomUUID(), abilityDefinitionId: '', bonuses: [] } satisfies Unfinished<
+  return { id: crypto.randomUUID(), abilityDefinitionId: '' } satisfies Unfinished<
     Extract<SavingThrowAuthored, { dcMethod: 'FIXED_DC' }>
   >
 }

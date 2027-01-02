@@ -21,7 +21,7 @@ import {
   ROUNDING_CODE,
   CHECK_PROFICIENCY_CODES
 } from '@artificer-toolkit/shared/core'
-import { amountBonusDtoSchema } from '../effects/heal.js'
+import { outcomeBonusDtoSchemas } from '../shared/outcomeBonus.js'
 import { installedModifierGrantKinds } from '../systems/installedSystemSchemas.js'
 import {
   offTurnChargeResetKindSchema,
@@ -344,7 +344,7 @@ export const incomingDamagePayloadDtoSchema = lazySchema(() =>
         incomingDamageKind: z.literal('REDUCE'),
         count: z.optional(incomingDamageDieShape().count),
         faces: z.optional(incomingDamageDieShape().faces),
-        bonuses: authoredNestedCollectionSchema(amountBonusDtoSchema)
+        bonuses: authoredNestedCollectionSchema(outcomeBonusDtoSchemas.DAMAGE_REDUCTION)
       })
       .check(
         z.refine(

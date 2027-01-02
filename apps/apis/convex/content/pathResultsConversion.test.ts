@@ -20,6 +20,7 @@ import {
 } from '@artificer-toolkit/shared/rules/checksum'
 import { srdBaselineContent } from '@artificer-toolkit/source-data/srd/index.js'
 import {
+  SRD_ABILITY_DEFINITION_IDS,
   SRD_CONDITION_TYPES,
   srdSystemRecord
 } from '@artificer-toolkit/source-data/srd/vocabulary.js'
@@ -39,7 +40,8 @@ import {
   restatedCastingTimes,
   convertPrintedStatBlock,
   unmappedDefenses,
-  type StoredDefenseType
+  type StoredDefenseType,
+  isRecord
 } from './pathResultsConversion'
 
 // Four SRD spells as they were stored before ADR 0043, one per selection kind plus the repeat
@@ -1824,6 +1826,102 @@ describe('links that became GM rulings (RULES-10.T6)', () => {
           instructions: expect.stringContaining('communicate telepathically')
         }
       ]
+    })
+  })
+})
+
+describe('bonuses in the one row every amount takes (RULES-10.T2)', () => {
+  const monk = srdBaselineContent.subjects.classes.find(({ label }) => label === 'Monk')!
+  /** Every saving throw with a derived DC in `value`. */
+  const derivedSaves = (value: JsonValue | undefined): { [key: string]: JsonValue }[] => {
+    if (Array.isArray(value)) return value.flatMap(derivedSaves)
+    if (!isRecord(value)) return []
+    return [
+      ...(value.dcMethod === 'DERIVED_DC' ? [value] : []),
+      ...Object.values(value).flatMap(derivedSaves)
+    ]
+  }
+  const savingThrow = (fields: { [key: string]: JsonValue }) => ({
+    id: 'save',
+    abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.CONSTITUTION,
+    baseDc: 8,
+    ...fields
+  })
+
+  it('restores the SRD Monk from its stored save DC rows', () => {
+    const current = jsonValueSchema.parse(JSON.parse(JSON.stringify(monk)))
+    const stored = jsonValueSchema.parse(JSON.parse(JSON.stringify(monk)))
+    const saves = derivedSaves(stored)
+    expect(saves.length).toBeGreaterThan(0)
+    for (const save of saves)
+      save.bonuses = (Array.isArray(save.bonuses) ? save.bonuses : []).map((row) => {
+        if (!isRecord(row)) return row
+        const { ability, order: _order, ...kept } = row
+        return ability === undefined
+          ? kept
+          : {
+              ...kept,
+              bonusKind: 'ABILITY_MODIFIER',
+              abilityDefinitionId: SRD_ABILITY_DEFINITION_IDS.WISDOM
+            }
+      })
+    expect(convertPathResults(stored)).toEqual(current)
+    expect(convertPathResults(current)).toEqual(current)
+  })
+
+  it('adds the static bonuses of a derived DC to its base', () => {
+    expect(
+      convertPathResults(
+        savingThrow({
+          dcMethod: 'DERIVED_DC',
+          bonuses: [
+            { id: 'a', bonusKind: 'STATIC_BONUS', amount: 2 },
+            { id: 'b', bonusKind: 'PROFICIENCY_BONUS' }
+          ]
+        })
+      )
+    ).toEqual(
+      savingThrow({
+        dcMethod: 'DERIVED_DC',
+        baseDc: 10,
+        bonuses: [{ id: 'b', bonusKind: 'PROFICIENCY_BONUS', order: 1 }]
+      })
+    )
+  })
+
+  it('refuses by name what it cannot carry over', () => {
+    const named = (fields: { [key: string]: JsonValue }) => ({
+      label: 'Foul Breath',
+      savingThrow: savingThrow(fields)
+    })
+    expect(() =>
+      convertPathResults(
+        named({ dcMethod: 'FIXED_DC', bonuses: [{ id: 'b', bonusKind: 'PROFICIENCY_BONUS' }] })
+      )
+    ).toThrow('"Foul Breath": its saving throw has a fixed DC')
+    expect(() =>
+      convertPathResults(
+        named({
+          dcMethod: 'DERIVED_DC',
+          bonuses: [{ id: 'a', bonusKind: 'ABILITY_MODIFIER', abilityDefinitionId: 'luck' }]
+        })
+      )
+    ).toThrow('"Foul Breath": a bonus of its save DC reads an ability no System names (luck)')
+    expect(convertPathResults(named({ dcMethod: 'FIXED_DC', bonuses: [] }))).toEqual(
+      named({ dcMethod: 'FIXED_DC' })
+    )
+  })
+
+  it('names an ability bonus of a charge as every other row does', () => {
+    const row = { id: 'a', ability: 'CHARISMA', min: 1, order: 1 }
+    expect(
+      convertPathResults({
+        limitKind: 'ABILITY_MODIFIER',
+        bonuses: [{ ...row, bonusKind: 'ABILITY_MODIFIER' }]
+      })
+    ).toEqual({
+      limitKind: 'ABILITY_MODIFIER',
+      bonuses: [{ ...row, bonusKind: 'ABILITY_BONUS' }]
     })
   })
 })

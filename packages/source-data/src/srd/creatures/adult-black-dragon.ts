@@ -133,7 +133,7 @@ export const adultBlackDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(3, 13),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -214,7 +214,7 @@ export const adultBlackDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(3, 18),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -280,7 +280,7 @@ export const adultBlackDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(3, 22),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

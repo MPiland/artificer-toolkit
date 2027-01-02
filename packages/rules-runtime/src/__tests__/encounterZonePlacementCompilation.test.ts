@@ -468,7 +468,7 @@ describe('a zone whose entry save is against a derived DC, 8 + bonuses (RULES-7)
       abilityDefinitionId: invocation.savingThrow.abilityDefinitionId,
       dcMethod: 'DERIVED_DC',
       baseDc: 8,
-      bonuses: [{ id: extraId(50), bonusKind: 'PROFICIENCY_BONUS' }]
+      bonuses: [{ id: extraId(50), bonusKind: 'PROFICIENCY_BONUS', order: 1 }]
     }
   })
   const place = (saveDc: number | null) =>

@@ -1,4 +1,5 @@
 export * from './charge.js'
+export * from './outcomeBonus.js'
 export * from './detail.js'
 export * from './duration.js'
 export * from './range.js'

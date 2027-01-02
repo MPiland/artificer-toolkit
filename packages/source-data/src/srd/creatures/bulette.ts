@@ -16,7 +16,7 @@ const leapDamage = (id: number, damageType: 'BLUDGEONING' | 'SLASHING', multipli
   bonuses: [
     {
       id: S.actionId(9521, id + 1),
-      bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+      bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
       ability: S.ABILITY_CODE.STRENGTH,
       order: 1
     }
@@ -217,7 +217,7 @@ export const bulette: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(9521, 7),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

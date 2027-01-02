@@ -146,7 +146,7 @@ export const ancientWhiteDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(23, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -224,7 +224,7 @@ export const ancientWhiteDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(23, 21),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -287,7 +287,7 @@ export const ancientWhiteDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(23, 25),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

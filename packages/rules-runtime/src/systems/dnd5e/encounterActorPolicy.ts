@@ -4,15 +4,8 @@ import {
   type EncounterActorRuleInput,
   type EncounterActorRuleOutput
 } from '@artificer-toolkit/schema/api/encounterActorRules'
+import { outcomeBonusAmount } from '../../outcomeBonusAmount.js'
 import { abilityModifier } from './abilityModifier.js'
-
-function clampInteger(
-  value: number,
-  minimum: number | undefined,
-  maximum: number | undefined
-): number {
-  return Math.floor(Math.min(Math.max(value, minimum ?? -Infinity), maximum ?? Infinity))
-}
 
 /** How many uses a Creature's Feature has; null for a limit that only a Character resolves. */
 export function resolveFeatureUseMaximum(
@@ -24,7 +17,7 @@ export function resolveFeatureUseMaximum(
     charge.limitKind === 'SOURCE_CHARGES' ||
     charge.scalingKind !== 'NONE' ||
     (charge.limitKind !== 'FIXED_AMOUNT' && charge.limitKind !== 'ABILITY_MODIFIER') ||
-    (charge.bonuses ?? []).some((bonus) => bonus.bonusKind !== 'ABILITY_MODIFIER')
+    (charge.bonuses ?? []).some((bonus) => bonus.bonusKind !== 'ABILITY_BONUS')
   ) {
     return null
   }
@@ -35,18 +28,14 @@ export function resolveFeatureUseMaximum(
   } else {
     const score = abilities?.[charge.ability]
     if (score === undefined) return null
-    maximum = clampInteger(
-      abilityModifier(score) * (charge.multiplier ?? 1),
-      charge.min,
-      charge.max
-    )
+    maximum = Math.floor(outcomeBonusAmount(abilityModifier(score), charge))
   }
 
   for (const bonus of charge.bonuses ?? []) {
-    if (bonus.bonusKind !== 'ABILITY_MODIFIER') return null
+    if (bonus.bonusKind !== 'ABILITY_BONUS') return null
     const score = abilities?.[bonus.ability]
     if (score === undefined) return null
-    maximum += clampInteger(abilityModifier(score) * (bonus.multiplier ?? 1), bonus.min, bonus.max)
+    maximum += Math.floor(outcomeBonusAmount(abilityModifier(score), bonus))
   }
 
   return Math.max(0, Math.floor(maximum))

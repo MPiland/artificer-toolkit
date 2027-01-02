@@ -1,7 +1,8 @@
 import { assertNever } from '#utils'
 
-import type { ChargeAuthored, ChargeBonusAuthored, OwnedChargeAuthored } from '#authored'
-import { CHARGE_BONUS_KIND, SCALING, type OwnedChargeLimitKind, type ChargeResetKind } from '#core'
+import type { ChargeAuthored, OwnedChargeAuthored } from '#authored'
+import { SCALING, type OwnedChargeLimitKind, type ChargeResetKind } from '#core'
+import { compileOutcomeBonus, type CompiledOutcomeBonus } from './outcomeBonus.js'
 
 export type CompiledChargeLimitPayloadByKind = {
   ABILITY_MODIFIER: {
@@ -36,38 +37,13 @@ export type CompiledChargeLimitPayloadByKind = {
   }
 }
 
-export type CompiledChargeBonus =
-  | {
-      bonusKind: typeof CHARGE_BONUS_KIND.ABILITY_MODIFIER
-      ability: string
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-  | {
-      bonusKind: typeof CHARGE_BONUS_KIND.SKILL_BONUS
-      skillId: string
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-  | {
-      bonusKind: typeof CHARGE_BONUS_KIND.PROFICIENCY_BONUS
-      min?: number
-      max?: number
-      multiplier?: number
-      order: number
-    }
-
 export type CompiledCharge<L extends OwnedChargeLimitKind = OwnedChargeLimitKind> =
   | ({
       id: string
       resetKind: ChargeResetKind
       rechargeMinimumRoll?: number
       limitKind: Exclude<L, 'FIXED_AMOUNT'>
-      bonuses?: CompiledChargeBonus[]
+      bonuses?: CompiledOutcomeBonus[]
       scalingKind: typeof SCALING.NONE
     } & CompiledChargeLimitPayloadByKind[Exclude<L, 'FIXED_AMOUNT'>])
   | {
@@ -75,7 +51,7 @@ export type CompiledCharge<L extends OwnedChargeLimitKind = OwnedChargeLimitKind
       resetKind: ChargeResetKind
       rechargeMinimumRoll?: number
       limitKind: 'FIXED_AMOUNT'
-      bonuses?: CompiledChargeBonus[]
+      bonuses?: CompiledOutcomeBonus[]
       scalingKind: typeof SCALING.NONE
       amount: number
     }
@@ -84,7 +60,7 @@ export type CompiledCharge<L extends OwnedChargeLimitKind = OwnedChargeLimitKind
       resetKind: ChargeResetKind
       rechargeMinimumRoll?: number
       limitKind: 'FIXED_AMOUNT'
-      bonuses?: CompiledChargeBonus[]
+      bonuses?: CompiledOutcomeBonus[]
       scalingKind: typeof SCALING.PER_LEVEL
       levels: {
         id: string
@@ -92,42 +68,6 @@ export type CompiledCharge<L extends OwnedChargeLimitKind = OwnedChargeLimitKind
         amount: number
       }[]
     }
-
-function compileChargeBonus(bonus: ChargeBonusAuthored): CompiledChargeBonus {
-  switch (bonus.bonusKind) {
-    case CHARGE_BONUS_KIND.ABILITY_MODIFIER:
-      return {
-        bonusKind: bonus.bonusKind,
-        ability: bonus.ability,
-        min: bonus.min,
-        max: bonus.max,
-        multiplier: bonus.multiplier,
-        order: bonus.order
-      }
-
-    case CHARGE_BONUS_KIND.SKILL_BONUS:
-      return {
-        bonusKind: bonus.bonusKind,
-        skillId: bonus.skillId,
-        min: bonus.min,
-        max: bonus.max,
-        multiplier: bonus.multiplier,
-        order: bonus.order
-      }
-
-    case CHARGE_BONUS_KIND.PROFICIENCY_BONUS:
-      return {
-        bonusKind: bonus.bonusKind,
-        min: bonus.min,
-        max: bonus.max,
-        multiplier: bonus.multiplier,
-        order: bonus.order
-      }
-
-    default:
-      return assertNever(bonus)
-  }
-}
 
 export type CompiledSourceCharge = {
   id: string
@@ -141,7 +81,7 @@ export type CompiledChargeUse = CompiledCharge | CompiledSourceCharge
 export function compileCharge(authored: OwnedChargeAuthored): CompiledCharge {
   const bonuses =
     authored.bonuses && authored.bonuses.length
-      ? authored.bonuses.map(compileChargeBonus)
+      ? authored.bonuses.map(compileOutcomeBonus)
       : undefined
 
   const base = {

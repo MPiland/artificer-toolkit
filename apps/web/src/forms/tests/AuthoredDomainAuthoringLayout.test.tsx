@@ -1136,6 +1136,7 @@ describe('non-character authored domain layout coverage', () => {
     const name = await screen.findByRole('textbox', { name: 'Name' })
     for (const label of playedFeatureLabels)
       expect(screen.queryAllByText(label), label).toHaveLength(0)
+    expect(screen.getByText('Define this feature.')).toBeInTheDocument()
     await user.clear(name)
     await user.type(name, 'Healing Figurehead')
     await user.click(screen.getByRole('button', { name: 'Save Draft' }))

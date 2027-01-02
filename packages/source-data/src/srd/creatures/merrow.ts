@@ -111,7 +111,7 @@ export const merrow: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(196, 980),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -174,7 +174,7 @@ export const merrow: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(196, 990),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -237,7 +237,7 @@ export const merrow: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(196, 1000),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -300,7 +300,7 @@ export const merrow: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(196, 1100),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

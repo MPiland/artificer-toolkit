@@ -233,9 +233,6 @@ export const chargeLimitKindSchema = lazySchema(() =>
     'SOURCE_CHARGES'
   ])
 )
-export const chargeBonusKindSchema = lazySchema(() =>
-  z.enum(['PROFICIENCY_BONUS', 'ABILITY_MODIFIER', 'SKILL_BONUS'])
-)
 export const attackDomainCodeSchema = lazySchema(() =>
   z.enum(['MELEE', 'RANGED', 'SPELL', 'UNARMED'])
 )
@@ -249,9 +246,6 @@ export type AttackKind = z.infer<typeof attackKindSchema>
 
 export const savingThrowDcMethodSchema = lazySchema(() =>
   z.enum(['SOURCE_SAVE_DC', 'FIXED_DC', 'DERIVED_DC'])
-)
-export const savingThrowDcBonusKindSchema = lazySchema(() =>
-  z.enum(['ABILITY_MODIFIER', 'PROFICIENCY_BONUS', 'STATIC_BONUS'])
 )
 
 export const grantKindSchema = lazySchema(() =>

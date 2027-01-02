@@ -126,7 +126,7 @@ export const adultSilverDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(11, 16),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -189,7 +189,7 @@ export const adultSilverDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(11, 20),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -252,7 +252,7 @@ export const adultSilverDragon: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(11, 24),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }

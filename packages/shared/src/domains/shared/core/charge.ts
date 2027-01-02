@@ -152,35 +152,3 @@ export const CHARGE_LIMIT_OPTIONS = valuesOf(CHARGE_LIMIT_REGISTRY).filter(
   (option): option is ChargeLimitOption & { code: OwnedChargeLimitKind } =>
     option.code !== CHARGE_LIMIT_KIND.SOURCE_CHARGES
 )
-
-export const CHARGE_BONUS_KIND = {
-  PROFICIENCY_BONUS: 'PROFICIENCY_BONUS',
-  ABILITY_MODIFIER: 'ABILITY_MODIFIER',
-  SKILL_BONUS: 'SKILL_BONUS'
-} as const
-
-export type ChargeBonusKind = keyof typeof CHARGE_BONUS_KIND
-
-export type ChargeBonusOption = CoreMeta<ChargeBonusKind>
-
-export const CHARGE_BONUS_REGISTRY: Record<ChargeBonusKind, ChargeBonusOption> = {
-  [CHARGE_BONUS_KIND.PROFICIENCY_BONUS]: {
-    code: CHARGE_BONUS_KIND.PROFICIENCY_BONUS,
-    label: 'Proficiency Bonus',
-    description: 'Adds your proficiency bonus to the number of uses.'
-  },
-
-  [CHARGE_BONUS_KIND.ABILITY_MODIFIER]: {
-    code: CHARGE_BONUS_KIND.ABILITY_MODIFIER,
-    label: 'Ability Modifier',
-    description: 'Adds an ability score modifier to the number of uses.'
-  },
-
-  [CHARGE_BONUS_KIND.SKILL_BONUS]: {
-    code: CHARGE_BONUS_KIND.SKILL_BONUS,
-    label: 'Skill Bonus',
-    description: 'Adds a bonus based on a specific skill.'
-  }
-} as const
-
-export const CHARGE_BONUS_OPTIONS = valuesOf(CHARGE_BONUS_REGISTRY) as readonly ChargeBonusOption[]

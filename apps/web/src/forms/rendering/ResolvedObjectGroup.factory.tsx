@@ -54,12 +54,8 @@ export function createResolvedObjectGroup<TValues extends object>(defaultValues:
         <form.AppField name={fieldName}>
           {(field) => {
             const hasValue = isGroupObjectValue(field.state.value)
-            const canRemoveValue =
-              hasValue &&
-              !node.required &&
-              !hideHeading &&
-              groupPresentation.removeAction !== undefined &&
-              !(node.path.length === 1 && !fieldPathPrefix)
+            const removeAction =
+              hasValue && !node.required ? groupPresentation.removeAction : undefined
 
             return (
               <div
@@ -72,7 +68,7 @@ export function createResolvedObjectGroup<TValues extends object>(defaultValues:
                 <Group
                   justify={hideHeading ? 'flex-end' : 'space-between'}
                   align='center'
-                  mb={hideHeading && hasValue ? 0 : 'xs'}
+                  mb={hideHeading && hasValue && !removeAction ? 0 : 'xs'}
                 >
                   {hideHeading ? null : (
                     <Group gap={4}>
@@ -91,13 +87,13 @@ export function createResolvedObjectGroup<TValues extends object>(defaultValues:
                     </Group>
                   )}
                   {!nodeReadOnly ? (
-                    canRemoveValue && groupPresentation.removeAction ? (
+                    removeAction ? (
                       <AuthoringActionControl
-                        action={groupPresentation.removeAction}
+                        action={removeAction}
                         className={styles.inlineArrayRemoveAction}
                         icon={<Trash2 size={16} aria-hidden='true' />}
                         onClick={(event) =>
-                          dispatchCollectionAction(groupPresentation.removeAction!, event, {
+                          dispatchCollectionAction(removeAction, event, {
                             'collection.remove': () =>
                               setGroupRemoval({
                                 fieldName: String(fieldName),

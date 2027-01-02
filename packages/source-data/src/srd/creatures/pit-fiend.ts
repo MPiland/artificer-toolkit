@@ -188,7 +188,7 @@ export const pitFiend: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(219, 1000),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -259,7 +259,7 @@ export const pitFiend: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(219, 1010),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -322,7 +322,7 @@ export const pitFiend: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(219, 1020),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
@@ -393,7 +393,7 @@ export const pitFiend: CreatureAuthored = {
                       bonuses: [
                         {
                           id: S.actionId(219, 1030),
-                          bonusKind: S.DAMAGE_BONUS_KIND.ABILITY_BONUS,
+                          bonusKind: S.OUTCOME_BONUS_KIND.ABILITY_BONUS,
                           ability: S.ABILITY_CODE.STRENGTH,
                           order: 1
                         }
