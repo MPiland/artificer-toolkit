@@ -240,12 +240,10 @@ export function useCanvasParts({
       const kept = Object.fromEntries(
         Object.entries(isRecord(source) ? source : {}).filter(([key]) => !own.includes(key))
       )
+      // Its record goes on holding the others: what is taken over is a copy, with ids of its own.
+      const copied = cloneAuthoringGroupValue(kept, 0)
       let record = setAuthoringFieldValue(
-        // Its record goes on holding the others: what is taken over is a copy, with ids of its own.
-        {
-          ...blank,
-          ...(cloneAuthoringGroupValue(kept, 0) as typeof kept)
-        },
+        { ...blank, ...(isRecord(copied) ? copied : {}) },
         relative(list),
         [effects[index]]
       )

@@ -53,6 +53,11 @@ import {
 
 const exposedNodes = new WeakMap<NodeRuntimeNodeDto, NodeRuntimeNodeDto>()
 
+/** The same node, drawn: generic, so it stays the kind of node it was. */
+function drawnForAuthor<Node extends { authoring: object }>(node: Node): Node {
+  return { ...node, authoring: { ...node.authoring, exposure: 'author' } }
+}
+
 /**
  * A node the app maintains, drawn for the author. The same one each time it is asked for, so the
  * field drawn from it is not drawn again with every tree.
@@ -61,7 +66,7 @@ function exposeToAuthor(node: NodeRuntimeNodeDto): NodeRuntimeNodeDto {
   if (node.authoring.exposure !== 'system') return node
   const known = exposedNodes.get(node)
   if (known) return known
-  const exposed = { ...node, authoring: { ...node.authoring, exposure: 'author' as const } }
+  const exposed = drawnForAuthor(node)
   exposedNodes.set(node, exposed)
   return exposed
 }
@@ -525,6 +530,7 @@ export function buildAuthoringCanvasGraph({
                       fieldPathPrefix: prefix || undefined,
                       scope,
                       context,
+                      values: blockValues,
                       fields: [select, ...held]
                     }
                   ],

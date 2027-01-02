@@ -267,7 +267,7 @@ describe('Authoring canvas summaries', () => {
   it('tells two effects of one kind apart by what their results do', async () => {
     const values = {
       ...structuredClone(counterspell),
-      effects: structuredClone([...counterspell.effects, ...bless.effects])
+      effects: structuredClone([...(counterspell.effects ?? []), ...(bless.effects ?? [])])
     } as unknown as Record<string, unknown>
     const model = await resolveFixtureNodeRuntime({ mapId: 'spell', values })
     const graph = buildAuthoringCanvasGraph({ model, values, rootKindLabel: 'Spell' })

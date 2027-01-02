@@ -156,10 +156,6 @@ export const WEB_NARROWING_ALLOWED = {
     count: 4,
     reason: 'TanStack Form field APIs are generic over the domain values the factory is bound to'
   },
-  'apps/web/src/forms/rendering/ResolvedCollectionOverview.factory.tsx': {
-    count: 6,
-    reason: 'TanStack Form field APIs are generic over the domain values the factory is bound to'
-  },
   'apps/web/src/forms/rendering/ResolvedObjectGroup.factory.tsx': {
     count: 2,
     reason: 'TanStack Form field APIs are generic over the domain values the factory is bound to'

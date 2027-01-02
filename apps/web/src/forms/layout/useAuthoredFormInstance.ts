@@ -23,10 +23,10 @@ export function useAuthoredFormInstance({
   session: Pick<AuthoredFormSession, 'initialValues' | 'key'> | undefined
 }) {
   const initialValues = session ? toResolvedNodeValues(session.initialValues) : EMPTY_FORM_VALUES
-  const [defaultValuesState, setDefaultValuesState] = useState({
-    key: undefined as string | undefined,
-    values: EMPTY_FORM_VALUES
-  })
+  const [defaultValuesState, setDefaultValuesState] = useState<{
+    key: string | undefined
+    values: Record<string, unknown>
+  }>({ key: undefined, values: EMPTY_FORM_VALUES })
   if (defaultValuesState.key !== session?.key) {
     setDefaultValuesState({ key: session?.key, values: initialValues })
   }
