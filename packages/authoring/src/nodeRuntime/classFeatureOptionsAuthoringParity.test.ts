@@ -278,15 +278,15 @@ const CASES: ReadonlyArray<{
         if (context?.subject !== 'CREATURE')
           throw new Error('Colossus Slayer must hold its damage to some creatures.')
         // A homebrew variant that adds its damage only against a poisoned target (RULES-11.1).
-        context.conditions = [
-          {
-            kind: 'PREDICATE',
-            constraint: 'INCLUDE',
-            predicateCode: 'CREATURE_CONDITION',
-            authoringModeKind: 'SELECTED',
-            conditionIds: [poisoned]
-          }
-        ]
+        context.conditions = (context.conditions ?? []).map(({ id, order }) => ({
+          id,
+          order,
+          kind: 'PREDICATE',
+          constraint: 'INCLUDE',
+          predicateCode: 'CREATURE_CONDITION',
+          authoringModeKind: 'SELECTED',
+          conditionIds: [poisoned]
+        }))
       }
       return record
     }

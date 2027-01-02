@@ -157,7 +157,7 @@ describe('a Character target of an attack', () => {
     const { sheet } = await fighterInForm(true, false)
     expect(
       dnd5eEffectScalingFacts({
-        facts: dnd5eTestTargetFacts(sheet.targetDerivedFacts, 1, 1),
+        facts: dnd5eTestTargetFacts(sheet.targetDerivedFacts, [], 1, 1),
         testOutputs: undefined,
         testRollMode: 'NORMAL'
       }).targetSize

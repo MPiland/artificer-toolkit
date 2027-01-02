@@ -37,7 +37,7 @@ function poisonHunter(bite: 'ATTACK' | 'SAVE') {
             ...feature,
             effects: feature.effects?.map((effect) => ({
               ...effect,
-              paths: effect.paths.flatMap((path) => {
+              paths: effect.paths.flatMap((path): object[] => {
                 if (path.selectionKind !== 'FIXED') return [path]
                 const [damage] = path.results[0].outcomes
                 if (damage?.effectKind !== 'DAMAGE') throw new Error('Expected Bite damage.')
