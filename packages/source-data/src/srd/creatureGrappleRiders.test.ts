@@ -143,7 +143,7 @@ const keyedAttacks = srdBaselineContent.subjects.creatures.flatMap((creature) =>
         !effect ||
         effect.invocation.kind !== 'ACTION' ||
         effect.invocation.range.rangeKind !== 'DISTANCE' ||
-        bonus === undefined
+        bonus === null
       )
         return []
       const name = `${creature.label}: ${source.label}`

@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import { compileEffect, spellEffectsAsCast } from '@artificer-toolkit/shared/compilers'
-import type { EffectAuthored } from '@artificer-toolkit/shared/authored'
+import type {
+  EffectAuthored,
+  ReactionTriggerBindingAuthored
+} from '@artificer-toolkit/shared/authored'
 import {
   ACTIVATION_CODE,
   MEASUREMENT_UNIT_CODE,
@@ -214,7 +217,7 @@ describe('a reaction authored with the ATTACK_ON_OTHER trigger (SPELLS-31.T4k1, 
   // attack it answered.
   const savedProtection = (trigger: 'ATTACK_ON_OTHER' | 'ATTACKED_SELF'): EffectAuthored => {
     const effect = protection()
-    const reactionTrigger =
+    const reactionTrigger: ReactionTriggerBindingAuthored =
       trigger === 'ATTACK_ON_OTHER'
         ? { kind: trigger, requiresSight: true, targetWithin: { amount: 5, unit: 'FEET' } }
         : { kind: trigger }
