@@ -68,6 +68,7 @@ export const SAVING_THROW_NODE_MAP = savingThrow.define(
         groupArray(['bonuses'], 'DC Bonuses', () => OUTCOME_BONUS_NODE_MAPS.SAVE_DC, {
           presentation: 'inline',
           order: 4,
+          requiredIf: true,
           showIf: local.field(['dcMethod']).eq(SAVING_THROW_DC_METHOD.DERIVED_DC)
         })
       )

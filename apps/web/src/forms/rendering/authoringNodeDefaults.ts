@@ -978,7 +978,7 @@ function createRecurrenceOutcome() {
 }
 
 function createSavingThrow() {
-  return { id: crypto.randomUUID(), abilityDefinitionId: '', bonuses: [] } satisfies Unfinished<
+  return { id: crypto.randomUUID(), abilityDefinitionId: '' } satisfies Unfinished<
     Extract<SavingThrowAuthored, { dcMethod: 'FIXED_DC' }>
   >
 }

@@ -66,7 +66,7 @@ describe('the one bonus row (RULES-10.T2)', () => {
           bonuses: [{ id: 'bonus', bonusKind: 'PROFICIENCY_BONUS', order: 1 }]
         }
       })
-      expect(values.bonuses, effectKind).toHaveLength(1)
+      expect(values, effectKind).toMatchObject({ bonuses: [{ id: 'bonus' }] })
       expect(clearedPaths, effectKind).toEqual([])
     }
   })
