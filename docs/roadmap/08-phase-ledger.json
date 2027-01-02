@@ -8105,7 +8105,7 @@
           "tasks": [
             {
               "id": "BUILDER-9.T1",
-              "status": "TODO",
+              "status": "IN_PROGRESS",
               "closes": ["BUILDER-9.1"],
               "wsjf": {
                 "bv": 8,
@@ -8117,7 +8117,7 @@
             },
             {
               "id": "BUILDER-9.T2",
-              "status": "IN_PROGRESS",
+              "status": "DONE",
               "closes": ["BUILDER-9.1"],
               "wsjf": {
                 "bv": 8,
