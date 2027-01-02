@@ -694,6 +694,7 @@ const AuthoringCanvasTree = withForm({
               fieldNames: row.fieldNames,
               connected: row.connected,
               unlisted: row.unlisted,
+              unidentified: row.unidentified,
               place: row.place,
               join: row.join,
               plain: row.plain,

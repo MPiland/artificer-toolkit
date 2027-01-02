@@ -7,6 +7,10 @@ import { isRecord } from '../utils/valueGuards'
 import { createDefaultAuthoringObjectItem } from './authoringNodeDefaults'
 import { getCollectionItemIdentity } from './collectionOrdering'
 
+/** Said in place of the fields of a published record's row that lost its id. */
+export const MISSING_ROW_IDENTITY_NOTICE =
+  "This row is missing information the app needs, so it can't be edited. Remove it and add it again."
+
 /**
  * Whether a resolved row is missing the id a new one of its kind is given. The creation helpers
  * are the source of truth: many node maps keep an id they declare no node for.

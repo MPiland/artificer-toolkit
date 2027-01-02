@@ -20,6 +20,7 @@ export type AuthoringCanvasNodeData = {
     value?: string
     connected: boolean
     unlisted?: boolean
+    unidentified?: CanvasRow['unidentified']
     missing?: 'to-fill' | 'failed'
     control: ReactNode
     place?: CanvasRow['place']

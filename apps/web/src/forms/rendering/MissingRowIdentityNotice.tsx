@@ -1,11 +1,11 @@
 import { Alert } from '@mantine/core'
+import { MISSING_ROW_IDENTITY_NOTICE } from './rowIdentity'
 
 /** Stands in for the fields of a published record's row that lost its id. */
 export function MissingRowIdentityNotice() {
   return (
     <Alert color='yellow' role='alert'>
-      This row is missing information the app needs, so it can&apos;t be edited. Remove it and add
-      it again.
+      {MISSING_ROW_IDENTITY_NOTICE}
     </Alert>
   )
 }

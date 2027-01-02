@@ -28,7 +28,8 @@ import {
   type CanvasNode,
   type CanvasSlot
 } from './authoringCanvasModel'
-import { getCollectionItemIdentity, getRowOrderPath } from '../rendering/collectionOrdering'
+import { getRowOrderPath } from '../rendering/collectionOrdering'
+import { getListedRowIdentity, isMissingRowIdentity } from '../rendering/rowIdentity'
 import { listNodes } from '../rendering/shortRows'
 import { isBlockingSystemField } from '../validation/authoringProgress'
 import { summarizeAuthoringValue, summarizeFirstRow, summarizeRow } from './summarizeAuthoringValue'
@@ -226,7 +227,12 @@ export function buildAuthoringCanvasGraph({
           const entries: DraftRow[] =
             lined || arranged
               ? items.map((item, index) => {
-                  const open = !apart || isOpen(item.id, rows.length === 1)
+                  // Nothing can be set on an entry that lost its id, so no box is drawn for it.
+                  const lost = isMissingRowIdentity(
+                    getResolvedAuthoringScope(model, node.childMapId, item.id),
+                    rows[index]
+                  )
+                  const open = !lost && (!apart || isOpen(item.id, rows.length === 1))
                   const said = lined
                     ? summarizeRow(node, rows[index], item.id, model, item.title, itemLabel)
                     : ''
@@ -240,11 +246,12 @@ export function buildAuthoringCanvasGraph({
                       join: index > 0 ? join?.toLocaleLowerCase() : undefined,
                       fieldNames: [item.id],
                       connected: open,
-                      toggle: apart ? { fieldName: item.id, open } : undefined,
+                      unidentified: lost || undefined,
+                      toggle: apart && !lost ? { fieldName: item.id, open } : undefined,
                       removal: item.removal,
                       place: arranged && {
                         list: fieldName,
-                        itemId: getCollectionItemIdentity(rows[index], index, arranged),
+                        itemId: getListedRowIdentity(rows[index], index, arranged),
                         index,
                         orderPath: arranged.orderPath
                       }

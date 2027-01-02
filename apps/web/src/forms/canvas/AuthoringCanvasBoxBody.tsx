@@ -4,6 +4,7 @@ import {
   ManualCollectionOrderingRow
 } from '../rendering/ManualCollectionOrdering'
 import { RequiredNote } from '../rendering/RequiredNote'
+import { MISSING_ROW_IDENTITY_NOTICE } from '../rendering/rowIdentity'
 import type { AuthoringCanvasNodeData } from './authoringCanvasNode.types'
 import { AuthoringCanvasRow } from './AuthoringCanvasRow'
 import * as styles from './AuthoringCanvas.css'
@@ -77,6 +78,11 @@ export function AuthoringCanvasBoxBody({
                   ) : (
                     line
                   )}
+                  {row.unidentified ? (
+                    <p className={styles.nodeProblem} role='alert'>
+                      {MISSING_ROW_IDENTITY_NOTICE}
+                    </p>
+                  ) : null}
                   {!inFlow && row.parts ? (
                     <ul className={styles.rowParts} aria-label={row.label}>
                       {row.parts.map((part) => (

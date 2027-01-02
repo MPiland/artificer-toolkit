@@ -83,6 +83,8 @@ export type CanvasRow = {
   connected: boolean
   /** The node map no longer offers this result here; it is kept until the author changes it. */
   unlisted?: boolean
+  /** A published record's entry that lost its id: it stays closed and can only be removed. */
+  unidentified?: true
   /** Where the row's item sits in a list the author arranges, which dragging the row changes. */
   place?: { list: string; itemId: string; index: number; orderPath?: readonly [string] }
   /** Present while the node map lets something be added here. */

@@ -1,4 +1,4 @@
-import { render, screen, within } from '@testing-library/react'
+import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
@@ -76,8 +76,8 @@ beforeEach(() => {
     )
 })
 
-describe('field help in the advanced form', () => {
-  it('opens a sentence beside a field label and a group heading', async () => {
+describe('field help on a box', () => {
+  it('opens a sentence beside a field label and beside a row', async () => {
     const user = userEvent.setup()
     render(
       <TestRouterProvider user={author}>
@@ -88,7 +88,6 @@ describe('field help in the advanced form', () => {
         />
       </TestRouterProvider>
     )
-    const rail = await screen.findByLabelText('Authoring steps navigation', { exact: false })
     const level = await screen.findByRole('button', { name: 'About Level' }, { timeout: 20000 })
 
     await user.click(level)
@@ -96,7 +95,6 @@ describe('field help in the advanced form', () => {
       await screen.findByText('The lowest spell slot that can cast it. Cantrips use none.')
     ).toBeInTheDocument()
 
-    await user.click(within(rail).getAllByText('School and components').at(-1)!)
     await user.click(
       await screen.findByRole('button', { name: 'About Casting Time' }, { timeout: 10000 })
     )

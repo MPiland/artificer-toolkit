@@ -94,24 +94,24 @@ async function openFeatures(published: boolean) {
       <AuthoringLayout data={classDraftData(published)} domain='class' mode='edit' />
     </TestRouterProvider>
   )
-  const rail = await screen.findByLabelText('Authoring steps navigation', { exact: false })
-  const items = await within(rail).findAllByText('Features', {}, { timeout: 20000 })
-  await user.click(items.at(-1)!)
+  await user.click(await screen.findByRole('button', { name: 'Open Features' }, { timeout: 20000 }))
+  await screen.findByRole('region', { name: 'Features' })
   return user
 }
 
 async function savedFeatures(user: ReturnType<typeof userEvent.setup>) {
   convexMocks.mutation.mockClear()
-  await user.click(screen.getByRole('button', { name: 'Save Draft' }))
+  await user.click(screen.getByRole('button', { name: 'More actions' }))
+  await user.click(await screen.findByRole('menuitem', { name: 'Save Draft' }))
   await waitFor(() => expect(convexMocks.mutation).toHaveBeenCalled())
   const [, args] = convexMocks.mutation.mock.calls.at(-1)!
   return (args as { payload: { features: Record<string, unknown>[] } }).payload.features
 }
 
 async function renameFeature(user: ReturnType<typeof userEvent.setup>, from: string, to: string) {
-  await user.click(await screen.findByRole('button', { name: from }))
-  const canvas = within(screen.getByTestId('authoring-form-canvas'))
-  const name = await canvas.findByRole('textbox', { name: /^name/i }, { timeout: 10000 })
+  await user.click(await screen.findByRole('button', { name: `Open ${from}` }))
+  const box = within(await screen.findByRole('region', { name: from }))
+  const name = await box.findByRole('textbox', { name: /^name/i }, { timeout: 10000 })
   await user.clear(name)
   await user.type(name, to)
 }
@@ -171,7 +171,7 @@ describe('a stored draft row without its id or order', () => {
     const user = await openFeatures(true)
 
     expect(await screen.findByText(MESSAGE)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Spellcasting' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Open Spellcasting' })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Remove Spellcasting' })).toBeInTheDocument()
 
     await renameFeature(user, 'Arcane Recovery', 'Arcane Study')
