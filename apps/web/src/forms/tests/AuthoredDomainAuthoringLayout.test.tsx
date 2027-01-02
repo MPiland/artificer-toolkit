@@ -283,10 +283,7 @@ describe('non-character authored domain layout coverage', () => {
     expect(screen.getByRole('heading', { level: 1, name: 'Moon Blade' })).toBeInTheDocument()
   })
 
-  // Known failure on the builder: every field of the box on screen renders again on each keystroke
-  // (the canvas redraws its boxes from the form's values). The assertions are unchanged; this turns
-  // red once the builder meets AC 10.2, and the marker is then removed.
-  it.fails('re-renders only the typed field per keystroke and its siblings once per pause (AC 10.2)', async () => {
+  it('re-renders only the typed field per keystroke and its siblings once per pause (AC 10.2)', async () => {
     useFixtureNodeRuntimeResolver()
 
     render(
@@ -621,6 +618,28 @@ describe('non-character authored domain layout coverage', () => {
     expect(await screen.findByRole('heading', { name: 'Start with the basics' })).toHaveFocus()
     expect(screen.queryByDisplayValue('Ember Thread')).not.toBeInTheDocument()
     expect(screen.getAllByText('Untitled Spell').length).toBeGreaterThan(0)
+  })
+
+  it('resets only the fields of its own step when Guided resets a step', async () => {
+    const user = userEvent.setup()
+    useFixtureNodeRuntimeResolver()
+
+    render(<TestRouterProvider>{renderCreateLayout('spell')}</TestRouterProvider>)
+
+    await user.click(await screen.findByRole('button', { name: /Start from scratch/i }))
+    const resetActions = screen.getByRole('button', { name: 'Reset actions' })
+    await user.click(resetActions)
+    expect(await screen.findByRole('menuitem', { name: 'Reset step' })).toBeDisabled()
+    await user.click(resetActions)
+
+    // The name is one of the step's fields; the school belongs to a later step.
+    await user.type(screen.getByRole('textbox', { name: 'Spell name' }), 'Ember Thread')
+    await chooseSpellSchool(user)
+    await user.click(resetActions)
+    await user.click(await screen.findByRole('menuitem', { name: 'Reset step' }))
+
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Spell name' })).toHaveValue(''))
+    expect(screen.getByRole('combobox', { name: /School of magic/ })).toHaveValue('Evocation')
   })
 
   it.each(DOMAINS)('renders the %s edit authoring route data', async (domain) => {
@@ -1148,8 +1167,6 @@ async function chooseSpellSchool(user: ReturnType<typeof userEvent.setup>) {
   await user.click(screen.getByRole('combobox', { name: /School of magic/ }))
   await user.click(await screen.findByRole('option', { name: 'Evocation' }))
 }
-
-/** Waits for in-flight resolutions and a quiet debounce window, so a load spike cannot split a pause. */
 
 /** Waits for in-flight resolutions and a quiet debounce window, so a load spike cannot split a pause. */
 async function settleFieldRenders() {
